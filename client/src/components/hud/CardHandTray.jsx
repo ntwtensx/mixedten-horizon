@@ -25,6 +25,7 @@ export default function CardHandTray({
   privateHand,
   discardHint,
   newlyDrawnCardId,
+  activeBurnVisual,
   soundEnabled,
   onToggleSound,
   busy,
@@ -67,7 +68,6 @@ export default function CardHandTray({
 
   const analysis = useMemo(() => analyzeHandPairs(displayCards), [displayCards]);
 
-  // เล่นเสียงระฆังแก้วเมื่อจับคู่ในมือเพิ่มขึ้น (คู่ 1 -> คู่ 2 -> คู่ 3)
   useEffect(() => {
     if (snapshot?.status !== 'playing') {
       prevPairCountRef.current = 0;
@@ -79,14 +79,14 @@ export default function CardHandTray({
       prevRoundNumberRef.current = snapshot.roundNumber;
       prevPairCountRef.current = analysis.pairCount;
       if (analysis.isCompleteKnock) {
-        setTimeout(() => playPairSparkle(3), 450);
+        setTimeout(() => playPairSparkle(3), 550);
       }
       return;
     }
 
     if (analysis.pairCount > prevPairCountRef.current) {
       const targetLevel = analysis.pairCount;
-      setTimeout(() => playPairSparkle(targetLevel), 420);
+      setTimeout(() => playPairSparkle(targetLevel), 920);
     }
     prevPairCountRef.current = analysis.pairCount;
   }, [analysis.pairCount, analysis.isCompleteKnock, snapshot?.status, snapshot?.roundNumber]);
@@ -206,7 +206,7 @@ export default function CardHandTray({
                   onClick={onDeclareKnock}
                   initial={{ scale: 0.92 }}
                   animate={{ scale: [1, 1.05, 1] }}
-                  transition={{ repeat: Infinity, duration: 1.35 }}
+                  transition={{ repeat: Infinity, duration: 1.5 }}
                   className="px-5 sm:px-6 py-3 rounded-[22px] text-sm sm:text-base font-extrabold text-white shadow-xl border-2 border-[#FEF5D6] flex items-center gap-2"
                   style={{ background: 'linear-gradient(135deg, #D49A2A, #D98A4E)' }}
                 >
@@ -281,7 +281,6 @@ export default function CardHandTray({
                 <span>{autoSorted ? 'เรียงคู่แล้ว' : 'เรียงตามรับ'}</span>
               </button>
 
-              {/* ปุ่มเปิด-ปิดเสียงบนมือถือระหว่างถือไพ่ */}
               <button
                 type="button"
                 onClick={onToggleSound}
@@ -313,14 +312,27 @@ export default function CardHandTray({
           <div className="flex items-end justify-center -space-x-1.5 sm:space-x-2.5 pt-3 pb-1 px-1">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
-                const suit = SUIT_META[card.suit] || SUIT_META.hearts;
-                const pairInfo = analysis.cardPairDetails[card.id] || null;
+                // หากการ์ดช่องนี้กำลังแสดงฉากถูกไฟเผา ให้แสดงหน้าไพ่เดิมที่กำลังลุกไหม้ก่อนค่อยสลับเป็นใบใหม่
+                const isBurningThisCard =
+                  activeBurnVisual?.stage === 'burning' &&
+                  activeBurnVisual?.replacementCard?.id === card.id &&
+                  Boolean(activeBurnVisual?.burnedCard);
+                const isReformingFromBurn =
+                  activeBurnVisual?.stage === 'reforming' &&
+                  activeBurnVisual?.replacementCard?.id === card.id;
+
+                const renderedCard = isBurningThisCard ? activeBurnVisual.burnedCard : card;
+                const suit = SUIT_META[renderedCard.suit] || SUIT_META.hearts;
+                const pairInfo = !isBurningThisCard
+                  ? analysis.cardPairDetails[card.id] || null
+                  : null;
                 const pairTheme =
                   pairInfo !== null ? PAIR_BADGE_THEMES[pairInfo.pairIdx] : null;
                 const isSelected = selectedCardId === card.id;
                 const isDragging = draggingCardId === card.id;
-                const isNewlyWarped = newlyDrawnCardId === card.id;
-                const needRank = getNeededRankLabel(card.rank);
+                const isNewlyWarped =
+                  !isBurningThisCard && !isReformingFromBurn && newlyDrawnCardId === card.id;
+                const needRank = getNeededRankLabel(renderedCard.rank);
 
                 const mid = (displayCards.length - 1) / 2;
                 const tiltDeg = (idx - mid) * 2.1;
@@ -340,29 +352,29 @@ export default function CardHandTray({
                     layout
                     initial={
                       isNewlyWarped
-                        ? { opacity: 0, y: 0, scale: 0.86, filter: 'brightness(2.4)' }
+                        ? { opacity: 0, y: 0, scale: 0.84, filter: 'brightness(2.5)' }
                         : { opacity: 0, y: 34, scale: 0.85 }
                     }
                     animate={{
                       opacity: 1,
-                      y: isSelected ? -16 : 0,
-                      scale: isSelected ? 1.07 : 1,
-                      rotate: isSelected || isDragging ? 0 : tiltDeg,
+                      y: isSelected ? -16 : isBurningThisCard ? -10 : 0,
+                      scale: isSelected ? 1.07 : isBurningThisCard ? 1.05 : 1,
+                      rotate: isSelected || isDragging || isBurningThisCard ? 0 : tiltDeg,
                       filter: 'brightness(1)'
                     }}
                     exit={{
                       opacity: 0,
-                      scale: 1.15,
-                      y: -14,
-                      filter: 'brightness(2.5) blur(6px)',
-                      transition: { duration: 0.16 }
+                      scale: 1.18,
+                      y: -18,
+                      filter: 'brightness(2.6) blur(6px)',
+                      transition: { duration: 0.28 }
                     }}
                     transition={
                       isNewlyWarped
-                        ? { type: 'spring', stiffness: 320, damping: 22, delay: 0.4 }
-                        : { type: 'spring', stiffness: 380, damping: 26 }
+                        ? { type: 'spring', stiffness: 250, damping: 22, delay: 0.86 }
+                        : { type: 'spring', stiffness: 320, damping: 26 }
                     }
-                    drag={canDiscard && !busy ? 'y' : false}
+                    drag={canDiscard && !busy && !isBurningThisCard ? 'y' : false}
                     dragConstraints={{ top: -120, bottom: 8 }}
                     dragElastic={0.22}
                     dragSnapToOrigin
@@ -378,13 +390,77 @@ export default function CardHandTray({
                         triggerDiscardWithRect(card);
                       }
                     }}
-                    whileHover={canDiscard ? { y: -12, scale: 1.05 } : { y: -4 }}
+                    whileHover={canDiscard && !isBurningThisCard ? { y: -12, scale: 1.05 } : { y: -4 }}
                     onClick={() => handleCardTap(card)}
                     className={`relative w-[54px] h-[88px] min-[390px]:w-[60px] min-[390px]:h-[96px] sm:w-[86px] sm:h-[130px] rounded-[15px] sm:rounded-[20px] select-none shrink-0 ${
-                      canDiscard ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default'
-                    } ${isSelected ? 'z-30' : isDragging ? 'z-40' : 'z-10'}`}
+                      canDiscard && !isBurningThisCard
+                        ? 'cursor-grab active:cursor-grabbing touch-none'
+                        : 'cursor-default'
+                    } ${
+                      isBurningThisCard
+                        ? 'z-40'
+                        : isSelected
+                          ? 'z-30'
+                          : isDragging
+                            ? 'z-40'
+                            : 'z-10'
+                    }`}
                     style={auraVars}
                   >
+                    {/* เอฟเฟกต์ไฟลุกโชนรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
+                    {isBurningThisCard && (
+                      <div className="absolute -inset-2.5 pointer-events-none z-30">
+                        <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#B52B1E] text-[#FFF7D1] text-[9px] sm:text-[10px] font-extrabold whitespace-nowrap shadow-lg border border-[#FFD24C]">
+                          🔥 กำลังเผาไหม้!
+                        </div>
+
+                        {/* รัศมีไฟเรืองร้อนรอบการ์ด */}
+                        <div
+                          className="absolute inset-0 rounded-[22px] blur-md opacity-90"
+                          style={{
+                            background:
+                              'radial-gradient(circle, rgba(255,210,76,0.95) 0%, rgba(242,84,45,0.85) 55%, rgba(196,75,125,0.4) 100%)'
+                          }}
+                        />
+
+                        {/* เปลวไฟ 5 ยอดพริ้วลุกท่วมด้านบนตัวการ์ด */}
+                        <div
+                          className="card-fire-tongue absolute -top-5 left-[8%] w-4 h-9 sm:w-5 sm:h-12"
+                          style={{ animationDelay: '0s' }}
+                        />
+                        <div
+                          className="card-fire-tongue absolute -top-7 left-[28%] w-5 h-11 sm:w-6 sm:h-14"
+                          style={{ animationDelay: '0.14s' }}
+                        />
+                        <div
+                          className="card-fire-tongue absolute -top-8 left-1/2 -translate-x-1/2 w-6 h-12 sm:w-8 sm:h-16"
+                          style={{ animationDelay: '0.07s' }}
+                        />
+                        <div
+                          className="card-fire-tongue absolute -top-7 right-[28%] w-5 h-11 sm:w-6 sm:h-14"
+                          style={{ animationDelay: '0.22s' }}
+                        />
+                        <div
+                          className="card-fire-tongue absolute -top-5 right-[8%] w-4 h-9 sm:w-5 sm:h-12"
+                          style={{ animationDelay: '0.31s' }}
+                        />
+
+                        {/* สะเก็ดไฟสีทอง-ส้มลอยพวยพุ่ง */}
+                        <span
+                          className="card-fire-ember-spark absolute top-2 left-[18%] w-2 h-2"
+                          style={{ '--spark-dx': '-10px', animationDelay: '0s' }}
+                        />
+                        <span
+                          className="card-fire-ember-spark absolute top-1 left-[50%] w-2.5 h-2.5"
+                          style={{ '--spark-dx': '8px', animationDelay: '0.2s' }}
+                        />
+                        <span
+                          className="card-fire-ember-spark absolute top-3 right-[18%] w-2 h-2"
+                          style={{ '--spark-dx': '12px', animationDelay: '0.38s' }}
+                        />
+                      </div>
+                    )}
+
                     {/* ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองไพ่ที่คู่กัน */}
                     {pairInfo && (
                       <div className="absolute -inset-1.5 sm:-inset-2 pointer-events-none">
@@ -422,38 +498,50 @@ export default function CardHandTray({
 
                     {/* ตัวการ์ดเซรามิกด้านใน */}
                     <div
-                      className={`relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] p-1.5 sm:p-2 flex flex-col justify-between transition-shadow ${
-                        isSelected
-                          ? 'ring-2 ring-[#D98A4E]'
-                          : isDragging
-                            ? 'ring-2 ring-[#C95B49]'
-                            : ''
+                      className={`relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] p-1.5 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
+                        isBurningThisCard
+                          ? 'card-burning-shake ring-2 ring-[#FF9F1C]'
+                          : isSelected
+                            ? 'ring-2 ring-[#D98A4E]'
+                            : isDragging
+                              ? 'ring-2 ring-[#C95B49]'
+                              : ''
                       }`}
                       style={{
                         background: suit.cardBg,
                         border: `2px solid ${
-                          isSelected
-                            ? '#D98A4E'
-                            : pairInfo
-                              ? 'rgba(255, 253, 249, 0.96)'
-                              : suit.borderColor
+                          isBurningThisCard
+                            ? '#FF9F1C'
+                            : isSelected
+                              ? '#D98A4E'
+                              : pairInfo
+                                ? 'rgba(255, 253, 249, 0.96)'
+                                : suit.borderColor
                         }`,
-                        boxShadow: pairInfo
-                          ? `0 2px 0 ${suit.shadowRim}, 0 6px 20px ${pairInfo.colorA}45`
-                          : `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
+                        boxShadow: isBurningThisCard
+                          ? '0 0 28px rgba(242, 84, 45, 0.9), inset 0 0 18px rgba(255, 198, 66, 0.85)'
+                          : pairInfo
+                            ? `0 2px 0 ${suit.shadowRim}, 0 6px 20px ${pairInfo.colorA}45`
+                            : `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
                       }}
                     >
-                      {isNewlyWarped && (
+                      {/* ชั้นเถ้าไหม้และแนวไฟค่อยๆ ลามเผาจากล่างขึ้นบนบนหน้าไพ่จริง */}
+                      {isBurningThisCard && (
+                        <div className="card-burn-char-overlay absolute inset-0 z-30 pointer-events-none" />
+                      )}
+
+                      {/* แสงวาบตอนไพ่ใหม่วาร์ปลงช่องเสร็จพอดี (0.86s สำหรับจั่วปกติ / ทันทีสำหรับรับใบใหม่หลังถูกเผา) */}
+                      {(isNewlyWarped || isReformingFromBurn) && (
                         <div
                           className="card-warp-flash-overlay absolute inset-0 rounded-[14px] sm:rounded-[18px] pointer-events-none z-30"
                           style={{
-                            animationDelay: '0.4s',
-                            background: `radial-gradient(circle, #FFFFFF 22%, ${suit.sparkColor} 68%, transparent 100%)`
+                            animationDelay: isReformingFromBurn ? '0s' : '0.86s',
+                            background: `radial-gradient(circle, #FFFFFF 24%, ${suit.sparkColor} 68%, transparent 100%)`
                           }}
                         />
                       )}
 
-                      {(isDragging || isSelected) && canDiscard && (
+                      {(isDragging || isSelected) && canDiscard && !isBurningThisCard && (
                         <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FFFDF9] text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40">
                           {isDragging ? 'ปล่อยเพื่อสลายทิ้ง ↑' : 'ปัดขึ้น / แตะทิ้ง'}
                         </div>
@@ -469,10 +557,10 @@ export default function CardHandTray({
                           className="text-sm sm:text-lg font-black tracking-tight"
                           style={{ color: suit.color }}
                         >
-                          {card.rank}
+                          {renderedCard.rank}
                         </span>
                         <BerryIcon
-                          suit={card.suit}
+                          suit={renderedCard.suit}
                           size={15}
                           className="sm:w-[19px] sm:h-[19px] drop-shadow-sm"
                         />
@@ -484,7 +572,7 @@ export default function CardHandTray({
                           style={{ background: suit.softBg }}
                         >
                           <BerryIcon
-                            suit={card.suit}
+                            suit={renderedCard.suit}
                             size={24}
                             className="min-[390px]:w-[28px] min-[390px]:h-[28px] sm:w-[36px] sm:h-[36px] drop-shadow-sm"
                           />
@@ -520,7 +608,7 @@ export default function CardHandTray({
                           className="text-[11px] sm:text-xs font-black ml-auto opacity-85"
                           style={{ color: suit.color }}
                         >
-                          {card.rank}
+                          {renderedCard.rank}
                         </span>
                       </div>
                     </div>

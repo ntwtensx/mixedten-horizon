@@ -57,6 +57,8 @@ export default function App() {
   const joinedSocketKeyRef = useRef(null);
   const busyTimeoutRef = useRef(null);
   const mySeatIndexRef = useRef(-1);
+  const burnTimersRef = useRef([]);
+  const latestBurnCardSelectorRef = useRef(null);
 
   const lastCountdownSecRef = useRef(null);
   const lastDuelIdRef = useRef(null);
@@ -70,8 +72,8 @@ export default function App() {
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState(null);
   const [privateSwapInfo, setPrivateSwapInfo] = useState(null);
   const [rainbowBurnInfo, setRainbowBurnInfo] = useState(null);
+  const [activeBurnVisual, setActiveBurnVisual] = useState(null);
 
-  const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
   const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled());
   const [toast, setToast] = useState(null);
@@ -88,6 +90,11 @@ export default function App() {
 
   useEffect(() => {
     initAudioUnlock();
+  }, []);
+
+  const clearBurnVisualTimers = useCallback(() => {
+    for (const t of burnTimersRef.current) clearTimeout(t);
+    burnTimersRef.current = [];
   }, []);
 
   const showToast = useCallback((text) => {
@@ -118,19 +125,19 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3600);
+    const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
 
   useEffect(() => {
     if (!newlyDrawnCardId) return;
-    const t = setTimeout(() => setNewlyDrawnCardId(null), 1150);
+    const t = setTimeout(() => setNewlyDrawnCardId(null), 1950);
     return () => clearTimeout(t);
   }, [newlyDrawnCardId]);
 
   useEffect(() => {
     if (!rainbowBurnInfo) return;
-    const t = setTimeout(() => setRainbowBurnInfo(null), 4000);
+    const t = setTimeout(() => setRainbowBurnInfo(null), 4800);
     return () => clearTimeout(t);
   }, [rainbowBurnInfo]);
 
@@ -210,9 +217,10 @@ export default function App() {
 
     socket.on('table:snapshot', (data) => {
       setSnapshot(data);
-      if (data.atmosphere) setAtmosphere(data.atmosphere);
       if (data.status === 'waiting') {
         setRoundResult(null);
+        clearBurnVisualTimers();
+        setActiveBurnVisual(null);
       }
     });
 
@@ -228,22 +236,56 @@ export default function App() {
       playKnockFanfare();
     });
 
-    socket.on('rainbow:burn', (payload) => {
-      playRainbowBurn();
-      vfxRef.current?.triggerRainbowBurn({
-        affectedSeatIndices: payload?.affectedSeatIndices || [],
-        mySeatIndex: mySeatIndexRef.current
-      });
-    });
-
+    // อีเวนต์ส่วนตัวแจ้งว่าไพ่ใบไหนในมือเราถูกเผา -> เปิดแอนิเมชันไฟไหม้จริงบนตัวการ์ดนั้นก่อนสลับใบใหม่
     socket.on('rainbow:burn_private', (payload) => {
+      clearBurnVisualTimers();
+
+      const cardSel = payload?.replacementCard?.id
+        ? `[data-card-id="${payload.replacementCard.id}"]`
+        : null;
+      latestBurnCardSelectorRef.current = cardSel;
+
       setRainbowBurnInfo({
         id: `rb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         ...payload
       });
-      if (payload?.replacementCard?.id) {
-        setNewlyDrawnCardId(payload.replacementCard.id);
+
+      if (payload?.burnedCard && payload?.replacementCard) {
+        setActiveBurnVisual({
+          stage: 'burning',
+          burnedCard: payload.burnedCard,
+          replacementCard: payload.replacementCard
+        });
+
+        // 1.85s: เปลี่ยนจากหน้าไพ่ที่ไหม้เป็นใบใหม่พร้อมแสงวาบพอดีกับจังหวะลำแสงแจกคืน
+        const t1 = setTimeout(() => {
+          setActiveBurnVisual({
+            stage: 'reforming',
+            burnedCard: payload.burnedCard,
+            replacementCard: payload.replacementCard
+          });
+        }, 1850);
+
+        // 2.85s: จบฉากเผาไพ่สมบูรณ์
+        const t2 = setTimeout(() => {
+          setActiveBurnVisual(null);
+        }, 2850);
+
+        burnTimersRef.current = [t1, t2];
       }
+    });
+
+    // อีเวนต์สาธารณะเพลิงสีรุ้ง -> เล่นเสียงดัง "ฟุ่ม..!" และยิงเปลวไฟลงพิกัดการ์ดจริง
+    socket.on('rainbow:burn', (payload) => {
+      playRainbowBurn();
+      // หน่วง 1 เฟรมให้ rainbow:burn_private และ DOM อัปเดตพิกัดการ์ดตรงเป๊ะ
+      requestAnimationFrame(() => {
+        vfxRef.current?.triggerRainbowBurn({
+          affectedSeatIndices: payload?.affectedSeatIndices || [],
+          mySeatIndex: mySeatIndexRef.current,
+          myCardSelector: latestBurnCardSelectorRef.current
+        });
+      });
     });
 
     socket.on('duel:explosion', (payload) => {
@@ -267,20 +309,6 @@ export default function App() {
       setSnapshot((prev) => (prev ? { ...prev, onlineCount } : prev));
     });
 
-    socket.on('world:atmosphere_changed', ({ atmosphere: nextAtm, log }) => {
-      setAtmosphere(nextAtm);
-      if (log?.message) showToast(log.message);
-      setSnapshot((prev) =>
-        prev
-          ? {
-              ...prev,
-              atmosphere: nextAtm,
-              recentLogs: [...(prev.recentLogs || []).slice(-15), log]
-            }
-          : prev
-      );
-    });
-
     socket.on('player:theme_updated', ({ player: updated }) => {
       setPlayer((curr) => (curr && curr.playerId === updated.playerId ? updated : curr));
     });
@@ -295,9 +323,10 @@ export default function App() {
 
     return () => {
       clearActionBusy();
+      clearBurnVisualTimers();
       socket.disconnect();
     };
-  }, [showToast, clearActionBusy]);
+  }, [showToast, clearActionBusy, clearBurnVisualTimers]);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -489,11 +518,13 @@ export default function App() {
     }
     localStorage.removeItem(STORAGE_KEY);
     joinedSocketKeyRef.current = null;
+    clearBurnVisualTimers();
     setPlayer(null);
     setPrivateHand(null);
     setRoundResult(null);
     setPrivateSwapInfo(null);
     setRainbowBurnInfo(null);
+    setActiveBurnVisual(null);
     setMySeatIndex(-1);
     setPaletteOpen(false);
   };
@@ -511,12 +542,18 @@ export default function App() {
       return;
     }
 
+    // หากผู้เล่นกดจั่วต่อเร็วกว่าแอนิเมชันเผาจบ ให้ปิดสถานะเผาเก่าให้เรียบร้อย
+    if (activeBurnVisual) {
+      clearBurnVisualTimers();
+      setActiveBurnVisual(null);
+    }
+
     const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.44, window.innerHeight * 0.44);
     if (privateHand?.canDrawDeck) {
       vfxRef.current?.triggerInstantFlash({
         x: from.x,
         y: from.y,
-        maxRadius: 100,
+        maxRadius: 114,
         colorA: '#D98A4E',
         colorB: '#FEF5D6'
       });
@@ -524,8 +561,6 @@ export default function App() {
 
     emitGameAction('game:draw_deck', {}, (res) => {
       if (res.actionId) markActionProcessed(res.actionId);
-
-      // หากจั่วเจอไพ่เวทเพลิงสีรุ้ง อีเวนต์ rainbow:burn จะเล่น VFX และเสียงเพลิงสีรุ้งเต็มรูปแบบแทน
       if (res.isRainbowBurn) return;
 
       playDrawWarp(false);
@@ -559,6 +594,11 @@ export default function App() {
       return;
     }
 
+    if (activeBurnVisual) {
+      clearBurnVisualTimers();
+      setActiveBurnVisual(null);
+    }
+
     const from = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
     const topSuit = snapshot?.discardTop ? SUIT_META[snapshot.discardTop.suit] : null;
     if (privateHand?.canTakeDiscard) {
@@ -566,7 +606,7 @@ export default function App() {
       vfxRef.current?.triggerInstantFlash({
         x: from.x,
         y: from.y,
-        maxRadius: 94,
+        maxRadius: 108,
         colorA: topSuit?.color || '#2A9D8F',
         colorB: topSuit?.sparkColor || '#DCF5F0'
       });
@@ -656,26 +696,12 @@ export default function App() {
     });
   };
 
-  const handleToggleAtmosphere = () => {
-    playCeramicTap();
-    const next = atmosphere === 'warm-cream' ? 'misty-sage' : 'warm-cream';
-    if (socketRef.current?.connected) {
-      socketRef.current.emit('world:set_atmosphere', { mode: next });
-    } else {
-      setAtmosphere(next);
-    }
-  };
-
   const isPlaying = snapshot?.status === 'playing';
   const hasActiveDuel = Boolean(snapshot?.duel);
 
   return (
-    <div
-      className={`ambient-canvas relative w-screen h-[100dvh] overflow-hidden ${
-        atmosphere === 'warm-cream' ? 'ambient-warm-cream' : 'ambient-misty-sage'
-      }`}
-    >
-      <AtmosphereCanvas layer="back" atmosphere={atmosphere} enabled={vfxEnabled} />
+    <div className="ambient-cozy-fancy relative w-screen h-[100dvh] overflow-hidden">
+      <AtmosphereCanvas layer="back" enabled={vfxEnabled} />
 
       <TableStage3D
         snapshot={snapshot}
@@ -703,7 +729,7 @@ export default function App() {
         }}
       />
 
-      <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
+      <AtmosphereCanvas layer="front" enabled={vfxEnabled} />
 
       <CardMagicVfxLayer ref={vfxRef} />
 
@@ -716,7 +742,7 @@ export default function App() {
               initial={{ opacity: 0, y: -14, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
               className="cozy-glass px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full flex items-center gap-2 text-[11px] sm:text-sm font-semibold text-[#3B312B]"
             >
               <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] shrink-0" />
@@ -726,7 +752,7 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {/* ป้ายแจ้งผลไพ่เวทเพลิงสีรุ้งเผาการ์ด (ไม่บังปุ่มจั่วต่อ) */}
+      {/* ป้ายแจ้งผลไพ่เวทเพลิงสีรุ้งเผาการ์ด */}
       <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
 
       {/* HUD มุมบน */}
@@ -749,14 +775,12 @@ export default function App() {
         myPlayerId={player?.playerId}
       />
 
-      {/* HUD มุมล่าง */}
+      {/* HUD มุมล่าง (ล็อกพื้นหลังถาวร เหลือเฉพาะฟีดสด + VFX/SFX) */}
       <div className={isPlaying ? 'hidden sm:block' : 'block'}>
         <ActivityLogHud logs={snapshot?.recentLogs || []} />
         <AmbienceControlHud
-          atmosphere={atmosphere}
           vfxEnabled={vfxEnabled}
           soundEnabled={soundEnabled}
-          onToggleAtmosphere={handleToggleAtmosphere}
           onToggleVfx={() => {
             playCeramicTap();
             setVfxEnabled((v) => !v);
@@ -791,6 +815,7 @@ export default function App() {
           privateHand={privateHand}
           discardHint={discardHint}
           newlyDrawnCardId={newlyDrawnCardId}
+          activeBurnVisual={activeBurnVisual}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
           busy={actionBusy}

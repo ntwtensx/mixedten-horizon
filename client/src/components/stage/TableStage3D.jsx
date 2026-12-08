@@ -22,9 +22,9 @@ function getSymmetricalPosition(relIdx, totalCount) {
 }
 
 /**
- * วงแหวนเวทมนตร์บนหน้าโต๊ะ 3D:
- * - state='spinning'  : ขึ้นมาแล้วหมุนตามเข็มช้าๆ ค้างอยู่บนโต๊ะตลอดจนกว่าจะทิ้งไพ่
- * - state='reversing' : หมุนย้อนกลับ (ทวนเข็ม) แล้วสลายเป็นละอองแสงหายไป
+ * วงแหวนมหาเวท 2 ชั้นสุดอลังบนหน้าโต๊ะ 3D:
+ * - ตอนจั่ว: วงนอกหมุนตามเข็มช้าๆ + วงในหมุนสวนทวนเข็ม + แสงออร่ากลางโต๊ะเรืองรองค้างไว้
+ * - ตอนทิ้ง: ทั้งสองวงหมุนย้อนกลับอย่างสง่างามและแตกสลายเป็นละอองแสง 24 จุดลอยขึ้นช้าๆ (2.2 วิ)
  */
 function PersistentTabletopMagicRing({ tableRing }) {
   const [hiddenAfterReverse, setHiddenAfterReverse] = useState(false);
@@ -32,12 +32,12 @@ function PersistentTabletopMagicRing({ tableRing }) {
   useEffect(() => {
     if (tableRing?.state === 'reversing') {
       const age = Date.now() - (tableRing.updatedAt || 0);
-      if (age > 1500) {
+      if (age > 2400) {
         setHiddenAfterReverse(true);
         return undefined;
       }
       setHiddenAfterReverse(false);
-      const t = setTimeout(() => setHiddenAfterReverse(true), Math.max(120, 1420 - age));
+      const t = setTimeout(() => setHiddenAfterReverse(true), Math.max(150, 2240 - age));
       return () => clearTimeout(t);
     }
     setHiddenAfterReverse(false);
@@ -47,32 +47,43 @@ function PersistentTabletopMagicRing({ tableRing }) {
   if (!tableRing || hiddenAfterReverse) return null;
 
   const isReversing = tableRing.state === 'reversing';
-  const gradId = `persist-ring-grad-${tableRing.id}`;
-  const glowId = `persist-ring-glow-${tableRing.id}`;
-  const moteAngles = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+  const gradOuterId = `grand-ring-outer-${tableRing.id}`;
+  const gradInnerId = `grand-ring-inner-${tableRing.id}`;
+  const glowId = `grand-ring-glow-${tableRing.id}`;
+  const moteAngles = Array.from({ length: 24 }, (_, i) => i * 15);
+  const twelveAngles = Array.from({ length: 12 }, (_, i) => i * 30);
 
   return (
     <div
       key={tableRing.id}
-      className={`absolute inset-3 pointer-events-none preserve-3d ${
+      className={`absolute inset-1.5 pointer-events-none preserve-3d ${
         isReversing ? 'magic-ring-shell-reversing' : 'magic-ring-shell-spinning'
       }`}
       aria-hidden="true"
     >
+      {/* แสงออร่าเวทมนตร์เรืองรองพื้นโต๊ะ */}
       <div
-        className={`w-full h-full ${
-          isReversing ? 'magic-ring-rotor-reversing' : 'magic-ring-rotor-spinning'
+        className="magic-ring-floor-aura absolute left-1/2 top-1/2 w-[92%] h-[92%] rounded-full pointer-events-none"
+        style={{
+          background: `radial-gradient(circle, ${tableRing.colorB}32 0%, ${tableRing.colorA}24 44%, transparent 72%)`
+        }}
+      />
+
+      {/* ชั้นนอก: วงแหวนรูน 12 ราศี + ศรเวท + เส้นอักขระ */}
+      <div
+        className={`absolute inset-0 ${
+          isReversing ? 'magic-ring-outer-reversing' : 'magic-ring-outer-spinning'
         }`}
       >
-        <svg viewBox="0 0 400 400" className="w-full h-full overflow-visible">
+        <svg viewBox="0 0 420 420" className="w-full h-full overflow-visible">
           <defs>
-            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={gradOuterId} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor={tableRing.colorA} />
               <stop offset="50%" stopColor="#FFFDF9" />
               <stop offset="100%" stopColor={tableRing.colorB} />
             </linearGradient>
-            <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
-              <feGaussianBlur stdDeviation="3.8" result="blur" />
+            <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -81,105 +92,179 @@ function PersistentTabletopMagicRing({ tableRing }) {
           </defs>
 
           <g filter={`url(#${glowId})`} fill="none">
+            {/* ขอบนอกคู่เรืองแสง */}
+            <circle cx="210" cy="210" r="202" stroke={`url(#${gradOuterId})`} strokeWidth="2.8" strokeOpacity="0.9" />
             <circle
-              cx="200"
-              cy="200"
-              r="186"
-              stroke={`url(#${gradId})`}
-              strokeWidth="3"
-              strokeDasharray="18 10 6 10"
+              cx="210"
+              cy="210"
+              r="194"
+              stroke={tableRing.colorB}
+              strokeWidth="1.6"
+              strokeDasharray="16 8 4 8"
               strokeLinecap="round"
             />
-            <circle
-              cx="200"
-              cy="200"
-              r="172"
-              stroke={tableRing.colorB}
-              strokeWidth="1.5"
-              strokeOpacity="0.78"
-            />
+            <circle cx="210" cy="210" r="181" stroke={`url(#${gradOuterId})`} strokeWidth="2.2" strokeOpacity="0.82" />
 
+            {/* หางศรเวทบอกทิศทางการหมุน (4 มุม) */}
             {[0, 90, 180, 270].map((deg) => (
-              <g key={deg} transform={`rotate(${deg} 200 200)`}>
+              <g key={`arc-${deg}`} transform={`rotate(${deg} 210 210)`}>
                 {!isReversing ? (
                   <>
                     <path
-                      d="M 200 20 A 180 180 0 0 1 327 73"
-                      stroke={`url(#${gradId})`}
-                      strokeWidth="3.8"
+                      d="M 210 14 A 196 196 0 0 1 348 71"
+                      stroke={`url(#${gradOuterId})`}
+                      strokeWidth="4.4"
                       strokeLinecap="round"
-                      strokeOpacity="0.86"
+                      strokeOpacity="0.92"
                     />
-                    <polygon points="334,78 318,75 328,62" fill="#FFFDF9" />
+                    <polygon points="356,77 338,73 349,59" fill="#FFFFFF" />
                   </>
                 ) : (
                   <>
                     <path
-                      d="M 200 20 A 180 180 0 0 0 73 73"
-                      stroke={`url(#${gradId})`}
-                      strokeWidth="4.2"
+                      d="M 210 14 A 196 196 0 0 0 72 71"
+                      stroke={`url(#${gradOuterId})`}
+                      strokeWidth="4.6"
                       strokeLinecap="round"
-                      strokeOpacity="0.92"
+                      strokeOpacity="0.95"
                     />
-                    <polygon points="66,78 82,75 72,62" fill="#FFFDF9" />
+                    <polygon points="64,77 82,73 71,59" fill="#FFFFFF" />
                   </>
                 )}
               </g>
             ))}
 
+            {/* หมุดอักขระและดวงดาว 12 ทิศรอบวงแหวน */}
+            {twelveAngles.map((deg, idx) => (
+              <g key={`glyph-${deg}`} transform={`rotate(${deg} 210 210)`}>
+                <line
+                  x1="210"
+                  y1="14"
+                  x2="210"
+                  y2="29"
+                  stroke={idx % 2 === 0 ? '#FFFFFF' : tableRing.colorB}
+                  strokeWidth="1.8"
+                />
+                {idx % 2 === 0 ? (
+                  <polygon
+                    points="210,10 216,19 210,28 204,19"
+                    fill="#FFFFFF"
+                    stroke={tableRing.colorA}
+                    strokeWidth="1.2"
+                  />
+                ) : (
+                  <circle cx="210" cy="21" r="3.6" fill={tableRing.colorB} stroke="#FFFFFF" strokeWidth="1" />
+                )}
+                {/* วงกลมรูนย่อย */}
+                <circle
+                  cx="210"
+                  cy="41"
+                  r="6.5"
+                  stroke={`url(#${gradOuterId})`}
+                  strokeWidth="1.3"
+                  strokeOpacity="0.72"
+                />
+              </g>
+            ))}
+
+            {/* รูปหกเหลี่ยมคู่ (12 แฉก Sacred Star) */}
             <polygon
-              points="200,48 238,162 352,200 238,238 200,352 162,238 48,200 162,162"
-              stroke={`url(#${gradId})`}
-              strokeWidth="2"
+              points="210,36 360,123 360,297 210,384 60,297 60,123"
+              stroke={`url(#${gradOuterId})`}
+              strokeWidth="1.8"
+              strokeOpacity="0.65"
+            />
+            <polygon
+              points="210,36 360,123 360,297 210,384 60,297 60,123"
+              transform="rotate(30 210 210)"
+              stroke={tableRing.colorA}
+              strokeWidth="1.4"
+              strokeOpacity="0.5"
+            />
+          </g>
+        </svg>
+      </div>
+
+      {/* ชั้นใน: แมนดาลาเวทมนตร์หมุนสวนทิศทางกับชั้นนอก */}
+      <div
+        className={`absolute inset-0 ${
+          isReversing ? 'magic-ring-inner-reversing' : 'magic-ring-inner-spinning'
+        }`}
+      >
+        <svg viewBox="0 0 420 420" className="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id={gradInnerId} x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={tableRing.colorB} />
+              <stop offset="50%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor={tableRing.colorA} />
+            </linearGradient>
+          </defs>
+
+          <g fill="none">
+            {/* วงแหวนชั้นใน 2 วง */}
+            <circle
+              cx="210"
+              cy="210"
+              r="142"
+              stroke={`url(#${gradInnerId})`}
+              strokeWidth="2.4"
+              strokeDasharray="10 6 3 6"
+              strokeOpacity="0.86"
+            />
+            <circle
+              cx="210"
+              cy="210"
+              r="116"
+              stroke={tableRing.colorA}
+              strokeWidth="2.2"
+              strokeOpacity="0.78"
+            />
+
+            {/* ดาว 8 แฉกกลางโต๊ะซ้อน 2 ชั้น */}
+            <polygon
+              points="210,72 246,174 348,210 246,246 210,348 174,246 72,210 174,174"
+              stroke={`url(#${gradInnerId})`}
+              strokeWidth="2.2"
+              strokeOpacity="0.82"
+            />
+            <polygon
+              points="210,88 238,182 332,210 238,238 210,332 182,238 88,210 182,182"
+              transform="rotate(45 210 210)"
+              stroke={tableRing.colorB}
+              strokeWidth="1.6"
               strokeOpacity="0.68"
             />
-            <polygon
-              points="200,48 238,162 352,200 238,238 200,352 162,238 48,200 162,162"
-              transform="rotate(45 200 200)"
-              stroke={tableRing.colorA}
-              strokeWidth="1.3"
-              strokeOpacity="0.48"
-            />
 
-            <circle
-              cx="200"
-              cy="200"
-              r="112"
-              stroke={`url(#${gradId})`}
-              strokeWidth="2.2"
-              strokeDasharray="8 8"
-            />
-
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-              <g key={`rune-${deg}`} transform={`rotate(${deg} 200 200)`}>
-                <polygon
-                  points="200,11 206,20 200,29 194,20"
-                  fill="#FFFDF9"
-                  stroke={tableRing.colorA}
-                  strokeWidth="1.2"
-                />
+            {/* เสี้ยวพระจันทร์ประดับ 4 ทิศ */}
+            {[45, 135, 225, 315].map((deg) => (
+              <g key={`cres-${deg}`} transform={`rotate(${deg} 210 210)`}>
+                <circle cx="210" cy="116" r="5" fill="#FFFFFF" fillOpacity="0.9" />
+                <circle cx="210" cy="142" r="3" fill={tableRing.colorB} />
               </g>
             ))}
           </g>
         </svg>
       </div>
 
-      {/* ละอองแสงแตกสลายลอยขึ้นเฉพาะจังหวะหมุนกลับตอนทิ้งไพ่ */}
+      {/* ละอองแสง 24 จุดแตกสลายลอยขึ้นสูงเมื่อหมุนย้อนกลับตอนทิ้งไพ่ */}
       {isReversing &&
         moteAngles.map((deg, i) => {
           const rad = (deg * Math.PI) / 180;
-          const left = 50 + 44 * Math.cos(rad);
-          const top = 50 + 44 * Math.sin(rad);
+          const radius = i % 2 === 0 ? 46 : 33;
+          const left = 50 + radius * Math.cos(rad);
+          const top = 50 + radius * Math.sin(rad);
           return (
             <span
               key={deg}
-              className="magic-ring-dissolve-mote absolute w-2.5 h-2.5 rounded-full"
+              className="magic-ring-dissolve-mote absolute rounded-full"
               style={{
                 left: `${left}%`,
                 top: `${top}%`,
-                animationDelay: `${(i % 4) * 55}ms`,
-                background: `radial-gradient(circle, #FFFFFF 10%, ${i % 2 === 0 ? tableRing.colorA : tableRing.colorB} 65%, transparent 100%)`,
-                boxShadow: `0 0 10px ${tableRing.colorA}`
+                width: i % 3 === 0 ? 11 : 7,
+                height: i % 3 === 0 ? 11 : 7,
+                animationDelay: `${(i % 6) * 75}ms`,
+                background: `radial-gradient(circle, #FFFFFF 12%, ${i % 2 === 0 ? tableRing.colorA : tableRing.colorB} 65%, transparent 100%)`,
+                boxShadow: `0 0 12px ${tableRing.colorA}`
               }}
             />
           );
@@ -188,9 +273,6 @@ function PersistentTabletopMagicRing({ tableRing }) {
   );
 }
 
-/**
- * ไพ่ 5-6 ใบบินวนรอบตัวผู้เล่นคนอื่น — ยกสูงขึ้นและเอียงระนาบหมุนวนขวางขึ้นนิดหน่อย
- */
 function OpponentOrbitingCards({ seat, isActiveTurn }) {
   const count = Math.max(0, Math.min(8, Number(seat.cardCount) || 0));
   if (count === 0) return null;
@@ -200,7 +282,6 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
 
   return (
     <div className="absolute left-1/2 top-1/2 w-[124px] h-[124px] pointer-events-none opponent-orbit-plane">
-      {/* เส้นวงโคจรเวทมนตร์ที่เอียงขวาง */}
       <div
         className="absolute inset-0 rounded-full pointer-events-none"
         style={{
@@ -210,10 +291,9 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
         }}
       />
 
-      {/* ตัวหมุนวงโคจรที่มีไพ่ทั้ง 5-6 ใบตั้งตรงบินวน */}
       <div
         className="absolute left-1/2 top-1/2 w-0 h-0 pointer-events-none opponent-orbit-ring"
-        style={{ '--orbit-speed': isActiveTurn ? '8.5s' : '14s' }}
+        style={{ '--orbit-speed': isActiveTurn ? '9.5s' : '15.5s' }}
       >
         {Array.from({ length: count }).map((_, idx) => {
           const deg = (360 / count) * idx;
@@ -247,24 +327,21 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
   );
 }
 
-/**
- * อนูเวทเล็กๆ ลอยวนเหนือศีรษะของคนที่กำลังถึงเทิร์น
- */
 function ActiveTurnHeadMotes({ theme }) {
   const cA = theme?.start || '#2A9D8F';
   const cB = theme?.end || '#FEF5D6';
 
   const orbitingMotes = [
-    { r: '22px', dur: '2.4s', delay: '0s', size: 6, color: '#FFFFFF' },
-    { r: '26px', dur: '3.1s', delay: '-0.8s', size: 5, color: cA },
-    { r: '19px', dur: '2.7s', delay: '-1.5s', size: 5.5, color: cB },
-    { r: '28px', dur: '3.5s', delay: '-2.1s', size: 4.5, color: '#FEF5D6' }
+    { r: '22px', dur: '2.7s', delay: '0s', size: 6, color: '#FFFFFF' },
+    { r: '26px', dur: '3.4s', delay: '-0.8s', size: 5, color: cA },
+    { r: '19px', dur: '3.0s', delay: '-1.5s', size: 5.5, color: cB },
+    { r: '28px', dur: '3.8s', delay: '-2.1s', size: 4.5, color: '#FEF5D6' }
   ];
 
   const risingMotes = [
-    { left: '24%', dur: '1.8s', delay: '0s', size: 4.5, color: cA },
-    { left: '52%', dur: '2.2s', delay: '0.55s', size: 5, color: '#FFFFFF' },
-    { left: '74%', dur: '1.9s', delay: '1.1s', size: 4, color: cB }
+    { left: '24%', dur: '2.0s', delay: '0s', size: 4.5, color: cA },
+    { left: '52%', dur: '2.4s', delay: '0.55s', size: 5, color: '#FFFFFF' },
+    { left: '74%', dur: '2.1s', delay: '1.1s', size: 4, color: cB }
   ];
 
   return (
@@ -272,13 +349,11 @@ function ActiveTurnHeadMotes({ theme }) {
       className="relative w-14 h-7 -mb-1 pointer-events-none flex items-center justify-center"
       aria-hidden="true"
     >
-      {/* วงแสงอ่อนๆ เหนือหัว */}
       <div
         className="w-10 h-3.5 rounded-full blur-[3px] opacity-65"
         style={{ background: `radial-gradient(circle, #FFFFFF 10%, ${cA} 70%, transparent 100%)` }}
       />
 
-      {/* อนูเวทหมุนวนรอบศีรษะ */}
       {orbitingMotes.map((m, idx) => (
         <span
           key={`orb-${idx}`}
@@ -295,7 +370,6 @@ function ActiveTurnHeadMotes({ theme }) {
         />
       ))}
 
-      {/* อนูเวทเล็กๆ ลอยขึ้นด้านบน */}
       {risingMotes.map((m, idx) => (
         <span
           key={`rise-${idx}`}
@@ -456,7 +530,7 @@ export default function TableStage3D({
             }`}
           />
 
-          {/* วงแหวนเวทมนตร์ค้างหมุนช้าๆ ตอนจั่ว -> หมุนทวนเข็มและสลายตอนทิ้ง */}
+          {/* วงแหวนมหาเวท 2 ชั้นบนหน้าโต๊ะ 3D */}
           <PersistentTabletopMagicRing tableRing={snapshot?.tableRing} />
 
           {status === 'starting' && countdownSec && (
@@ -589,10 +663,10 @@ export default function TableStage3D({
                   {discardTop && discardSuit ? (
                     <motion.div
                       key={`${discardTop.id}-${discardCount}`}
-                      initial={{ opacity: 0, scale: 0.68, filter: 'brightness(2.1) blur(3px)' }}
+                      initial={{ opacity: 0, scale: 0.65, filter: 'brightness(2.2) blur(4px)' }}
                       animate={{ opacity: 1, scale: 1, filter: 'brightness(1) blur(0px)' }}
                       exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.36, delay: 0.42, ease: 'easeOut' }}
+                      transition={{ duration: 0.55, delay: 0.96, ease: 'easeOut' }}
                       className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
                       style={{ borderColor: discardSuit.borderColor }}
                     >
@@ -701,7 +775,6 @@ export default function TableStage3D({
                   transform: 'translate(-50%, -50%) translateZ(8px)'
                 }}
               >
-                {/* จุดอ้างอิงพิกัด VFX ของวงโคจรไพ่ผู้เล่นคนอื่น (ยกสูงตามวงโคจรใหม่) */}
                 {seat.occupied && (
                   <div
                     data-seat-orbit={seat.seatIndex}
@@ -710,7 +783,6 @@ export default function TableStage3D({
                   />
                 )}
 
-                {/* ไพ่ 5-6 ใบบินวนรอบตัวเพื่อน (ยกสูงและเอียงระนาบขวางขึ้นเล็กน้อย) */}
                 {status === 'playing' && seat.occupied && !isMe && (
                   <OpponentOrbitingCards seat={seat} isActiveTurn={isActiveTurn} />
                 )}
@@ -757,13 +829,11 @@ export default function TableStage3D({
                   />
                 </div>
 
-                {/* ป้ายตัวละคร & ชื่อ + อนูเวทเล็กๆ บนหัวคนที่ถึงเทิร์น */}
                 <div
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
                   style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 62 : 76}px)` }}
                 >
                   <div className="billboard-upright flex flex-col items-center">
-                    {/* อนูเวทมนตร์เล็กๆ ลอยวนบนหัวผู้เล่นที่ถึงเทิร์น (หรือกำลังดวลเวท) */}
                     {(isActiveTurn || isDuelingSeat) && <ActiveTurnHeadMotes theme={seat.theme} />}
 
                     <div

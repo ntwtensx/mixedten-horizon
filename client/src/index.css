@@ -63,26 +63,41 @@ body,
   -webkit-tap-highlight-color: transparent;
 }
 
-.ambient-canvas {
-  transition: background-color 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+/* =====================================================================
+ * พื้นหลัง Cozy Fancy แบบล็อกโทนถาวร (Soft Enchanted Champagne & Pastel Aurora)
+ * นุ่มนวล อบอุ่น แฟนซี มีมิติแสงนวลๆ ไล่เฉดโดยไม่แย่งสายตาจากไพ่
+ * ===================================================================== */
+@keyframes fancyAuroraBreath {
+  0%, 100% {
+    background-position: 0% 50%, 0% 0%, 100% 0%, 50% 100%, 0% 100%;
+  }
+  50% {
+    background-position: 100% 50%, 6% 4%, 94% 6%, 54% 95%, 4% 94%;
+  }
 }
 
-.ambient-warm-cream {
-  background-color: #F6F0E6;
+.ambient-cozy-fancy {
+  background-color: #F4EDE6;
   background-image:
-    radial-gradient(circle at 12% 16%, rgba(217, 138, 78, 0.16), transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(212, 154, 42, 0.14), transparent 44%),
-    radial-gradient(circle at 80% 88%, rgba(42, 157, 143, 0.12), transparent 46%),
-    radial-gradient(circle at 16% 84%, rgba(196, 109, 138, 0.10), transparent 40%);
+    linear-gradient(135deg, #F8F1E9 0%, #F4E9EE 36%, #ECEAF6 68%, #F4EFE6 100%),
+    radial-gradient(ellipse at 12% 14%, rgba(235, 166, 118, 0.30) 0%, transparent 46%),
+    radial-gradient(ellipse at 88% 16%, rgba(169, 138, 219, 0.28) 0%, transparent 48%),
+    radial-gradient(ellipse at 82% 88%, rgba(118, 198, 191, 0.24) 0%, transparent 48%),
+    radial-gradient(ellipse at 16% 86%, rgba(226, 146, 174, 0.25) 0%, transparent 45%);
+  background-blend-mode: normal, multiply, multiply, multiply, multiply;
+  background-size: 140% 140%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  animation: fancyAuroraBreath 22s ease-in-out infinite;
 }
 
-.ambient-misty-sage {
-  background-color: #EAEFE8;
-  background-image:
-    radial-gradient(circle at 14% 18%, rgba(90, 154, 110, 0.18), transparent 44%),
-    radial-gradient(circle at 86% 16%, rgba(59, 154, 178, 0.16), transparent 42%),
-    radial-gradient(circle at 78% 86%, rgba(138, 107, 193, 0.13), transparent 46%),
-    radial-gradient(circle at 18% 82%, rgba(42, 157, 143, 0.14), transparent 40%);
+.ambient-cozy-fancy::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(255, 253, 249, 0.56) 0%, rgba(255, 253, 249, 0.0) 56%),
+    radial-gradient(circle at 50% 50%, transparent 62%, rgba(124, 96, 128, 0.10) 100%);
 }
 
 .stage-viewport {
@@ -97,7 +112,7 @@ body,
     scale(var(--board-scale))
     rotateX(calc(var(--board-tilt-x) + var(--parallax-y)))
     rotateZ(calc(var(--board-rotate-z) + var(--parallax-x)));
-  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .preserve-3d {
@@ -106,7 +121,7 @@ body,
 
 .ceramic-slab-round {
   border-radius: 9999px;
-  background: radial-gradient(circle at 32% 28%, #FFFDF9 0%, #FAF5EC 58%, #F3EADF 100%);
+  background: radial-gradient(circle at 32% 28%, #FFFDF9 0%, #FAF5EC 58%, #F2E8DD 100%);
   border: 3px solid rgba(255, 255, 255, 0.96);
   box-shadow:
     1px 1px 0 #e6dac8,
@@ -119,7 +134,7 @@ body,
     8px 8px 0 #aa967b,
     9px 9px 0 #aa967b,
     10px 10px 0 #9a8569,
-    22px 28px 46px rgba(91, 77, 66, 0.2);
+    22px 28px 50px rgba(96, 76, 86, 0.22);
 }
 
 .ceramic-seat-disc {
@@ -137,7 +152,7 @@ body,
 .board-ambient-shadow-round {
   border-radius: 9999px;
   transform: translateZ(-48px);
-  background: radial-gradient(circle at center, rgba(91, 77, 66, 0.25) 0%, rgba(91, 77, 66, 0.10) 52%, transparent 74%);
+  background: radial-gradient(circle at center, rgba(102, 78, 98, 0.25) 0%, rgba(91, 77, 66, 0.10) 52%, transparent 74%);
   filter: blur(22px);
 }
 
@@ -149,11 +164,11 @@ body,
 }
 
 .cozy-glass {
-  background: rgba(255, 253, 249, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 10px 28px rgba(59, 49, 43, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: rgba(255, 253, 249, 0.87);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 30px rgba(72, 54, 68, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
 .prism-face-top {
@@ -172,26 +187,26 @@ body,
 @keyframes magicFlameHalo {
   0%, 100% {
     transform: translateY(0px) scaleX(1) scaleY(1);
-    opacity: 0.72;
+    opacity: 0.75;
   }
   33% {
-    transform: translateY(-3px) scaleX(1.04) scaleY(1.06);
-    opacity: 0.92;
+    transform: translateY(-3px) scaleX(1.05) scaleY(1.07);
+    opacity: 0.95;
   }
   66% {
     transform: translateY(-1px) scaleX(0.98) scaleY(1.03);
-    opacity: 0.78;
+    opacity: 0.8;
   }
 }
 
 @keyframes magicFlameWisp {
   0%, 100% {
     transform: translateY(0px) scaleY(0.92) skewX(-5deg);
-    opacity: 0.65;
+    opacity: 0.68;
   }
   50% {
-    transform: translateY(-9px) scaleY(1.22) skewX(6deg);
-    opacity: 0.95;
+    transform: translateY(-10px) scaleY(1.26) skewX(6deg);
+    opacity: 0.96;
   }
 }
 
@@ -204,7 +219,7 @@ body,
     opacity: 0.95;
   }
   100% {
-    transform: translateY(-28px) scale(1.1);
+    transform: translateY(-30px) scale(1.15);
     opacity: 0;
   }
 }
@@ -212,45 +227,152 @@ body,
 @keyframes cardWarpArrivalFlash {
   0% {
     opacity: 1;
-    transform: scale(0.85);
+    transform: scale(0.84);
   }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.06);
+  45% {
+    opacity: 0.9;
+    transform: scale(1.07);
   }
   100% {
     opacity: 0;
-    transform: scale(1.15);
+    transform: scale(1.18);
   }
 }
 
 .magic-flame-halo {
   background: linear-gradient(155deg, var(--aura-a) 0%, var(--aura-b) 55%, var(--aura-a) 100%);
   filter: blur(8px);
-  animation: magicFlameHalo 2.3s ease-in-out infinite;
+  animation: magicFlameHalo 2.6s ease-in-out infinite;
 }
 
 .magic-flame-rim {
   background: linear-gradient(135deg, var(--aura-a), var(--aura-b), var(--aura-spark), var(--aura-a));
   background-size: 220% 220%;
-  animation: magicFlameHalo 2.8s ease-in-out infinite;
+  animation: magicFlameHalo 3.1s ease-in-out infinite;
 }
 
 .magic-flame-wisp {
   border-radius: 50% 50% 42% 42% / 72% 72% 28% 28%;
   background: linear-gradient(to top, var(--aura-a) 0%, var(--aura-b) 62%, rgba(255, 253, 249, 0) 100%);
   filter: blur(3.5px);
-  animation: magicFlameWisp 1.9s ease-in-out infinite;
+  animation: magicFlameWisp 2.2s ease-in-out infinite;
 }
 
 .magic-mote {
   border-radius: 9999px;
   background: radial-gradient(circle, #FFFDF9 0%, var(--aura-b) 55%, transparent 100%);
-  animation: magicMoteFloat 2s ease-out infinite;
+  animation: magicMoteFloat 2.3s ease-out infinite;
 }
 
 .card-warp-flash-overlay {
-  animation: cardWarpArrivalFlash 0.65s ease-out forwards;
+  animation: cardWarpArrivalFlash 0.95s ease-out forwards;
+}
+
+/* =====================================================================
+ * เอฟเฟกต์เผาไหม้เป็นไฟจริงๆ บนตัวการ์ดที่โดนไพ่เพลิงสีรุ้งเผา
+ * ===================================================================== */
+@keyframes cardRealFireChar {
+  0% {
+    clip-path: inset(100% 0 0 0);
+    opacity: 0.15;
+  }
+  20% {
+    clip-path: inset(58% 0 0 0);
+    opacity: 0.92;
+  }
+  68% {
+    clip-path: inset(8% 0 0 0);
+    opacity: 0.98;
+  }
+  100% {
+    clip-path: inset(0% 0 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes cardRealFireShake {
+  0%, 100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  18% {
+    transform: translate(-2px, -3px) rotate(-2.2deg);
+  }
+  38% {
+    transform: translate(2.5px, -4px) rotate(2deg);
+  }
+  58% {
+    transform: translate(-2px, -2px) rotate(-1.5deg);
+  }
+  78% {
+    transform: translate(1.8px, -3px) rotate(1.6deg);
+  }
+}
+
+@keyframes cardFireTongueLick {
+  0%, 100% {
+    transform: translateY(2px) scaleX(0.92) scaleY(0.9) skewX(-6deg);
+    opacity: 0.85;
+  }
+  35% {
+    transform: translateY(-10px) scaleX(1.1) scaleY(1.28) skewX(7deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(-5px) scaleX(0.96) scaleY(1.12) skewX(-4deg);
+    opacity: 0.92;
+  }
+}
+
+@keyframes cardFireAshSpark {
+  0% {
+    transform: translateY(12px) scale(0.45);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-58px) translateX(var(--spark-dx, 8px)) scale(0.15);
+    opacity: 0;
+  }
+}
+
+.card-burning-shake {
+  animation: cardRealFireShake 0.42s ease-in-out infinite;
+}
+
+.card-burn-char-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(28, 12, 8, 0.94) 0%,
+    rgba(88, 22, 10, 0.86) 36%,
+    rgba(232, 88, 26, 0.72) 66%,
+    rgba(255, 198, 66, 0.85) 84%,
+    rgba(255, 255, 240, 0.95) 95%,
+    transparent 100%
+  );
+  animation: cardRealFireChar 1.55s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+}
+
+.card-fire-tongue {
+  border-radius: 52% 48% 36% 36% / 76% 76% 24% 24%;
+  background: linear-gradient(
+    to top,
+    #FFF7D1 0%,
+    #FFB830 28%,
+    #F2542D 62%,
+    #C44B7D 84%,
+    rgba(138, 107, 193, 0) 100%
+  );
+  filter: blur(1.4px);
+  animation: cardFireTongueLick 0.58s ease-in-out infinite;
+}
+
+.card-fire-ember-spark {
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FFFFFF 15%, #FFC44D 55%, #F2542D 90%, transparent 100%);
+  box-shadow: 0 0 8px #FF8A2B;
+  animation: cardFireAshSpark 0.95s ease-out infinite;
 }
 
 /* =====================================================================
@@ -276,18 +398,17 @@ body,
 
 .opponent-orbit-plane {
   transform-style: preserve-3d;
-  /* ยกสูงขึ้น (56px) และเอียงระนาบขวางขึ้นเล็กน้อยให้ดูมีมิติ */
   transform: translate(-50%, -50%) translateZ(56px) rotateX(22deg) rotateY(-12deg);
 }
 
 .opponent-orbit-ring {
   transform-style: preserve-3d;
-  animation: opponentOrbitSpin var(--orbit-speed, 13s) linear infinite;
+  animation: opponentOrbitSpin var(--orbit-speed, 14s) linear infinite;
 }
 
 .opponent-orbit-card-body {
   backface-visibility: visible;
-  animation: opponentCardBob 2.3s ease-in-out infinite;
+  animation: opponentCardBob 2.6s ease-in-out infinite;
 }
 
 /* =====================================================================
@@ -317,36 +438,41 @@ body,
     opacity: 1;
   }
   100% {
-    transform: translateY(-22px) scale(1.05);
+    transform: translateY(-24px) scale(1.08);
     opacity: 0;
   }
 }
 
 .turn-head-mote-orbit {
-  animation: turnCrownMoteOrbit var(--mote-dur, 2.8s) linear infinite;
+  animation: turnCrownMoteOrbit var(--mote-dur, 3.1s) linear infinite;
 }
 
 .turn-head-mote-rise {
-  animation: turnCrownMoteRise var(--mote-dur, 2.1s) ease-out infinite;
+  animation: turnCrownMoteRise var(--mote-dur, 2.3s) ease-out infinite;
 }
 
 /* =====================================================================
- * วงแหวนเวทมนตร์บนหน้าโต๊ะ 3D (ค้างหมุนช้าๆ ตอนจั่ว -> หมุนย้อนกลับและสลายตอนทิ้ง)
+ * วงแหวนเวทมนตร์บนหน้าโต๊ะ 3D สุดอลัง (2 ชั้นหมุนสวนกัน + หมุนย้อนสลายช้าๆ 2.2 วิ)
  * ===================================================================== */
 @keyframes magicTableRingAppear {
   0% {
     opacity: 0;
-    transform: translateZ(4px) scale(0.76);
-    filter: blur(3px) brightness(1.5);
+    transform: translateZ(2px) scale(0.66);
+    filter: blur(5px) brightness(1.8);
+  }
+  55% {
+    opacity: 0.98;
+    transform: translateZ(9px) scale(1.03);
+    filter: blur(0px) brightness(1.25);
   }
   100% {
-    opacity: 0.88;
+    opacity: 0.92;
     transform: translateZ(7px) scale(1);
-    filter: blur(0px) brightness(1.05);
+    filter: blur(0px) brightness(1.08);
   }
 }
 
-@keyframes magicTableRingIdleCW {
+@keyframes magicTableRingOuterCW {
   0% {
     transform: rotateZ(0deg);
   }
@@ -355,66 +481,112 @@ body,
   }
 }
 
-@keyframes magicTableRingDissolveFade {
-  0% {
-    opacity: 0.94;
-    transform: translateZ(8px) scale(1);
-    filter: blur(0px) brightness(1.3);
-  }
-  65% {
-    opacity: 0.72;
-    transform: translateZ(12px) scale(1.06);
-    filter: blur(0.8px) brightness(1.15);
-  }
-  100% {
-    opacity: 0;
-    transform: translateZ(24px) scale(1.2);
-    filter: blur(8px) brightness(1.5);
-  }
-}
-
-@keyframes magicTableRingReverseCCW {
+@keyframes magicTableRingInnerCCW {
   0% {
     transform: rotateZ(0deg);
   }
   100% {
-    transform: rotateZ(-220deg);
+    transform: rotateZ(-360deg);
+  }
+}
+
+@keyframes magicTableRingDissolveFade {
+  0% {
+    opacity: 0.96;
+    transform: translateZ(8px) scale(1);
+    filter: blur(0px) brightness(1.45);
+  }
+  30% {
+    opacity: 0.92;
+    transform: translateZ(13px) scale(1.05);
+    filter: blur(0.4px) brightness(1.3);
+  }
+  72% {
+    opacity: 0.62;
+    transform: translateZ(20px) scale(1.12);
+    filter: blur(2.5px) brightness(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(34px) scale(1.26);
+    filter: blur(10px) brightness(1.65);
+  }
+}
+
+@keyframes magicTableRingReverseOuter {
+  0% {
+    transform: rotateZ(0deg);
+  }
+  100% {
+    transform: rotateZ(-240deg);
+  }
+}
+
+@keyframes magicTableRingReverseInner {
+  0% {
+    transform: rotateZ(0deg);
+  }
+  100% {
+    transform: rotateZ(300deg);
   }
 }
 
 @keyframes magicRingDissolveMote {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) translateZ(4px) scale(0.4);
+    transform: translate(-50%, -50%) translateZ(5px) scale(0.35);
   }
-  25% {
+  24% {
     opacity: 1;
-    transform: translate(-50%, -50%) translateZ(18px) scale(1.2);
+    transform: translate(-50%, -50%) translateZ(24px) scale(1.3);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) translateZ(64px) scale(0.2);
+    transform: translate(-50%, -50%) translateZ(92px) scale(0.15);
+  }
+}
+
+@keyframes magicRingPillarPulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: translate(-50%, -50%) translateZ(2px) scale(0.95);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) translateZ(6px) scale(1.04);
   }
 }
 
 .magic-ring-shell-spinning {
-  animation: magicTableRingAppear 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: magicTableRingAppear 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.magic-ring-rotor-spinning {
-  animation: magicTableRingIdleCW 20s linear infinite;
+.magic-ring-outer-spinning {
+  animation: magicTableRingOuterCW 26s linear infinite;
+}
+
+.magic-ring-inner-spinning {
+  animation: magicTableRingInnerCCW 19s linear infinite;
 }
 
 .magic-ring-shell-reversing {
-  animation: magicTableRingDissolveFade 1.38s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
+  animation: magicTableRingDissolveFade 2.2s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
 }
 
-.magic-ring-rotor-reversing {
-  animation: magicTableRingReverseCCW 1.38s cubic-bezier(0.2, 0.75, 0.3, 1) forwards;
+.magic-ring-outer-reversing {
+  animation: magicTableRingReverseOuter 2.2s cubic-bezier(0.2, 0.75, 0.3, 1) forwards;
+}
+
+.magic-ring-inner-reversing {
+  animation: magicTableRingReverseInner 2.2s cubic-bezier(0.2, 0.75, 0.3, 1) forwards;
 }
 
 .magic-ring-dissolve-mote {
-  animation: magicRingDissolveMote 1.32s ease-out forwards;
+  animation: magicRingDissolveMote 2.1s ease-out forwards;
+}
+
+.magic-ring-floor-aura {
+  animation: magicRingPillarPulse 3.2s ease-in-out infinite;
 }
 
 .cozy-scroll::-webkit-scrollbar {

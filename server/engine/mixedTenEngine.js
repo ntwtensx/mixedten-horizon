@@ -67,7 +67,7 @@ function scheduleRingCleanup(ringId, updatedAt) {
     ) {
       memoryStore.room.tableRing = null;
     }
-  }, 1600);
+  }, 2500);
 }
 
 function makeActionId(prefix) {
@@ -265,7 +265,7 @@ export function getPrivateHandPayload(playerId) {
 
   const recentDraw = room.lastDrawnCardByPlayer?.[playerId];
   const lastDrawnCardId =
-    recentDraw && Date.now() - recentDraw.at < 1500 ? recentDraw.cardId : null;
+    recentDraw && Date.now() - recentDraw.at < 2400 ? recentDraw.cardId : null;
 
   return {
     cards,
