@@ -1,8 +1,56 @@
 export const SUIT_META = {
-  spades: { symbol: '♠', color: '#3B312B', softBg: '#F7F1E8' },
-  clubs: { symbol: '♣', color: '#3B312B', softBg: '#F7F1E8' },
-  hearts: { symbol: '♥', color: '#C95B49', softBg: '#FCE8E4' },
-  diamonds: { symbol: '♦', color: '#C95B49', softBg: '#FCE8E4' }
+  hearts: {
+    key: 'hearts',
+    name: 'สตรอเบอร์รี่',
+    shortName: 'สตรอฯ',
+    emoji: '🍓',
+    color: '#D94B5A',
+    darkColor: '#A82E3C',
+    softBg: '#FDECEE',
+    cardBg: 'linear-gradient(160deg, #FFFDFD 0%, #FFF2F4 62%, #FDE4E8 100%)',
+    borderColor: '#F2B8C0',
+    shadowRim: '#E7BAC1',
+    buttonBg: 'linear-gradient(135deg, #E55362, #D97268)'
+  },
+  diamonds: {
+    key: 'diamonds',
+    name: 'ราสเบอร์รี่',
+    shortName: 'ราสฯ',
+    emoji: '🩷',
+    color: '#C44B7D',
+    darkColor: '#962E5A',
+    softBg: '#FCEBF2',
+    cardBg: 'linear-gradient(160deg, #FFFDFD 0%, #FFF2F8 62%, #FBE2EE 100%)',
+    borderColor: '#EAB5CA',
+    shadowRim: '#DFB6C6',
+    buttonBg: 'linear-gradient(135deg, #D9548B, #C46D8A)'
+  },
+  clubs: {
+    key: 'clubs',
+    name: 'บลูเบอร์รี่',
+    shortName: 'บลูฯ',
+    emoji: '🫐',
+    color: '#3B7FB8',
+    darkColor: '#255A88',
+    softBg: '#E8F3FC',
+    cardBg: 'linear-gradient(160deg, #FCFEFF 0%, #EFF7FE 62%, #DFEEFB 100%)',
+    borderColor: '#B4D3EE',
+    shadowRim: '#B4CBE0',
+    buttonBg: 'linear-gradient(135deg, #4C93CE, #3B9AB2)'
+  },
+  spades: {
+    key: 'spades',
+    name: 'แบล็กเบอร์รี่',
+    shortName: 'แบล็กฯ',
+    emoji: '🍇',
+    color: '#6A4FA3',
+    darkColor: '#4A337A',
+    softBg: '#F1ECFA',
+    cardBg: 'linear-gradient(160deg, #FDFCFF 0%, #F5F0FC 62%, #EAE1F8 100%)',
+    borderColor: '#CBBDE8',
+    shadowRim: '#C3B6DC',
+    buttonBg: 'linear-gradient(135deg, #795CB5, #8A6BC1)'
+  }
 };
 
 const SUM_VALUES = {
@@ -22,7 +70,7 @@ const SAME_FACE_RANKS = ['10', 'J', 'Q', 'K'];
 export const PAIR_BADGE_THEMES = [
   { label: 'คู่ 1', bg: '#FDECD8', text: '#B86424', border: '#D98A4E' },
   { label: 'คู่ 2', bg: '#DCF5F0', text: '#1F7F73', border: '#2A9D8F' },
-  { label: 'คู่ 3', bg: '#EDE6FA', text: '#6D4EA8', border: '#8A6BC1' }
+  { label: 'คู่ 3', bg: '#FEF5D6', text: '#A67212', border: '#D49A2A' }
 ];
 
 export function isValidPairRank(rankA, rankB) {
@@ -42,9 +90,6 @@ export function getNeededRankLabel(rank) {
   return need === 1 ? 'A' : String(need);
 }
 
-/**
- * หาชุดจับคู่ที่ดีที่สุดในมือ (สูงสุด 3 คู่) เพื่อให้ผู้เล่นมองเห็นคู่ได้ทันที
- */
 export function analyzeHandPairs(cards = []) {
   let bestPairs = [];
 

@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Hand
 } from 'lucide-react';
+import BerryIcon from '../utils/BerryIcon';
 import {
   SUIT_META,
   PAIR_BADGE_THEMES,
@@ -40,11 +41,11 @@ export default function CardHandTray({
   const canKnock = Boolean(privateHand?.canKnock);
 
   const discardTop = snapshot?.discardTop || null;
+  const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
   const activeSeat = (snapshot?.seats || []).find(
     (s) => s.seatIndex === snapshot?.activeSeatIndex
   );
 
-  // ล้างการ์ดที่เลือกไว้หากเปลี่ยนตาหรือการ์ดหายไปแล้ว
   useEffect(() => {
     if (!canDiscard || !rawCards.some((c) => c.id === selectedCardId)) {
       setSelectedCardId(null);
@@ -60,7 +61,6 @@ export default function CardHandTray({
 
   if (snapshot?.status !== 'playing') return null;
 
-  // โหมดผู้ชม (ไม่มีไพ่ในมือ)
   if (rawCards.length === 0) {
     return (
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 cozy-glass rounded-full px-4 py-2 text-xs font-bold text-[#5B4D42]">
@@ -72,7 +72,6 @@ export default function CardHandTray({
   const handleCardTap = (card) => {
     if (!canDiscard || busy) return;
     if (selectedCardId === card.id) {
-      // แตะซ้ำที่ใบเดิม -> ทิ้งไพ่ลงโต๊ะทันที
       setSelectedCardId(null);
       onDiscardCard(card.id);
     } else {
@@ -82,12 +81,11 @@ export default function CardHandTray({
 
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-40 w-full max-w-[660px] px-2 sm:px-4 pointer-events-none flex flex-col items-center"
+      className="fixed left-1/2 -translate-x-1/2 z-40 w-full max-w-[680px] px-2 sm:px-4 pointer-events-none flex flex-col items-center"
       style={{ bottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
       {/* แถบสถานะตาเล่น + ปุ่มจั่ว 2 ทาง / ปุ่มน็อก / ปุ่มทิ้งด่วน */}
       <div className="pointer-events-auto mb-2.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
-        {/* ป้ายบอกจังหวะการเล่น */}
         <div className="cozy-glass rounded-full px-3 py-1.5 flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#3B312B]">
           {isMyTurn ? (
             canDiscard ? (
@@ -115,7 +113,7 @@ export default function CardHandTray({
           )}
         </div>
 
-        {/* ปุ่มลัดจั่ว 2 ที่ (กดบนโต๊ะ 3D หรือกดปุ่มนี้ก็ได้ผลเหมือนกัน) */}
+        {/* ปุ่มลัดจั่ว 2 ที่ */}
         {isMyTurn && (canDrawDeck || canTakeDiscard) && (
           <div className="flex items-center gap-1.5">
             {canDrawDeck && (
@@ -131,21 +129,25 @@ export default function CardHandTray({
               </button>
             )}
 
-            {canTakeDiscard && discardTop && (
+            {canTakeDiscard && discardTop && discardSuit && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={onTakeDiscard}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold text-white shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-50 ${
-                  discardHint?.canKnockWithIt
-                    ? 'bg-[#D49A2A] ring-2 ring-[#FEF5D6] animate-pulse'
-                    : 'bg-[#2A9D8F] hover:bg-[#23867a]'
+                  discardHint?.canKnockWithIt ? 'ring-2 ring-[#FEF5D6] animate-pulse' : ''
                 }`}
+                style={{
+                  background: discardHint?.canKnockWithIt
+                    ? 'linear-gradient(135deg, #D49A2A, #D98A4E)'
+                    : discardSuit.buttonBg
+                }}
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <span className="w-4 h-4 rounded-full bg-white/90 flex items-center justify-center">
+                  <BerryIcon suit={discardTop.suit} size={13} />
+                </span>
                 <span>
-                  เก็บ [{discardTop.rank}
-                  {(SUIT_META[discardTop.suit] || SUIT_META.spades).symbol}]
+                  เก็บ {discardTop.rank} {discardSuit.shortName}
                   {discardHint?.canKnockWithIt ? ' • น็อก!' : ''}
                 </span>
               </button>
@@ -153,7 +155,7 @@ export default function CardHandTray({
           </div>
         )}
 
-        {/* ปุ่มประกาศน็อก (เมื่อครบ 3 คู่) */}
+        {/* ปุ่มประกาศน็อก */}
         {canKnock && (
           <motion.button
             type="button"
@@ -170,7 +172,7 @@ export default function CardHandTray({
           </motion.button>
         )}
 
-        {/* ปุ่มยืนยันทิ้งใบที่เลือกอยู่ (สำหรับคนถนัดกดปุ่มแทนปัดขึ้น) */}
+        {/* ปุ่มยืนยันทิ้งใบที่เลือกอยู่ */}
         {canDiscard && selectedCardId && (
           <button
             type="button"
@@ -188,10 +190,10 @@ export default function CardHandTray({
         )}
       </div>
 
-      {/* ถาดเรียงไพ่ 5-6 ใบ */}
+      {/* ถาดเรียงไพ่เบอร์รี่ 5-6 ใบ */}
       <div className="pointer-events-auto relative w-full flex flex-col items-center">
         <div className="cozy-glass rounded-[26px] px-2.5 pt-3.5 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3 shadow-2xl max-w-full">
-          {/* หัวถาดขนาดเล็ก: ตัวนับคู่ + ปุ่มจัดเรียง + รีเซ็ตรอบ */}
+          {/* หัวถาด */}
           <div className="flex items-center justify-between gap-3 mb-2 px-1 text-[10px] sm:text-[11px] font-bold text-[#7D6C5E]">
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded-full bg-[#F7F1E8] text-[#5B4D42]">
@@ -217,7 +219,6 @@ export default function CardHandTray({
                     ? 'bg-[#FDECD8] border-[#D98A4E]/40 text-[#B86424]'
                     : 'bg-[#F7F1E8] border-[#EFE7DB] text-[#7D6C5E]'
                 }`}
-                title="จัดเรียงไพ่ที่เข้าคู่ให้อยู่ติดกัน"
               >
                 <ArrowUpDown className="w-3 h-3" />
                 <span>{autoSorted ? 'เรียงคู่แล้ว' : 'เรียงตามรับ'}</span>
@@ -234,20 +235,19 @@ export default function CardHandTray({
             </div>
           </div>
 
-          {/* แถวไพ่ 5-6 ใบ */}
-          <div className="flex items-end justify-center -space-x-2 sm:space-x-2.5 pt-2 pb-1 px-0.5">
+          {/* แถวไพ่เบอร์รี่ 5-6 ใบ */}
+          <div className="flex items-end justify-center -space-x-1.5 sm:space-x-2.5 pt-2 pb-1 px-0.5">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
-                const suit = SUIT_META[card.suit] || SUIT_META.spades;
+                const suit = SUIT_META[card.suit] || SUIT_META.hearts;
                 const pairIdx = analysis.cardPairMap[card.id];
                 const pairTheme = pairIdx !== undefined ? PAIR_BADGE_THEMES[pairIdx] : null;
                 const isSelected = selectedCardId === card.id;
                 const isDragging = draggingCardId === card.id;
                 const needRank = getNeededRankLabel(card.rank);
 
-                // มุมพัดเบาๆ ให้เหมือนถือไพ่จริง
                 const mid = (displayCards.length - 1) / 2;
-                const tiltDeg = (idx - mid) * 2.2;
+                const tiltDeg = (idx - mid) * 2.1;
 
                 return (
                   <motion.div
@@ -257,10 +257,10 @@ export default function CardHandTray({
                     animate={{
                       opacity: 1,
                       y: isSelected ? -16 : 0,
-                      scale: isSelected ? 1.06 : 1,
+                      scale: isSelected ? 1.07 : 1,
                       rotate: isSelected || isDragging ? 0 : tiltDeg
                     }}
-                    exit={{ opacity: 0, y: -70, scale: 0.8 }}
+                    exit={{ opacity: 0, y: -72, scale: 0.8 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 26 }}
                     drag={canDiscard && !busy ? 'y' : false}
                     dragConstraints={{ top: -120, bottom: 8 }}
@@ -272,7 +272,6 @@ export default function CardHandTray({
                     }}
                     onDragEnd={(_, info) => {
                       setDraggingCardId(null);
-                      // ปัดขึ้นเกิน 60px หรือปัดเร็วขึ้น -> ทิ้งไพ่ทันที
                       if (canDiscard && !busy && (info.offset.y < -60 || info.velocity.y < -320)) {
                         setSelectedCardId(null);
                         onDiscardCard(card.id);
@@ -280,20 +279,20 @@ export default function CardHandTray({
                     }}
                     whileHover={canDiscard ? { y: -12, scale: 1.05 } : { y: -4 }}
                     onClick={() => handleCardTap(card)}
-                    className={`ceramic-card relative w-[60px] h-[94px] sm:w-[82px] sm:h-[124px] rounded-[14px] sm:rounded-[18px] p-1.5 sm:p-2 flex flex-col justify-between select-none shrink-0 transition-shadow ${
+                    className={`relative w-[62px] h-[98px] sm:w-[86px] sm:h-[130px] rounded-[15px] sm:rounded-[20px] p-1.5 sm:p-2 flex flex-col justify-between select-none shrink-0 transition-shadow ${
                       canDiscard ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default'
                     } ${
                       isSelected
-                        ? 'z-30 ring-2 ring-[#D98A4E] shadow-2xl'
+                        ? 'z-30 ring-2 ring-[#D98A4E]'
                         : isDragging
                           ? 'z-40 ring-2 ring-[#C95B49]'
                           : 'z-10'
                     }`}
-                    style={
-                      pairTheme && !isSelected
-                        ? { borderColor: pairTheme.border }
-                        : undefined
-                    }
+                    style={{
+                      background: suit.cardBg,
+                      border: `2px solid ${isSelected ? '#D98A4E' : suit.borderColor}`,
+                      boxShadow: `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
+                    }}
                   >
                     {/* ป้ายลอยเมื่อกำลังปัดขึ้นหรือแตะเลือก */}
                     {(isDragging || isSelected) && canDiscard && (
@@ -302,44 +301,71 @@ export default function CardHandTray({
                       </div>
                     )}
 
-                    {/* มุมซ้ายบน */}
+                    {/* กรอบตกแต่งด้านในบางๆ */}
                     <div
-                      className="flex items-center justify-between leading-none"
-                      style={{ color: suit.color }}
-                    >
-                      <span className="text-xs sm:text-base font-extrabold">{card.rank}</span>
-                      <span className="text-[11px] sm:text-sm">{suit.symbol}</span>
-                    </div>
+                      className="absolute inset-1 rounded-[11px] sm:rounded-[14px] border pointer-events-none opacity-65"
+                      style={{ borderColor: suit.borderColor }}
+                    />
 
-                    {/* หน้าไพ่ตรงกลาง */}
-                    <div className="flex flex-col items-center justify-center my-auto">
+                    {/* แถวบน: ตัวเลข + ไอคอนเบอร์รี่มุมขวา */}
+                    <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
                       <span
-                        className="text-2xl sm:text-3xl font-black leading-none"
+                        className="text-sm sm:text-lg font-black tracking-tight"
                         style={{ color: suit.color }}
                       >
                         {card.rank}
                       </span>
+                      <BerryIcon suit={card.suit} size={15} className="sm:w-[19px] sm:h-[19px] drop-shadow-sm" />
+                    </div>
+
+                    {/* ตรงกลาง: ไอคอนผลไม้น่ารัก + ป้ายคู่หรือป้ายคู่ที่ต้องการ */}
+                    <div className="relative z-10 flex flex-col items-center justify-center my-auto">
+                      <div
+                        className="w-9 h-9 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
+                        style={{ background: suit.softBg }}
+                      >
+                        <BerryIcon
+                          suit={card.suit}
+                          size={28}
+                          className="sm:w-[36px] sm:h-[36px] drop-shadow-sm"
+                        />
+                      </div>
+
                       {pairTheme ? (
                         <span
-                          className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-extrabold leading-none"
-                          style={{ background: pairTheme.bg, color: pairTheme.text }}
+                          className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-extrabold leading-none border"
+                          style={{
+                            background: pairTheme.bg,
+                            color: pairTheme.text,
+                            borderColor: pairTheme.border
+                          }}
                         >
                           {pairTheme.label}
                         </span>
                       ) : (
-                        <span className="mt-1 text-[8px] sm:text-[9px] font-semibold text-[#8C7A6B] leading-none">
+                        <span
+                          className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-bold leading-none bg-white/80"
+                          style={{ color: suit.darkColor }}
+                        >
                           คู่ {needRank}
                         </span>
                       )}
                     </div>
 
-                    {/* มุมขวาล่าง */}
-                    <div
-                      className="flex items-center justify-end gap-0.5 leading-none opacity-75"
-                      style={{ color: suit.color }}
-                    >
-                      <span className="text-[10px] sm:text-xs">{suit.symbol}</span>
-                      <span className="text-[10px] sm:text-xs font-extrabold">{card.rank}</span>
+                    {/* แถวล่าง: ชื่อผลไม้ย่อ + ตัวเลขมุมขวาล่าง */}
+                    <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
+                      <span
+                        className="hidden sm:inline text-[9px] font-bold opacity-80"
+                        style={{ color: suit.darkColor }}
+                      >
+                        {suit.shortName}
+                      </span>
+                      <span
+                        className="text-[11px] sm:text-xs font-black ml-auto opacity-85"
+                        style={{ color: suit.color }}
+                      >
+                        {card.rank}
+                      </span>
                     </div>
                   </motion.div>
                 );

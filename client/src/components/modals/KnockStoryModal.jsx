@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Crown, Sparkles, Coins, RotateCcw, X } from 'lucide-react';
+import BerryIcon from '../utils/BerryIcon';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META, PAIR_BADGE_THEMES } from '../utils/cardHelpers';
 
@@ -25,7 +26,6 @@ export default function KnockStoryModal({ result, onClose, onPrepareNextRound, b
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
             className="w-full max-w-lg rounded-[28px] bg-[#FFFDF9]/95 border border-white shadow-2xl overflow-hidden"
           >
-            {/* แถบสีหัวการ์ดตามธีมผู้ชนะ */}
             <div
               className="px-5 py-4 text-white flex items-center justify-between"
               style={{ background: gradient }}
@@ -56,7 +56,7 @@ export default function KnockStoryModal({ result, onClose, onPrepareNextRound, b
             </div>
 
             <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto cozy-scroll">
-              {/* หงายไพ่ทั้ง 3 คู่บนโต๊ะ */}
+              {/* หงายไพ่เบอร์รี่ทั้ง 3 คู่บนโต๊ะ */}
               <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-3.5">
                 <p className="text-[11px] font-bold text-[#7D6C5E] mb-2.5 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#D98A4E]" />
@@ -77,17 +77,21 @@ export default function KnockStoryModal({ result, onClose, onPrepareNextRound, b
                         >
                           {badge.label}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           {pair.map((card) => {
-                            const suit = SUIT_META[card.suit] || SUIT_META.spades;
+                            const suit = SUIT_META[card.suit] || SUIT_META.hearts;
                             return (
                               <div
                                 key={card.id}
-                                className="w-10 h-14 rounded-lg bg-[#FFFDF9] border border-[#DFD2BE] shadow-sm flex flex-col items-center justify-center leading-none"
-                                style={{ color: suit.color }}
+                                className="w-11 h-16 rounded-xl shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none border"
+                                style={{
+                                  background: suit.cardBg,
+                                  borderColor: suit.borderColor,
+                                  color: suit.color
+                                }}
                               >
                                 <span className="text-sm font-black">{card.rank}</span>
-                                <span className="text-xs mt-0.5">{suit.symbol}</span>
+                                <BerryIcon suit={card.suit} size={20} />
                               </div>
                             );
                           })}
@@ -98,7 +102,7 @@ export default function KnockStoryModal({ result, onClose, onPrepareNextRound, b
                 </div>
               </div>
 
-              {/* กล่องเล่าเรื่อง 3 จังหวะ (จังหวะเริ่มต้น -> จังหวะหักมุม -> ผลลัพธ์) */}
+              {/* กล่องเล่าเรื่อง 3 จังหวะ */}
               <div className="space-y-2">
                 {(result.storySteps || []).map((item, idx) => (
                   <motion.div

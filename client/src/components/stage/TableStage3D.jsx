@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Sparkles, Layers, CheckCircle2, Clock, Hand } from 'lucide-react';
 import Css3DPrism from './Css3DPrism';
+import BerryIcon from '../utils/BerryIcon';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
 
@@ -38,7 +39,7 @@ export default function TableStage3D({
   const discardCount = snapshot?.discardCount ?? 0;
   const discardPrismHeight = Math.max(10, Math.min(24, 10 + Math.round(discardCount * 0.7)));
   const discardTop = snapshot?.discardTop || null;
-  const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.spades : null;
+  const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
 
   const seats = snapshot?.seats || [];
   const status = snapshot?.status || 'waiting';
@@ -134,7 +135,6 @@ export default function TableStage3D({
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
-            {/* แสงวงแหวนชวนกดเมื่อถึงตาจั่ว */}
             {canDrawDeck && (
               <div
                 className="absolute -inset-3 rounded-2xl pointer-events-none animate-pulse"
@@ -190,7 +190,7 @@ export default function TableStage3D({
             </div>
           </div>
 
-          {/* จุดจั่วที่ 2: แท่นไพ่ทิ้งล่าสุด 3D Prism */}
+          {/* จุดจั่วที่ 2: แท่นไพ่ทิ้งล่าสุด 3D Prism (แสดงไพ่เบอร์รี่สีสดใส) */}
           <div
             className="absolute preserve-3d"
             style={{
@@ -215,8 +215,12 @@ export default function TableStage3D({
               width={78}
               length={106}
               height={discardPrismHeight}
-              topBackground="linear-gradient(155deg, #FFFDF9 0%, #F7F1E8 100%)"
-              sideColor="#D7C8B4"
+              topBackground={
+                discardSuit
+                  ? discardSuit.cardBg
+                  : 'linear-gradient(155deg, #FFFDF9 0%, #F7F1E8 100%)'
+              }
+              sideColor={discardSuit ? discardSuit.shadowRim : '#D7C8B4'}
               borderRadius={14}
               onClick={onTakeDiscard}
               title={canTakeDiscard ? 'กดเพื่อเก็บไพ่ใบล่าสุดขึ้นมือ' : 'กองไพ่ทิ้งล่าสุด'}
@@ -229,26 +233,31 @@ export default function TableStage3D({
               }
             >
               {discardTop && discardSuit ? (
-                <div className="relative w-full h-full p-2 flex flex-col justify-between select-none">
-                  <div
-                    className="flex items-center gap-0.5 leading-none font-extrabold text-sm"
-                    style={{ color: discardSuit.color }}
-                  >
-                    <span>{discardTop.rank}</span>
-                    <span className="text-xs">{discardSuit.symbol}</span>
+                <div
+                  className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
+                  style={{ borderColor: discardSuit.borderColor }}
+                >
+                  <div className="flex items-center justify-between leading-none">
+                    <span className="font-black text-base" style={{ color: discardSuit.color }}>
+                      {discardTop.rank}
+                    </span>
+                    <BerryIcon suit={discardTop.suit} size={15} />
                   </div>
-                  <div
-                    className="text-center text-3xl font-black leading-none"
-                    style={{ color: discardSuit.color }}
-                  >
-                    {discardTop.rank}
+
+                  <div className="flex flex-col items-center justify-center my-auto">
+                    <BerryIcon suit={discardTop.suit} size={32} className="drop-shadow-sm" />
                   </div>
-                  <div
-                    className="flex items-center justify-end gap-0.5 leading-none font-extrabold text-sm"
-                    style={{ color: discardSuit.color }}
-                  >
-                    <span className="text-xs">{discardSuit.symbol}</span>
-                    <span>{discardTop.rank}</span>
+
+                  <div className="flex items-center justify-between leading-none">
+                    <span
+                      className="text-[9px] font-bold opacity-85"
+                      style={{ color: discardSuit.darkColor }}
+                    >
+                      {discardSuit.shortName}
+                    </span>
+                    <span className="font-black text-xs" style={{ color: discardSuit.color }}>
+                      {discardTop.rank}
+                    </span>
                   </div>
                 </div>
               ) : (
@@ -264,19 +273,29 @@ export default function TableStage3D({
               style={{ transform: `translate(-50%, -50%) translateZ(${discardPrismHeight + 38}px)` }}
             >
               <div
-                className={`billboard-upright px-3 py-1 rounded-full border border-white shadow-md whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
+                className={`billboard-upright px-3 py-1 rounded-full border border-white shadow-md whitespace-nowrap text-[11px] font-bold flex items-center gap-1.5 ${
                   canTakeDiscard
                     ? discardHint?.canKnockWithIt
                       ? 'bg-[#D49A2A] text-white animate-bounce'
-                      : 'bg-[#2A9D8F] text-white animate-bounce'
-                    : 'bg-[#DCF5F0]/95 text-[#2A9D8F]'
+                      : 'text-white animate-bounce'
+                    : 'bg-[#FFFDF9]/95 text-[#5B4D42]'
                 }`}
+                style={
+                  canTakeDiscard && !discardHint?.canKnockWithIt && discardSuit
+                    ? { background: discardSuit.buttonBg }
+                    : undefined
+                }
               >
+                {discardTop && (
+                  <span className="w-4 h-4 rounded-full bg-white/95 flex items-center justify-center">
+                    <BerryIcon suit={discardTop.suit} size={13} />
+                  </span>
+                )}
                 {canTakeDiscard ? (
                   discardHint?.canKnockWithIt ? (
                     <span>✨ เก็บใบนี้แล้วน็อก!</span>
                   ) : (
-                    <span>แตะเก็บ [{discardTop?.rank}]</span>
+                    <span>แตะเก็บ {discardTop?.rank}</span>
                   )
                 ) : (
                   <span>
