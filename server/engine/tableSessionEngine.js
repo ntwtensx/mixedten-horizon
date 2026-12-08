@@ -1,5 +1,10 @@
 import { memoryStore, createEmptySeat, pushActivityLog } from '../models/db.js';
 import { getPlayerById, updatePlayerAppearance, getLeaderboard } from './playerService.js';
+import {
+  dealRoundHands,
+  getPrivateHandPayload,
+  handleSeatVacatedDuringPlay
+} from './mixedTenEngine.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
 
 const socketToPlayer = new Map();
@@ -15,6 +20,11 @@ export function registerTableBroadcaster(fn) {
 
 export function getOnlinePlayerIds() {
   return new Set(playerSockets.keys());
+}
+
+export function getSocketsForPlayer(playerId) {
+  const set = playerSockets.get(playerId);
+  return set ? Array.from(set) : [];
 }
 
 export function getReadySummary() {
@@ -45,6 +55,9 @@ export function getPublicTableSnapshot() {
     countdownSec: room.countdownSec,
     activeSeatIndex: room.activeSeatIndex,
     firstPlayerSeatIndex: room.firstPlayerSeatIndex,
+    turnPhase: room.turnPhase,
+    lastAction: room.lastAction,
+    lastRoundResult: room.lastRoundResult,
     deckCount: room.deckCount,
     discardTop: room.discardPile[room.discardPile.length - 1] || null,
     discardCount: room.discardPile.length,
@@ -79,20 +92,17 @@ export function cancelRoundCountdown(reasonMessage = null) {
   return wasCounting ? reasonMessage : null;
 }
 
-async function emitFullSync(toastText = null, accent = '#D98A4E') {
+async function emitFullSync(toastText = null, accent = '#D98A4E', syncHands = false) {
   if (!broadcastHook) return;
   const leaderboard = await getLeaderboard(getOnlinePlayerIds());
   broadcastHook({
     snapshot: getPublicTableSnapshot(),
     leaderboard,
-    toast: toastText ? { text: toastText, accent } : null
+    toast: toastText ? { text: toastText, accent } : null,
+    syncHands
   });
 }
 
-/**
- * เริ่มรอบเกมอย่างเป็นทางการ (สุ่ม/กำหนดคนเริ่มคนแรกที่ได้ 6 ใบ และคนอื่นได้ 5 ใบ)
- * ใน Phase 3 จะเสียบฟังก์ชันสับไพ่ 52 ใบจริงและส่งไพ่ส่วนตัวเข้าจุดนี้โดยตรง
- */
 export async function startRoundNow({ triggeredByName = 'โต๊ะจับคู่ผสมสิบ' } = {}) {
   cancelRoundCountdown();
 
@@ -106,7 +116,11 @@ export async function startRoundNow({ triggeredByName = 'โต๊ะจับ�
     throw new Error('ยังมีผู้เล่นที่ยังไม่ได้กดพร้อมบนโต๊ะ');
   }
 
-  // เลือกผู้เล่นคนแรกแบบหมุนเวียนตามรอบ (รอบแรกสุ่มจากคนที่นั่งอยู่)
+  // หากเพิ่งจบรอบก่อนหน้า ให้เพิ่มหมายเลขรอบ
+  if (memoryStore.room.status === 'round_over') {
+    memoryStore.room.roundNumber += 1;
+  }
+
   const firstIdx =
     memoryStore.room.firstPlayerSeatIndex === null
       ? occupiedSeats[Math.floor(Math.random() * occupiedSeats.length)].seatIndex
@@ -118,33 +132,19 @@ export async function startRoundNow({ triggeredByName = 'โต๊ะจับ�
           return occupiedSeats[nextPos].seatIndex;
         })();
 
-  let dealtTotal = 0;
-  for (const seat of memoryStore.room.seats) {
-    if (seat.occupied) {
-      const count =
-        seat.seatIndex === firstIdx
-          ? GAME_CONFIG.TABLE.FIRST_PLAYER_HAND_SIZE
-          : GAME_CONFIG.TABLE.INITIAL_HAND_SIZE;
-      seat.cardCount = count;
-      dealtTotal += count;
-    } else {
-      seat.cardCount = 0;
-    }
-  }
-
   memoryStore.room.status = 'playing';
   memoryStore.room.countdownSec = null;
   memoryStore.room.firstPlayerSeatIndex = firstIdx;
-  memoryStore.room.activeSeatIndex = firstIdx;
-  memoryStore.room.deckCount = Math.max(0, 52 - dealtTotal);
-  memoryStore.room.discardPile = [];
+
+  // แจกไพ่จริง 52 ใบ (คนเริ่มก่อน 6 ใบ คนอื่น 5 ใบ)
+  const { deckCount } = dealRoundHands(firstIdx);
 
   const firstSeat = memoryStore.room.seats[firstIdx];
   const log = await pushActivityLog({
     type: 'system',
     actorName: triggeredByName,
     actorAvatar: '🎴',
-    message: `เริ่มรอบที่ ${memoryStore.room.roundNumber}! ${firstSeat.name} ได้เริ่มก่อน (ถือ 6 ใบ) • เหลือกองจั่ว ${memoryStore.room.deckCount} ใบ`,
+    message: `เริ่มรอบที่ ${memoryStore.room.roundNumber}! แจกไพ่แล้ว — ${firstSeat.name} เริ่มก่อน (6 ใบ) • กองจั่วเหลือ ${deckCount} ใบ`,
     accent: '#2A9D8F'
   });
 
@@ -167,28 +167,27 @@ function beginAutoCountdown() {
     const summary = getReadySummary();
     if (!summary.canStart) {
       cancelRoundCountdown();
-      await emitFullSync('ยกเลิกการนับถอยหลังเนื่องจากสถานะผู้เล่นเปลี่ยนไป', '#C95B49');
+      await emitFullSync('ยกเลิกการนับถอยหลังเนื่องจากสถานะผู้เล่นเปลี่ยนไป', '#C95B49', false);
       return;
     }
 
     const nextSec = (memoryStore.room.countdownSec ?? 1) - 1;
     if (nextSec > 0) {
       memoryStore.room.countdownSec = nextSec;
-      await emitFullSync(null);
+      await emitFullSync(null, '#D98A4E', false);
       return;
     }
 
-    // ครบ 0 -> เริ่มรอบทันที
     clearInterval(countdownInterval);
     countdownInterval = null;
 
     try {
       const started = await startRoundNow({ triggeredByName: 'ระบบโต๊ะอัตโนมัติ' });
-      await emitFullSync(started.log.message, '#2A9D8F');
+      await emitFullSync(started.log.message, '#2A9D8F', true);
     } catch (err) {
       memoryStore.room.status = 'waiting';
       memoryStore.room.countdownSec = null;
-      await emitFullSync(err.message, '#C95B49');
+      await emitFullSync(err.message, '#C95B49', false);
     }
   }, 1000);
 }
@@ -200,6 +199,19 @@ export async function togglePlayerReady({ playerId, ready }) {
   }
   if (memoryStore.room.status === 'playing') {
     throw new Error('รอบเกมกำลังดำเนินอยู่แล้ว');
+  }
+
+  // ถ้าอยู่สถานะ round_over แล้วมีคนกดพร้อม ให้สลับกลับ waiting เพื่อเริ่มรอบใหม่
+  if (memoryStore.room.status === 'round_over') {
+    memoryStore.room.roundNumber += 1;
+    memoryStore.room.status = 'waiting';
+    memoryStore.room.deck = [];
+    memoryStore.room.deckCount = 52;
+    memoryStore.room.discardPile = [];
+    memoryStore.room.hands = {};
+    memoryStore.room.seats.forEach((s) => {
+      s.cardCount = 0;
+    });
   }
 
   const nextReady = typeof ready === 'boolean' ? ready : !seat.ready;
@@ -220,7 +232,7 @@ export async function togglePlayerReady({ playerId, ready }) {
   const summary = getReadySummary();
   if (summary.canStart) {
     beginAutoCountdown();
-    toastMsg = `พร้อมครบ ${summary.readyCount} คนแล้ว! เริ่มรอบที่ ${memoryStore.room.roundNumber} ใน 3 วินาที...`;
+    toastMsg = `พร้อมครบ ${summary.readyCount} คนแล้ว! แจกไพ่รอบที่ ${memoryStore.room.roundNumber} ใน 3 วินาที...`;
   } else {
     const canceled = cancelRoundCountdown('ยกเลิกการนับถอยหลังแล้ว');
     if (canceled) toastMsg = `${seat.name} ยกเลิกพร้อม — หยุดการนับถอยหลัง`;
@@ -240,14 +252,17 @@ export async function resetRoundToLobby({ playerId } = {}) {
   cancelRoundCountdown();
 
   const actor = playerId ? findPlayerSeat(playerId) : null;
-  if (memoryStore.room.status === 'playing') {
+  if (memoryStore.room.status === 'playing' || memoryStore.room.status === 'round_over') {
     memoryStore.room.roundNumber += 1;
   }
 
   memoryStore.room.status = 'waiting';
   memoryStore.room.countdownSec = null;
+  memoryStore.room.deck = [];
   memoryStore.room.deckCount = 52;
   memoryStore.room.discardPile = [];
+  memoryStore.room.hands = {};
+  memoryStore.room.lastRoundResult = null;
 
   for (const seat of memoryStore.room.seats) {
     seat.ready = false;
@@ -258,7 +273,7 @@ export async function resetRoundToLobby({ playerId } = {}) {
     type: 'system',
     actorName: actor?.name || 'โต๊ะจับคู่ผสมสิบ',
     actorAvatar: actor?.avatar || '🔄',
-    message: `เตรียมโต๊ะเข้าสู่รอบที่ ${memoryStore.room.roundNumber} — กรุณากดพร้อมใหม่ทุกคน`,
+    message: `เตรียมโต๊ะเข้าสู่รอบที่ ${memoryStore.room.roundNumber} — กรุณากดพร้อมเพื่อแจกไพ่`,
     accent: '#D98A4E'
   });
 
@@ -310,7 +325,6 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
       seat.cardCount = 0;
       newlySeated = true;
 
-      // หากกำลังนับถอยหลังแล้วมีคนใหม่เข้ามานั่ง (ยังไม่ได้กดพร้อม) ให้รอคนใหม่กดพร้อมก่อน
       if (memoryStore.room.status === 'starting') {
         cancelRoundCountdown();
       }
@@ -329,12 +343,14 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
   }
 
   const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+  const privateHand = getPrivateHandPayload(player.playerId);
 
   return {
     player,
     seatIndex: seat ? seat.seatIndex : -1,
     newlySeated,
     spectator: !seat,
+    privateHand,
     log,
     snapshot: getPublicTableSnapshot(),
     leaderboard
@@ -370,17 +386,11 @@ export async function leaveTableExplicit({ socketId, playerId }) {
     const idx = seat.seatIndex;
     memoryStore.room.seats[idx] = createEmptySeat(idx);
 
-    const occupiedLeft = memoryStore.room.seats.filter((s) => s.occupied);
     if (memoryStore.room.status === 'starting' && !getReadySummary().canStart) {
       cancelRoundCountdown();
     }
-    if (memoryStore.room.status === 'playing' && occupiedLeft.length < GAME_CONFIG.TABLE.MIN_PLAYERS) {
-      memoryStore.room.status = 'waiting';
-      memoryStore.room.deckCount = 52;
-      occupiedLeft.forEach((s) => {
-        s.ready = false;
-        s.cardCount = 0;
-      });
+    if (memoryStore.room.status === 'playing') {
+      handleSeatVacatedDuringPlay(idx, targetId);
     }
 
     log = await pushActivityLog({
@@ -429,6 +439,9 @@ export function handleSocketDisconnect(socketId, onVacateSeat) {
 
         if (memoryStore.room.status === 'starting' && !getReadySummary().canStart) {
           cancelRoundCountdown();
+        }
+        if (memoryStore.room.status === 'playing') {
+          handleSeatVacatedDuringPlay(idx, playerId);
         }
 
         const log = await pushActivityLog({

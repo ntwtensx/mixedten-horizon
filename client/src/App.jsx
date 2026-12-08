@@ -10,8 +10,11 @@ import LeaderboardHud from './components/hud/LeaderboardHud';
 import ActivityLogHud from './components/hud/ActivityLogHud';
 import AmbienceControlHud from './components/hud/AmbienceControlHud';
 import RoundControlBar from './components/hud/RoundControlBar';
+import CardHandTray from './components/hud/CardHandTray';
 import AuthModal from './components/modals/AuthModal';
 import ThemePickerModal from './components/modals/ThemePickerModal';
+import KnockStoryModal from './components/modals/KnockStoryModal';
+import { checkDiscardMatchHint } from './components/utils/cardHelpers';
 
 const STORAGE_KEY = 'phasomsib_player_id';
 
@@ -19,6 +22,9 @@ export default function App() {
   const socketRef = useRef(null);
   const [connected, setConnected] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
+  const [privateHand, setPrivateHand] = useState(null);
+  const [roundResult, setRoundResult] = useState(null);
+
   const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
   const [toast, setToast] = useState(null);
@@ -35,7 +41,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3800);
+    const t = setTimeout(() => setToast(null), 3600);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -48,6 +54,7 @@ export default function App() {
         if (res?.ok) {
           setPlayer(res.player);
           setMySeatIndex(res.seatIndex);
+          if (res.privateHand) setPrivateHand(res.privateHand);
           if (res.spectator) {
             showToast('โต๊ะเต็ม 4 ที่นั่งแล้ว — เข้าสู่โหมดรับชมข้างโต๊ะ');
           } else {
@@ -71,6 +78,7 @@ export default function App() {
           if (res?.ok) {
             setPlayer(res.player);
             setMySeatIndex(res.seatIndex);
+            if (res.privateHand) setPrivateHand(res.privateHand);
           }
         });
       }
@@ -81,6 +89,17 @@ export default function App() {
     socket.on('table:snapshot', (data) => {
       setSnapshot(data);
       if (data.atmosphere) setAtmosphere(data.atmosphere);
+      if (data.status === 'waiting') {
+        setRoundResult(null);
+      }
+    });
+
+    socket.on('hand:private', (handPayload) => {
+      setPrivateHand(handPayload);
+    });
+
+    socket.on('round:finished', (result) => {
+      setRoundResult(result);
     });
 
     socket.on('server:online_count', ({ onlineCount }) => {
@@ -102,6 +121,10 @@ export default function App() {
     });
 
     socket.on('player:theme_updated', ({ player: updated }) => {
+      setPlayer((curr) => (curr && curr.playerId === updated.playerId ? updated : curr));
+    });
+
+    socket.on('player:profile_synced', ({ player: updated }) => {
       setPlayer((curr) => (curr && curr.playerId === updated.playerId ? updated : curr));
     });
 
@@ -152,6 +175,25 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
+  const discardHint = useMemo(
+    () => checkDiscardMatchHint(privateHand?.cards || [], snapshot?.discardTop || null),
+    [privateHand, snapshot?.discardTop]
+  );
+
+  const emitGameAction = useCallback(
+    (eventName, payload = {}) => {
+      if (!player || !socketRef.current?.connected || actionBusy) return;
+      setActionBusy(true);
+      socketRef.current.emit(eventName, { playerId: player.playerId, ...payload }, (res) => {
+        setActionBusy(false);
+        if (res && !res.ok && res.error) {
+          showToast(res.error);
+        }
+      });
+    },
+    [player, actionBusy, showToast]
+  );
+
   const handleAuthenticated = (loggedPlayer) => {
     localStorage.setItem(STORAGE_KEY, loggedPlayer.playerId);
     setPlayer(loggedPlayer);
@@ -164,35 +206,39 @@ export default function App() {
     }
     localStorage.removeItem(STORAGE_KEY);
     setPlayer(null);
+    setPrivateHand(null);
+    setRoundResult(null);
     setMySeatIndex(-1);
     setPaletteOpen(false);
   };
 
-  const handleToggleReady = () => {
-    if (!player || !socketRef.current?.connected) return;
-    setActionBusy(true);
-    socketRef.current.emit('player:toggle_ready', { playerId: player.playerId }, (res) => {
-      setActionBusy(false);
-      if (res && !res.ok && res.error) showToast(res.error);
-    });
+  const handleDrawDeck = () => {
+    if (snapshot?.status !== 'playing') {
+      showToast('กดพร้อมครบทุกคน (อย่างน้อย 2 คน) เพื่อเริ่มแจกไพ่');
+      return;
+    }
+    emitGameAction('game:draw_deck');
   };
 
-  const handleStartRound = () => {
-    if (!player || !socketRef.current?.connected) return;
-    setActionBusy(true);
-    socketRef.current.emit('game:start_round', { playerId: player.playerId }, (res) => {
-      setActionBusy(false);
-      if (res && !res.ok && res.error) showToast(res.error);
-    });
+  const handleTakeDiscard = () => {
+    if (snapshot?.status !== 'playing') {
+      showToast('กองไพ่ทิ้ง — เมื่อเริ่มเกมสามารถเก็บใบล่าสุดจากจุดนี้ได้');
+      return;
+    }
+    emitGameAction('game:take_discard');
   };
 
-  const handleResetLobby = () => {
-    if (!player || !socketRef.current?.connected) return;
-    setActionBusy(true);
-    socketRef.current.emit('game:reset_lobby', { playerId: player.playerId }, (res) => {
-      setActionBusy(false);
-      if (res && !res.ok && res.error) showToast(res.error);
-    });
+  const handleDiscardCard = (cardId) => {
+    emitGameAction('game:discard_card', { cardId });
+  };
+
+  const handleDeclareKnock = () => {
+    emitGameAction('game:declare_knock');
+  };
+
+  const handlePrepareNextRound = () => {
+    setRoundResult(null);
+    emitGameAction('game:reset_lobby');
   };
 
   const handleSaveTheme = async ({ theme, avatar }) => {
@@ -222,6 +268,8 @@ export default function App() {
     }
   };
 
+  const isPlaying = snapshot?.status === 'playing';
+
   return (
     <div
       className={`ambient-canvas relative w-screen h-[100dvh] overflow-hidden ${
@@ -233,24 +281,19 @@ export default function App() {
       <TableStage3D
         snapshot={snapshot}
         myPlayerId={player?.playerId}
-        onInspectDeck={() =>
-          showToast(
-            snapshot?.status === 'playing'
-              ? `กองจั่วกลางเหลือ ${snapshot.deckCount} ใบ — พร้อมเชื่อมต่อการจั่วไพ่จริงใน Phase 3`
-              : 'กองจั่วกลาง (52 ใบ) — กดพร้อมครบทุกคนเพื่อเริ่มแจกไพ่'
-          )
-        }
-        onInspectDiscard={() => showToast('กองไพ่ทิ้ง — เก็บได้เฉพาะใบล่าสุดที่คนก่อนหน้าเพิ่งทิ้ง')}
+        privateHand={privateHand}
+        discardHint={discardHint}
+        onDrawDeck={handleDrawDeck}
+        onTakeDiscard={handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
           if (isMe) {
             setPaletteOpen(true);
           } else if (seat.occupied) {
-            const statusText =
-              snapshot?.status === 'playing'
-                ? `ถือไพ่ ${seat.cardCount} ใบ`
-                : seat.ready
-                  ? 'พร้อมแล้ว ✓'
-                  : 'รอกดพร้อม';
+            const statusText = isPlaying
+              ? `ถือไพ่ ${seat.cardCount} ใบ`
+              : seat.ready
+                ? 'พร้อมแล้ว ✓'
+                : 'รอกดพร้อม';
             showToast(`${seat.name} (${statusText}) • ชนะ ${seat.wins} รอบ`);
           } else {
             showToast('ที่นั่งว่าง — เมื่อผู้เล่นใหม่เข้าระบบจะถูกจัดเข้ามานั่งอัตโนมัติ');
@@ -260,7 +303,7 @@ export default function App() {
 
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* กึ่งกลางด้านบน: Animated Toast Banner (ขยับลงใต้แถบโปรไฟล์บนมือถือไม่ให้ซ้อนทับ) */}
+      {/* กึ่งกลางด้านบน: Animated Toast Banner */}
       <div className="fixed top-[76px] sm:top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[calc(100vw-24px)] sm:w-auto max-w-[420px] sm:max-w-[90vw] flex justify-center">
         <AnimatePresence mode="wait">
           {toast && (
@@ -279,7 +322,7 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {/* HUD 4 มุมจอ */}
+      {/* HUD มุมบน */}
       <ProfileHud
         player={player}
         seatIndex={mySeatIndex}
@@ -296,26 +339,44 @@ export default function App() {
         myPlayerId={player?.playerId}
       />
 
-      <ActivityLogHud logs={snapshot?.recentLogs || []} />
+      {/* HUD มุมล่าง: ซ่อนบนมือถือเฉพาะตอนกำลังถือไพ่เล่น เพื่อให้ถาดไพ่ 5-6 ใบกว้างเต็มนิ้ว */}
+      <div className={isPlaying ? 'hidden sm:block' : 'block'}>
+        <ActivityLogHud logs={snapshot?.recentLogs || []} />
+        <AmbienceControlHud
+          atmosphere={atmosphere}
+          vfxEnabled={vfxEnabled}
+          onToggleAtmosphere={handleToggleAtmosphere}
+          onToggleVfx={() => setVfxEnabled((v) => !v)}
+        />
+      </div>
 
-      <AmbienceControlHud
-        atmosphere={atmosphere}
-        vfxEnabled={vfxEnabled}
-        onToggleAtmosphere={handleToggleAtmosphere}
-        onToggleVfx={() => setVfxEnabled((v) => !v)}
-      />
+      {/* แถบกดพร้อม (แสดงเฉพาะตอนรอรอบ / นับถอยหลัง / จบรอบ) */}
+      {!isPlaying && (
+        <RoundControlBar
+          snapshot={snapshot}
+          player={player}
+          mySeat={mySeat}
+          onToggleReady={() => emitGameAction('player:toggle_ready')}
+          onStartRound={() => emitGameAction('game:start_round')}
+          onResetLobby={() => emitGameAction('game:reset_lobby')}
+          busy={actionBusy}
+        />
+      )}
 
-      {/* แถบกดพร้อม (Ready) & เริ่มรอบเกม */}
-      <RoundControlBar
+      {/* ถาดไพ่ 5-6 ใบ (แสดงตอนกำลังเล่น) */}
+      <CardHandTray
         snapshot={snapshot}
-        player={player}
-        mySeat={mySeat}
-        onToggleReady={handleToggleReady}
-        onStartRound={handleStartRound}
-        onResetLobby={handleResetLobby}
+        privateHand={privateHand}
+        discardHint={discardHint}
         busy={actionBusy}
+        onDrawDeck={handleDrawDeck}
+        onTakeDiscard={handleTakeDiscard}
+        onDiscardCard={handleDiscardCard}
+        onDeclareKnock={handleDeclareKnock}
+        onResetLobby={() => emitGameAction('game:reset_lobby')}
       />
 
+      {/* หน้าต่างเข้าสู่ระบบ / ปรับสี / เล่าเรื่อง 3 จังหวะตอนน็อก */}
       <AuthModal open={authReady && !player} onAuthenticated={handleAuthenticated} />
 
       <ThemePickerModal
@@ -323,6 +384,13 @@ export default function App() {
         player={player}
         onClose={() => setPaletteOpen(false)}
         onSave={handleSaveTheme}
+      />
+
+      <KnockStoryModal
+        result={roundResult}
+        busy={actionBusy}
+        onClose={() => setRoundResult(null)}
+        onPrepareNextRound={handlePrepareNextRound}
       />
     </div>
   );

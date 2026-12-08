@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { Sparkles, Layers, CheckCircle2, Clock } from 'lucide-react';
+import { Sparkles, Layers, CheckCircle2, Clock, Hand } from 'lucide-react';
 import Css3DPrism from './Css3DPrism';
 import { buildGradientCss } from '../utils/theme';
+import { SUIT_META } from '../utils/cardHelpers';
 
 const RELATIVE_SEAT_SLOTS = [
   { key: 'bottom-center', left: '78.2%', top: '78.2%' },
@@ -13,12 +14,13 @@ const RELATIVE_SEAT_SLOTS = [
 export default function TableStage3D({
   snapshot,
   myPlayerId,
-  onInspectDeck,
-  onInspectDiscard,
+  privateHand,
+  discardHint,
+  onDrawDeck,
+  onTakeDiscard,
   onInspectSeat
 }) {
   const handlePointerMove = (e) => {
-    // ทำงานเฉพาะเมาส์ (ไม่เอียงกระตุกบนหน้าจอสัมผัสมือถือ)
     if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth - 0.5) * 2;
     const ny = (e.clientY / window.innerHeight - 0.5) * 2;
@@ -33,9 +35,17 @@ export default function TableStage3D({
 
   const deckCount = snapshot?.deckCount ?? 52;
   const deckPrismHeight = Math.max(10, Math.round((deckCount / 52) * 34));
+  const discardCount = snapshot?.discardCount ?? 0;
+  const discardPrismHeight = Math.max(10, Math.min(24, 10 + Math.round(discardCount * 0.7)));
+  const discardTop = snapshot?.discardTop || null;
+  const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.spades : null;
+
   const seats = snapshot?.seats || [];
   const status = snapshot?.status || 'waiting';
   const countdownSec = snapshot?.countdownSec;
+
+  const canDrawDeck = Boolean(privateHand?.canDrawDeck);
+  const canTakeDiscard = Boolean(privateHand?.canTakeDiscard);
 
   const mySeatIndex = useMemo(() => {
     if (!myPlayerId) return 0;
@@ -72,9 +82,10 @@ export default function TableStage3D({
     <div
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="stage-viewport relative z-10 w-full h-full flex items-center justify-center overflow-hidden touch-manipulation"
+      className={`stage-viewport relative z-10 w-full h-full flex items-center justify-center overflow-hidden touch-manipulation ${
+        status === 'playing' ? 'stage-playing-layout' : ''
+      }`}
     >
-      {/* ขนาดฐานคงที่ 500px-550px แล้วให้ --board-scale ย่ออัตโนมัติบนมือถือเพื่อให้ 3D สมส่วนทุกชิ้น */}
       <div className="stage-board-3d relative w-[490px] h-[490px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px] shrink-0">
         <div className="board-ambient-shadow-round absolute -inset-8 pointer-events-none" />
 
@@ -105,7 +116,7 @@ export default function TableStage3D({
             >
               <div className="billboard-upright flex flex-col items-center">
                 <div className="w-20 h-20 rounded-full bg-[#FFFDF9]/95 border-4 border-[#D98A4E] shadow-2xl flex flex-col items-center justify-center animate-bounce">
-                  <span className="text-[10px] font-bold text-[#7D6C5E] leading-none">เริ่มใน</span>
+                  <span className="text-[10px] font-bold text-[#7D6C5E] leading-none">แจกไพ่ใน</span>
                   <span className="text-3xl font-extrabold text-[#D98A4E] leading-none mt-0.5">
                     {countdownSec}
                   </span>
@@ -114,80 +125,164 @@ export default function TableStage3D({
             </div>
           )}
 
-          {/* กองจั่ว 3D Prism */}
+          {/* จุดจั่วที่ 1: กองจั่วกลาง 3D Prism */}
           <div
             className="absolute preserve-3d"
             style={{
-              left: '40.5%',
-              top: '59.5%',
+              left: '40%',
+              top: '60%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
+            {/* แสงวงแหวนชวนกดเมื่อถึงตาจั่ว */}
+            {canDrawDeck && (
+              <div
+                className="absolute -inset-3 rounded-2xl pointer-events-none animate-pulse"
+                style={{
+                  background: 'radial-gradient(circle, rgba(217,138,78,0.55) 0%, transparent 72%)',
+                  transform: 'translateZ(2px)'
+                }}
+              />
+            )}
+
             <Css3DPrism
-              width={74}
-              length={102}
+              width={78}
+              length={106}
               height={deckPrismHeight}
-              topBackground="linear-gradient(145deg, #D98A4E 0%, #D49A2A 100%)"
+              topBackground={
+                canDrawDeck
+                  ? 'linear-gradient(145deg, #E28D4A 0%, #D49A2A 100%)'
+                  : 'linear-gradient(145deg, #D98A4E 0%, #C68B3A 100%)'
+              }
               sideColor="#E6D7C3"
               borderRadius={14}
-              onClick={onInspectDeck}
-              title="กองจั่วกลาง"
+              onClick={onDrawDeck}
+              title={canDrawDeck ? 'กดเพื่อจั่วไพ่ 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
+              className={canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''}
             >
-              <div className="w-[58px] h-[84px] rounded-[10px] border border-white/60 bg-white/15 flex flex-col items-center justify-center text-white">
+              <div className="w-[62px] h-[88px] rounded-[10px] border border-white/65 bg-white/15 flex flex-col items-center justify-center text-white">
                 <Layers className="w-5 h-5 mb-1 drop-shadow-sm" />
                 <span className="text-[10px] font-bold tracking-wider">กองจั่ว</span>
-                <span className="text-lg font-extrabold leading-none mt-0.5">{deckCount}</span>
+                <span className="text-xl font-extrabold leading-none mt-0.5">{deckCount}</span>
               </div>
             </Css3DPrism>
 
             <div
               className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-              style={{ transform: `translate(-50%, -50%) translateZ(${deckPrismHeight + 34}px)` }}
+              style={{ transform: `translate(-50%, -50%) translateZ(${deckPrismHeight + 38}px)` }}
             >
-              <div className="billboard-upright px-2.5 py-0.5 rounded-full bg-[#FFFDF9]/95 border border-white shadow-sm whitespace-nowrap text-[11px] font-semibold text-[#5B4D42]">
-                กองจั่ว • {deckCount} ใบ
+              <div
+                className={`billboard-upright px-3 py-1 rounded-full border border-white shadow-md whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
+                  canDrawDeck
+                    ? 'bg-[#D98A4E] text-white animate-bounce'
+                    : 'bg-[#FFFDF9]/95 text-[#5B4D42]'
+                }`}
+              >
+                {canDrawDeck ? (
+                  <>
+                    <Hand className="w-3 h-3" />
+                    <span>แตะจั่วกองกลาง</span>
+                  </>
+                ) : (
+                  <span>กองจั่ว • {deckCount} ใบ</span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* แท่นไพ่ทิ้งล่าสุด 3D Prism */}
+          {/* จุดจั่วที่ 2: แท่นไพ่ทิ้งล่าสุด 3D Prism */}
           <div
             className="absolute preserve-3d"
             style={{
-              left: '59.5%',
-              top: '40.5%',
+              left: '60%',
+              top: '40%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
+            {canTakeDiscard && (
+              <div
+                className="absolute -inset-3 rounded-2xl pointer-events-none animate-pulse"
+                style={{
+                  background: discardHint?.canKnockWithIt
+                    ? 'radial-gradient(circle, rgba(212,154,42,0.65) 0%, transparent 72%)'
+                    : 'radial-gradient(circle, rgba(42,157,143,0.55) 0%, transparent 72%)',
+                  transform: 'translateZ(2px)'
+                }}
+              />
+            )}
+
             <Css3DPrism
-              width={74}
-              length={102}
-              height={12}
-              topBackground="linear-gradient(145deg, #FFFDF9 0%, #F7F1E8 100%)"
+              width={78}
+              length={106}
+              height={discardPrismHeight}
+              topBackground="linear-gradient(155deg, #FFFDF9 0%, #F7F1E8 100%)"
               sideColor="#D7C8B4"
               borderRadius={14}
-              onClick={onInspectDiscard}
-              title="กองไพ่ทิ้งล่าสุด"
+              onClick={onTakeDiscard}
+              title={canTakeDiscard ? 'กดเพื่อเก็บไพ่ใบล่าสุดขึ้นมือ' : 'กองไพ่ทิ้งล่าสุด'}
+              className={
+                canTakeDiscard
+                  ? discardHint?.canKnockWithIt
+                    ? 'ring-4 ring-[#D49A2A] rounded-[14px]'
+                    : 'ring-4 ring-[#2A9D8F] rounded-[14px]'
+                  : ''
+              }
             >
-              {snapshot?.discardTop ? (
-                <div className="flex flex-col items-center justify-center text-[#3B312B]">
-                  <span className="text-2xl font-extrabold">{snapshot.discardTop.rank}</span>
-                  <span className="text-[10px] text-[#7D6C5E]">ใบล่าสุด</span>
+              {discardTop && discardSuit ? (
+                <div className="relative w-full h-full p-2 flex flex-col justify-between select-none">
+                  <div
+                    className="flex items-center gap-0.5 leading-none font-extrabold text-sm"
+                    style={{ color: discardSuit.color }}
+                  >
+                    <span>{discardTop.rank}</span>
+                    <span className="text-xs">{discardSuit.symbol}</span>
+                  </div>
+                  <div
+                    className="text-center text-3xl font-black leading-none"
+                    style={{ color: discardSuit.color }}
+                  >
+                    {discardTop.rank}
+                  </div>
+                  <div
+                    className="flex items-center justify-end gap-0.5 leading-none font-extrabold text-sm"
+                    style={{ color: discardSuit.color }}
+                  >
+                    <span className="text-xs">{discardSuit.symbol}</span>
+                    <span>{discardTop.rank}</span>
+                  </div>
                 </div>
               ) : (
-                <div className="w-[58px] h-[84px] rounded-[10px] border-2 border-dashed border-[#DFD2BE] flex flex-col items-center justify-center text-[#8C7A6B]">
+                <div className="w-[62px] h-[88px] rounded-[10px] border-2 border-dashed border-[#DFD2BE] flex flex-col items-center justify-center text-[#8C7A6B]">
                   <Sparkles className="w-4 h-4 mb-1 text-[#2A9D8F]" />
-                  <span className="text-[10px] font-semibold">ไพ่ทิ้ง</span>
+                  <span className="text-[10px] font-semibold">รอไพ่ทิ้ง</span>
                 </div>
               )}
             </Css3DPrism>
 
             <div
               className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-              style={{ transform: 'translate(-50%, -50%) translateZ(46px)' }}
+              style={{ transform: `translate(-50%, -50%) translateZ(${discardPrismHeight + 38}px)` }}
             >
-              <div className="billboard-upright px-2.5 py-0.5 rounded-full bg-[#DCF5F0]/95 border border-white shadow-sm whitespace-nowrap text-[11px] font-semibold text-[#2A9D8F]">
-                ไพ่ทิ้งล่าสุด
+              <div
+                className={`billboard-upright px-3 py-1 rounded-full border border-white shadow-md whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
+                  canTakeDiscard
+                    ? discardHint?.canKnockWithIt
+                      ? 'bg-[#D49A2A] text-white animate-bounce'
+                      : 'bg-[#2A9D8F] text-white animate-bounce'
+                    : 'bg-[#DCF5F0]/95 text-[#2A9D8F]'
+                }`}
+              >
+                {canTakeDiscard ? (
+                  discardHint?.canKnockWithIt ? (
+                    <span>✨ เก็บใบนี้แล้วน็อก!</span>
+                  ) : (
+                    <span>แตะเก็บ [{discardTop?.rank}]</span>
+                  )
+                ) : (
+                  <span>
+                    ไพ่ทิ้งล่าสุด{discardCount > 0 ? ` (${discardCount})` : ''}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -212,7 +307,7 @@ export default function TableStage3D({
                 {(isMe || isActiveTurn || (seat.occupied && seat.ready && status !== 'playing')) && (
                   <div
                     className={`absolute -inset-2.5 rounded-full blur-md pointer-events-none transition-opacity duration-300 ${
-                      isActiveTurn ? 'opacity-70 animate-pulse' : 'opacity-45'
+                      isActiveTurn ? 'opacity-75 animate-pulse' : 'opacity-45'
                     }`}
                     style={{
                       background: isActiveTurn

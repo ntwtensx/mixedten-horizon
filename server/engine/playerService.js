@@ -179,3 +179,50 @@ export async function updatePlayerAppearance({ playerId, theme, avatar }) {
   record.lastSeenAt = new Date().toISOString();
   return toPublicPlayer(record);
 }
+
+export async function recordRoundOutcome({
+  winnerId,
+  participantIds = [],
+  winnerReward = GAME_CONFIG.SCORING.BASE_WIN_COINS,
+  consolationCoins = GAME_CONFIG.SCORING.LOSER_CONSOLATION_COINS,
+  isInstantKnock = false
+}) {
+  const updatedMap = new Map();
+
+  for (const pid of participantIds) {
+    const isWinner = pid === winnerId;
+    const coinDelta = isWinner ? winnerReward : consolationCoins;
+    const winDelta = isWinner ? 1 : 0;
+    const instantDelta = isWinner && isInstantKnock ? 1 : 0;
+
+    if (isMongoConnected()) {
+      const updated = await PlayerModel.findOneAndUpdate(
+        { playerId: pid },
+        {
+          $inc: {
+            coins: coinDelta,
+            wins: winDelta,
+            roundsPlayed: 1,
+            instantKnocks: instantDelta
+          },
+          $set: { lastSeenAt: new Date() }
+        },
+        { new: true }
+      ).lean();
+
+      if (updated) updatedMap.set(pid, toPublicPlayer(updated));
+    } else {
+      const rec = memoryStore.players.get(pid);
+      if (rec) {
+        rec.coins = (rec.coins || 0) + coinDelta;
+        rec.wins = (rec.wins || 0) + winDelta;
+        rec.roundsPlayed = (rec.roundsPlayed || 0) + 1;
+        rec.instantKnocks = (rec.instantKnocks || 0) + instantDelta;
+        rec.lastSeenAt = new Date().toISOString();
+        updatedMap.set(pid, toPublicPlayer(rec));
+      }
+    }
+  }
+
+  return updatedMap;
+}

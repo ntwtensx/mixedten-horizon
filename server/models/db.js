@@ -28,9 +28,16 @@ export const memoryStore = {
     countdownSec: null,
     activeSeatIndex: 0,
     firstPlayerSeatIndex: null,
+    turnPhase: 'draw', // 'draw' | 'discard'
+    lastDrawSource: 'initial', // 'initial' | 'deck' | 'discard'
+    lastDrawCard: null,
+    lastAction: null,
+    lastRoundResult: null,
     seats: [0, 1, 2, 3].map((idx) => createEmptySeat(idx)),
+    deck: [],
     deckCount: 52,
-    discardPile: []
+    discardPile: [],
+    hands: {} // { [playerId]: Card[] } — เก็บเป็นความลับฝั่ง Server เท่านั้น
   },
   logs: [
     {
@@ -38,7 +45,7 @@ export const memoryStore = {
       type: 'system',
       actorName: 'โต๊ะจับคู่ผสมสิบ',
       actorAvatar: '🎴',
-      message: 'เปิดโต๊ะกลมจับคู่ผสมสิบแล้ว เข้าระบบและกดพร้อมเพื่อเริ่มรอบได้เลย',
+      message: 'เปิดโต๊ะกลมจับคู่ผสมสิบแล้ว เข้าระบบและกดพร้อมเพื่อเริ่มแจกไพ่ได้เลย',
       accent: '#D98A4E',
       createdAt: new Date().toISOString()
     }
