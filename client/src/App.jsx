@@ -17,6 +17,23 @@ import ThemePickerModal from './components/modals/ThemePickerModal';
 import KnockStoryModal from './components/modals/KnockStoryModal';
 import MagicDuelModal from './components/modals/MagicDuelModal';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
+import {
+  initAudioUnlock,
+  isSoundEnabled,
+  setSoundEnabled,
+  playCeramicTap,
+  playReadyToggle,
+  playCountdownTick,
+  playDealFan,
+  playDrawWarp,
+  playDiscardDissolve,
+  playDuelStart,
+  playBeamClash,
+  playDuelExplosion,
+  playShieldDeflect,
+  playCardSwap,
+  playKnockFanfare
+} from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
 
@@ -38,6 +55,12 @@ export default function App() {
   const joinedSocketKeyRef = useRef(null);
   const busyTimeoutRef = useRef(null);
 
+  // Refs กันเสียงซ้ำเมื่อ snapshot อัปเดตหลายรอบ
+  const lastCountdownSecRef = useRef(null);
+  const lastDuelIdRef = useRef(null);
+  const lastDuelRevealKeyRef = useRef(null);
+  const lastShieldDeflectIdRef = useRef(null);
+
   const [connected, setConnected] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
   const [privateHand, setPrivateHand] = useState(null);
@@ -47,6 +70,7 @@ export default function App() {
 
   const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled());
   const [toast, setToast] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
 
@@ -54,6 +78,11 @@ export default function App() {
   const [mySeatIndex, setMySeatIndex] = useState(-1);
   const [authReady, setAuthReady] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // ปลุก Web Audio Context ตั้งแต่แตะหน้าจอครั้งแรก
+  useEffect(() => {
+    initAudioUnlock();
+  }, []);
 
   const showToast = useCallback((text) => {
     setToast({ id: Date.now() + Math.random(), text });
@@ -77,6 +106,10 @@ export default function App() {
     }
   }, []);
 
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabledState((prev) => setSoundEnabled(!prev));
+  }, []);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3600);
@@ -95,9 +128,46 @@ export default function App() {
     }
   }, [snapshot?.duel]);
 
-  // ซิงค์ลำแสงดวลพลังเวทต่อเนื่องบนโต๊ะ 3D
+  // เสียงนับถอยหลัง 3 - 2 - 1
+  useEffect(() => {
+    if (snapshot?.status === 'starting' && snapshot?.countdownSec) {
+      if (lastCountdownSecRef.current !== snapshot.countdownSec) {
+        lastCountdownSecRef.current = snapshot.countdownSec;
+        playCountdownTick(snapshot.countdownSec);
+      }
+    } else {
+      lastCountdownSecRef.current = null;
+    }
+  }, [snapshot?.status, snapshot?.countdownSec]);
+
+  // ซิงค์ลำแสงดวลพลังเวท + เสียงเปิดศึก / ปะทะแต่ละยก / โล่กันสำเร็จ
   useEffect(() => {
     const duel = snapshot?.duel;
+
+    if (duel) {
+      if (lastDuelIdRef.current !== duel.id) {
+        lastDuelIdRef.current = duel.id;
+        playDuelStart();
+      }
+
+      if (duel.phase === 'round_reveal' && duel.lastReveal) {
+        const revealKey = `${duel.id}_r${duel.lastReveal.round}`;
+        if (lastDuelRevealKeyRef.current !== revealKey) {
+          lastDuelRevealKeyRef.current = revealKey;
+          playBeamClash(duel.lastReveal.outcome);
+        }
+      }
+
+      if (duel.phase === 'finished' && duel.challengerFailed) {
+        if (lastShieldDeflectIdRef.current !== duel.id) {
+          lastShieldDeflectIdRef.current = duel.id;
+          playShieldDeflect();
+        }
+      }
+    } else {
+      lastDuelIdRef.current = null;
+    }
+
     if (duel && (duel.phase === 'choosing' || duel.phase === 'round_reveal')) {
       vfxRef.current?.setDuelBeamState({
         challengerSeatIndex: duel.challenger.seatIndex,
@@ -138,7 +208,6 @@ export default function App() {
     });
 
     socket.on('hand:private', (handPayload) => {
-      // ซิงค์ ID ไพ่ที่เพิ่งจั่วตั้งแต่เฟรมแรกก่อนการ์ด Mount เพื่อให้รอจังหวะลำแสงวาร์ปพอดี
       if (handPayload?.lastDrawnCardId) {
         setNewlyDrawnCardId(handPayload.lastDrawnCardId);
       }
@@ -147,14 +216,17 @@ export default function App() {
 
     socket.on('round:finished', (result) => {
       setRoundResult(result);
+      playKnockFanfare();
     });
 
     socket.on('duel:explosion', (payload) => {
       vfxRef.current?.triggerDuelExplosion(payload);
+      playDuelExplosion();
     });
 
     socket.on('duel:swap_arc', (payload) => {
       vfxRef.current?.triggerDuelExplosion(payload);
+      playCardSwap();
     });
 
     socket.on('duel:swap_private', (swapPayload) => {
@@ -200,7 +272,7 @@ export default function App() {
     };
   }, [showToast, clearActionBusy]);
 
-  // 2) กู้คืนเซสชันเดิมจาก localStorage (ไม่ยิง join ซ้ำ)
+  // 2) กู้คืนเซสชันเดิมจาก localStorage
   useEffect(() => {
     const restoreSession = async () => {
       const savedId = localStorage.getItem(STORAGE_KEY);
@@ -231,7 +303,7 @@ export default function App() {
     restoreSession();
   }, []);
 
-  // 3) จุดเดียวสำหรับส่ง player:join_table เมื่อทั้ง Socket เชื่อมติดและมีบัญชีแล้ว (กันยิงซ้ำ)
+  // 3) ส่ง player:join_table เพียงจุดเดียว
   useEffect(() => {
     const socket = socketRef.current;
     if (!connected || !socket?.id || !player?.playerId) return;
@@ -265,11 +337,17 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
-  // ซิงค์ VFX วาร์ป/สลายทิ้งสำหรับแอ็กชันของผู้เล่นคนอื่น
+  // ซิงค์ VFX + เสียงสำหรับแจกไพ่และแอ็กชันของผู้เล่นคนอื่น
   useEffect(() => {
     const action = snapshot?.lastAction;
     const actionKey = action?.id || (action?.at ? `ts_${action.at}` : null);
     if (!actionKey || processedActionIdsRef.current.has(actionKey)) return;
+
+    if (action.type === 'deal') {
+      markActionProcessed(actionKey);
+      playDealFan();
+      return;
+    }
 
     if (action.seatIndex === mySeatIndex) {
       markActionProcessed(actionKey);
@@ -291,6 +369,7 @@ export default function App() {
       const cA = action.playerTheme?.start || '#D98A4E';
       const cB = action.playerTheme?.end || '#FEF5D6';
 
+      playDrawWarp(true);
       vfxRef.current?.triggerDeckWarp({
         fromX: from.x,
         fromY: from.y,
@@ -308,6 +387,7 @@ export default function App() {
       const cA = suit?.color || '#2A9D8F';
       const cB = suit?.sparkColor || '#DCF5F0';
 
+      playDrawWarp(true);
       vfxRef.current?.triggerDeckWarp({
         fromX: from.x,
         fromY: from.y,
@@ -325,6 +405,7 @@ export default function App() {
       const from = getAnchorCenter(orbitSelector, seatFallback.x, seatFallback.y);
       const to = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.55, window.innerHeight * 0.42);
 
+      playDiscardDissolve(true);
       vfxRef.current?.triggerDiscardDissolve({
         rect: orbitRect,
         fromX: from.x,
@@ -348,7 +429,6 @@ export default function App() {
       if (!player || !socketRef.current?.connected || actionBusy) return;
       setActionBusy(true);
       if (busyTimeoutRef.current) clearTimeout(busyTimeoutRef.current);
-      // ปลดล็อกอัตโนมัติใน 6 วิ หากสัญญาณขาดหาย
       busyTimeoutRef.current = setTimeout(() => {
         busyTimeoutRef.current = null;
         setActionBusy(false);
@@ -367,12 +447,14 @@ export default function App() {
   );
 
   const handleAuthenticated = (loggedPlayer) => {
+    playReadyToggle(true);
     localStorage.setItem(STORAGE_KEY, loggedPlayer.playerId);
     joinedSocketKeyRef.current = null;
     setPlayer(loggedPlayer);
   };
 
   const handleSwitchAccount = () => {
+    playCeramicTap();
     if (player && socketRef.current?.connected) {
       socketRef.current.emit('player:leave_table', { playerId: player.playerId });
     }
@@ -386,14 +468,22 @@ export default function App() {
     setPaletteOpen(false);
   };
 
+  const handleToggleReady = () => {
+    emitGameAction('player:toggle_ready', {}, (res) => {
+      playReadyToggle(Boolean(res?.seat?.ready));
+    });
+  };
+
   const handleDrawDeck = () => {
     if (snapshot?.status !== 'playing') {
+      playCeramicTap();
       showToast('กดพร้อมครบทุกคน (อย่างน้อย 2 คน) เพื่อเริ่มแจกไพ่');
       return;
     }
 
     const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.44, window.innerHeight * 0.44);
     if (privateHand?.canDrawDeck) {
+      playDrawWarp(false);
       vfxRef.current?.triggerInstantFlash({
         x: from.x,
         y: from.y,
@@ -430,6 +520,7 @@ export default function App() {
 
   const handleTakeDiscard = () => {
     if (snapshot?.status !== 'playing') {
+      playCeramicTap();
       showToast('กองไพ่ทิ้ง — เมื่อเริ่มเกมสามารถเก็บใบล่าสุดจากจุดนี้ได้');
       return;
     }
@@ -437,6 +528,7 @@ export default function App() {
     const from = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
     const topSuit = snapshot?.discardTop ? SUIT_META[snapshot.discardTop.suit] : null;
     if (privateHand?.canTakeDiscard) {
+      playDrawWarp(false);
       vfxRef.current?.triggerInstantFlash({
         x: from.x,
         y: from.y,
@@ -476,6 +568,7 @@ export default function App() {
     const suit = SUIT_META[card.suit] || SUIT_META.hearts;
     const to = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
 
+    playDiscardDissolve(false);
     vfxRef.current?.triggerDiscardDissolve({
       rect: sourceRect,
       fromX: window.innerWidth * 0.5,
@@ -505,12 +598,14 @@ export default function App() {
   };
 
   const handlePrepareNextRound = () => {
+    playCeramicTap();
     setRoundResult(null);
     emitGameAction('game:reset_lobby');
   };
 
   const handleSaveTheme = async ({ theme, avatar }) => {
     if (!player) return;
+    playReadyToggle(true);
     return new Promise((resolve) => {
       if (socketRef.current?.connected) {
         socketRef.current.emit(
@@ -528,6 +623,7 @@ export default function App() {
   };
 
   const handleToggleAtmosphere = () => {
+    playCeramicTap();
     const next = atmosphere === 'warm-cream' ? 'misty-sage' : 'warm-cream';
     if (socketRef.current?.connected) {
       socketRef.current.emit('world:set_atmosphere', { mode: next });
@@ -555,6 +651,7 @@ export default function App() {
         onDrawDeck={handleDrawDeck}
         onTakeDiscard={handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
+          playCeramicTap();
           if (isMe) {
             setPaletteOpen(true);
           } else if (seat.occupied) {
@@ -574,7 +671,6 @@ export default function App() {
 
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* เลเยอร์ Canvas เวทมนตร์ (z-[45] อยู่เหนือถาดไพ่ z-40 ไม่โดนบัง) */}
       <CardMagicVfxLayer ref={vfxRef} />
 
       {/* กึ่งกลางด้านบน: Animated Toast Banner */}
@@ -603,7 +699,10 @@ export default function App() {
         connected={connected}
         onlineCount={snapshot?.onlineCount}
         dbMode={snapshot?.db?.mode}
-        onOpenPalette={() => setPaletteOpen(true)}
+        onOpenPalette={() => {
+          playCeramicTap();
+          setPaletteOpen(true);
+        }}
         onSwitchAccount={handleSwitchAccount}
       />
 
@@ -619,8 +718,13 @@ export default function App() {
         <AmbienceControlHud
           atmosphere={atmosphere}
           vfxEnabled={vfxEnabled}
+          soundEnabled={soundEnabled}
           onToggleAtmosphere={handleToggleAtmosphere}
-          onToggleVfx={() => setVfxEnabled((v) => !v)}
+          onToggleVfx={() => {
+            playCeramicTap();
+            setVfxEnabled((v) => !v);
+          }}
+          onToggleSound={handleToggleSound}
         />
       </div>
 
@@ -630,9 +734,15 @@ export default function App() {
           snapshot={snapshot}
           player={player}
           mySeat={mySeat}
-          onToggleReady={() => emitGameAction('player:toggle_ready')}
-          onStartRound={() => emitGameAction('game:start_round')}
-          onResetLobby={() => emitGameAction('game:reset_lobby')}
+          onToggleReady={handleToggleReady}
+          onStartRound={() => {
+            playCeramicTap();
+            emitGameAction('game:start_round');
+          }}
+          onResetLobby={() => {
+            playCeramicTap();
+            emitGameAction('game:reset_lobby');
+          }}
           busy={actionBusy}
         />
       )}
@@ -644,6 +754,8 @@ export default function App() {
           privateHand={privateHand}
           discardHint={discardHint}
           newlyDrawnCardId={newlyDrawnCardId}
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
           busy={actionBusy}
           onDrawDeck={handleDrawDeck}
           onTakeDiscard={handleTakeDiscard}
@@ -653,7 +765,7 @@ export default function App() {
         />
       )}
 
-      {/* หน้าต่างดวลพลังเวท (บังคับดวล 2/3 -> ชนะเลือกไพ่ในมือสลับ / แพ้ไม่เกิดการสลับ) */}
+      {/* หน้าต่างดวลพลังเวท */}
       <MagicDuelModal
         duel={snapshot?.duel}
         myPlayerId={player?.playerId}

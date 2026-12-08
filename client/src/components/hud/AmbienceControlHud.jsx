@@ -1,11 +1,13 @@
 import React from 'react';
-import { Sun, Trees, Sparkles } from 'lucide-react';
+import { Sun, Trees, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 export default function AmbienceControlHud({
   atmosphere,
   vfxEnabled,
+  soundEnabled,
   onToggleAtmosphere,
-  onToggleVfx
+  onToggleVfx,
+  onToggleSound
 }) {
   return (
     <div
@@ -16,7 +18,7 @@ export default function AmbienceControlHud({
         type="button"
         onClick={onToggleAtmosphere}
         title={atmosphere === 'warm-cream' ? 'โทน Warm Cream' : 'โทน Misty Sage'}
-        className="p-2 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold flex items-center gap-1.5 transition-colors bg-[#F7F1E8] hover:bg-[#FDECD8] text-[#3B312B]"
+        className="p-2 sm:px-3 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold flex items-center gap-1.5 transition-colors bg-[#F7F1E8] hover:bg-[#FDECD8] text-[#3B312B]"
       >
         {atmosphere === 'warm-cream' ? (
           <>
@@ -41,6 +43,18 @@ export default function AmbienceControlHud({
       >
         <Sparkles className="w-4 h-4" />
         <span className="hidden sm:inline">{vfxEnabled ? 'VFX On' : 'VFX Off'}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onToggleSound}
+        title={soundEnabled ? 'ปิดเสียงเอฟเฟกต์' : 'เปิดเสียงเอฟเฟกต์'}
+        className={`p-2 sm:px-3 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+          soundEnabled ? 'bg-[#FDECD8] text-[#B86424]' : 'bg-[#F7F1E8] text-[#8C7A6B]'
+        }`}
+      >
+        {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+        <span className="hidden sm:inline">{soundEnabled ? 'SFX On' : 'Muted'}</span>
       </button>
     </div>
   );

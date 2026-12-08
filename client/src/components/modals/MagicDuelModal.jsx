@@ -4,6 +4,7 @@ import { Zap, ShieldCheck, Crown, Sparkles, ArrowLeftRight, Clock } from 'lucide
 import BerryIcon from '../utils/BerryIcon';
 import { SUIT_META } from '../utils/cardHelpers';
 import { buildGradientCss } from '../utils/theme';
+import { playDuelChoiceLock, playCeramicTap } from '../utils/soundEngine';
 
 const RPS_OPTIONS = [
   { id: 'rock', label: 'ค้อน', emoji: '✊', beat: 'ชนะกรรไกร' },
@@ -263,7 +264,7 @@ export default function MagicDuelModal({
                           key={opt.id}
                           type="button"
                           disabled={busy}
-                          onClick={() => onSubmitChoice(opt.id)}
+                          onClick={() => { playDuelChoiceLock(); onSubmitChoice(opt.id); }}
                           className="rounded-2xl bg-[#F7F1E8] hover:bg-[#FDECD8] border-2 border-[#EFE7DB] hover:border-[#D98A4E] py-3 px-2 flex flex-col items-center gap-1 transition-all active:scale-95 disabled:opacity-50 shadow-sm"
                         >
                           <span className="text-2xl sm:text-3xl leading-none">{opt.emoji}</span>
@@ -308,7 +309,7 @@ export default function MagicDuelModal({
                             key={card.id}
                             type="button"
                             disabled={busy}
-                            onClick={() => onPickSwapCard(card.id)}
+                            onClick={() => { playCeramicTap(); onPickSwapCard(card.id); }}
                             className="w-[56px] h-[84px] sm:w-[68px] sm:h-[98px] rounded-2xl border-2 p-1.5 flex flex-col items-center justify-between shadow-md hover:-translate-y-2 hover:ring-2 hover:ring-[#D98A4E] transition-all active:scale-95 disabled:opacity-50"
                             style={{
                               background: suit.cardBg,

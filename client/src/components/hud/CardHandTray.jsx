@@ -4,10 +4,11 @@ import {
   ArrowUp,
   Crown,
   Layers,
-  Sparkles,
   ArrowUpDown,
   RotateCcw,
-  Hand
+  Hand,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
 import {
@@ -17,12 +18,15 @@ import {
   sortCardsByPairs,
   getNeededRankLabel
 } from '../utils/cardHelpers';
+import { playCeramicTap, playPairSparkle } from '../utils/soundEngine';
 
 export default function CardHandTray({
   snapshot,
   privateHand,
   discardHint,
   newlyDrawnCardId,
+  soundEnabled,
+  onToggleSound,
   busy,
   onDrawDeck,
   onTakeDiscard,
@@ -31,9 +35,11 @@ export default function CardHandTray({
   onResetLobby
 }) {
   const [selectedCardId, setSelectedCardId] = useState(null);
-  const lastDragEndAtRef = useRef(0);
   const [draggingCardId, setDraggingCardId] = useState(null);
   const [autoSorted, setAutoSorted] = useState(true);
+  const lastDragEndAtRef = useRef(0);
+  const prevPairCountRef = useRef(0);
+  const prevRoundNumberRef = useRef(null);
 
   const rawCards = privateHand?.cards || [];
   const isMyTurn = Boolean(privateHand?.isMyTurn);
@@ -61,12 +67,39 @@ export default function CardHandTray({
 
   const analysis = useMemo(() => analyzeHandPairs(displayCards), [displayCards]);
 
+  // เล่นเสียงระฆังแก้วเมื่อจับคู่ในมือเพิ่มขึ้น (คู่ 1 -> คู่ 2 -> คู่ 3)
+  useEffect(() => {
+    if (snapshot?.status !== 'playing') {
+      prevPairCountRef.current = 0;
+      prevRoundNumberRef.current = null;
+      return;
+    }
+
+    if (prevRoundNumberRef.current !== snapshot.roundNumber) {
+      prevRoundNumberRef.current = snapshot.roundNumber;
+      prevPairCountRef.current = analysis.pairCount;
+      if (analysis.isCompleteKnock) {
+        setTimeout(() => playPairSparkle(3), 450);
+      }
+      return;
+    }
+
+    if (analysis.pairCount > prevPairCountRef.current) {
+      const targetLevel = analysis.pairCount;
+      setTimeout(() => playPairSparkle(targetLevel), 420);
+    }
+    prevPairCountRef.current = analysis.pairCount;
+  }, [analysis.pairCount, analysis.isCompleteKnock, snapshot?.status, snapshot?.roundNumber]);
+
   if (snapshot?.status !== 'playing') return null;
 
   if (rawCards.length === 0) {
     return (
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 cozy-glass rounded-full px-5 py-2.5 text-sm font-bold text-[#5B4D42]">
-        {privateHand?.waitingNextRound ? 'คุณนั่งรอเข้าเล่นรอบถัดไป' : กำลังรับชมรอบที่ } • ถึงตา {activeSeat?.avatar} {activeSeat?.name}
+        {privateHand?.waitingNextRound
+          ? 'คุณนั่งรอเข้าเล่นรอบถัดไป'
+          : `กำลังรับชมรอบที่ ${snapshot.roundNumber}`}{' '}
+        • ถึงตา {activeSeat?.avatar} {activeSeat?.name}
       </div>
     );
   }
@@ -84,6 +117,7 @@ export default function CardHandTray({
     if (selectedCardId === card.id) {
       triggerDiscardWithRect(card);
     } else {
+      playCeramicTap();
       setSelectedCardId(card.id);
     }
   };
@@ -93,11 +127,7 @@ export default function CardHandTray({
       className="fixed left-1/2 -translate-x-1/2 z-40 w-full max-w-[700px] px-2 sm:px-4 pointer-events-none flex flex-col items-center"
       style={{ bottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
-      {/* ===================================================================
-          ป้ายคำชี้แจงขนาดใหญ่ชัดเจนข้างบนไพ่ในมือ
-          - ตาจั่ว: [จั่วจากกองไพ่] [หยิบจากไพ่ทิ้ง]
-          - ตาทิ้ง: [เลือกทิ้งไพ่ในมือ] (+ ปุ่มประกาศน็อกถ้าครบ 3 คู่)
-         =================================================================== */}
+      {/* ป้ายคำชี้แจงขนาดใหญ่ชัดเจนเหนือไพ่ในมือ */}
       <div className="pointer-events-auto mb-3 w-full flex flex-col items-center gap-2">
         {isMyTurn ? (
           canDrawDeck || canTakeDiscard ? (
@@ -155,7 +185,6 @@ export default function CardHandTray({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               className="flex flex-wrap items-center justify-center gap-2"
             >
-              {/* ป้ายใหญ่แจ้งให้เลือกทิ้งไพ่ในมือ */}
               <div className="cozy-glass rounded-[22px] px-5 sm:px-7 py-2.5 sm:py-3 border-2 border-[#D98A4E]/75 shadow-xl flex items-center gap-2.5">
                 <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FDECD8] text-[#D98A4E] flex items-center justify-center shrink-0">
                   <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 animate-bounce" />
@@ -170,7 +199,6 @@ export default function CardHandTray({
                 </div>
               </div>
 
-              {/* ปุ่มประกาศน็อกขนาดใหญ่ (เมื่อครบ 3 คู่) */}
               {canKnock && (
                 <motion.button
                   type="button"
@@ -187,7 +215,6 @@ export default function CardHandTray({
                 </motion.button>
               )}
 
-              {/* ปุ่มกดยืนยันทิ้งใบที่เลือกอยู่ */}
               {canDiscard && selectedCardId && (
                 <button
                   type="button"
@@ -240,7 +267,10 @@ export default function CardHandTray({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setAutoSorted((v) => !v)}
+                onClick={() => {
+                  playCeramicTap();
+                  setAutoSorted((v) => !v);
+                }}
                 className={`px-2 py-0.5 rounded-full border transition-colors inline-flex items-center gap-1 ${
                   autoSorted
                     ? 'bg-[#FDECD8] border-[#D98A4E]/40 text-[#B86424]'
@@ -251,9 +281,26 @@ export default function CardHandTray({
                 <span>{autoSorted ? 'เรียงคู่แล้ว' : 'เรียงตามรับ'}</span>
               </button>
 
+              {/* ปุ่มเปิด-ปิดเสียงบนมือถือระหว่างถือไพ่ */}
               <button
                 type="button"
-                onClick={onResetLobby}
+                onClick={onToggleSound}
+                title={soundEnabled ? 'ปิดเสียงเอฟเฟกต์' : 'เปิดเสียงเอฟเฟกต์'}
+                className={`sm:hidden p-1 rounded-full transition-colors ${
+                  soundEnabled
+                    ? 'bg-[#FDECD8] text-[#B86424]'
+                    : 'bg-[#F7F1E8] text-[#8C7A6B]'
+                }`}
+              >
+                {soundEnabled ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playCeramicTap();
+                  onResetLobby();
+                }}
                 title="เริ่มรอบใหม่ / กลับหน้ารอพร้อม"
                 className="p-1 rounded-full bg-[#F7F1E8] hover:bg-[#FCE8E4] text-[#7D6C5E] hover:text-[#C95B49] transition-colors"
               >
@@ -320,6 +367,7 @@ export default function CardHandTray({
                     dragElastic={0.22}
                     dragSnapToOrigin
                     onDragStart={() => {
+                      playCeramicTap();
                       setDraggingCardId(card.id);
                       setSelectedCardId(card.id);
                     }}
@@ -395,7 +443,6 @@ export default function CardHandTray({
                           : `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
                       }}
                     >
-                      {/* แสงวาบบนหน้าไพ่ตอนวาร์ปลงช่องเสร็จพอดี */}
                       {isNewlyWarped && (
                         <div
                           className="card-warp-flash-overlay absolute inset-0 rounded-[14px] sm:rounded-[18px] pointer-events-none z-30"
@@ -433,13 +480,13 @@ export default function CardHandTray({
 
                       <div className="relative z-10 flex flex-col items-center justify-center my-auto">
                         <div
-                          className="w-9 h-9 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
+                          className="w-8 h-8 min-[390px]:w-9 min-[390px]:h-9 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
                           style={{ background: suit.softBg }}
                         >
                           <BerryIcon
                             suit={card.suit}
-                            size={28}
-                            className="sm:w-[36px] sm:h-[36px] drop-shadow-sm"
+                            size={24}
+                            className="min-[390px]:w-[28px] min-[390px]:h-[28px] sm:w-[36px] sm:h-[36px] drop-shadow-sm"
                           />
                         </div>
 
