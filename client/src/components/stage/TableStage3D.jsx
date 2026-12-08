@@ -528,7 +528,7 @@ export default function TableStage3D({
       <div className="stage-board-3d relative w-[490px] h-[490px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px] shrink-0">
         <div className="board-ambient-shadow-round absolute -inset-8 pointer-events-none" />
 
-        <div className={`ceramic-slab-round relative w-full h-full preserve-3d transition-all duration-500 ${duel ? 'duel-table-radiance' : ''}`}>
+        <div className={`ceramic-slab-round relative w-full h-full preserve-3d transition-shadow duration-500 ${duel ? 'duel-table-radiance' : ''}`}>
           <div
             className="absolute inset-6 rounded-full border border-[#EFE7DB] pointer-events-none"
             style={{
@@ -537,6 +537,11 @@ export default function TableStage3D({
               boxShadow: 'inset 0 6px 22px rgba(91, 77, 66, 0.08)'
             }}
           />
+
+          {/* แสงสว่างวาบเฉพาะพื้นโต๊ะตอนดวลเวท ไม่ยุบ 3D ของตัวละคร */}
+          {duel && (
+            <div className="duel-table-floor-flash absolute inset-4 rounded-full pointer-events-none" />
+          )}
 
           <div
             className={`absolute inset-[24%] rounded-full border border-dashed pointer-events-none transition-colors duration-500 ${

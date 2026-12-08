@@ -631,7 +631,7 @@ body,
       0 0 46px rgba(255, 240, 198, 0.88),
       0 0 98px rgba(166, 108, 255, 0.55),
       0 0 140px rgba(77, 166, 255, 0.35);
-    filter: brightness(1.08);
+
   }
   50% {
     box-shadow:
@@ -643,7 +643,7 @@ body,
       0 0 68px rgba(255, 248, 220, 0.98),
       0 0 130px rgba(166, 108, 255, 0.72),
       0 0 180px rgba(255, 214, 92, 0.45);
-    filter: brightness(1.16);
+
   }
 }
 
@@ -691,11 +691,9 @@ body,
 @keyframes chibiDuelCast {
   0%, 100% {
     margin-top: 0px;
-    filter: brightness(1.06);
   }
   50% {
-    margin-top: -2px;
-    filter: brightness(1.18) drop-shadow(0 0 10px rgba(255, 240, 190, 0.75));
+    margin-top: -3px;
   }
 }
 
@@ -711,15 +709,12 @@ body,
 @keyframes chibiHitRecoil {
   0%, 100% {
     margin-top: 0px;
-    filter: brightness(1);
   }
   25% {
-    margin-top: 4px;
-    filter: brightness(1.45);
+    margin-top: 5px;
   }
   60% {
     margin-top: 2px;
-    filter: brightness(0.95);
   }
 }
 
@@ -741,4 +736,24 @@ body,
 
 .chibi-hit-recoil {
   animation: chibiHitRecoil 0.5s ease-in-out 2;
+}
+
+@keyframes duelFloorGlowPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.duel-table-floor-flash {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 252, 232, 0.55) 0%,
+    rgba(255, 224, 150, 0.25) 45%,
+    rgba(166, 108, 255, 0.16) 76%,
+    transparent 100%
+  );
+  animation: duelFloorGlowPulse 1.5s ease-in-out infinite;
 }
