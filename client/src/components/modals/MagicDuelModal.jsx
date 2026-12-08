@@ -98,13 +98,14 @@ export default function MagicDuelModal({
               <Zap className="w-4 h-4 fill-current animate-pulse shrink-0" />
               <span className="text-xs sm:text-sm font-extrabold tracking-tight truncate">
                 {duel.phase === 'charging'
-                  ? ✨ หน้า  ชนกัน! กำลังชาร์จพลังเวทที่ปลายคทา...`n                  : duel.phase === 'picking_swap'
-                  ? `💥 ${duel.winnerName} ชนะดวล! เลือกไพ่สลับกับคู่อริ`
-                  : duel.phase === 'finished'
-                    ? duel.challengerFailed
-                      ? `🛡️ ${duel.defender.name} กันเวทสำเร็จ! ไม่มีการสลับไพ่`
-                      : `🔄 สลับไพ่เสร็จสิ้น!`
-                    : `⚡ ดวลลำแสงหน้า ${duel.triggerRank} • ยกที่ ${duel.round} (ชนะ 2 ใน 3)`}
+                  ? `✨ หน้า ${duel.triggerRank} ชนกัน! กำลังชาร์จพลังเวทที่ปลายคทา...`
+                  : duel.phase === 'picking_swap'
+                    ? `💥 ${duel.winnerName} ชนะดวล! เลือกไพ่สลับกับคู่อริ`
+                    : duel.phase === 'finished'
+                      ? duel.challengerFailed
+                        ? `🛡️ ${duel.defender.name} กันเวทสำเร็จ! ไม่มีการสลับไพ่`
+                        : '🔄 สลับไพ่เสร็จสิ้น!'
+                      : `⚡ ดวลลำแสงหน้า ${duel.triggerRank} • ยกที่ ${duel.round} (ชนะ 2 ใน 3)`}
               </span>
             </div>
 
@@ -313,7 +314,10 @@ export default function MagicDuelModal({
                           key={opt.id}
                           type="button"
                           disabled={busy}
-                          onClick={() => { playDuelChoiceLock(); onSubmitChoice(opt.id); }}
+                          onClick={() => {
+                            playDuelChoiceLock();
+                            onSubmitChoice(opt.id);
+                          }}
                           className="rounded-2xl bg-[#F7F1E8] hover:bg-[#FDECD8] border-2 border-[#EFE7DB] hover:border-[#D98A4E] py-3 px-2 flex flex-col items-center gap-1 transition-all active:scale-95 disabled:opacity-50 shadow-sm"
                         >
                           <span className="text-2xl sm:text-3xl leading-none">{opt.emoji}</span>
@@ -358,7 +362,10 @@ export default function MagicDuelModal({
                             key={card.id}
                             type="button"
                             disabled={busy}
-                            onClick={() => { playCeramicTap(); onPickSwapCard(card.id); }}
+                            onClick={() => {
+                              playCeramicTap();
+                              onPickSwapCard(card.id);
+                            }}
                             className="w-[56px] h-[84px] sm:w-[68px] sm:h-[98px] rounded-2xl border-2 p-1.5 flex flex-col items-center justify-between shadow-md hover:-translate-y-2 hover:ring-2 hover:ring-[#D98A4E] transition-all active:scale-95 disabled:opacity-50"
                             style={{
                               background: suit.cardBg,
@@ -367,7 +374,7 @@ export default function MagicDuelModal({
                             }}
                           >
                             <span className="text-sm sm:text-base font-black leading-none self-start">
-                              {card.rank}
+                              {card.rank === 'WILD' ? '★' : card.rank}
                             </span>
                             <BerryIcon suit={card.suit} size={24} className="sm:w-7 sm:h-7" />
                             <span className="text-[9px] font-bold opacity-80">ส่งสลับ</span>
