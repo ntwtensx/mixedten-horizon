@@ -23,6 +23,7 @@ function getAnchorCenter(selector, fallbackX, fallbackY) {
   const el = document.querySelector(selector);
   if (!el) return { x: fallbackX, y: fallbackY };
   const rect = el.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return { x: fallbackX, y: fallbackY };
   return {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2
@@ -32,13 +33,14 @@ function getAnchorCenter(selector, fallbackX, fallbackY) {
 export default function App() {
   const socketRef = useRef(null);
   const vfxRef = useRef(null);
-  const lastActionAtRef = useRef(0);
+  const processedActionIdsRef = useRef(new Set());
 
   const [connected, setConnected] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
   const [privateHand, setPrivateHand] = useState(null);
   const [roundResult, setRoundResult] = useState(null);
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState(null);
+  const [tableMagicRings, setTableMagicRings] = useState([]);
 
   const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
@@ -52,6 +54,29 @@ export default function App() {
 
   const showToast = useCallback((text) => {
     setToast({ id: Date.now() + Math.random(), text });
+  }, []);
+
+  /**
+   * ปล่อยวงแหวนเวทมนตร์บนหน้าโต๊ะ 3D
+   * - direction="cw"  : หมุนตามเข็มนาฬิกา (ทุกการจั่ว/เก็บไพ่) แล้วสลายไป
+   * - direction="ccw" : หมุนทวนเข็มนาฬิกา (ทุกการทิ้งไพ่) แล้วสลายไป
+   */
+  const triggerTableMagicRing = useCallback(({ direction = 'cw', colorA = '#D98A4E', colorB = '#FEF5D6' }) => {
+    const id = `ring_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setTableMagicRings((prev) => [...prev.slice(-4), { id, direction, colorA, colorB }]);
+    setTimeout(() => {
+      setTableMagicRings((prev) => prev.filter((r) => r.id !== id));
+    }, 1450);
+  }, []);
+
+  const markActionProcessed = useCallback((actionId) => {
+    if (!actionId) return;
+    const set = processedActionIdsRef.current;
+    set.add(actionId);
+    if (set.size > 60) {
+      const oldest = set.values().next().value;
+      set.delete(oldest);
+    }
   }, []);
 
   useEffect(() => {
@@ -196,36 +221,76 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
-  // เล่น VFX บนโต๊ะให้เห็นด้วยเมื่อผู้เล่นคนอื่นจั่วจากกองกลางหรือทิ้งไพ่
+  /**
+   * เล่นเอฟเฟกต์เต็มรูปแบบเหมือนกันทุกหน้าจอเมื่อผู้เล่นคนอื่นจั่ว / เก็บไพ่ทิ้ง / ทิ้งไพ่:
+   * - จั่วกองกลาง / เก็บไพ่ทิ้ง: แสงวาบ ➔ ลำแสงวาร์ปพุ่งเข้าวงโคจรไพ่ของคนนั้น ➔ วงแหวนโต๊ะหมุนตามเข็ม
+   * - ทิ้งไพ่: แสงกะพริบวาบ+ระเบิดฟุ้งที่วงโคจรไพ่ของคนนั้น ➔ ลอยรวมตัวที่กองทิ้ง ➔ วงแหวนโต๊ะหมุนทวนเข็ม
+   */
   useEffect(() => {
     const action = snapshot?.lastAction;
-    if (!action?.at || action.at === lastActionAtRef.current) return;
-    lastActionAtRef.current = action.at;
+    const actionKey = action?.id || (action?.at ? `ts_${action.at}` : null);
+    if (!actionKey || processedActionIdsRef.current.has(actionKey)) return;
 
-    if (action.seatIndex === mySeatIndex) return;
+    // ของตัวเราเองถูกยิงตรงจาก handler พร้อมพิกัดการ์ดจริงแล้ว (ข้ามเพื่อไม่ให้ซ้ำ)
+    if (action.seatIndex === mySeatIndex) {
+      markActionProcessed(actionKey);
+      return;
+    }
+
+    markActionProcessed(actionKey);
+
+    const orbitSelector = `[data-seat-orbit="${action.seatIndex}"]`;
+    const seatFallback = getAnchorCenter(
+      `[data-seat-index="${action.seatIndex}"]`,
+      window.innerWidth * 0.5,
+      window.innerHeight * 0.22
+    );
 
     if (action.type === 'draw_deck') {
       const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.45, window.innerHeight * 0.45);
-      const seatSel = `[data-seat-index="${action.seatIndex}"]`;
-      const to = getAnchorCenter(seatSel, window.innerWidth * 0.5, window.innerHeight * 0.25);
+      const to = getAnchorCenter(orbitSelector, seatFallback.x, seatFallback.y);
+      const cA = action.playerTheme?.start || '#D98A4E';
+      const cB = action.playerTheme?.end || '#FEF5D6';
+
+      triggerTableMagicRing({ direction: 'cw', colorA: cA, colorB: cB });
       vfxRef.current?.triggerDeckWarp({
         fromX: from.x,
         fromY: from.y,
         toX: to.x,
         toY: to.y,
-        targetSelector: seatSel,
-        colorA: '#D98A4E',
-        colorB: '#FEF5D6'
+        targetSelector: orbitSelector,
+        skipOriginFlash: false,
+        colorA: cA,
+        colorB: cB
+      });
+    } else if (action.type === 'take_discard') {
+      const suit = action.card ? SUIT_META[action.card.suit] || SUIT_META.hearts : null;
+      const from = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
+      const to = getAnchorCenter(orbitSelector, seatFallback.x, seatFallback.y);
+      const cA = suit?.color || '#2A9D8F';
+      const cB = suit?.sparkColor || '#DCF5F0';
+
+      triggerTableMagicRing({ direction: 'cw', colorA: cA, colorB: cB });
+      vfxRef.current?.triggerDeckWarp({
+        fromX: from.x,
+        fromY: from.y,
+        toX: to.x,
+        toY: to.y,
+        targetSelector: orbitSelector,
+        skipOriginFlash: false,
+        colorA: cA,
+        colorB: cB
       });
     } else if (action.type === 'discard' && action.card) {
       const suit = SUIT_META[action.card.suit] || SUIT_META.hearts;
-      const from = getAnchorCenter(
-        `[data-seat-index="${action.seatIndex}"]`,
-        window.innerWidth * 0.5,
-        window.innerHeight * 0.25
-      );
+      const orbitEl = document.querySelector(orbitSelector);
+      const orbitRect = orbitEl ? orbitEl.getBoundingClientRect() : null;
+      const from = getAnchorCenter(orbitSelector, seatFallback.x, seatFallback.y);
       const to = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.55, window.innerHeight * 0.42);
+
+      triggerTableMagicRing({ direction: 'ccw', colorA: suit.color, colorB: suit.sparkColor });
       vfxRef.current?.triggerDiscardDissolve({
+        rect: orbitRect,
         fromX: from.x,
         fromY: from.y,
         toX: to.x,
@@ -235,7 +300,7 @@ export default function App() {
         sparkColor: suit.sparkColor
       });
     }
-  }, [snapshot?.lastAction, mySeatIndex]);
+  }, [snapshot?.lastAction, mySeatIndex, triggerTableMagicRing, markActionProcessed]);
 
   const discardHint = useMemo(
     () => checkDiscardMatchHint(privateHand?.cards || [], snapshot?.discardTop || null),
@@ -276,7 +341,7 @@ export default function App() {
     setPaletteOpen(false);
   };
 
-  // จั่วจากกองไพ่ -> วาบแสงทันทีที่กองกลาง แล้ววาร์ปไปรวมตัวตรงตำแหน่งไพ่ใบใหม่ในมือ + วาบแสงอีกครั้ง
+  // จั่วจากกองไพ่ -> วงแหวนโต๊ะหมุนตามเข็ม + แสงวาบกองกลาง + วาร์ปล็อกเป้าตำแหน่งไพ่ + วาบเข้ามือ
   const handleDrawDeck = () => {
     if (snapshot?.status !== 'playing') {
       showToast('กดพร้อมครบทุกคน (อย่างน้อย 2 คน) เพื่อเริ่มแจกไพ่');
@@ -295,6 +360,7 @@ export default function App() {
     }
 
     emitGameAction('game:draw_deck', {}, (res) => {
+      if (res.actionId) markActionProcessed(res.actionId);
       const drawn = res.card;
       const suit = drawn ? SUIT_META[drawn.suit] || SUIT_META.hearts : null;
       const fallbackHand = getAnchorCenter('[data-vfx-anchor="hand"]', window.innerWidth * 0.5, window.innerHeight * 0.84);
@@ -302,7 +368,12 @@ export default function App() {
 
       if (drawn?.id) setNewlyDrawnCardId(drawn.id);
 
-      // รอ 1 เฟรมให้ DOM ของไพ่ใบใหม่เข้าที่ แล้วส่งลำแสงล็อกเป้าติดตามพิกัดการ์ดจริงทุกเฟรม
+      triggerTableMagicRing({
+        direction: 'cw',
+        colorA: suit?.color || '#D98A4E',
+        colorB: suit?.sparkColor || '#FEF5D6'
+      });
+
       requestAnimationFrame(() => {
         const target = getAnchorCenter(cardSelector, fallbackHand.x, fallbackHand.y);
         vfxRef.current?.triggerDeckWarp({
@@ -319,7 +390,7 @@ export default function App() {
     });
   };
 
-  // หยิบจากไพ่ทิ้ง -> วาบแสงที่กองทิ้งแล้ววาร์ปลงตำแหน่งไพ่ใบใหม่ในมือ
+  // หยิบจากไพ่ทิ้ง -> วงแหวนโต๊ะหมุนตามเข็ม + แสงวาบ + วาร์ปลงตำแหน่งไพ่ในมือ
   const handleTakeDiscard = () => {
     if (snapshot?.status !== 'playing') {
       showToast('กองไพ่ทิ้ง — เมื่อเริ่มเกมสามารถเก็บใบล่าสุดจากจุดนี้ได้');
@@ -339,12 +410,19 @@ export default function App() {
     }
 
     emitGameAction('game:take_discard', {}, (res) => {
+      if (res.actionId) markActionProcessed(res.actionId);
       const taken = res.card;
       const suit = taken ? SUIT_META[taken.suit] || SUIT_META.hearts : null;
       const fallbackHand = getAnchorCenter('[data-vfx-anchor="hand"]', window.innerWidth * 0.5, window.innerHeight * 0.84);
       const cardSelector = taken?.id ? `[data-card-id="${taken.id}"]` : '[data-vfx-anchor="hand"]';
 
       if (taken?.id) setNewlyDrawnCardId(taken.id);
+
+      triggerTableMagicRing({
+        direction: 'cw',
+        colorA: suit?.color || '#2A9D8F',
+        colorB: suit?.sparkColor || '#DCF5F0'
+      });
 
       requestAnimationFrame(() => {
         const target = getAnchorCenter(cardSelector, fallbackHand.x, fallbackHand.y);
@@ -362,11 +440,17 @@ export default function App() {
     });
   };
 
-  // ทิ้งไพ่ -> แสงกะพริบวาบ + ระเบิดสลายฟุ้งที่มือ แล้วลอยไปรวมตัวที่กองไพ่ทิ้ง 3D
+  // ทิ้งไพ่ -> วงแหวนโต๊ะหมุนทวนเข็ม + แสงกะพริบวาบ & ระเบิดฟุ้งที่มือ + ลอยรวมตัวที่กองทิ้ง 3D
   const handleDiscardCard = (card, sourceRect) => {
     if (!card?.id) return;
     const suit = SUIT_META[card.suit] || SUIT_META.hearts;
     const to = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
+
+    triggerTableMagicRing({
+      direction: 'ccw',
+      colorA: suit.color,
+      colorB: suit.sparkColor
+    });
 
     vfxRef.current?.triggerDiscardDissolve({
       rect: sourceRect,
@@ -379,7 +463,9 @@ export default function App() {
       sparkColor: suit.sparkColor
     });
 
-    emitGameAction('game:discard_card', { cardId: card.id });
+    emitGameAction('game:discard_card', { cardId: card.id }, (res) => {
+      if (res.actionId) markActionProcessed(res.actionId);
+    });
   };
 
   const handleDeclareKnock = () => {
@@ -433,6 +519,7 @@ export default function App() {
         myPlayerId={player?.playerId}
         privateHand={privateHand}
         discardHint={discardHint}
+        tableMagicRings={tableMagicRings}
         onDrawDeck={handleDrawDeck}
         onTakeDiscard={handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
@@ -446,14 +533,14 @@ export default function App() {
                 : 'รอกดพร้อม';
             showToast(`${seat.name} (${statusText}) • ชนะ ${seat.wins} รอบ`);
           } else {
-            showToast('ที่นั่งว่าง — เมื่อผู้เล่นใหม่เข้าระบบจะถูกจัดเข้ามานั่งอัตโนมัติ');
+            showToast('ที่นั่งว่าง — เมื่อเพื่อนเข้าระบบจะจัดสมมาตรบนโต๊ะให้อัตโนมัติ');
           }
         }}
       />
 
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* เลเยอร์ Canvas เวทมนตร์: แสงวาบ 2 จังหวะ + วาร์ปล็อกเป้า + สลายฟุ้งรวมตัว */}
+      {/* เลเยอร์ Canvas เวทมนตร์สำหรับทั้งตัวเราและเพื่อนร่วมโต๊ะ */}
       <CardMagicVfxLayer ref={vfxRef} />
 
       {/* กึ่งกลางด้านบน: Animated Toast Banner */}

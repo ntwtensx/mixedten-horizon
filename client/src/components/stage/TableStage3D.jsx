@@ -6,18 +6,237 @@ import BerryIcon from '../utils/BerryIcon';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
 
-const RELATIVE_SEAT_SLOTS = [
-  { key: 'bottom-center', left: '78.2%', top: '78.2%' },
-  { key: 'left-center', left: '21.8%', top: '78.2%' },
-  { key: 'top-center', left: '21.8%', top: '21.8%' },
-  { key: 'right-center', left: '78.2%', top: '21.8%' }
-];
+const TABLE_SEAT_RADIUS_PCT = 39.8;
+
+/**
+ * แปลงลำดับผู้เล่น (relIdx จาก totalCount คน) เป็นพิกัดสมมาตรบนโต๊ะกลม
+ * โดย relIdx = 0 อยู่ที่มุม 45° ของกระดาน -> หลัง rotateZ(45deg) จะอยู่กลางล่างหน้าจอ (90°) เสมอ
+ * - 2 คน: 45° (คุณกลางล่าง) และ 225° (เพื่อนอยู่ตรงข้ามพอดี)
+ * - 3 คน: 45° (คุณกลางล่าง), 165° (ซ้ายบน), 285° (ขวาบน) เป็นสามเหลี่ยมด้านเท่า 120°
+ * - 4 คน: 45°, 135°, 225°, 315° สมมาตร 4 ทิศ 90°
+ */
+function getSymmetricalPosition(relIdx, totalCount) {
+  const safeTotal = Math.max(1, totalCount);
+  const angleDeg = 45 + (relIdx * 360) / safeTotal;
+  const rad = (angleDeg * Math.PI) / 180;
+  const left = 50 + TABLE_SEAT_RADIUS_PCT * Math.cos(rad);
+  const top = 50 + TABLE_SEAT_RADIUS_PCT * Math.sin(rad);
+  return {
+    left: `${left.toFixed(2)}%`,
+    top: `${top.toFixed(2)}%`,
+    angleDeg
+  };
+}
+
+/**
+ * วงแหวนเวทมนตร์บนระนาบโต๊ะ 3D (หมุนตามเข็มตอนจั่ว / หมุนทวนเข็มตอนทิ้ง แล้วสลายเป็นละอองแสง)
+ */
+function TabletopMagicRing({ ring }) {
+  const isCW = ring.direction === 'cw';
+  const animClass = isCW ? 'magic-table-ring-cw' : 'magic-table-ring-ccw';
+  const gradId = `ring-grad-${ring.id}`;
+  const glowId = `ring-glow-${ring.id}`;
+
+  const moteAngles = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+
+  return (
+    <div
+      className={`absolute inset-3 pointer-events-none preserve-3d ${animClass}`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 400 400" className="w-full h-full overflow-visible">
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={ring.colorA} />
+            <stop offset="50%" stopColor="#FFFDF9" />
+            <stop offset="100%" stopColor={ring.colorB} />
+          </linearGradient>
+          <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <g filter={`url(#${glowId})`} fill="none">
+          {/* วงแหวนนอกสุด + เส้นประรูนเวทมนตร์ */}
+          <circle
+            cx="200"
+            cy="200"
+            r="186"
+            stroke={`url(#${gradId})`}
+            strokeWidth="3.2"
+            strokeDasharray="18 10 6 10"
+            strokeLinecap="round"
+          />
+          <circle
+            cx="200"
+            cy="200"
+            r="172"
+            stroke={ring.colorB}
+            strokeWidth="1.6"
+            strokeOpacity="0.8"
+          />
+
+          {/* โค้งหางแสงบอกทิศทางการหมุนชัดเจน (ตามเข็ม vs ทวนเข็ม) */}
+          {[0, 90, 180, 270].map((deg) => (
+            <g key={deg} transform={`rotate(${deg} 200 200)`}>
+              {isCW ? (
+                <>
+                  <path
+                    d="M 200 20 A 180 180 0 0 1 327 73"
+                    stroke={`url(#${gradId})`}
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    strokeOpacity="0.88"
+                  />
+                  <polygon points="334,78 318,75 328,62" fill="#FFFDF9" />
+                </>
+              ) : (
+                <>
+                  <path
+                    d="M 200 20 A 180 180 0 0 0 73 73"
+                    stroke={`url(#${gradId})`}
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    strokeOpacity="0.88"
+                  />
+                  <polygon points="66,78 82,75 72,62" fill="#FFFDF9" />
+                </>
+              )}
+            </g>
+          ))}
+
+          {/* ดาวเวทมนตร์ 8 แฉกกลางโต๊ะ */}
+          <polygon
+            points="200,48 238,162 352,200 238,238 200,352 162,238 48,200 162,162"
+            stroke={`url(#${gradId})`}
+            strokeWidth="2.1"
+            strokeOpacity="0.72"
+          />
+          <polygon
+            points="200,48 238,162 352,200 238,238 200,352 162,238 48,200 162,162"
+            transform="rotate(45 200 200)"
+            stroke={ring.colorA}
+            strokeWidth="1.4"
+            strokeOpacity="0.52"
+          />
+
+          {/* วงแหวนชั้นในล้อมแท่นกองไพ่ */}
+          <circle
+            cx="200"
+            cy="200"
+            r="112"
+            stroke={`url(#${gradId})`}
+            strokeWidth="2.4"
+            strokeDasharray="8 8"
+          />
+
+          {/* หมุดเพชรรูนรอบวง */}
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+            <g key={`rune-${deg}`} transform={`rotate(${deg} 200 200)`}>
+              <polygon
+                points="200,11 206,20 200,29 194,20"
+                fill="#FFFDF9"
+                stroke={ring.colorA}
+                strokeWidth="1.2"
+              />
+            </g>
+          ))}
+        </g>
+      </svg>
+
+      {/* ละอองแสงที่แตกสลายลอยขึ้นในแนวแกน +Z */}
+      {moteAngles.map((deg, i) => {
+        const rad = (deg * Math.PI) / 180;
+        const left = 50 + 44 * Math.cos(rad);
+        const top = 50 + 44 * Math.sin(rad);
+        return (
+          <span
+            key={deg}
+            className="magic-ring-dissolve-mote absolute w-2.5 h-2.5 rounded-full"
+            style={{
+              left: `${left}%`,
+              top: `${top}%`,
+              animationDelay: `${(i % 4) * 55}ms`,
+              background: `radial-gradient(circle, #FFFFFF 10%, ${i % 2 === 0 ? ring.colorA : ring.colorB} 65%, transparent 100%)`,
+              boxShadow: `0 0 10px ${ring.colorA}`
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * ไพ่ 5-6 ใบบินวนรอบตัวผู้เล่นคนอื่นในมิติ 3D
+ */
+function OpponentOrbitingCards({ seat, isActiveTurn }) {
+  const count = Math.max(0, Math.min(8, Number(seat.cardCount) || 0));
+  if (count === 0) return null;
+
+  const gradient = buildGradientCss(seat.theme);
+  const accentColor = seat.theme?.start || '#D98A4E';
+
+  return (
+    <>
+      {/* วงแหวนเวทบางๆ บอกเส้นทางโคจรของไพ่รอบตัวเพื่อน */}
+      <div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[114px] h-[114px] rounded-full pointer-events-none"
+        style={{
+          transform: 'translate(-50%, -50%) translateZ(26px)',
+          border: `1.5px dashed ${isActiveTurn ? '#2A9D8F' : accentColor}`,
+          opacity: isActiveTurn ? 0.72 : 0.42,
+          boxShadow: isActiveTurn ? '0 0 16px rgba(42, 157, 143, 0.35)' : `0 0 12px ${accentColor}30`
+        }}
+      />
+
+      {/* ตัวหมุนวงโคจรที่มีไพ่ทั้ง 5-6 ใบตั้งตรงบินวนรอบตัว */}
+      <div
+        className="absolute left-1/2 top-1/2 w-0 h-0 pointer-events-none opponent-orbit-ring"
+        style={{ '--orbit-speed': isActiveTurn ? '9s' : '15s' }}
+      >
+        {Array.from({ length: count }).map((_, idx) => {
+          const deg = (360 / count) * idx;
+          return (
+            <div
+              key={`${seat.seatIndex}-orb-${idx}`}
+              className="absolute left-0 top-0 preserve-3d"
+              style={{
+                transform: `rotateZ(${deg}deg) translateY(56px)`
+              }}
+            >
+              <div
+                className="opponent-orbit-card-body -ml-[11px] -mt-[16px] w-[22px] h-[32px] rounded-[5px] border border-white/95 flex items-center justify-center"
+                style={{
+                  animationDelay: `${idx * 0.28}s`,
+                  background: gradient,
+                  boxShadow: isActiveTurn
+                    ? '0 0 12px rgba(42, 157, 143, 0.7), 0 4px 10px rgba(59, 49, 43, 0.3)'
+                    : `0 0 8px ${accentColor}65, 0 4px 8px rgba(59, 49, 43, 0.24)`
+                }}
+              >
+                <div className="w-[14px] h-[24px] rounded-[3px] border border-white/65 bg-white/15 flex items-center justify-center">
+                  <span className="w-2 h-2 rotate-45 bg-[#FFFDF9]/90 rounded-[1px]" />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
 
 export default function TableStage3D({
   snapshot,
   myPlayerId,
   privateHand,
   discardHint,
+  tableMagicRings = [],
   onDrawDeck,
   onTakeDiscard,
   onInspectSeat
@@ -49,36 +268,87 @@ export default function TableStage3D({
   const canDrawDeck = Boolean(privateHand?.canDrawDeck);
   const canTakeDiscard = Boolean(privateHand?.canTakeDiscard);
 
-  const mySeatIndex = useMemo(() => {
-    if (!myPlayerId) return 0;
-    const found = seats.find((s) => s.occupied && s.playerId === myPlayerId);
-    return found ? found.seatIndex : 0;
-  }, [seats, myPlayerId]);
+  /**
+   * จัดวางที่นั่งแบบสมมาตรตามจำนวนผู้เล่นจริงบนโต๊ะ:
+   * - ถ้ามี 2 คน: คุณอยู่กลางล่าง, เพื่อนอยู่ตรงข้ามเสมอ (180°)
+   * - ถ้ามี 3 คน: แยกเป็นมุมสามเหลี่ยมด้านเท่า (120°)
+   * - ถ้ามี 4 คน: แยก 4 ทิศ (90°)
+   * - ถ้ามี 1 คน (รอเพื่อน): คุณอยู่กลางล่าง + เก้าอี้ชวนเพื่อนอยู่ตรงข้าม
+   */
+  const symmetricalNodes = useMemo(() => {
+    const occupied = seats
+      .filter((s) => s.occupied)
+      .sort((a, b) => a.seatIndex - b.seatIndex);
 
-  const orderedSeats = useMemo(() => {
-    const base =
-      seats.length === 4
-        ? seats
-        : [0, 1, 2, 3].map((idx) => ({
-            seatIndex: idx,
-            occupied: false,
-            online: false,
-            ready: false,
-            name: `ที่นั่งว่าง #${idx + 1}`,
-            avatar: '🪑',
-            cardCount: 0,
-            theme: { start: '#D98A4E', end: '#D49A2A', angle: 135 }
-          }));
-
-    return [0, 1, 2, 3].map((relIdx) => {
-      const actualIdx = (mySeatIndex + relIdx) % 4;
-      return {
-        relIdx,
-        slot: RELATIVE_SEAT_SLOTS[relIdx],
-        seat: base[actualIdx]
+    // กรณียังไม่มีใครนั่งเลย (เช่น เพิ่งเปิดหน้าล็อกอิน)
+    if (occupied.length === 0) {
+      const placeholder0 = seats[0] || {
+        seatIndex: 0,
+        occupied: false,
+        name: 'จุดประจำของคุณ',
+        avatar: '🪑',
+        cardCount: 0,
+        theme: { start: '#D98A4E', end: '#D49A2A', angle: 135 }
       };
-    });
-  }, [seats, mySeatIndex]);
+      const placeholder1 = seats[1] || {
+        seatIndex: 1,
+        occupied: false,
+        name: 'รอเพื่อนเข้าร่วม',
+        avatar: '🪑',
+        cardCount: 0,
+        theme: { start: '#2A9D8F', end: '#3B9AB2', angle: 135 }
+      };
+      return [
+        { key: 'empty-0', relIdx: 0, seat: placeholder0, slot: getSymmetricalPosition(0, 2) },
+        { key: 'empty-1', relIdx: 1, seat: placeholder1, slot: getSymmetricalPosition(1, 2) }
+      ];
+    }
+
+    // หมุนลำดับให้ตัวเรา (myPlayerId) อยู่ index 0 เสมอ โดยคงลำดับตาเล่นตามเข็มนาฬิกา
+    const myPosInOccupied = myPlayerId
+      ? occupied.findIndex((s) => s.playerId === myPlayerId)
+      : -1;
+    const pivot = myPosInOccupied >= 0 ? myPosInOccupied : 0;
+
+    const orderedOccupied = occupied.map((_, idx) => occupied[(pivot + idx) % occupied.length]);
+
+    // ถ้ามีคนเดียวบนโต๊ะ ให้แสดงที่นั่งว่างตรงข้าม 1 ที่เพื่อรอเพื่อนเข้ามา
+    if (orderedOccupied.length === 1) {
+      const emptySeat = seats.find((s) => !s.occupied) || {
+        seatIndex: (orderedOccupied[0].seatIndex + 1) % 4,
+        occupied: false,
+        online: false,
+        ready: false,
+        name: 'รอเพื่อนเข้าร่วม',
+        avatar: '🪑',
+        cardCount: 0,
+        theme: { start: '#2A9D8F', end: '#3B9AB2', angle: 135 }
+      };
+      return [
+        {
+          key: `seat-${orderedOccupied[0].seatIndex}`,
+          relIdx: 0,
+          seat: orderedOccupied[0],
+          slot: getSymmetricalPosition(0, 2)
+        },
+        {
+          key: `waiting-invite-${emptySeat.seatIndex}`,
+          relIdx: 1,
+          seat: { ...emptySeat, name: 'รอเพื่อนเข้าร่วม' },
+          slot: getSymmetricalPosition(1, 2)
+        }
+      ];
+    }
+
+    // 2, 3 หรือ 4 คน: กระจายองศาสมมาตรเต็มวง (180° / 120° / 90°)
+    const total = orderedOccupied.length;
+    return orderedOccupied.map((seat, relIdx) => ({
+      key: `seat-${seat.seatIndex}`,
+      relIdx,
+      seat,
+      slot: getSymmetricalPosition(relIdx, total)
+    }));
+  }, [seats, myPlayerId]);
 
   return (
     <div
@@ -110,6 +380,11 @@ export default function TableStage3D({
                   : 'border-[#DFD2BE]/80'
             }`}
           />
+
+          {/* วงแหวนเวทมนตร์บนหน้าโต๊ะ 3D (ตามเข็ม=จั่ว / ทวนเข็ม=ทิ้ง แล้วสลายหายไป) */}
+          {tableMagicRings.map((ring) => (
+            <TabletopMagicRing key={ring.id} ring={ring} />
+          ))}
 
           {status === 'starting' && countdownSec && (
             <div
@@ -161,7 +436,6 @@ export default function TableStage3D({
               title={canDrawDeck ? 'กดเพื่อจั่วไพ่ 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
               className={canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''}
             >
-              {/* Anchor สำหรับยิงลำแสงระเบิดออกจากหน้ากองจั่วพอดี */}
               <div
                 data-vfx-anchor="deck"
                 className="w-[62px] h-[88px] rounded-[10px] border border-white/65 bg-white/15 flex flex-col items-center justify-center text-white"
@@ -237,7 +511,6 @@ export default function TableStage3D({
                   : ''
               }
             >
-              {/* Anchor สำหรับรับอนุภาคที่ลอยมารวมตัวเป็นไพ่ทิ้ง */}
               <div data-vfx-anchor="discard" className="relative w-full h-full">
                 <AnimatePresence mode="wait">
                   {discardTop && discardSuit ? (
@@ -328,24 +601,39 @@ export default function TableStage3D({
             </div>
           </div>
 
-          {/* 4 ที่นั่งรอบโต๊ะกลม */}
-          {orderedSeats.map(({ relIdx, slot, seat }) => {
+          {/* ที่นั่งผู้เล่นแบบจัดสมมาตรอัตโนมัติ (2 คนตรงข้าม / 3 คนสามเหลี่ยม / 4 คนสี่ทิศ) */}
+          {symmetricalNodes.map(({ key, relIdx, seat, slot }) => {
             const isMe = Boolean(myPlayerId && seat.occupied && seat.playerId === myPlayerId);
-            const isActiveTurn = status === 'playing' && snapshot?.activeSeatIndex === seat.seatIndex;
+            const isActiveTurn =
+              status === 'playing' && seat.occupied && snapshot?.activeSeatIndex === seat.seatIndex;
             const gradient = buildGradientCss(seat.theme);
 
             return (
               <div
-                key={seat.seatIndex}
-                data-seat-index={seat.seatIndex}
+                key={key}
+                data-seat-index={seat.occupied ? seat.seatIndex : undefined}
                 onClick={() => onInspectSeat?.(seat, isMe)}
-                className="absolute preserve-3d cursor-pointer group"
+                className="absolute preserve-3d cursor-pointer group transition-all duration-700 ease-out"
                 style={{
                   left: slot.left,
                   top: slot.top,
                   transform: 'translate(-50%, -50%) translateZ(8px)'
                 }}
               >
+                {/* จุดอ้างอิงพิกัด VFX ของวงโคจรไพ่ผู้เล่นคนอื่น */}
+                {seat.occupied && (
+                  <div
+                    data-seat-orbit={seat.seatIndex}
+                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[72px] h-[96px] pointer-events-none"
+                    style={{ transform: 'translate(-50%, -50%) translateZ(34px)' }}
+                  />
+                )}
+
+                {/* ไพ่ 5-6 ใบบินวนรอบตัวผู้เล่นคนอื่นเมื่อกำลังเล่น */}
+                {status === 'playing' && seat.occupied && !isMe && (
+                  <OpponentOrbitingCards seat={seat} isActiveTurn={isActiveTurn} />
+                )}
+
                 {(isMe || isActiveTurn || (seat.occupied && seat.ready && status !== 'playing')) && (
                   <div
                     className={`absolute -inset-2.5 rounded-full blur-md pointer-events-none transition-opacity duration-300 ${
@@ -381,9 +669,10 @@ export default function TableStage3D({
                   />
                 </div>
 
+                {/* ป้ายตัวละคร & ชื่อแบบ Upright Billboarding */}
                 <div
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 58 : 50}px)` }}
+                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 58 : 66}px)` }}
                 >
                   <div className="billboard-upright flex flex-col items-center">
                     <div

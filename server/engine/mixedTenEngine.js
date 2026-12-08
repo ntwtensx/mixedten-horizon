@@ -2,16 +2,20 @@ import { GAME_CONFIG, isValidMixedTenPair } from '../config/gameConfig.js';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { recordRoundOutcome } from './playerService.js';
 
-const SUIT_SYMBOL = {
-  spades: '♠',
-  hearts: '♥',
-  diamonds: '♦',
-  clubs: '♣'
+const BERRY_LABEL = {
+  hearts: 'สตรอเบอร์รี่',
+  diamonds: 'ราสเบอร์รี่',
+  clubs: 'บลูเบอร์รี่',
+  spades: 'แบล็กเบอร์รี่'
 };
+
+function makeActionId(prefix) {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
 
 export function formatCardLabel(card) {
   if (!card) return '';
-  return `${card.rank}${SUIT_SYMBOL[card.suit] || ''}`;
+  return `${card.rank} ${BERRY_LABEL[card.suit] || ''}`.trim();
 }
 
 export function createShuffledDeck() {
@@ -37,10 +41,6 @@ export function shuffleArray(arr) {
   return copy;
 }
 
-/**
- * ตรวจสอบว่าไพ่ 6 ใบในมือสามารถจับคู่ที่ถูกต้องได้ครบ 3 คู่พอดีหรือไม่
- * คืนค่า array ของ 3 คู่ [[c1,c2], [c3,c4], [c5,c6]] หรือ null หากยังไม่ครบ
- */
 export function findWinningPairs(cards) {
   if (!Array.isArray(cards) || cards.length !== GAME_CONFIG.TABLE.WINNING_HAND_SIZE) {
     return null;
@@ -94,9 +94,6 @@ export function getPrivateHandPayload(playerId) {
   };
 }
 
-/**
- * แจกไพ่เริ่มต้น: คนเริ่มแรก 6 ใบ (เริ่มที่เฟส discard/knock ทันที) คนอื่นคนละ 5 ใบ
- */
 export function dealRoundHands(firstSeatIndex) {
   const room = memoryStore.room;
   const deck = createShuffledDeck();
@@ -123,11 +120,12 @@ export function dealRoundHands(firstSeatIndex) {
   room.discardPile = [];
   room.hands = hands;
   room.activeSeatIndex = firstSeatIndex;
-  room.turnPhase = 'discard'; // คนแรกมี 6 ใบแล้ว: เช็กน็อกหรือทิ้ง 1 ใบทันที
+  room.turnPhase = 'discard';
   room.lastDrawSource = 'initial';
   room.lastDrawCard = null;
   room.lastRoundResult = null;
   room.lastAction = {
+    id: makeActionId('deal'),
     type: 'deal',
     seatIndex: firstSeatIndex,
     at: Date.now()
@@ -166,7 +164,6 @@ function ensureDeckHasCards() {
   const room = memoryStore.room;
   if (room.deck.length > 0) return false;
 
-  // หากกองจั่วหมด นำไพ่ทิ้งใบเก่าทั้งหมด (เว้นใบล่าสุดบนสุดไว้ 1 ใบ) มาสับเป็นกองจั่วใหม่
   if (room.discardPile.length > 1) {
     const latest = room.discardPile.pop();
     room.deck = shuffleArray(room.discardPile);
@@ -200,10 +197,14 @@ export async function performDrawFromDeck(playerId) {
   room.turnPhase = 'discard';
   room.lastDrawSource = 'deck';
   room.lastDrawCard = drawnCard;
+
+  const actionId = makeActionId('draw');
   room.lastAction = {
+    id: actionId,
     type: 'draw_deck',
     actorName: seat.name,
     seatIndex: seat.seatIndex,
+    playerTheme: seat.theme,
     at: Date.now()
   };
 
@@ -218,6 +219,7 @@ export async function performDrawFromDeck(playerId) {
   });
 
   return {
+    actionId,
     seat,
     drawnCard,
     reshuffled,
@@ -247,11 +249,15 @@ export async function performTakeLatestDiscard(playerId) {
   room.turnPhase = 'discard';
   room.lastDrawSource = 'discard';
   room.lastDrawCard = takenCard;
+
+  const actionId = makeActionId('take');
   room.lastAction = {
+    id: actionId,
     type: 'take_discard',
     actorName: seat.name,
     seatIndex: seat.seatIndex,
     card: takenCard,
+    playerTheme: seat.theme,
     at: Date.now()
   };
 
@@ -265,6 +271,7 @@ export async function performTakeLatestDiscard(playerId) {
   });
 
   return {
+    actionId,
     seat,
     takenCard,
     log,
@@ -291,13 +298,15 @@ export async function performDiscardCard(playerId, cardId) {
   seat.cardCount = hand.length;
   room.discardPile.push(discarded);
 
-  // ส่งตาให้ผู้เล่นคนถัดไปตามลำดับโต๊ะ
   const nextSeatIdx = getNextOccupiedSeatIndex(seat.seatIndex);
   room.activeSeatIndex = nextSeatIdx;
   room.turnPhase = 'draw';
   room.lastDrawSource = null;
   room.lastDrawCard = null;
+
+  const actionId = makeActionId('discard');
   room.lastAction = {
+    id: actionId,
     type: 'discard',
     actorName: seat.name,
     seatIndex: seat.seatIndex,
@@ -318,6 +327,7 @@ export async function performDiscardCard(playerId, cardId) {
   });
 
   return {
+    actionId,
     seat,
     nextSeat,
     discarded,
@@ -353,7 +363,6 @@ export async function performDeclareKnock(playerId) {
   const occupiedSeats = room.seats.filter((s) => s.occupied && s.playerId);
   const participantIds = occupiedSeats.map((s) => s.playerId);
 
-  // บันทึกรางวัลและสถิติลงฐานข้อมูล (MongoDB / Memory)
   const updatedPlayers = await recordRoundOutcome({
     winnerId: playerId,
     participantIds,
@@ -362,7 +371,6 @@ export async function performDeclareKnock(playerId) {
     isInstantKnock
   });
 
-  // ซิงค์ค่าเหรียญและจำนวนชนะล่าสุดลงที่นั่งบนโต๊ะ
   for (const s of occupiedSeats) {
     const updated = updatedPlayers.get(s.playerId);
     if (updated) {
@@ -414,6 +422,7 @@ export async function performDeclareKnock(playerId) {
   room.status = 'round_over';
   room.lastRoundResult = roundResult;
   room.lastAction = {
+    id: makeActionId('knock'),
     type: 'knock',
     actorName: seat.name,
     seatIndex: seat.seatIndex,
@@ -436,14 +445,10 @@ export async function performDeclareKnock(playerId) {
   };
 }
 
-/**
- * กรณีผู้เล่นออกจากโต๊ะระหว่างกำลังเล่นอยู่ ป้องกันเกมค้าง
- */
 export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
   const room = memoryStore.room;
   if (room.status !== 'playing') return { aborted: false };
 
-  // นำไพ่ในมือคนที่ออกไปสับคืนกองจั่ว
   const leftCards = room.hands[vacatedPlayerId] || [];
   delete room.hands[vacatedPlayerId];
   if (leftCards.length > 0) {

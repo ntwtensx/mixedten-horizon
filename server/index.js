@@ -102,7 +102,6 @@ io.on('connection', async (socket) => {
 
   io.emit('server:online_count', { onlineCount: onlineSockets });
 
-  // จัดที่นั่งอัตโนมัติเมื่อผู้เล่นเข้าระบบ (และส่งไพ่ในมือถ้าเกมกำลังเล่นอยู่)
   socket.on('player:join_table', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('player:join_table', async () => {
@@ -132,7 +131,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // กดพร้อม / ยกเลิกพร้อม
   socket.on('player:toggle_ready', async ({ playerId, ready } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('player:toggle_ready', async () => {
@@ -152,7 +150,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // เริ่มรอบเกมและแจกไพ่ทันที
   socket.on('game:start_round', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('game:start_round', async () => {
@@ -173,7 +170,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // จั่วไพ่ 1 ใบจากกองกลาง
   socket.on('game:draw_deck', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('game:draw_deck', async () => {
@@ -188,13 +184,14 @@ io.on('connection', async (socket) => {
         true
       );
 
-      if (typeof ack === 'function') ack({ ok: true, card: result.drawnCard });
+      if (typeof ack === 'function') {
+        ack({ ok: true, card: result.drawnCard, actionId: result.actionId });
+      }
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
     }
   });
 
-  // เก็บไพ่ใบล่าสุดที่คนก่อนหน้าเพิ่งทิ้ง
   socket.on('game:take_discard', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('game:take_discard', async () => {
@@ -209,13 +206,14 @@ io.on('connection', async (socket) => {
         true
       );
 
-      if (typeof ack === 'function') ack({ ok: true, card: result.takenCard });
+      if (typeof ack === 'function') {
+        ack({ ok: true, card: result.takenCard, actionId: result.actionId });
+      }
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
     }
   });
 
-  // ทิ้งไพ่ 1 ใบให้คนถัดไป (จากการกดหรือปัดขึ้น)
   socket.on('game:discard_card', async ({ playerId, cardId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('game:discard_card', async () => {
@@ -230,13 +228,14 @@ io.on('connection', async (socket) => {
         true
       );
 
-      if (typeof ack === 'function') ack({ ok: true, discarded: result.discarded });
+      if (typeof ack === 'function') {
+        ack({ ok: true, discarded: result.discarded, actionId: result.actionId });
+      }
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
     }
   });
 
-  // ประกาศน็อกเมื่อครบ 3 คู่ (6 ใบ)
   socket.on('game:declare_knock', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('game:declare_knock', async () => {
@@ -251,7 +250,6 @@ io.on('connection', async (socket) => {
         true
       );
 
-      // แจ้งอัปเดตเหรียญ/สถิติให้ผู้เล่นทุกคนที่เกี่ยวข้อง
       for (const updatedPlayer of result.updatedPlayers.values()) {
         io.emit('player:profile_synced', { player: updatedPlayer });
       }
@@ -264,7 +262,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // รีเซ็ตกลับสถานะรอกดพร้อมรอบถัดไป
   socket.on('game:reset_lobby', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('game:reset_lobby', async () => {
@@ -284,7 +281,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // ออกจากโต๊ะ / สลับบัญชี
   socket.on('player:leave_table', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('player:leave_table', async () => {
@@ -298,7 +294,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // ปรับเฉดไล่สีอิสระ + อวตาร Real-time
   socket.on('player:update_theme', async ({ playerId, theme, avatar } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('player:update_theme', async () => {
@@ -319,7 +314,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // เปลี่ยนบรรยากาศโต๊ะ
   socket.on('world:set_atmosphere', async ({ mode } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('world:set_atmosphere', async () => {

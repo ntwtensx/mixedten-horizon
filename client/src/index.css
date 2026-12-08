@@ -253,6 +253,115 @@ body,
   animation: cardWarpArrivalFlash 0.65s ease-out forwards;
 }
 
+/* =====================================================================
+ * ไพ่ 5-6 ใบบินวน 3D รอบตัวผู้เล่นคนอื่น (Opponent Orbiting Cards)
+ * ===================================================================== */
+@keyframes opponentOrbitSpin {
+  0% {
+    transform: translateZ(34px) rotateZ(0deg);
+  }
+  100% {
+    transform: translateZ(34px) rotateZ(360deg);
+  }
+}
+
+@keyframes opponentCardBob {
+  0%, 100% {
+    transform: rotateX(-72deg) translateY(0px);
+  }
+  50% {
+    transform: rotateX(-72deg) translateY(-6px);
+  }
+}
+
+.opponent-orbit-ring {
+  transform-style: preserve-3d;
+  animation: opponentOrbitSpin var(--orbit-speed, 14s) linear infinite;
+}
+
+.opponent-orbit-card-body {
+  backface-visibility: visible;
+  animation: opponentCardBob 2.4s ease-in-out infinite;
+}
+
+/* =====================================================================
+ * วงแหวนเวทมนตร์บนหน้าโต๊ะ 3D
+ * - จั่ว/เก็บไพ่: หมุนตามเข็มนาฬิกา (CW) แล้วสลายไป
+ * - ทิ้งไพ่: หมุนทวนเข็มนาฬิกา (CCW) แล้วสลายไป
+ * ===================================================================== */
+@keyframes magicTableRingCW {
+  0% {
+    opacity: 0;
+    transform: translateZ(5px) scale(0.72) rotateZ(0deg);
+    filter: blur(2px) brightness(1.6);
+  }
+  18% {
+    opacity: 0.96;
+    transform: translateZ(7px) scale(1) rotateZ(28deg);
+    filter: blur(0px) brightness(1.25);
+  }
+  68% {
+    opacity: 0.82;
+    transform: translateZ(9px) scale(1.03) rotateZ(128deg);
+    filter: blur(0.4px) brightness(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(20px) scale(1.18) rotateZ(195deg);
+    filter: blur(7px) brightness(1.4);
+  }
+}
+
+@keyframes magicTableRingCCW {
+  0% {
+    opacity: 0;
+    transform: translateZ(5px) scale(0.72) rotateZ(0deg);
+    filter: blur(2px) brightness(1.6);
+  }
+  18% {
+    opacity: 0.96;
+    transform: translateZ(7px) scale(1) rotateZ(-28deg);
+    filter: blur(0px) brightness(1.25);
+  }
+  68% {
+    opacity: 0.82;
+    transform: translateZ(9px) scale(1.03) rotateZ(-128deg);
+    filter: blur(0.4px) brightness(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(20px) scale(1.18) rotateZ(-195deg);
+    filter: blur(7px) brightness(1.4);
+  }
+}
+
+@keyframes magicRingDissolveMote {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateZ(4px) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateZ(16px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateZ(58px) scale(0.2);
+  }
+}
+
+.magic-table-ring-cw {
+  animation: magicTableRingCW 1.38s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
+}
+
+.magic-table-ring-ccw {
+  animation: magicTableRingCCW 1.38s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
+}
+
+.magic-ring-dissolve-mote {
+  animation: magicRingDissolveMote 1.32s ease-out forwards;
+}
+
 .cozy-scroll::-webkit-scrollbar {
   width: 5px;
 }
