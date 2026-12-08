@@ -34,16 +34,16 @@ export default function RoundControlBar({
     <motion.div
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      className="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[94vw]"
+      className="fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100vw-24px)] max-w-[390px] sm:w-auto sm:max-w-[94vw] bottom-[calc(58px+env(safe-area-inset-bottom))] sm:bottom-5"
     >
-      <div className="cozy-glass rounded-[26px] px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-2.5 shadow-xl">
-        {/* สถานะรอบเกม */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB]">
+      <div className="cozy-glass rounded-[22px] sm:rounded-[26px] p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 sm:gap-2.5 shadow-xl">
+        {/* แถวสถานะรอบเกม */}
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-xl sm:rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB]">
           {status === 'playing' ? (
             <>
-              <Sparkles className="w-4 h-4 text-[#2A9D8F]" />
-              <div className="text-xs leading-tight">
-                <span className="font-extrabold text-[#3B312B]">รอบที่ {roundNumber} กำลังเล่น</span>
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2A9D8F] shrink-0" />
+              <div className="text-[11px] sm:text-xs leading-tight text-center">
+                <span className="font-extrabold text-[#3B312B]">รอบ {roundNumber}</span>
                 {activeSeat && (
                   <span className="ml-1.5 text-[#2A9D8F] font-bold">
                     • ถึงตา {activeSeat.avatar} {activeSeat.name} ({activeSeat.cardCount} ใบ)
@@ -53,22 +53,22 @@ export default function RoundControlBar({
             </>
           ) : status === 'starting' ? (
             <>
-              <Sparkles className="w-4 h-4 text-[#D98A4E] animate-spin" />
-              <span className="text-xs font-extrabold text-[#D98A4E]">
-                พร้อมครบแล้ว! เริ่มรอบที่ {roundNumber} ใน {countdownSec} วิ...
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] animate-spin shrink-0" />
+              <span className="text-[11px] sm:text-xs font-extrabold text-[#D98A4E]">
+                พร้อมครบแล้ว! เริ่มรอบ {roundNumber} ใน {countdownSec} วิ...
               </span>
             </>
           ) : (
             <>
-              <Users className="w-4 h-4 text-[#D98A4E]" />
-              <div className="text-xs font-bold text-[#5B4D42]">
-                รอบที่ {roundNumber} • พร้อม{' '}
+              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] shrink-0" />
+              <div className="text-[11px] sm:text-xs font-bold text-[#5B4D42]">
+                รอบ {roundNumber} • พร้อม{' '}
                 <span className="text-[#2A9D8F]">
                   {summary.readyCount}/{summary.occupiedCount}
                 </span>
                 {summary.occupiedCount < summary.minPlayers && (
-                  <span className="ml-1.5 text-[11px] font-medium text-[#8C7A6B]">
-                    (รออย่างน้อย {summary.minPlayers} คน)
+                  <span className="ml-1 text-[10px] sm:text-[11px] font-medium text-[#8C7A6B]">
+                    (รอขั้นต่ำ {summary.minPlayers} คน)
                   </span>
                 )}
               </div>
@@ -76,7 +76,7 @@ export default function RoundControlBar({
           )}
         </div>
 
-        {/* ปุ่มหลักตามสถานะโต๊ะ */}
+        {/* แถวปุ่มโต้ตอบหลัก */}
         {status !== 'playing' ? (
           isSeated ? (
             <div className="flex items-center gap-2">
@@ -84,15 +84,15 @@ export default function RoundControlBar({
                 type="button"
                 disabled={busy}
                 onClick={onToggleReady}
-                className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-60 ${
+                className={`flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-60 ${
                   isReady
                     ? 'bg-[#DCF5F0] text-[#2A9D8F] border border-[#2A9D8F]/40 hover:bg-[#c9efe7]'
                     : 'text-white border border-white/60 hover:brightness-105'
                 }`}
                 style={isReady ? undefined : { background: myGradient }}
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{isReady ? 'พร้อมแล้ว ✓ (กดเพื่อยกเลิก)' : 'กดพร้อม (Ready)'}</span>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{isReady ? 'พร้อมแล้ว ✓' : 'กดพร้อม (Ready)'}</span>
               </button>
 
               {summary.canStart && (
@@ -100,15 +100,15 @@ export default function RoundControlBar({
                   type="button"
                   disabled={busy}
                   onClick={onStartRound}
-                  className="px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-[#2A9D8F] hover:bg-[#23867a] shadow-md flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-60"
+                  className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-[#2A9D8F] hover:bg-[#23867a] shadow-md flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-60"
                 >
-                  <Play className="w-4 h-4 fill-current" />
+                  <Play className="w-4 h-4 fill-current shrink-0" />
                   <span>เริ่มรอบทันที</span>
                 </button>
               )}
             </div>
           ) : (
-            <span className="px-3 py-1.5 rounded-xl bg-[#FDECD8] text-[#B0642B] text-xs font-bold">
+            <span className="text-center px-3 py-1.5 rounded-xl bg-[#FDECD8] text-[#B0642B] text-xs font-bold">
               โหมดผู้ชม (โต๊ะเต็ม 4 ที่นั่ง)
             </span>
           )
@@ -117,8 +117,7 @@ export default function RoundControlBar({
             type="button"
             disabled={busy}
             onClick={onResetLobby}
-            className="px-3.5 py-2 rounded-2xl text-xs font-bold bg-[#F7F1E8] hover:bg-[#FDECD8] text-[#5B4D42] border border-[#EFE7DB] flex items-center gap-1.5 transition-colors"
-            title="รีเซ็ตกลับหน้ารอกดพร้อมเพื่อทดสอบการเริ่มรอบใหม่"
+            className="justify-center px-3.5 py-2 rounded-xl sm:rounded-2xl text-xs font-bold bg-[#F7F1E8] hover:bg-[#FDECD8] text-[#5B4D42] border border-[#EFE7DB] flex items-center gap-1.5 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5 text-[#D98A4E]" />
             <span>จบรอบทดสอบ / รอพร้อมใหม่</span>

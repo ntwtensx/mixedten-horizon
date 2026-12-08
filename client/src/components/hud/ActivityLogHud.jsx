@@ -2,23 +2,40 @@ import React, { useState } from 'react';
 import { Radio, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function ActivityLogHud({ logs = [] }) {
-  const [collapsed, setCollapsed] = useState(false);
+  // พับไว้เป็นค่าเริ่มต้นบนจอมือถือ (< 640px) เพื่อไม่ให้ทับปุ่มบรรยากาศด้านขวาล่าง
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 cozy-glass rounded-[22px] p-3 w-[265px] sm:w-[300px]">
+    <div
+      className={`fixed left-3 sm:left-4 cozy-glass transition-all duration-200 ${
+        collapsed
+          ? 'z-40 rounded-[18px] sm:rounded-[22px] px-3 py-2 sm:p-3 w-auto sm:w-[300px]'
+          : 'z-50 rounded-[22px] p-3 w-[calc(100vw-24px)] max-w-[300px]'
+      }`}
+      style={{ bottom: 'max(12px, env(safe-area-inset-bottom))' }}
+    >
       <button
         type="button"
         onClick={() => setCollapsed((c) => !c)}
-        className="w-full flex items-center justify-between"
+        className="w-full flex items-center justify-between gap-2"
       >
-        <div className="flex items-center gap-2">
-          <Radio className="w-3.5 h-3.5 text-[#2A9D8F]" />
-          <span className="text-xs font-bold text-[#3B312B]">ฟีดสดรอบโต๊ะ</span>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <Radio className="w-3.5 h-3.5 text-[#2A9D8F] shrink-0" />
+          <span className="text-[11px] sm:text-xs font-bold text-[#3B312B] whitespace-nowrap">
+            ฟีดสดรอบโต๊ะ
+          </span>
+          {collapsed && logs.length > 0 && (
+            <span className="sm:hidden px-1.5 py-0.5 rounded-full bg-[#DCF5F0] text-[#2A9D8F] text-[10px] font-extrabold">
+              {logs.length}
+            </span>
+          )}
         </div>
         {collapsed ? (
-          <ChevronUp className="w-4 h-4 text-[#7D6C5E]" />
+          <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#7D6C5E]" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-[#7D6C5E]" />
+          <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#7D6C5E]" />
         )}
       </button>
 

@@ -224,7 +224,7 @@ export default function App() {
 
   return (
     <div
-      className={`ambient-canvas relative w-screen h-screen overflow-hidden ${
+      className={`ambient-canvas relative w-screen h-[100dvh] overflow-hidden ${
         atmosphere === 'warm-cream' ? 'ambient-warm-cream' : 'ambient-misty-sage'
       }`}
     >
@@ -260,20 +260,20 @@ export default function App() {
 
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* กึ่งกลางด้านบน: Animated Toast Banner */}
-      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none max-w-[90vw]">
+      {/* กึ่งกลางด้านบน: Animated Toast Banner (ขยับลงใต้แถบโปรไฟล์บนมือถือไม่ให้ซ้อนทับ) */}
+      <div className="fixed top-[76px] sm:top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[calc(100vw-24px)] sm:w-auto max-w-[420px] sm:max-w-[90vw] flex justify-center">
         <AnimatePresence mode="wait">
           {toast && (
             <motion.div
               key={toast.id}
-              initial={{ opacity: 0, y: -18, scale: 0.95 }}
+              initial={{ opacity: 0, y: -14, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.96 }}
+              exit={{ opacity: 0, y: -10, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-              className="cozy-glass px-5 py-2.5 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[#3B312B]"
+              className="cozy-glass px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full flex items-center gap-2 text-[11px] sm:text-sm font-semibold text-[#3B312B]"
             >
-              <Sparkles className="w-4 h-4 text-[#D98A4E] shrink-0" />
-              <span>{toast.text}</span>
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] shrink-0" />
+              <span className="truncate sm:whitespace-normal">{toast.text}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -305,7 +305,7 @@ export default function App() {
         onToggleVfx={() => setVfxEnabled((v) => !v)}
       />
 
-      {/* แถบกดพร้อม (Ready) & เริ่มรอบเกมตรงกลางล่าง */}
+      {/* แถบกดพร้อม (Ready) & เริ่มรอบเกม */}
       <RoundControlBar
         snapshot={snapshot}
         player={player}

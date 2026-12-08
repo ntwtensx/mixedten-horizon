@@ -17,14 +17,16 @@ export default function TableStage3D({
   onInspectDiscard,
   onInspectSeat
 }) {
-  const handleMouseMove = (e) => {
+  const handlePointerMove = (e) => {
+    // ทำงานเฉพาะเมาส์ (ไม่เอียงกระตุกบนหน้าจอสัมผัสมือถือ)
+    if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth - 0.5) * 2;
     const ny = (e.clientY / window.innerHeight - 0.5) * 2;
     document.documentElement.style.setProperty('--parallax-x', `${(-nx * 2).toFixed(2)}deg`);
     document.documentElement.style.setProperty('--parallax-y', `${(-ny * 2).toFixed(2)}deg`);
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerLeave = () => {
     document.documentElement.style.setProperty('--parallax-x', '0deg');
     document.documentElement.style.setProperty('--parallax-y', '0deg');
   };
@@ -35,7 +37,6 @@ export default function TableStage3D({
   const status = snapshot?.status || 'waiting';
   const countdownSec = snapshot?.countdownSec;
 
-  // หมุนโต๊ะให้ที่นั่งของผู้เล่นปัจจุบันอยู่กลางล่างหน้าจอเสมอ
   const mySeatIndex = useMemo(() => {
     if (!myPlayerId) return 0;
     const found = seats.find((s) => s.occupied && s.playerId === myPlayerId);
@@ -69,15 +70,14 @@ export default function TableStage3D({
 
   return (
     <div
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="stage-viewport relative z-10 w-full h-full flex items-center justify-center overflow-hidden"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className="stage-viewport relative z-10 w-full h-full flex items-center justify-center overflow-hidden touch-manipulation"
     >
-      <div className="stage-board-3d relative w-[430px] h-[430px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px]">
-        {/* เงาเบลอทรงกลมใต้โต๊ะระดับ translateZ(-48px) */}
+      {/* ขนาดฐานคงที่ 500px-550px แล้วให้ --board-scale ย่ออัตโนมัติบนมือถือเพื่อให้ 3D สมส่วนทุกชิ้น */}
+      <div className="stage-board-3d relative w-[490px] h-[490px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px] shrink-0">
         <div className="board-ambient-shadow-round absolute -inset-8 pointer-events-none" />
 
-        {/* แผ่นโต๊ะเซรามิกทรงกลม */}
         <div className="ceramic-slab-round relative w-full h-full preserve-3d">
           <div
             className="absolute inset-6 rounded-full border border-[#EFE7DB] pointer-events-none"
@@ -88,7 +88,6 @@ export default function TableStage3D({
             }}
           />
 
-          {/* วงแหวนประตกแต่งกลางโต๊ะ (เปลี่ยนสีเขียวมิ้นต์เมื่อกำลังเล่น) */}
           <div
             className={`absolute inset-[24%] rounded-full border border-dashed pointer-events-none transition-colors duration-500 ${
               status === 'playing'
@@ -99,7 +98,6 @@ export default function TableStage3D({
             }`}
           />
 
-          {/* ป้ายนับถอยหลัง 3-2-1 ลอยเหนือกลางโต๊ะแบบ Upright Billboarding */}
           {status === 'starting' && countdownSec && (
             <div
               className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d z-20"
@@ -211,7 +209,6 @@ export default function TableStage3D({
                   transform: 'translate(-50%, -50%) translateZ(8px)'
                 }}
               >
-                {/* แสงออร่าใต้ที่นั่ง (สีผู้เล่น หรือเขียวมิ้นต์ตอนถึงตา) */}
                 {(isMe || isActiveTurn || (seat.occupied && seat.ready && status !== 'playing')) && (
                   <div
                     className={`absolute -inset-2.5 rounded-full blur-md pointer-events-none transition-opacity duration-300 ${
@@ -225,7 +222,6 @@ export default function TableStage3D({
                   />
                 )}
 
-                {/* แท่นเซรามิกทรงกลม */}
                 <div
                   className={`ceramic-seat-disc relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
                     isMe ? 'w-[86px] h-[86px]' : 'w-[74px] h-[74px]'
@@ -248,7 +244,6 @@ export default function TableStage3D({
                   />
                 </div>
 
-                {/* ป้าย Upright Billboarding */}
                 <div
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
                   style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 58 : 50}px)` }}
@@ -273,7 +268,7 @@ export default function TableStage3D({
                     </div>
 
                     <div
-                      className={`mt-1 px-2.5 py-0.5 rounded-full border shadow-sm whitespace-nowrap text-[11px] font-semibold flex items-center gap-1 ${
+                      className={`mt-1 px-2.5 py-0.5 rounded-full border shadow-sm whitespace-nowrap text-xs font-semibold flex items-center gap-1 ${
                         isMe
                           ? 'bg-[#3B312B] text-[#FFFDF9] border-[#FFFDF9]/80'
                           : 'bg-[#FFFDF9]/95 text-[#3B312B] border-white'
@@ -283,10 +278,9 @@ export default function TableStage3D({
                       <span>{seat.name}</span>
                     </div>
 
-                    {/* แท็กสถานะ: กดพร้อม / จำนวนไพ่ในรอบ */}
                     {seat.occupied && status !== 'playing' && (
                       <div
-                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[10px] font-bold flex items-center gap-1 ${
+                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
                           seat.ready
                             ? 'bg-[#DCF5F0] text-[#2A9D8F]'
                             : 'bg-[#F7F1E8]/95 text-[#7D6C5E]'
@@ -308,7 +302,7 @@ export default function TableStage3D({
 
                     {seat.occupied && status === 'playing' && (
                       <div
-                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[10px] font-bold flex items-center gap-1 ${
+                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
                           isActiveTurn
                             ? 'bg-[#2A9D8F] text-white'
                             : 'bg-[#FEF5D6] text-[#B07A16]'
@@ -320,7 +314,7 @@ export default function TableStage3D({
                     )}
 
                     {relIdx === 0 && !seat.occupied && (
-                      <span className="mt-0.5 text-[10px] font-medium text-[#7D6C5E] bg-[#FFFDF9]/85 px-2 py-0.5 rounded-full">
+                      <span className="mt-0.5 text-[11px] font-medium text-[#7D6C5E] bg-[#FFFDF9]/85 px-2 py-0.5 rounded-full">
                         จุดประจำของคุณ
                       </span>
                     )}
