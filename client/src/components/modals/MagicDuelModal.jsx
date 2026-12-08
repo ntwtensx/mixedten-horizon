@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Zap, ShieldOff, Crown, Sparkles, ArrowLeftRight } from 'lucide-react';
+import { Zap, ShieldCheck, Crown, Sparkles, ArrowLeftRight, Clock } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
 import { SUIT_META } from '../utils/cardHelpers';
 import { buildGradientCss } from '../utils/theme';
@@ -38,17 +38,35 @@ function MiniBerryCard({ card }) {
 export default function MagicDuelModal({
   duel,
   myPlayerId,
+  myCards = [],
   myDuelChoice,
   privateSwapInfo,
   busy,
-  onRespondOffer,
-  onSubmitChoice
+  onSubmitChoice,
+  onPickSwapCard
 }) {
+  const [secondsLeft, setSecondsLeft] = useState(null);
+
+  useEffect(() => {
+    if (!duel?.deadlineAt) {
+      setSecondsLeft(null);
+      return undefined;
+    }
+    const update = () => {
+      const rem = Math.max(0, Math.ceil((duel.deadlineAt - Date.now()) / 1000));
+      setSecondsLeft(rem);
+    };
+    update();
+    const t = setInterval(update, 250);
+    return () => clearInterval(t);
+  }, [duel?.deadlineAt]);
+
   if (!duel) return null;
 
   const isChallenger = myPlayerId === duel.challenger?.playerId;
   const isDefender = myPlayerId === duel.defender?.playerId;
   const isParticipant = isChallenger || isDefender;
+  const isSwapWinner = duel.phase === 'picking_swap' && myPlayerId === duel.winnerId;
 
   const cTheme = buildGradientCss(duel.challenger?.theme);
   const dTheme = buildGradientCss(duel.defender?.theme);
@@ -64,123 +82,47 @@ export default function MagicDuelModal({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 18, scale: 0.96 }}
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-        className="fixed left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-20px)] max-w-[520px] bottom-[max(12px,env(safe-area-inset-bottom))]"
+        className="fixed left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-20px)] max-w-[540px] bottom-[max(12px,env(safe-area-inset-bottom))]"
       >
         <div className="rounded-[28px] bg-[#FFFDF9]/92 backdrop-blur-xl border-2 border-white shadow-2xl overflow-hidden">
           {/* แถบหัวดวลพลังเวท */}
           <div
-            className="px-4 py-3 text-white flex items-center justify-between"
+            className="px-4 py-3 text-white flex items-center justify-between gap-2"
             style={{
               background: `linear-gradient(110deg, ${duel.challenger?.theme?.start || '#D98A4E'} 0%, #8A6BC1 50%, ${duel.defender?.theme?.start || '#3B9AB2'} 100%)`
             }}
           >
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 fill-current animate-pulse" />
-              <span className="text-xs sm:text-sm font-extrabold tracking-tight">
-                {duel.phase === 'offer'
-                  ? `ไพ่หน้า ${duel.triggerRank} ชนกัน! เกิดจังหวะดวลพลังเวท`
+            <div className="flex items-center gap-2 min-w-0">
+              <Zap className="w-4 h-4 fill-current animate-pulse shrink-0" />
+              <span className="text-xs sm:text-sm font-extrabold tracking-tight truncate">
+                {duel.phase === 'picking_swap'
+                  ? `💥 ${duel.winnerName} ชนะดวล! เลือกไพ่สลับกับคู่อริ`
                   : duel.phase === 'finished'
-                    ? `💥 จบศึกดวลพลังเวท — ${duel.winnerName} ชนะ!`
-                    : `⚡ ดวลลำแสงเวทมนตร์ • ยกที่ ${duel.round} (ชนะ 2 ใน 3)`}
+                    ? duel.challengerFailed
+                      ? `🛡️ ${duel.defender.name} กันเวทสำเร็จ! ไม่มีการสลับไพ่`
+                      : `🔄 สลับไพ่เสร็จสิ้น!`
+                    : `⚡ ดวลลำแสงหน้า ${duel.triggerRank} • ยกที่ ${duel.round} (ชนะ 2 ใน 3)`}
               </span>
             </div>
 
-            <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">
-              สุ่มสลับไพ่ 1 ใบ
-            </span>
+            {secondsLeft !== null ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-white/25 text-[11px] font-black inline-flex items-center gap-1 shrink-0">
+                <Clock className="w-3 h-3" />
+                {secondsLeft}s
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold shrink-0">
+                ชนะเลือกสลับไพ่
+              </span>
+            )}
           </div>
 
           <div className="p-4 space-y-3.5">
             {/* ===============================================================
-                PHASE 1: OFFER (เลือกเปิดศึกดวล หรือ ปฏิเสธหลีกเลี่ยงการปะทะทันที)
-               =============================================================== */}
-            {duel.phase === 'offer' && (
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-center gap-3 bg-[#F7F1E8] rounded-2xl p-3 border border-[#EFE7DB]">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-10 h-10 rounded-xl border-2 border-white shadow-sm flex items-center justify-center text-xl"
-                      style={{ background: cTheme }}
-                    >
-                      {duel.challenger.avatar}
-                    </div>
-                    <MiniBerryCard card={duel.newCard} />
-                  </div>
-
-                  <div className="flex flex-col items-center px-1">
-                    <Zap className="w-5 h-5 text-[#8A6BC1] animate-bounce" />
-                    <span className="text-[10px] font-extrabold text-[#7D6C5E]">ทับกัน!</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <MiniBerryCard card={duel.prevCard} />
-                    <div
-                      className="w-10 h-10 rounded-xl border-2 border-white shadow-sm flex items-center justify-center text-xl"
-                      style={{ background: dTheme }}
-                    >
-                      {duel.defender.avatar}
-                    </div>
-                  </div>
-                </div>
-
-                {isChallenger ? (
-                  <div className="space-y-2">
-                    <p className="text-xs font-bold text-center text-[#5B4D42]">
-                      คุณวางหน้า <span className="text-[#8A6BC1] font-extrabold">{duel.triggerRank}</span> ทับไพ่ของ{' '}
-                      <span className="text-[#3B312B]">{duel.defender.name}</span> — ต้องการดวลเป่ายิ้งฉุบ 2/3 เพื่อสุ่มสลับไพ่หรือไม่?
-                    </p>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onRespondOffer(false)}
-                        className="py-3 px-3 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#F7F1E8] hover:bg-[#EFE7DB] text-[#5B4D42] border border-[#DFD2BE] flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
-                      >
-                        <ShieldOff className="w-4 h-4 text-[#5A9A6E]" />
-                        <span>ปฏิเสธการดวล</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onRespondOffer(true)}
-                        className="py-3 px-3 rounded-2xl text-xs sm:text-sm font-extrabold text-white shadow-lg flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
-                        style={{ background: 'linear-gradient(135deg, #8A6BC1, #D98A4E)' }}
-                      >
-                        <Zap className="w-4 h-4 fill-current" />
-                        <span>เปิดศึกดวลเวท!</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : isDefender ? (
-                  <div className="space-y-2 text-center">
-                    <p className="text-xs font-bold text-[#5B4D42]">
-                      {duel.challenger.name} วางไพ่หน้า {duel.triggerRank} ทับคุณ! กำลังรอตัดสินใจเปิดศึกดวลพลังเวท...
-                    </p>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onRespondOffer(false)}
-                      className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#F7F1E8] hover:bg-[#EFE7DB] text-[#5B4D42] border border-[#DFD2BE] inline-flex items-center gap-1.5"
-                    >
-                      <ShieldOff className="w-3.5 h-3.5 text-[#5A9A6E]" />
-                      <span>หลีกเลี่ยงการปะทะ</span>
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-xs font-bold text-center text-[#7D6C5E] py-1">
-                    กำลังรอ {duel.challenger.name} ตัดสินใจว่าจะดวลพลังเวทกับ {duel.defender.name} หรือปฏิเสธ...
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* ===============================================================
-                PHASE 2 & 3: CHOOSING / ROUND_REVEAL (หลอดดันลำแสง + เป่ายิ้งฉุบ 2/3)
+                PHASE 1 & 2: CHOOSING / ROUND_REVEAL (ดันลำแสง เป่ายิ้งฉุบ 2/3)
                =============================================================== */}
             {(duel.phase === 'choosing' || duel.phase === 'round_reveal') && (
               <div className="space-y-3.5">
-                {/* แถบคะแนน 2/3 + หลอดดันลำแสงเวทมนตร์ */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-extrabold">
                     <div className="flex items-center gap-2">
@@ -191,7 +133,10 @@ export default function MagicDuelModal({
                         {duel.challenger.avatar}
                       </div>
                       <div>
-                        <p className="text-[#3B312B] leading-tight">{duel.challenger.name}</p>
+                        <p className="text-[#3B312B] leading-tight">
+                          {duel.challenger.name}
+                          <span className="ml-1 text-[10px] font-bold text-[#8A6BC1]">(ผู้ท้า)</span>
+                        </p>
                         <div className="flex items-center gap-1 mt-0.5">
                           {[0, 1].map((pip) => (
                             <span
@@ -236,7 +181,7 @@ export default function MagicDuelModal({
                     </div>
                   </div>
 
-                  {/* หลอดดันลำแสง (Beam Struggle Meter) */}
+                  {/* หลอดดันลำแสง */}
                   <div className="relative h-4 rounded-full bg-[#EFE7DB] overflow-hidden border border-white shadow-inner">
                     <motion.div
                       animate={{ width: `${cWidthPct}%` }}
@@ -250,7 +195,6 @@ export default function MagicDuelModal({
                       className="absolute right-0 top-0 bottom-0"
                       style={{ background: dTheme }}
                     />
-                    {/* จุดแสงปะทะกลางหลอด */}
                     <motion.div
                       animate={{ left: `${cWidthPct}%` }}
                       transition={{ type: 'spring', stiffness: 180, damping: 18 }}
@@ -261,7 +205,6 @@ export default function MagicDuelModal({
                   </div>
                 </div>
 
-                {/* แสดงผลเปิดเป่ายิ้งฉุบของยกนี้ */}
                 {duel.phase === 'round_reveal' && duel.lastReveal ? (
                   <motion.div
                     initial={{ scale: 0.9, opacity: 0 }}
@@ -289,7 +232,7 @@ export default function MagicDuelModal({
                           ? 'พลังเสมอกัน!'
                           : duel.lastReveal.outcome === 'challenger'
                             ? `${duel.challenger.name} ดันชนะ!`
-                            : `${duel.defender.name} ดันชนะ!`}
+                            : `${duel.defender.name} กันได้!`}
                       </span>
                     </div>
 
@@ -343,7 +286,59 @@ export default function MagicDuelModal({
             )}
 
             {/* ===============================================================
-                PHASE 4: FINISHED (ระเบิดพลัง + แสดงผลสุ่มสลับไพ่)
+                PHASE 3: PICKING_SWAP (ผู้ชนะเลือกไพ่ใบใดก็ได้ในมือไปสลับกับคู่อริ)
+               =============================================================== */}
+            {duel.phase === 'picking_swap' && (
+              <div className="space-y-3 text-center">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FEF5D6] text-[#A67212] text-xs font-extrabold">
+                  <Crown className="w-4 h-4" />
+                  <span>{duel.winnerName} ชนะดวลพลังเวท!</span>
+                </div>
+
+                {isSwapWinner ? (
+                  <div className="space-y-2.5">
+                    <p className="text-xs sm:text-sm font-extrabold text-[#3B312B]">
+                      แตะเลือกไพ่ <span className="text-[#D98A4E]">1 ใบในมือคุณ</span> เพื่อส่งไปสลับกับไพ่สุ่มของ {duel.loserName}
+                    </p>
+                    <div className="flex items-center justify-center gap-2 flex-wrap py-1">
+                      {myCards.map((card) => {
+                        const suit = SUIT_META[card.suit] || SUIT_META.hearts;
+                        return (
+                          <button
+                            key={card.id}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => onPickSwapCard(card.id)}
+                            className="w-[56px] h-[84px] sm:w-[68px] sm:h-[98px] rounded-2xl border-2 p-1.5 flex flex-col items-center justify-between shadow-md hover:-translate-y-2 hover:ring-2 hover:ring-[#D98A4E] transition-all active:scale-95 disabled:opacity-50"
+                            style={{
+                              background: suit.cardBg,
+                              borderColor: suit.borderColor,
+                              color: suit.color
+                            }}
+                          >
+                            <span className="text-sm sm:text-base font-black leading-none self-start">
+                              {card.rank}
+                            </span>
+                            <BerryIcon suit={card.suit} size={24} className="sm:w-7 sm:h-7" />
+                            <span className="text-[9px] font-bold opacity-80">ส่งสลับ</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] px-4 py-3 text-xs font-bold text-[#5B4D42] flex items-center justify-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#D98A4E] animate-spin shrink-0" />
+                    <span>
+                      กำลังรอ {duel.winnerName} เลือกไพ่ในมือ 1 ใบเพื่อสลับกับ {duel.loserName}...
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ===============================================================
+                PHASE 4: FINISHED (สรุปผล: สลับไพ่สำเร็จ หรือ ผู้เปิดศึกแพ้ไม่เกิดอะไรขึ้น)
                =============================================================== */}
             {duel.phase === 'finished' && (
               <motion.div
@@ -351,31 +346,43 @@ export default function MagicDuelModal({
                 animate={{ scale: 1, opacity: 1 }}
                 className="space-y-3 text-center"
               >
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FEF5D6] text-[#A67212] text-xs sm:text-sm font-extrabold">
-                  <Crown className="w-4 h-4" />
-                  <span>
-                    {duel.winnerName} ชนะดวลพลังเวท ({duel.scores.challenger}-{duel.scores.defender})!
-                  </span>
-                </div>
-
-                {privateSwapInfo ? (
-                  <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-3 flex items-center justify-center gap-4">
-                    <div className="flex flex-col items-center gap-1">
-                      <span className="text-[10px] font-bold text-[#2A9D8F]">ไพ่ที่ดึงมาเข้ามือ</span>
-                      <MiniBerryCard card={privateSwapInfo.receivedCard} />
+                {duel.challengerFailed ? (
+                  <div className="rounded-2xl bg-[#E0F3E5] border border-[#5A9A6E]/35 p-3.5 space-y-1">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#2F6F44]">
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>{duel.defender.name} ป้องกันพลังเวทได้สำเร็จ!</span>
                     </div>
-
-                    <ArrowLeftRight className="w-5 h-5 text-[#8A6BC1] animate-pulse" />
-
-                    <div className="flex flex-col items-center gap-1">
-                      <span className="text-[10px] font-bold text-[#C95B49]">ไพ่ที่สลับไปให้คู่อริ</span>
-                      <MiniBerryCard card={privateSwapInfo.givenCard} />
-                    </div>
+                    <p className="text-xs font-semibold text-[#4B6B55]">
+                      ผู้เปิดศึกดวลแพ้ จึงไม่เกิดการสลับไพ่ — ไพ่ลงกองทิ้งตามปกติและส่งตาให้คนถัดไป
+                    </p>
                   </div>
                 ) : (
-                  <p className="text-xs font-bold text-[#5B4D42]">
-                    💥 พลังพุ่งระเบิดใส่ {duel.loserName}! ทั้งคู่สุ่มสลับไพ่กันคนละ 1 ใบเรียบร้อย
-                  </p>
+                  <>
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FEF5D6] text-[#A67212] text-xs sm:text-sm font-extrabold">
+                      <Crown className="w-4 h-4" />
+                      <span>{duel.winnerName} สลับไพ่กับ {duel.loserName} สำเร็จ!</span>
+                    </div>
+
+                    {privateSwapInfo ? (
+                      <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-3 flex items-center justify-center gap-4">
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="text-[10px] font-bold text-[#2A9D8F]">ไพ่ใหม่ที่ได้รับ</span>
+                          <MiniBerryCard card={privateSwapInfo.receivedCard} />
+                        </div>
+
+                        <ArrowLeftRight className="w-5 h-5 text-[#8A6BC1] animate-pulse" />
+
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="text-[10px] font-bold text-[#C95B49]">ไพ่ที่สลับออกไป</span>
+                          <MiniBerryCard card={privateSwapInfo.givenCard} />
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs font-bold text-[#5B4D42]">
+                        🔄 {duel.winnerName} เลือกสลับไพ่ในมือกับ {duel.loserName} เรียบร้อยแล้ว
+                      </p>
+                    )}
+                  </>
                 )}
               </motion.div>
             )}

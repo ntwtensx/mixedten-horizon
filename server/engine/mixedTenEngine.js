@@ -18,30 +18,50 @@ const BERRY_COLORS = {
 };
 
 const VALID_RPS = ['rock', 'paper', 'scissors'];
+const DUEL_CHOICE_TIMEOUT_MS = 12_000;
+const DUEL_SWAP_TIMEOUT_MS = 15_000;
 
 let duelAsyncNotifier = null;
-const duelTimers = new Set();
+let duelPhaseTimer = null;
+let ringClearTimer = null;
 
 export function registerDuelNotifier(fn) {
   duelAsyncNotifier = fn;
 }
 
 export function clearDuelTimers() {
-  for (const t of duelTimers) {
-    clearTimeout(t);
+  if (duelPhaseTimer) {
+    clearTimeout(duelPhaseTimer);
+    duelPhaseTimer = null;
   }
-  duelTimers.clear();
 }
 
-function scheduleDuelStep(ms, taskName, fn) {
-  const timer = setTimeout(() => {
-    duelTimers.delete(timer);
+export function clearRingTimer() {
+  if (ringClearTimer) {
+    clearTimeout(ringClearTimer);
+    ringClearTimer = null;
+  }
+}
+
+function scheduleDuelPhaseTimer(ms, taskName, fn) {
+  clearDuelTimers();
+  duelPhaseTimer = setTimeout(() => {
+    duelPhaseTimer = null;
     gameActionQueue.enqueue(taskName, fn).catch((err) => {
       console.warn(`⚠️  [DuelTimer] ${taskName}:`, err.message);
     });
   }, ms);
-  duelTimers.add(timer);
-  return timer;
+}
+
+function scheduleRingCleanup(ringId, updatedAt) {
+  clearRingTimer();
+  ringClearTimer = setTimeout(() => {
+    ringClearTimer = null;
+    const current = memoryStore.room.tableRing;
+    if (current && current.id === ringId && current.state === 'reversing' && current.updatedAt === updatedAt) {
+      memoryStore.room.tableRing = null;
+    }
+  }, 1600);
 }
 
 function makeActionId(prefix) {
@@ -98,25 +118,32 @@ export function findWinningPairs(cards) {
   return backtrack(cards, []);
 }
 
+/**
+ * หาที่นั่งถัดไปที่มีสิทธิ์เล่นในรอบนี้ (ข้ามที่นั่งว่างและข้ามผู้เล่นที่เพิ่งเข้ามากลางรอบซึ่งยังไม่มีไพ่ในมือ)
+ */
 export function getNextOccupiedSeatIndex(currentSeatIndex) {
-  const seats = memoryStore.room.seats;
+  const room = memoryStore.room;
+  const seats = room.seats;
   for (let offset = 1; offset <= seats.length; offset += 1) {
     const idx = (currentSeatIndex + offset) % seats.length;
-    if (seats[idx]?.occupied) return idx;
+    const candidate = seats[idx];
+    if (!candidate?.occupied) continue;
+    if (room.status === 'playing') {
+      const handLen = room.hands[candidate.playerId]?.length || 0;
+      if (candidate.waitingNextRound || handLen === 0) continue;
+    }
+    return idx;
   }
   return currentSeatIndex;
 }
 
-/**
- * แปลงข้อมูลดวลเป็นรูปแบบสาธารณะ (ซ่อนตัวเลือกเป่ายิ้งฉุบจนกว่าจะเลือกครบทั้งสองฝ่าย)
- */
 export function getPublicDuelState() {
   const d = memoryStore.room.duel;
   if (!d) return null;
 
   return {
     id: d.id,
-    phase: d.phase, // 'offer' | 'choosing' | 'round_reveal' | 'finished'
+    phase: d.phase, // 'choosing' | 'round_reveal' | 'picking_swap' | 'finished'
     triggerRank: d.triggerRank,
     prevCard: d.prevCard,
     newCard: d.newCard,
@@ -146,7 +173,9 @@ export function getPublicDuelState() {
     loserId: d.loserId,
     winnerName: d.winnerName,
     loserName: d.loserName,
+    challengerFailed: Boolean(d.challengerFailed),
     swappedDone: Boolean(d.swappedDone),
+    deadlineAt: d.deadlineAt || null,
     updatedAt: d.updatedAt
   };
 }
@@ -160,12 +189,19 @@ export function getPrivateHandPayload(playerId) {
     room.status === 'playing' &&
     !duelActive &&
     Boolean(mySeat) &&
+    !mySeat.waitingNextRound &&
+    cards.length > 0 &&
     room.activeSeatIndex === mySeat.seatIndex;
   const winningPairs = cards.length === 6 ? findWinningPairs(cards) : null;
+
+  const recentDraw = room.lastDrawnCardByPlayer?.[playerId];
+  const lastDrawnCardId =
+    recentDraw && Date.now() - recentDraw.at < 1500 ? recentDraw.cardId : null;
 
   return {
     cards,
     isMyTurn,
+    waitingNextRound: Boolean(mySeat?.waitingNextRound),
     turnPhase: isMyTurn ? room.turnPhase : null,
     canDrawDeck:
       isMyTurn && room.turnPhase === 'draw' && (room.deck.length > 0 || room.discardPile.length > 1),
@@ -173,17 +209,20 @@ export function getPrivateHandPayload(playerId) {
     canDiscard: isMyTurn && room.turnPhase === 'discard' && cards.length === 6,
     canKnock: isMyTurn && room.turnPhase === 'discard' && Boolean(winningPairs),
     winningPairs,
+    lastDrawnCardId,
     myDuelChoice: room.duel?.choices?.[playerId] || null
   };
 }
 
 export function dealRoundHands(firstSeatIndex) {
   clearDuelTimers();
+  clearRingTimer();
   const room = memoryStore.room;
   const deck = createShuffledDeck();
   const hands = {};
 
   for (const seat of room.seats) {
+    seat.waitingNextRound = false;
     if (!seat.occupied || !seat.playerId) {
       seat.cardCount = 0;
       continue;
@@ -205,13 +244,13 @@ export function dealRoundHands(firstSeatIndex) {
   room.deckCount = deck.length;
   room.discardPile = [];
   room.hands = hands;
+  room.lastDrawnCardByPlayer = {};
   room.activeSeatIndex = firstSeatIndex;
   room.turnPhase = 'discard';
   room.lastDrawSource = 'initial';
   room.lastDrawCard = null;
   room.lastRoundResult = null;
   room.duel = null;
-  // คนเริ่มก่อนถือ 6 ใบแล้ว เปิดวงแหวนเวทหมุนช้าๆ รอจนกว่าจะทิ้งไพ่ใบแรก
   room.tableRing = {
     id: makeActionId('ring'),
     state: 'spinning',
@@ -240,8 +279,8 @@ function assertMyTurn(playerId, expectedPhase) {
   }
 
   const seat = room.seats.find((s) => s.occupied && s.playerId === playerId);
-  if (!seat) {
-    throw new Error('คุณไม่ได้นั่งอยู่ในรอบเกมนี้');
+  if (!seat || seat.waitingNextRound) {
+    throw new Error('คุณกำลังรอเข้าเล่นในรอบถัดไป');
   }
 
   if (room.activeSeatIndex !== seat.seatIndex) {
@@ -297,8 +336,9 @@ export async function performDrawFromDeck(playerId) {
   room.turnPhase = 'discard';
   room.lastDrawSource = 'deck';
   room.lastDrawCard = drawnCard;
+  room.lastDrawnCardByPlayer[playerId] = { cardId: drawnCard.id, at: Date.now() };
 
-  // เปิดวงแหวนเวทมนตร์บนโต๊ะหมุนตามเข็มช้าๆ ค้างไว้จนกว่าจะทิ้งไพ่
+  clearRingTimer();
   room.tableRing = {
     id: makeActionId('ring'),
     state: 'spinning',
@@ -360,7 +400,9 @@ export async function performTakeLatestDiscard(playerId) {
   room.turnPhase = 'discard';
   room.lastDrawSource = 'discard';
   room.lastDrawCard = takenCard;
+  room.lastDrawnCardByPlayer[playerId] = { cardId: takenCard.id, at: Date.now() };
 
+  clearRingTimer();
   const fruitCol = BERRY_COLORS[takenCard.suit] || { colorA: '#2A9D8F', colorB: '#DCF5F0' };
   room.tableRing = {
     id: makeActionId('ring'),
@@ -400,6 +442,324 @@ export async function performTakeLatestDiscard(playerId) {
   };
 }
 
+// =============================================================================
+// กติกาเสริมดวลพลังเวท (บังคับดวลทันที -> เป่ายิ้งฉุบ 2/3)
+// - ผู้เปิดศึกชนะ: เลือกไพ่ใบไหนก็ได้ในมือของตัวเอง 1 ใบ สลับกับไพ่สุ่มจากคู่อริ
+// - ผู้เปิดศึกแพ้: ไม่เกิดอะไรขึ้น ไพ่ลงกองทิ้งตามปกติและส่งตาให้คนถัดไป
+// =============================================================================
+function evaluateRps(a, b) {
+  if (a === b) return 'draw';
+  if (
+    (a === 'rock' && b === 'scissors') ||
+    (a === 'scissors' && b === 'paper') ||
+    (a === 'paper' && b === 'rock')
+  ) {
+    return 'challenger';
+  }
+  return 'defender';
+}
+
+function armDuelChoiceTimeout(duelId, roundNum) {
+  const deadline = Date.now() + DUEL_CHOICE_TIMEOUT_MS;
+  if (memoryStore.room.duel && memoryStore.room.duel.id === duelId) {
+    memoryStore.room.duel.deadlineAt = deadline;
+  }
+
+  scheduleDuelPhaseTimer(DUEL_CHOICE_TIMEOUT_MS, 'duel:auto_choice_timeout', async () => {
+    const curr = memoryStore.room.duel;
+    if (!curr || curr.id !== duelId || curr.phase !== 'choosing' || curr.round !== roundNum) {
+      return;
+    }
+    if (!curr.choices[curr.challengerId]) {
+      curr.choices[curr.challengerId] = VALID_RPS[Math.floor(Math.random() * VALID_RPS.length)];
+    }
+    if (!curr.choices[curr.defenderId]) {
+      curr.choices[curr.defenderId] = VALID_RPS[Math.floor(Math.random() * VALID_RPS.length)];
+    }
+    const resolved = await resolveBothDuelChoices();
+    duelAsyncNotifier?.({
+      toast: resolved.toastText ? { text: resolved.toastText, accent: '#8A6BC1' } : null,
+      syncHands: true
+    });
+  });
+}
+
+function armSwapPickTimeout(duelId) {
+  const deadline = Date.now() + DUEL_SWAP_TIMEOUT_MS;
+  if (memoryStore.room.duel && memoryStore.room.duel.id === duelId) {
+    memoryStore.room.duel.deadlineAt = deadline;
+  }
+
+  scheduleDuelPhaseTimer(DUEL_SWAP_TIMEOUT_MS, 'duel:auto_swap_timeout', async () => {
+    const curr = memoryStore.room.duel;
+    if (!curr || curr.id !== duelId || curr.phase !== 'picking_swap') return;
+    const winnerHand = memoryStore.room.hands[curr.winnerId] || [];
+    if (winnerHand.length === 0) return;
+    const randomCard = winnerHand[Math.floor(Math.random() * winnerHand.length)];
+    const swapped = await executeWinnerCardSwap(curr.winnerId, randomCard.id);
+    duelAsyncNotifier?.({
+      toast: { text: swapped.toastText, accent: '#D49A2A' },
+      syncHands: true,
+      duelSwapArc: swapped.duelSwapArc,
+      privateSwapPayloads: swapped.privateSwapPayloads
+    });
+  });
+}
+
+async function resolveBothDuelChoices() {
+  const duel = memoryStore.room.duel;
+  if (!duel) return { bothChosen: false, toastText: null };
+
+  clearDuelTimers();
+
+  const cChoice = duel.choices[duel.challengerId];
+  const dChoice = duel.choices[duel.defenderId];
+  const outcome = evaluateRps(cChoice, dChoice);
+
+  if (outcome === 'challenger') {
+    duel.scores.challenger += 1;
+  } else if (outcome === 'defender') {
+    duel.scores.defender += 1;
+  }
+
+  const scoreDiff = duel.scores.challenger - duel.scores.defender;
+  if (duel.scores.challenger >= 2) {
+    duel.beamBalance = 100;
+  } else if (duel.scores.defender >= 2) {
+    duel.beamBalance = -100;
+  } else {
+    duel.beamBalance = Math.max(-70, Math.min(70, scoreDiff * 44));
+  }
+
+  duel.lastReveal = {
+    round: duel.round,
+    challengerChoice: cChoice,
+    defenderChoice: dChoice,
+    outcome
+  };
+  duel.phase = 'round_reveal';
+  duel.deadlineAt = null;
+  duel.updatedAt = Date.now();
+
+  const duelIdSnapshot = duel.id;
+  const challengerWonMatch = duel.scores.challenger >= 2;
+  const defenderWonMatch = duel.scores.defender >= 2;
+
+  if (challengerWonMatch) {
+    // ผู้เปิดศึกชนะ -> ระเบิดพลังใส่คู่อริ แล้วเปิดให้เลือกไพ่ใบใดก็ได้ในมือมาสลับ
+    scheduleDuelPhaseTimer(1200, 'duel:challenger_victory', async () => {
+      const curr = memoryStore.room.duel;
+      if (!curr || curr.id !== duelIdSnapshot) return;
+
+      curr.phase = 'picking_swap';
+      curr.winnerId = curr.challengerId;
+      curr.loserId = curr.defenderId;
+      curr.winnerName = curr.challengerName;
+      curr.loserName = curr.defenderName;
+      curr.updatedAt = Date.now();
+
+      armSwapPickTimeout(curr.id);
+
+      const log = await pushActivityLog({
+        type: 'system',
+        actorName: curr.challengerName,
+        actorAvatar: '💥',
+        message: `💥 ${curr.challengerName} ชนะดวลพลังเวท (${curr.scores.challenger}-${curr.scores.defender})! กำลังเลือกไพ่ในมือสลับกับ ${curr.defenderName}`,
+        accent: '#D49A2A'
+      });
+
+      duelAsyncNotifier?.({
+        toast: { text: log.message, accent: '#D49A2A' },
+        syncHands: true,
+        duelExplosion: {
+          duelId: curr.id,
+          winnerSeatIndex: curr.challengerSeatIndex,
+          loserSeatIndex: curr.defenderSeatIndex,
+          winnerTheme: curr.challengerTheme,
+          loserTheme: curr.defenderTheme
+        }
+      });
+    });
+  } else if (defenderWonMatch) {
+    // ผู้เปิดศึกแพ้ -> ไม่เกิดการสลับไพ่ ไพ่คงอยู่ในกองทิ้งตามปกติแล้วจบดวล
+    scheduleDuelPhaseTimer(1200, 'duel:challenger_defeated', async () => {
+      const curr = memoryStore.room.duel;
+      if (!curr || curr.id !== duelIdSnapshot) return;
+
+      curr.phase = 'finished';
+      curr.challengerFailed = true;
+      curr.swappedDone = false;
+      curr.winnerId = curr.defenderId;
+      curr.loserId = curr.challengerId;
+      curr.winnerName = curr.defenderName;
+      curr.loserName = curr.challengerName;
+      curr.deadlineAt = null;
+      curr.updatedAt = Date.now();
+
+      const log = await pushActivityLog({
+        type: 'system',
+        actorName: curr.defenderName,
+        actorAvatar: '🛡️',
+        message: `🛡️ ${curr.defenderName} กันพลังเวทสำเร็จ (${curr.scores.defender}-${curr.scores.challenger})! ${curr.challengerName} ดวลแพ้ จึงไม่มีการสลับไพ่ (ไพ่ลงกองทิ้งตามปกติ)`,
+        accent: '#5A9A6E'
+      });
+
+      duelAsyncNotifier?.({
+        toast: { text: log.message, accent: '#5A9A6E' },
+        syncHands: true,
+        duelExplosion: {
+          duelId: curr.id,
+          winnerSeatIndex: curr.defenderSeatIndex,
+          loserSeatIndex: curr.challengerSeatIndex,
+          winnerTheme: curr.defenderTheme,
+          loserTheme: curr.challengerTheme
+        }
+      });
+
+      scheduleDuelPhaseTimer(2500, 'duel:close_after_defeat', async () => {
+        const latestDuel = memoryStore.room.duel;
+        if (!latestDuel || latestDuel.id !== duelIdSnapshot) return;
+
+        const nextIdx = latestDuel.pendingNextSeatIndex;
+        const nextSeat = memoryStore.room.seats[nextIdx];
+        memoryStore.room.duel = null;
+        memoryStore.room.activeSeatIndex = nextIdx;
+        memoryStore.room.turnPhase = 'draw';
+
+        duelAsyncNotifier?.({
+          toast: {
+            text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
+            accent: '#2A9D8F'
+          },
+          syncHands: true
+        });
+      });
+    });
+  } else {
+    // ยังไม่ครบ 2 แต้ม -> ขึ้นยกถัดไป
+    scheduleDuelPhaseTimer(1500, 'duel:next_round', async () => {
+      const curr = memoryStore.room.duel;
+      if (!curr || curr.id !== duelIdSnapshot) return;
+
+      curr.round += 1;
+      curr.choices = {};
+      curr.phase = 'choosing';
+      curr.updatedAt = Date.now();
+
+      armDuelChoiceTimeout(curr.id, curr.round);
+
+      duelAsyncNotifier?.({
+        toast: null,
+        syncHands: true
+      });
+    });
+  }
+
+  let toastText = '⚡ พลังเวทปะทะเสมอกัน! เลือกเป่ายิ้งฉุบยกต่อไป';
+  if (outcome === 'challenger') {
+    toastText = `⚡ ${duel.challengerName} ดันลำแสงชนะยกที่ ${duel.round}! (${duel.scores.challenger}-${duel.scores.defender})`;
+  } else if (outcome === 'defender') {
+    toastText = `⚡ ${duel.defenderName} ดันลำแสงสวนกลับยกที่ ${duel.round}! (${duel.scores.challenger}-${duel.scores.defender})`;
+  }
+
+  return { bothChosen: true, outcome, toastText };
+}
+
+async function executeWinnerCardSwap(playerId, cardId) {
+  const room = memoryStore.room;
+  const duel = room.duel;
+  if (!duel || duel.phase !== 'picking_swap') {
+    throw new Error('ไม่ได้อยู่ในช่วงเลือกไพ่สลับจากการดวล');
+  }
+  if (playerId !== duel.winnerId) {
+    throw new Error('เฉพาะผู้ชนะการดวลเท่านั้นที่มีสิทธิ์เลือกไพ่สลับ');
+  }
+
+  const winnerHand = room.hands[duel.winnerId] || [];
+  const loserHand = room.hands[duel.loserId] || [];
+
+  const chosenIdx = winnerHand.findIndex((c) => c.id === cardId);
+  if (chosenIdx < 0) {
+    throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
+  }
+  if (loserHand.length === 0) {
+    throw new Error('คู่อริไม่มีไพ่ในมือให้สลับ');
+  }
+
+  clearDuelTimers();
+
+  const randomLoserIdx = Math.floor(Math.random() * loserHand.length);
+  const cardFromWinner = winnerHand[chosenIdx];
+  const cardFromLoser = loserHand[randomLoserIdx];
+
+  winnerHand[chosenIdx] = cardFromLoser;
+  loserHand[randomLoserIdx] = cardFromWinner;
+
+  room.lastDrawnCardByPlayer[duel.winnerId] = { cardId: cardFromLoser.id, at: Date.now() };
+  room.lastDrawnCardByPlayer[duel.loserId] = { cardId: cardFromWinner.id, at: Date.now() };
+
+  duel.phase = 'finished';
+  duel.swappedDone = true;
+  duel.deadlineAt = null;
+  duel.updatedAt = Date.now();
+
+  const duelIdSnapshot = duel.id;
+  const log = await pushActivityLog({
+    type: 'system',
+    actorName: duel.winnerName,
+    actorAvatar: '🔄',
+    message: `🔄 ${duel.winnerName} เลือกสลับไพ่ 1 ใบในมือกับไพ่สุ่มของ ${duel.loserName} สำเร็จ!`,
+    accent: '#D49A2A'
+  });
+
+  scheduleDuelPhaseTimer(2600, 'duel:close_after_swap', async () => {
+    const latestDuel = memoryStore.room.duel;
+    if (!latestDuel || latestDuel.id !== duelIdSnapshot) return;
+
+    const nextIdx = latestDuel.pendingNextSeatIndex;
+    const nextSeat = memoryStore.room.seats[nextIdx];
+    memoryStore.room.duel = null;
+    memoryStore.room.activeSeatIndex = nextIdx;
+    memoryStore.room.turnPhase = 'draw';
+
+    duelAsyncNotifier?.({
+      toast: {
+        text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
+        accent: '#2A9D8F'
+      },
+      syncHands: true
+    });
+  });
+
+  return {
+    log,
+    toastText: log.message,
+    duelSwapArc: {
+      duelId: duel.id,
+      winnerSeatIndex: duel.challengerSeatIndex,
+      loserSeatIndex: duel.defenderSeatIndex,
+      winnerTheme: duel.challengerTheme,
+      loserTheme: duel.defenderTheme
+    },
+    privateSwapPayloads: [
+      {
+        playerId: duel.winnerId,
+        role: 'winner',
+        opponentName: duel.loserName,
+        receivedCard: cardFromLoser,
+        givenCard: cardFromWinner
+      },
+      {
+        playerId: duel.loserId,
+        role: 'loser',
+        opponentName: duel.winnerName,
+        receivedCard: cardFromWinner,
+        givenCard: cardFromLoser
+      }
+    ]
+  };
+}
+
 export async function performDiscardCard(playerId, cardId) {
   const seat = assertMyTurn(playerId, 'discard');
   const room = memoryStore.room;
@@ -414,12 +774,12 @@ export async function performDiscardCard(playerId, cardId) {
     throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
   }
 
-  // ตรวจสอบไพ่ใบบนสุดก่อนหน้า เพื่อเช็กเงื่อนไขดวลพลังเวท (วางเลข/หน้าเดียวกันทับคนก่อน)
   const prevTop = room.discardPile[room.discardPile.length - 1] || null;
 
   const [discarded] = hand.splice(cardIdx, 1);
   room.hands[playerId] = hand;
   seat.cardCount = hand.length;
+  delete room.lastDrawnCardByPlayer[playerId];
 
   room.discardPile.push({
     ...discarded,
@@ -427,38 +787,43 @@ export async function performDiscardCard(playerId, cardId) {
     discardedBySeatIndex: seat.seatIndex
   });
 
-  // หมุนวงแหวนบนโต๊ะย้อนกลับ (ทวนเข็ม) แล้วสลายหายไป
+  // หมุนวงแหวนบนโต๊ะย้อนกลับ (ทวนเข็ม) แล้วล้างสถานะอัตโนมัติหลังสลายจบ
   const fruitCol = BERRY_COLORS[discarded.suit] || { colorA: '#D98A4E', colorB: '#FDECD8' };
+  const ringId = room.tableRing?.id || makeActionId('ring');
+  const ringUpdatedAt = Date.now();
   room.tableRing = {
-    id: room.tableRing?.id || makeActionId('ring'),
+    id: ringId,
     state: 'reversing',
     colorA: fruitCol.colorA,
     colorB: fruitCol.colorB,
     seatIndex: seat.seatIndex,
-    updatedAt: Date.now()
+    updatedAt: ringUpdatedAt
   };
+  scheduleRingCleanup(ringId, ringUpdatedAt);
 
   const nextSeatIdx = getNextOccupiedSeatIndex(seat.seatIndex);
   const nextSeat = room.seats[nextSeatIdx];
   const label = formatCardLabel(discarded);
   const actionId = makeActionId('discard');
 
-  // เช็กว่าวางหน้าไพ่ (rank) เดียวกันทับไพ่ของคนก่อนหน้าหรือไม่
+  // เช็กเงื่อนไขดวลพลังเวท: วางเลข/หน้าเดียวกันทับไพ่ทิ้งของคนก่อนหน้า -> เปิดศึกทันที (ห้ามปฏิเสธ)
   const defenderSeat =
     prevTop &&
     prevTop.rank === discarded.rank &&
     prevTop.discardedByPlayerId &&
     prevTop.discardedByPlayerId !== seat.playerId
-      ? room.seats.find((s) => s.occupied && s.playerId === prevTop.discardedByPlayerId)
+      ? room.seats.find(
+          (s) => s.occupied && !s.waitingNextRound && s.playerId === prevTop.discardedByPlayerId
+        )
       : null;
 
   if (defenderSeat && (room.hands[defenderSeat.playerId]?.length || 0) > 0) {
-    // เกิดอีเวนต์ดวลพลังเวท! พักการส่งตาไว้ก่อนเพื่อให้ผู้เล่นเลือกว่าจะปะทะหรือปฏิเสธ
     room.lastDrawSource = null;
     room.lastDrawCard = null;
+    const duelId = makeActionId('duel');
     room.duel = {
-      id: makeActionId('duel'),
-      phase: 'offer',
+      id: duelId,
+      phase: 'choosing', // เข้าสู่ฉากยิงลำแสงเป่ายิ้งฉุบ 2/3 ทันที ไม่มีปุ่มปฏิเสธ
       triggerRank: discarded.rank,
       prevCard: { id: prevTop.id, rank: prevTop.rank, suit: prevTop.suit },
       newCard: { id: discarded.id, rank: discarded.rank, suit: discarded.suit },
@@ -482,9 +847,13 @@ export async function performDiscardCard(playerId, cardId) {
       loserId: null,
       winnerName: null,
       loserName: null,
+      challengerFailed: false,
       swappedDone: false,
+      deadlineAt: null,
       updatedAt: Date.now()
     };
+
+    armDuelChoiceTimeout(duelId, 1);
 
     room.lastAction = {
       id: actionId,
@@ -501,7 +870,7 @@ export async function performDiscardCard(playerId, cardId) {
       type: 'system',
       actorName: seat.name,
       actorAvatar: '⚡',
-      message: `⚡ ${seat.name} วาง [${label}] ทับ [${formatCardLabel(prevTop)}] ของ ${defenderSeat.name}! เกิดจังหวะดวลพลังเวท`,
+      message: `⚡ ${seat.name} วาง [${label}] ทับ [${formatCardLabel(prevTop)}] ของ ${defenderSeat.name}! เปิดศึกดวลพลังเวททันที!`,
       accent: '#8A6BC1'
     });
 
@@ -512,11 +881,10 @@ export async function performDiscardCard(playerId, cardId) {
       discarded,
       triggeredDuel: true,
       log,
-      toastText: `⚡ วางหน้า ${discarded.rank} ทับ ${defenderSeat.name}! เลือกเปิดศึกดวลเวทหรือปฏิเสธได้เลย`
+      toastText: `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
     };
   }
 
-  // ทิ้งไพ่ปกติ ส่งตาให้คนถัดไป
   room.activeSeatIndex = nextSeatIdx;
   room.turnPhase = 'draw';
   room.lastDrawSource = null;
@@ -550,78 +918,6 @@ export async function performDiscardCard(playerId, cardId) {
   };
 }
 
-// =============================================================================
-// ระบบดวลพลังเวท (Offer -> Decline / Accept -> RPS Best of 3 -> Explosion & Swap)
-// =============================================================================
-function evaluateRps(a, b) {
-  if (a === b) return 'draw';
-  if (
-    (a === 'rock' && b === 'scissors') ||
-    (a === 'scissors' && b === 'paper') ||
-    (a === 'paper' && b === 'rock')
-  ) {
-    return 'challenger';
-  }
-  return 'defender';
-}
-
-export async function respondToDuelOffer({ playerId, accept }) {
-  const room = memoryStore.room;
-  const duel = room.duel;
-  if (!duel || duel.phase !== 'offer') {
-    throw new Error('ไม่มีคำท้าดวลพลังเวทที่รอตอบรับอยู่ในขณะนี้');
-  }
-
-  const isChallenger = playerId === duel.challengerId;
-  const isDefender = playerId === duel.defenderId;
-  if (!isChallenger && !isDefender) {
-    throw new Error('เฉพาะผู้ที่เกี่ยวข้องกับการปะทะเท่านั้นที่ตัดสินใจได้');
-  }
-
-  if (!accept) {
-    // ปฏิเสธการดวลเพื่อหลีกเลี่ยงการปะทะทันที
-    const declinerName = isChallenger ? duel.challengerName : duel.defenderName;
-    const nextSeatIdx = duel.pendingNextSeatIndex;
-    const nextSeat = room.seats[nextSeatIdx];
-
-    room.duel = null;
-    room.activeSeatIndex = nextSeatIdx;
-    room.turnPhase = 'draw';
-
-    const log = await pushActivityLog({
-      type: 'system',
-      actorName: declinerName,
-      actorAvatar: '🕊️',
-      message: `🕊️ ${declinerName} ปฏิเสธการดวลพลังเวท หลีกเลี่ยงการปะทะ ➔ ถึงตา ${nextSeat?.name || 'คนถัดไป'}`,
-      accent: '#5A9A6E'
-    });
-
-    return {
-      accepted: false,
-      log,
-      toastText: `🕊️ ${declinerName} ปฏิเสธการดวล • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
-    };
-  }
-
-  // เปิดศึกดวลพลังเวท!
-  duel.phase = 'choosing';
-  duel.updatedAt = Date.now();
-
-  const log = await pushActivityLog({
-    type: 'system',
-    actorName: duel.challengerName,
-    actorAvatar: '⚡',
-    message: `⚡ เปิดศึกดวลพลังเวท! ${duel.challengerName} ปะทะ ${duel.defenderName} (เป่ายิ้งฉุบ ชนะ 2 ใน 3)`,
-    accent: '#8A6BC1'
-  });
-
-  return {
-    accepted: true,
-    log,
-    toastText: `⚡ ศึกดวลพลังเวทเริ่มขึ้นแล้ว! ${duel.challengerName} ⚔️ ${duel.defenderName}`
-  };
-}
-
 export async function submitDuelChoice({ playerId, choice }) {
   const room = memoryStore.room;
   const duel = room.duel;
@@ -641,162 +937,15 @@ export async function submitDuelChoice({ playerId, choice }) {
   const cChoice = duel.choices[duel.challengerId];
   const dChoice = duel.choices[duel.defenderId];
 
-  // หากเพิ่งเลือกคนเดียว รออีกฝ่าย
   if (!cChoice || !dChoice) {
     return { bothChosen: false, toastText: null };
   }
 
-  // เลือกครบทั้งสองฝ่าย -> คำนวณผลยกนี้
-  const outcome = evaluateRps(cChoice, dChoice);
-  if (outcome === 'challenger') {
-    duel.scores.challenger += 1;
-  } else if (outcome === 'defender') {
-    duel.scores.defender += 1;
-  }
+  return resolveBothDuelChoices();
+}
 
-  // คำนวณแรงดันลำแสง (-100 ฝั่ง Defender ชนะขาด <-> +100 ฝั่ง Challenger ชนะขาด)
-  const scoreDiff = duel.scores.challenger - duel.scores.defender;
-  if (duel.scores.challenger >= 2) {
-    duel.beamBalance = 100;
-  } else if (duel.scores.defender >= 2) {
-    duel.beamBalance = -100;
-  } else {
-    duel.beamBalance = Math.max(-70, Math.min(70, scoreDiff * 44));
-  }
-
-  duel.lastReveal = {
-    round: duel.round,
-    challengerChoice: cChoice,
-    defenderChoice: dChoice,
-    outcome
-  };
-  duel.phase = 'round_reveal';
-  duel.updatedAt = Date.now();
-
-  const duelIdSnapshot = duel.id;
-  const reachedVictory = duel.scores.challenger >= 2 || duel.scores.defender >= 2;
-
-  if (reachedVictory) {
-    // หน่วง 1.25 วิ ให้เห็นผลเป่ายิ้งฉุบยกตัดสิน แล้วระเบิดพลัง + สุ่มสลับไพ่
-    scheduleDuelStep(1250, 'duel:resolve_victory', async () => {
-      const curr = memoryStore.room.duel;
-      if (!curr || curr.id !== duelIdSnapshot) return;
-
-      const challengerWon = curr.scores.challenger >= 2;
-      const winnerId = challengerWon ? curr.challengerId : curr.defenderId;
-      const loserId = challengerWon ? curr.defenderId : curr.challengerId;
-      const winnerName = challengerWon ? curr.challengerName : curr.defenderName;
-      const loserName = challengerWon ? curr.defenderName : curr.challengerName;
-      const winnerSeatIndex = challengerWon ? curr.challengerSeatIndex : curr.defenderSeatIndex;
-      const loserSeatIndex = challengerWon ? curr.defenderSeatIndex : curr.challengerSeatIndex;
-
-      // สุ่มดึงไพ่ 1 ใบจากคู่อริ (ผู้แพ้) และสุ่มดึงไพ่ 1 ใบจากผู้ชนะสลับให้กัน
-      const winnerHand = memoryStore.room.hands[winnerId] || [];
-      const loserHand = memoryStore.room.hands[loserId] || [];
-      let privateSwapPayloads = [];
-
-      if (winnerHand.length > 0 && loserHand.length > 0) {
-        const wIdx = Math.floor(Math.random() * winnerHand.length);
-        const lIdx = Math.floor(Math.random() * loserHand.length);
-        const cardFromWinner = winnerHand[wIdx];
-        const cardFromLoser = loserHand[lIdx];
-
-        winnerHand[wIdx] = cardFromLoser;
-        loserHand[lIdx] = cardFromWinner;
-        curr.swappedDone = true;
-
-        privateSwapPayloads = [
-          {
-            playerId: winnerId,
-            role: 'winner',
-            opponentName: loserName,
-            receivedCard: cardFromLoser,
-            givenCard: cardFromWinner
-          },
-          {
-            playerId: loserId,
-            role: 'loser',
-            opponentName: winnerName,
-            receivedCard: cardFromWinner,
-            givenCard: cardFromLoser
-          }
-        ];
-      }
-
-      curr.phase = 'finished';
-      curr.winnerId = winnerId;
-      curr.loserId = loserId;
-      curr.winnerName = winnerName;
-      curr.loserName = loserName;
-      curr.updatedAt = Date.now();
-
-      const log = await pushActivityLog({
-        type: 'system',
-        actorName: winnerName,
-        actorAvatar: '💥',
-        message: `💥 ${winnerName} ชนะดวลพลังเวท (${curr.scores.challenger}-${curr.scores.defender}) ระเบิดพลังใส่ ${loserName} และสุ่มสลับไพ่กันคนละ 1 ใบ!`,
-        accent: '#D49A2A'
-      });
-
-      duelAsyncNotifier?.({
-        toast: { text: log.message, accent: '#D49A2A' },
-        syncHands: true,
-        duelExplosion: {
-          duelId: curr.id,
-          winnerSeatIndex,
-          loserSeatIndex,
-          winnerTheme: challengerWon ? curr.challengerTheme : curr.defenderTheme,
-          loserTheme: challengerWon ? curr.defenderTheme : curr.challengerTheme
-        },
-        privateSwapPayloads
-      });
-
-      // แสดงฉากระเบิดและสรุปผล 3.2 วิ แล้วส่งตาให้ผู้เล่นคนถัดไปต่อทันที
-      scheduleDuelStep(3200, 'duel:close_and_advance', async () => {
-        const latestDuel = memoryStore.room.duel;
-        if (!latestDuel || latestDuel.id !== duelIdSnapshot) return;
-
-        const nextIdx = latestDuel.pendingNextSeatIndex;
-        const nextSeat = memoryStore.room.seats[nextIdx];
-        memoryStore.room.duel = null;
-        memoryStore.room.activeSeatIndex = nextIdx;
-        memoryStore.room.turnPhase = 'draw';
-
-        duelAsyncNotifier?.({
-          toast: {
-            text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
-            accent: '#2A9D8F'
-          },
-          syncHands: true
-        });
-      });
-    });
-  } else {
-    // ยังไม่ครบ 2 แต้ม -> โชว์ผลยกนี้ 1.6 วิ แล้วเริ่มยกต่อไป
-    scheduleDuelStep(1600, 'duel:next_round', async () => {
-      const curr = memoryStore.room.duel;
-      if (!curr || curr.id !== duelIdSnapshot) return;
-
-      curr.round += 1;
-      curr.choices = {};
-      curr.phase = 'choosing';
-      curr.updatedAt = Date.now();
-
-      duelAsyncNotifier?.({
-        toast: null,
-        syncHands: true
-      });
-    });
-  }
-
-  let toastText = '⚡ พลังเวทปะทะเสมอกัน! เลือกเป่ายิ้งฉุบยกต่อไป';
-  if (outcome === 'challenger') {
-    toastText = `⚡ ${duel.challengerName} ดันลำแสงชนะยกที่ ${duel.round}! (${duel.scores.challenger}-${duel.scores.defender})`;
-  } else if (outcome === 'defender') {
-    toastText = `⚡ ${duel.defenderName} ดันลำแสงสวนกลับยกที่ ${duel.round}! (${duel.scores.challenger}-${duel.scores.defender})`;
-  }
-
-  return { bothChosen: true, outcome, toastText };
+export async function submitDuelSwapCard({ playerId, cardId }) {
+  return executeWinnerCardSwap(playerId, cardId);
 }
 
 export async function performDeclareKnock(playerId) {
@@ -823,8 +972,8 @@ export async function performDeclareKnock(playerId) {
   }
 
   const consolationCoins = GAME_CONFIG.SCORING.LOSER_CONSOLATION_COINS;
-  const occupiedSeats = room.seats.filter((s) => s.occupied && s.playerId);
-  const participantIds = occupiedSeats.map((s) => s.playerId);
+  const activeSeats = room.seats.filter((s) => s.occupied && !s.waitingNextRound && s.playerId);
+  const participantIds = activeSeats.map((s) => s.playerId);
 
   const updatedPlayers = await recordRoundOutcome({
     winnerId: playerId,
@@ -834,13 +983,15 @@ export async function performDeclareKnock(playerId) {
     isInstantKnock
   });
 
-  for (const s of occupiedSeats) {
+  for (const s of room.seats) {
+    if (!s.occupied) continue;
     const updated = updatedPlayers.get(s.playerId);
     if (updated) {
       s.coins = updated.coins;
       s.wins = updated.wins;
     }
     s.ready = false;
+    s.waitingNextRound = false;
   }
 
   const pairDescriptions = winningPairs.map(([a, b]) => {
@@ -883,9 +1034,11 @@ export async function performDeclareKnock(playerId) {
   };
 
   clearDuelTimers();
+  clearRingTimer();
   room.status = 'round_over';
   room.duel = null;
   room.tableRing = null;
+  room.lastDrawnCardByPlayer = {};
   room.lastRoundResult = roundResult;
   room.lastAction = {
     id: makeActionId('knock'),
@@ -917,12 +1070,12 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
 
   const leftCards = room.hands[vacatedPlayerId] || [];
   delete room.hands[vacatedPlayerId];
+  delete room.lastDrawnCardByPlayer[vacatedPlayerId];
   if (leftCards.length > 0) {
     room.deck = shuffleArray([...room.deck, ...leftCards]);
     room.deckCount = room.deck.length;
   }
 
-  // หากมีคนออกระหว่างดวลเวท ให้ยกเลิกการดวลเพื่อกันเกมค้าง
   if (
     room.duel &&
     (room.duel.challengerId === vacatedPlayerId || room.duel.defenderId === vacatedPlayerId)
@@ -934,19 +1087,26 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
     room.turnPhase = 'draw';
   }
 
-  const remaining = room.seats.filter((s) => s.occupied);
-  if (remaining.length < GAME_CONFIG.TABLE.MIN_PLAYERS) {
+  const activeRemaining = room.seats.filter(
+    (s) => s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0
+  );
+  if (activeRemaining.length < GAME_CONFIG.TABLE.MIN_PLAYERS) {
     clearDuelTimers();
+    clearRingTimer();
     room.status = 'waiting';
     room.deck = [];
     room.deckCount = 52;
     room.discardPile = [];
     room.hands = {};
+    room.lastDrawnCardByPlayer = {};
     room.duel = null;
     room.tableRing = null;
-    remaining.forEach((s) => {
-      s.ready = false;
-      s.cardCount = 0;
+    room.seats.forEach((s) => {
+      if (s.occupied) {
+        s.ready = false;
+        s.waitingNextRound = false;
+        s.cardCount = 0;
+      }
     });
     return { aborted: true };
   }

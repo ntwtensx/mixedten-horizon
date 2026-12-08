@@ -30,11 +30,17 @@ function PersistentTabletopMagicRing({ tableRing }) {
   const [hiddenAfterReverse, setHiddenAfterReverse] = useState(false);
 
   useEffect(() => {
-    setHiddenAfterReverse(false);
     if (tableRing?.state === 'reversing') {
-      const t = setTimeout(() => setHiddenAfterReverse(true), 1400);
+      const age = Date.now() - (tableRing.updatedAt || 0);
+      if (age > 1500) {
+        setHiddenAfterReverse(true);
+        return undefined;
+      }
+      setHiddenAfterReverse(false);
+      const t = setTimeout(() => setHiddenAfterReverse(true), Math.max(120, 1420 - age));
       return () => clearTimeout(t);
     }
+    setHiddenAfterReverse(false);
     return undefined;
   }, [tableRing?.id, tableRing?.state, tableRing?.updatedAt]);
 
@@ -47,7 +53,7 @@ function PersistentTabletopMagicRing({ tableRing }) {
 
   return (
     <div
-      key={`${tableRing.id}-${tableRing.state}`}
+      key={tableRing.id}
       className={`absolute inset-3 pointer-events-none preserve-3d ${
         isReversing ? 'magic-ring-shell-reversing' : 'magic-ring-shell-spinning'
       }`}
@@ -821,11 +827,17 @@ export default function TableStage3D({
                               : 'bg-[#FEF5D6] text-[#B07A16]'
                         }`}
                       >
-                        <span>🃏 {seat.cardCount} ใบ</span>
-                        {isDuelingSeat ? (
-                          <span>• ดวลเวท!</span>
+                        {seat.waitingNextRound ? (
+                          <span>⏳ รอรอบถัดไป</span>
                         ) : (
-                          isActiveTurn && <span>• ถึงตา!</span>
+                          <>
+                            <span>🃏 {seat.cardCount} ใบ</span>
+                            {isDuelingSeat ? (
+                              <span>• ดวลเวท!</span>
+                            ) : (
+                              isActiveTurn && <span>• ถึงตา!</span>
+                            )}
+                          </>
                         )}
                       </div>
                     )}

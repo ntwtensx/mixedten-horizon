@@ -5,6 +5,7 @@ import {
   getPrivateHandPayload,
   getPublicDuelState,
   clearDuelTimers,
+  clearRingTimer,
   handleSeatVacatedDuringPlay
 } from './mixedTenEngine.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
@@ -118,6 +119,7 @@ async function emitFullSync(toastText = null, accent = '#D98A4E', syncHands = fa
 export async function startRoundNow({ triggeredByName = 'โต๊ะจับคู่ผสมสิบ' } = {}) {
   cancelRoundCountdown();
   clearDuelTimers();
+  clearRingTimer();
 
   const summary = getReadySummary();
   const occupiedSeats = memoryStore.room.seats.filter((s) => s.occupied);
@@ -219,10 +221,12 @@ export async function togglePlayerReady({ playerId, ready }) {
     memoryStore.room.deckCount = 52;
     memoryStore.room.discardPile = [];
     memoryStore.room.hands = {};
+    memoryStore.room.lastDrawnCardByPlayer = {};
     memoryStore.room.duel = null;
     memoryStore.room.tableRing = null;
     memoryStore.room.seats.forEach((s) => {
       s.cardCount = 0;
+      s.waitingNextRound = false;
     });
   }
 
@@ -261,6 +265,7 @@ export async function togglePlayerReady({ playerId, ready }) {
 export async function resetRoundToLobby({ playerId } = {}) {
   cancelRoundCountdown();
   clearDuelTimers();
+  clearRingTimer();
 
   const actor = playerId ? findPlayerSeat(playerId) : null;
   if (memoryStore.room.status === 'playing' || memoryStore.room.status === 'round_over') {
@@ -273,12 +278,14 @@ export async function resetRoundToLobby({ playerId } = {}) {
   memoryStore.room.deckCount = 52;
   memoryStore.room.discardPile = [];
   memoryStore.room.hands = {};
+  memoryStore.room.lastDrawnCardByPlayer = {};
   memoryStore.room.duel = null;
   memoryStore.room.tableRing = null;
   memoryStore.room.lastRoundResult = null;
 
   for (const seat of memoryStore.room.seats) {
     seat.ready = false;
+    seat.waitingNextRound = false;
     seat.cardCount = 0;
   }
 
@@ -325,10 +332,12 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
   } else {
     const emptySeat = memoryStore.room.seats.find((s) => !s.occupied);
     if (emptySeat) {
+      const joinedMidRound = memoryStore.room.status === 'playing';
       seat = emptySeat;
       seat.occupied = true;
       seat.online = true;
       seat.ready = false;
+      seat.waitingNextRound = joinedMidRound;
       seat.playerId = player.playerId;
       seat.name = player.name;
       seat.avatar = player.avatar;
@@ -350,7 +359,9 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
       type: 'join',
       actorName: player.name,
       actorAvatar: player.avatar,
-      message: `${player.name} เข้าสู่โต๊ะกลมจับคู่ผสมสิบอัตโนมัติ (ที่นั่ง #${seat.seatIndex + 1})`,
+      message: seat.waitingNextRound
+        ? `${player.name} นั่งรอเข้าเล่นรอบถัดไป (ที่นั่ง #${seat.seatIndex + 1})`
+        : `${player.name} เข้าสู่โต๊ะกลมจับคู่ผสมสิบอัตโนมัติ (ที่นั่ง #${seat.seatIndex + 1})`,
       accent: player.theme.start
     });
   }
@@ -362,6 +373,7 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
     player,
     seatIndex: seat ? seat.seatIndex : -1,
     newlySeated,
+    waitingNextRound: Boolean(seat?.waitingNextRound),
     spectator: !seat,
     privateHand,
     log,

@@ -8,6 +8,7 @@ export function createEmptySeat(seatIndex) {
     occupied: false,
     online: false,
     ready: false,
+    waitingNextRound: false,
     playerId: null,
     name: `ที่นั่งว่าง #${seatIndex + 1}`,
     avatar: '🪑',
@@ -31,10 +32,11 @@ export const memoryStore = {
     turnPhase: 'draw', // 'draw' | 'discard'
     lastDrawSource: 'initial',
     lastDrawCard: null,
+    lastDrawnCardByPlayer: {}, // { [playerId]: { cardId, at } }
     lastAction: null,
     lastRoundResult: null,
-    tableRing: null, // { id, state: 'spinning'|'reversing', colorA, colorB, seatIndex, updatedAt }
-    duel: null, // สถานะดวลพลังเวทเมื่อวางไพ่หน้าเดียวกันทับคนก่อนหน้า
+    tableRing: null,
+    duel: null,
     seats: [0, 1, 2, 3].map((idx) => createEmptySeat(idx)),
     deck: [],
     deckCount: 52,

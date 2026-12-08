@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowUp,
@@ -31,6 +31,7 @@ export default function CardHandTray({
   onResetLobby
 }) {
   const [selectedCardId, setSelectedCardId] = useState(null);
+  const lastDragEndAtRef = useRef(0);
   const [draggingCardId, setDraggingCardId] = useState(null);
   const [autoSorted, setAutoSorted] = useState(true);
 
@@ -65,7 +66,7 @@ export default function CardHandTray({
   if (rawCards.length === 0) {
     return (
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 cozy-glass rounded-full px-5 py-2.5 text-sm font-bold text-[#5B4D42]">
-        กำลังรับชมรอบที่ {snapshot.roundNumber} • ถึงตา {activeSeat?.avatar} {activeSeat?.name}
+        {privateHand?.waitingNextRound ? 'คุณนั่งรอเข้าเล่นรอบถัดไป' : กำลังรับชมรอบที่ } • ถึงตา {activeSeat?.avatar} {activeSeat?.name}
       </div>
     );
   }
@@ -79,6 +80,7 @@ export default function CardHandTray({
 
   const handleCardTap = (card) => {
     if (!canDiscard || busy) return;
+    if (Date.now() - lastDragEndAtRef.current < 180) return;
     if (selectedCardId === card.id) {
       triggerDiscardWithRect(card);
     } else {
@@ -322,6 +324,7 @@ export default function CardHandTray({
                       setSelectedCardId(card.id);
                     }}
                     onDragEnd={(_, info) => {
+                      lastDragEndAtRef.current = Date.now();
                       setDraggingCardId(null);
                       if (canDiscard && !busy && (info.offset.y < -60 || info.velocity.y < -320)) {
                         triggerDiscardWithRect(card);
@@ -329,7 +332,7 @@ export default function CardHandTray({
                     }}
                     whileHover={canDiscard ? { y: -12, scale: 1.05 } : { y: -4 }}
                     onClick={() => handleCardTap(card)}
-                    className={`relative w-[62px] h-[98px] sm:w-[86px] sm:h-[130px] rounded-[15px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`relative w-[54px] h-[88px] min-[390px]:w-[60px] min-[390px]:h-[96px] sm:w-[86px] sm:h-[130px] rounded-[15px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default'
                     } ${isSelected ? 'z-30' : isDragging ? 'z-40' : 'z-10'}`}
                     style={auraVars}

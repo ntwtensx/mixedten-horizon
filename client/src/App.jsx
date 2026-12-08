@@ -35,6 +35,8 @@ export default function App() {
   const socketRef = useRef(null);
   const vfxRef = useRef(null);
   const processedActionIdsRef = useRef(new Set());
+  const joinedSocketKeyRef = useRef(null);
+  const busyTimeoutRef = useRef(null);
 
   const [connected, setConnected] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
@@ -55,6 +57,14 @@ export default function App() {
 
   const showToast = useCallback((text) => {
     setToast({ id: Date.now() + Math.random(), text });
+  }, []);
+
+  const clearActionBusy = useCallback(() => {
+    if (busyTimeoutRef.current) {
+      clearTimeout(busyTimeoutRef.current);
+      busyTimeoutRef.current = null;
+    }
+    setActionBusy(false);
   }, []);
 
   const markActionProcessed = useCallback((actionId) => {
@@ -79,17 +89,16 @@ export default function App() {
     return () => clearTimeout(t);
   }, [newlyDrawnCardId]);
 
-  // ล้างข้อมูลสลับไพ่ส่วนตัวเมื่อจบดวล
   useEffect(() => {
     if (!snapshot?.duel) {
       setPrivateSwapInfo(null);
     }
   }, [snapshot?.duel]);
 
-  // ซิงค์ลำแสงดวลพลังเวทต่อเนื่องบนโต๊ะ 3D ตามสถานะ duel
+  // ซิงค์ลำแสงดวลพลังเวทต่อเนื่องบนโต๊ะ 3D
   useEffect(() => {
     const duel = snapshot?.duel;
-    if (duel && (duel.phase === 'choosing' || duel.phase === 'round_reveal' || duel.phase === 'finished')) {
+    if (duel && (duel.phase === 'choosing' || duel.phase === 'round_reveal')) {
       vfxRef.current?.setDuelBeamState({
         challengerSeatIndex: duel.challenger.seatIndex,
         defenderSeatIndex: duel.defender.seatIndex,
@@ -104,46 +113,21 @@ export default function App() {
     }
   }, [snapshot?.duel]);
 
-  const joinTableAsPlayer = useCallback(
-    (targetPlayer) => {
-      const socket = socketRef.current;
-      if (!socket || !targetPlayer?.playerId) return;
-
-      socket.emit('player:join_table', { playerId: targetPlayer.playerId }, (res) => {
-        if (res?.ok) {
-          setPlayer(res.player);
-          setMySeatIndex(res.seatIndex);
-          if (res.privateHand) setPrivateHand(res.privateHand);
-          if (res.spectator) {
-            showToast('โต๊ะเต็ม 4 ที่นั่งแล้ว — เข้าสู่โหมดรับชมข้างโต๊ะ');
-          } else {
-            showToast(`จัดคุณเข้าที่นั่ง #${res.seatIndex + 1} (กลางล่างหน้าจอของคุณ) เรียบร้อย`);
-          }
-        }
-      });
-    },
-    [showToast]
-  );
-
+  // 1) เชื่อมต่อ Socket.io
   useEffect(() => {
     const socket = io('/', { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
 
     socket.on('connect', () => {
+      joinedSocketKeyRef.current = null;
       setConnected(true);
-      const savedId = localStorage.getItem(STORAGE_KEY);
-      if (savedId) {
-        socket.emit('player:join_table', { playerId: savedId }, (res) => {
-          if (res?.ok) {
-            setPlayer(res.player);
-            setMySeatIndex(res.seatIndex);
-            if (res.privateHand) setPrivateHand(res.privateHand);
-          }
-        });
-      }
     });
 
-    socket.on('disconnect', () => setConnected(false));
+    socket.on('disconnect', () => {
+      joinedSocketKeyRef.current = null;
+      setConnected(false);
+      clearActionBusy();
+    });
 
     socket.on('table:snapshot', (data) => {
       setSnapshot(data);
@@ -154,6 +138,10 @@ export default function App() {
     });
 
     socket.on('hand:private', (handPayload) => {
+      // ซิงค์ ID ไพ่ที่เพิ่งจั่วตั้งแต่เฟรมแรกก่อนการ์ด Mount เพื่อให้รอจังหวะลำแสงวาร์ปพอดี
+      if (handPayload?.lastDrawnCardId) {
+        setNewlyDrawnCardId(handPayload.lastDrawnCardId);
+      }
       setPrivateHand(handPayload);
     });
 
@@ -162,6 +150,10 @@ export default function App() {
     });
 
     socket.on('duel:explosion', (payload) => {
+      vfxRef.current?.triggerDuelExplosion(payload);
+    });
+
+    socket.on('duel:swap_arc', (payload) => {
       vfxRef.current?.triggerDuelExplosion(payload);
     });
 
@@ -202,9 +194,13 @@ export default function App() {
       if (text) showToast(text);
     });
 
-    return () => socket.disconnect();
-  }, [showToast]);
+    return () => {
+      clearActionBusy();
+      socket.disconnect();
+    };
+  }, [showToast, clearActionBusy]);
 
+  // 2) กู้คืนเซสชันเดิมจาก localStorage (ไม่ยิง join ซ้ำ)
   useEffect(() => {
     const restoreSession = async () => {
       const savedId = localStorage.getItem(STORAGE_KEY);
@@ -222,7 +218,6 @@ export default function App() {
         const data = await res.json();
         if (data.ok && data.player) {
           setPlayer(data.player);
-          joinTableAsPlayer(data.player);
         } else {
           localStorage.removeItem(STORAGE_KEY);
         }
@@ -234,7 +229,32 @@ export default function App() {
     };
 
     restoreSession();
-  }, [joinTableAsPlayer]);
+  }, []);
+
+  // 3) จุดเดียวสำหรับส่ง player:join_table เมื่อทั้ง Socket เชื่อมติดและมีบัญชีแล้ว (กันยิงซ้ำ)
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!connected || !socket?.id || !player?.playerId) return;
+
+    const joinKey = `${socket.id}:${player.playerId}`;
+    if (joinedSocketKeyRef.current === joinKey) return;
+    joinedSocketKeyRef.current = joinKey;
+
+    socket.emit('player:join_table', { playerId: player.playerId }, (res) => {
+      if (res?.ok) {
+        setPlayer(res.player);
+        setMySeatIndex(res.seatIndex);
+        if (res.privateHand) setPrivateHand(res.privateHand);
+        if (res.spectator) {
+          showToast('โต๊ะเต็ม 4 ที่นั่งแล้ว — เข้าสู่โหมดรับชมข้างโต๊ะ');
+        } else if (res.waitingNextRound) {
+          showToast(`จัดคุณเข้าที่นั่ง #${res.seatIndex + 1} (รอเริ่มรอบถัดไป)`);
+        } else {
+          showToast(`จัดคุณเข้าที่นั่ง #${res.seatIndex + 1} (กลางล่างหน้าจอของคุณ) เรียบร้อย`);
+        }
+      }
+    });
+  }, [connected, player?.playerId, showToast]);
 
   const mySeat = useMemo(() => {
     if (!player || !snapshot?.seats) return null;
@@ -245,7 +265,7 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
-  // ซิงค์ VFX วาร์ป/สลายทิ้งสำหรับแอ็กชันของผู้เล่นคนอื่นให้เห็นเหมือนกันทุกหน้าจอ
+  // ซิงค์ VFX วาร์ป/สลายทิ้งสำหรับแอ็กชันของผู้เล่นคนอื่น
   useEffect(() => {
     const action = snapshot?.lastAction;
     const actionKey = action?.id || (action?.at ? `ts_${action.at}` : null);
@@ -327,8 +347,15 @@ export default function App() {
     (eventName, payload = {}, onSuccess = null) => {
       if (!player || !socketRef.current?.connected || actionBusy) return;
       setActionBusy(true);
-      socketRef.current.emit(eventName, { playerId: player.playerId, ...payload }, (res) => {
+      if (busyTimeoutRef.current) clearTimeout(busyTimeoutRef.current);
+      // ปลดล็อกอัตโนมัติใน 6 วิ หากสัญญาณขาดหาย
+      busyTimeoutRef.current = setTimeout(() => {
+        busyTimeoutRef.current = null;
         setActionBusy(false);
+      }, 6000);
+
+      socketRef.current.emit(eventName, { playerId: player.playerId, ...payload }, (res) => {
+        clearActionBusy();
         if (res && !res.ok && res.error) {
           showToast(res.error);
         } else if (res?.ok && typeof onSuccess === 'function') {
@@ -336,13 +363,13 @@ export default function App() {
         }
       });
     },
-    [player, actionBusy, showToast]
+    [player, actionBusy, showToast, clearActionBusy]
   );
 
   const handleAuthenticated = (loggedPlayer) => {
     localStorage.setItem(STORAGE_KEY, loggedPlayer.playerId);
+    joinedSocketKeyRef.current = null;
     setPlayer(loggedPlayer);
-    joinTableAsPlayer(loggedPlayer);
   };
 
   const handleSwitchAccount = () => {
@@ -350,6 +377,7 @@ export default function App() {
       socketRef.current.emit('player:leave_table', { playerId: player.playerId });
     }
     localStorage.removeItem(STORAGE_KEY);
+    joinedSocketKeyRef.current = null;
     setPlayer(null);
     setPrivateHand(null);
     setRoundResult(null);
@@ -464,12 +492,12 @@ export default function App() {
     });
   };
 
-  const handleRespondDuelOffer = (accept) => {
-    emitGameAction('duel:respond_offer', { accept });
-  };
-
   const handleSubmitDuelChoice = (choice) => {
     emitGameAction('duel:submit_choice', { choice });
+  };
+
+  const handlePickSwapCard = (cardId) => {
+    emitGameAction('duel:pick_swap_card', { cardId });
   };
 
   const handleDeclareKnock = () => {
@@ -531,7 +559,9 @@ export default function App() {
             setPaletteOpen(true);
           } else if (seat.occupied) {
             const statusText = isPlaying
-              ? `ถือไพ่ ${seat.cardCount} ใบ`
+              ? seat.waitingNextRound
+                ? 'รอรอบถัดไป'
+                : `ถือไพ่ ${seat.cardCount} ใบ`
               : seat.ready
                 ? 'พร้อมแล้ว ✓'
                 : 'รอกดพร้อม';
@@ -544,7 +574,7 @@ export default function App() {
 
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* เลเยอร์ Canvas เวทมนตร์: แสงวาบ + วาร์ป + สลายทิ้ง + ลำแสงดวล 3D + ระเบิดสลับไพ่ */}
+      {/* เลเยอร์ Canvas เวทมนตร์ (z-[45] อยู่เหนือถาดไพ่ z-40 ไม่โดนบัง) */}
       <CardMagicVfxLayer ref={vfxRef} />
 
       {/* กึ่งกลางด้านบน: Animated Toast Banner */}
@@ -607,7 +637,7 @@ export default function App() {
         />
       )}
 
-      {/* ถาดไพ่ 5-6 ใบ (ซ่อนชั่วคราวเฉพาะช่วงดวลพลังเวทเพื่อให้เห็นลำแสงและปุ่มเป่ายิ้งฉุบเต็มตา) */}
+      {/* ถาดไพ่ 5-6 ใบ */}
       {!hasActiveDuel && (
         <CardHandTray
           snapshot={snapshot}
@@ -623,15 +653,16 @@ export default function App() {
         />
       )}
 
-      {/* หน้าต่างดวลพลังเวท (Offer / เป่ายิ้งฉุบ 2/3 + ดันลำแสง / สุ่มสลับไพ่) */}
+      {/* หน้าต่างดวลพลังเวท (บังคับดวล 2/3 -> ชนะเลือกไพ่ในมือสลับ / แพ้ไม่เกิดการสลับ) */}
       <MagicDuelModal
         duel={snapshot?.duel}
         myPlayerId={player?.playerId}
+        myCards={privateHand?.cards || []}
         myDuelChoice={privateHand?.myDuelChoice}
         privateSwapInfo={privateSwapInfo}
         busy={actionBusy}
-        onRespondOffer={handleRespondDuelOffer}
         onSubmitChoice={handleSubmitDuelChoice}
+        onPickSwapCard={handlePickSwapCard}
       />
 
       {/* Modals */}

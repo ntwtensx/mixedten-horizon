@@ -31,8 +31,8 @@ import {
   performTakeLatestDiscard,
   performDiscardCard,
   performDeclareKnock,
-  respondToDuelOffer,
-  submitDuelChoice
+  submitDuelChoice,
+  submitDuelSwapCard
 } from './engine/mixedTenEngine.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -88,28 +88,34 @@ function broadcastTableState(snapshot, leaderboard, toast = null, syncHands = fa
   }
 }
 
+function emitPrivateSwapPayloads(privateSwapPayloads) {
+  if (!Array.isArray(privateSwapPayloads)) return;
+  for (const swap of privateSwapPayloads) {
+    const sids = getSocketsForPlayer(swap.playerId);
+    for (const sid of sids) {
+      io.to(sid).emit('duel:swap_private', swap);
+    }
+  }
+}
+
 registerTableBroadcaster(({ snapshot, leaderboard, toast, syncHands }) => {
   broadcastTableState(snapshot, leaderboard, toast, Boolean(syncHands));
 });
 
-// รับสัญญาณจังหวะดวลพลังเวท (เปลี่ยนยก / ระเบิดใส่ผู้แพ้ / ส่งผลสลับไพ่ส่วนตัว / จบดวล)
-registerDuelNotifier(async ({ toast, syncHands, duelExplosion, privateSwapPayloads } = {}) => {
-  const leaderboard = await getLeaderboard(getOnlinePlayerIds());
-  broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
+registerDuelNotifier(
+  async ({ toast, syncHands, duelExplosion, duelSwapArc, privateSwapPayloads } = {}) => {
+    const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+    broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
 
-  if (duelExplosion) {
-    io.emit('duel:explosion', duelExplosion);
-  }
-
-  if (Array.isArray(privateSwapPayloads)) {
-    for (const swap of privateSwapPayloads) {
-      const sids = getSocketsForPlayer(swap.playerId);
-      for (const sid of sids) {
-        io.to(sid).emit('duel:swap_private', swap);
-      }
+    if (duelExplosion) {
+      io.emit('duel:explosion', duelExplosion);
     }
+    if (duelSwapArc) {
+      io.emit('duel:swap_arc', duelSwapArc);
+    }
+    emitPrivateSwapPayloads(privateSwapPayloads);
   }
-});
+);
 
 io.on('connection', async (socket) => {
   onlineSockets += 1;
@@ -144,6 +150,7 @@ io.on('connection', async (socket) => {
           ok: true,
           player: result.player,
           seatIndex: result.seatIndex,
+          waitingNextRound: result.waitingNextRound,
           spectator: result.spectator,
           privateHand: result.privateHand
         });
@@ -263,27 +270,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // ตอบรับหรือปฏิเสธคำท้าดวลพลังเวท
-  socket.on('duel:respond_offer', async ({ playerId, accept } = {}, ack) => {
-    try {
-      const result = await gameActionQueue.enqueue('duel:respond_offer', async () => {
-        return respondToDuelOffer({ playerId, accept: Boolean(accept) });
-      });
-
-      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
-      broadcastTableState(
-        getPublicTableSnapshot(),
-        leaderboard,
-        { text: result.toastText, accent: result.accepted ? '#8A6BC1' : '#5A9A6E' },
-        true
-      );
-
-      if (typeof ack === 'function') ack({ ok: true, accepted: result.accepted });
-    } catch (err) {
-      if (typeof ack === 'function') ack({ ok: false, error: err.message });
-    }
-  });
-
   // ส่งตัวเลือกเป่ายิ้งฉุบในการดวล 2/3
   socket.on('duel:submit_choice', async ({ playerId, choice } = {}, ack) => {
     try {
@@ -300,6 +286,32 @@ io.on('connection', async (socket) => {
       );
 
       if (typeof ack === 'function') ack({ ok: true, bothChosen: result.bothChosen });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  // ผู้ชนะดวลเลือกไพ่ใบใดก็ได้ในมือตัวเองเพื่อสลับกับคู่อริ
+  socket.on('duel:pick_swap_card', async ({ playerId, cardId } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('duel:pick_swap_card', async () => {
+        return submitDuelSwapCard({ playerId, cardId });
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(
+        getPublicTableSnapshot(),
+        leaderboard,
+        { text: result.toastText, accent: '#D49A2A' },
+        true
+      );
+
+      if (result.duelSwapArc) {
+        io.emit('duel:swap_arc', result.duelSwapArc);
+      }
+      emitPrivateSwapPayloads(result.privateSwapPayloads);
+
+      if (typeof ack === 'function') ack({ ok: true });
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
     }

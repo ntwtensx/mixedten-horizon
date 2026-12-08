@@ -871,7 +871,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 z-40 pointer-events-none"
+      className="fixed inset-0 z-[45] pointer-events-none"
     />
   );
 });
