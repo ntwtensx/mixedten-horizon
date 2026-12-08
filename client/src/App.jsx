@@ -1,9 +1,18 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Sun, Trees, Wifi, Database, Layers } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+
 import AtmosphereCanvas from './components/vfx/AtmosphereCanvas';
 import TableStage3D from './components/stage/TableStage3D';
+import ProfileHud from './components/hud/ProfileHud';
+import LeaderboardHud from './components/hud/LeaderboardHud';
+import ActivityLogHud from './components/hud/ActivityLogHud';
+import AmbienceControlHud from './components/hud/AmbienceControlHud';
+import AuthModal from './components/modals/AuthModal';
+import ThemePickerModal from './components/modals/ThemePickerModal';
+
+const STORAGE_KEY = 'phasomsib_player_id';
 
 export default function App() {
   const socketRef = useRef(null);
@@ -11,11 +20,17 @@ export default function App() {
   const [snapshot, setSnapshot] = useState(null);
   const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
-  const [toast, setToast] = useState('ยินดีต้อนรับสู่ MixedTen-Horizon (Phase 1: 3D Ceramic Stage)');
+  const [toast, setToast] = useState(null);
 
-  const showToast = (msg) => {
-    setToast(msg);
-  };
+  // Auth & Session State
+  const [player, setPlayer] = useState(null);
+  const [mySeatIndex, setMySeatIndex] = useState(-1);
+  const [authReady, setAuthReady] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const showToast = useCallback((text) => {
+    setToast({ id: Date.now(), text });
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -23,11 +38,45 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // ฟังก์ชันส่งคำสั่งจัดที่นั่งอัตโนมัติผ่าน Socket
+  const joinTableAsPlayer = useCallback(
+    (targetPlayer) => {
+      const socket = socketRef.current;
+      if (!socket || !targetPlayer?.playerId) return;
+
+      socket.emit('player:join_table', { playerId: targetPlayer.playerId }, (res) => {
+        if (res?.ok) {
+          setPlayer(res.player);
+          setMySeatIndex(res.seatIndex);
+          if (res.spectator) {
+            showToast('โต๊ะเต็ม 4 ที่นั่งแล้ว — เข้าสู่โหมดรับชมข้างโต๊ะ');
+          } else {
+            showToast(`จัดคุณเข้าที่นั่ง #${res.seatIndex + 1} (ตำแหน่งกลางหน้าจอของคุณ) เรียบร้อย`);
+          }
+        }
+      });
+    },
+    [showToast]
+  );
+
+  // 1) เชื่อมต่อ Socket.io
   useEffect(() => {
     const socket = io('/', { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
 
-    socket.on('connect', () => setConnected(true));
+    socket.on('connect', () => {
+      setConnected(true);
+      const savedId = localStorage.getItem(STORAGE_KEY);
+      if (savedId) {
+        socket.emit('player:join_table', { playerId: savedId }, (res) => {
+          if (res?.ok) {
+            setPlayer(res.player);
+            setMySeatIndex(res.seatIndex);
+          }
+        });
+      }
+    });
+
     socket.on('disconnect', () => setConnected(false));
 
     socket.on('table:snapshot', (data) => {
@@ -47,14 +96,95 @@ export default function App() {
           ? {
               ...prev,
               atmosphere: nextAtm,
-              recentLogs: [...(prev.recentLogs || []).slice(-11), log]
+              recentLogs: [...(prev.recentLogs || []).slice(-15), log]
             }
           : prev
       );
     });
 
+    socket.on('player:theme_updated', ({ player: updated }) => {
+      setPlayer((curr) => (curr && curr.playerId === updated.playerId ? updated : curr));
+    });
+
+    socket.on('toast:announce', ({ text }) => {
+      if (text) showToast(text);
+    });
+
     return () => socket.disconnect();
-  }, []);
+  }, [showToast]);
+
+  // 2) กู้คืนเซสชันอัตโนมัติจาก localStorage
+  useEffect(() => {
+    const restoreSession = async () => {
+      const savedId = localStorage.getItem(STORAGE_KEY);
+      if (!savedId) {
+        setAuthReady(true);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ playerId: savedId })
+        });
+        const data = await res.json();
+        if (data.ok && data.player) {
+          setPlayer(data.player);
+          joinTableAsPlayer(data.player);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        // fallback ให้ล็อกอินใหม่
+      } finally {
+        setAuthReady(true);
+      }
+    };
+
+    restoreSession();
+  }, [joinTableAsPlayer]);
+
+  // อัปเดต mySeatIndex เมื่อ snapshot เปลี่ยน
+  useEffect(() => {
+    if (!player || !snapshot?.seats) return;
+    const found = snapshot.seats.find((s) => s.occupied && s.playerId === player.playerId);
+    setMySeatIndex(found ? found.seatIndex : -1);
+  }, [player, snapshot]);
+
+  const handleAuthenticated = (loggedPlayer) => {
+    localStorage.setItem(STORAGE_KEY, loggedPlayer.playerId);
+    setPlayer(loggedPlayer);
+    joinTableAsPlayer(loggedPlayer);
+  };
+
+  const handleSwitchAccount = () => {
+    if (player && socketRef.current?.connected) {
+      socketRef.current.emit('player:leave_table', { playerId: player.playerId });
+    }
+    localStorage.removeItem(STORAGE_KEY);
+    setPlayer(null);
+    setMySeatIndex(-1);
+    setPaletteOpen(false);
+  };
+
+  const handleSaveTheme = async ({ theme, avatar }) => {
+    if (!player) return;
+    return new Promise((resolve) => {
+      if (socketRef.current?.connected) {
+        socketRef.current.emit(
+          'player:update_theme',
+          { playerId: player.playerId, theme, avatar },
+          (res) => {
+            if (res?.ok && res.player) setPlayer(res.player);
+            resolve();
+          }
+        );
+      } else {
+        resolve();
+      }
+    });
+  };
 
   const handleToggleAtmosphere = () => {
     const next = atmosphere === 'warm-cream' ? 'misty-sage' : 'warm-cream';
@@ -71,94 +201,84 @@ export default function App() {
         atmosphere === 'warm-cream' ? 'ambient-warm-cream' : 'ambient-misty-sage'
       }`}
     >
-      {/* ละอองแสงชั้นหลัง (Back Layer) */}
+      {/* ละอองแสงชั้นหลัง */}
       <AtmosphereCanvas layer="back" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* ฉากโต๊ะ Isometric 3D หลัก */}
+      {/* โต๊ะกลม 3D Isometric (หมุนมุมมองให้ที่นั่งผู้เล่นอยู่กลางล่างเสมอ) */}
       <TableStage3D
         snapshot={snapshot}
-        onInspectDeck={() => showToast('กองจั่วกลาง (52 ใบ) — พร้อมเชื่อมต่อระบบแจกไพ่ใน Phase 3')}
-        onInspectDiscard={() => showToast('แท่นทิ้งไพ่ล่าสุด — เก็บได้เฉพาะใบล่าสุดที่คนก่อนหน้าทิ้ง')}
-        onInspectSeat={(seat) => showToast(`${seat.name} — ระบบเข้าสู่ระบบด้วย PIN 4 หลักจะมาใน Phase 2`)}
+        myPlayerId={player?.playerId}
+        onInspectDeck={() => showToast('กองจั่วกลาง (52 ใบ) — พร้อมเชื่อมต่อการแจกไพ่ 6/5 ใบใน Phase 3')}
+        onInspectDiscard={() => showToast('กองไพ่ทิ้ง — เก็บได้เฉพาะใบล่าสุดที่คนก่อนหน้าเพิ่งทิ้ง')}
+        onInspectSeat={(seat, isMe) => {
+          if (isMe) {
+            setPaletteOpen(true);
+          } else if (seat.occupied) {
+            showToast(`${seat.name} • ชนะ ${seat.wins} รอบ • ${seat.coins} เหรียญ`);
+          } else {
+            showToast('ที่นั่งว่าง — เมื่อผู้เล่นใหม่เข้าระบบจะถูกจัดเข้ามานั่งอัตโนมัติ');
+          }
+        }}
       />
 
-      {/* ละอองแสงชั้นหน้า (Front Layer - pointer-events-none) */}
+      {/* ละอองแสงชั้นหน้า */}
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
       {/* กึ่งกลางด้านบน: Animated Toast Banner */}
-      <div className="fixed top-5 left-1/2 -translate-x-1/2 z-40 pointer-events-none">
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none max-w-[90vw]">
         <AnimatePresence mode="wait">
           {toast && (
             <motion.div
-              key={toast}
+              key={toast.id}
               initial={{ opacity: 0, y: -18, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-              className="cozy-glass px-5 py-2.5 rounded-full flex items-center gap-2.5 text-sm font-medium text-[#3B312B]"
+              className="cozy-glass px-5 py-2.5 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[#3B312B]"
             >
               <Sparkles className="w-4 h-4 text-[#D98A4E] shrink-0" />
-              <span>{toast}</span>
+              <span>{toast.text}</span>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* มุมซ้ายบน: Brand & Status Preview (จะอัปเกรดเป็น Profile Card เต็มรูปแบบใน Phase 2) */}
-      <div className="fixed top-5 left-5 z-40 cozy-glass rounded-[24px] px-4 py-3 flex items-center gap-3.5">
-        <div
-          className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm"
-          style={{ background: 'linear-gradient(135deg, #D98A4E, #D49A2A)' }}
-        >
-          <Layers className="w-5 h-5" />
-        </div>
-        <div>
-          <h1 className="text-sm font-bold text-[#3B312B] leading-tight">MixedTen-Horizon</h1>
-          <div className="flex items-center gap-2 mt-1 text-[11px] font-medium text-[#7D6C5E]">
-            <span className="inline-flex items-center gap-1">
-              <Wifi className={`w-3.5 h-3.5 ${connected ? 'text-[#5A9A6E]' : 'text-[#C95B49]'}`} />
-              {connected ? `Online (${snapshot?.onlineCount || 1})` : 'Connecting...'}
-            </span>
-            <span>•</span>
-            <span className="inline-flex items-center gap-1">
-              <Database className="w-3.5 h-3.5 text-[#3B9AB2]" />
-              {snapshot?.db?.mode === 'mongodb' ? 'MongoDB' : 'Memory Fallback'}
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* HUD 4 มุมจอ */}
+      <ProfileHud
+        player={player}
+        seatIndex={mySeatIndex}
+        connected={connected}
+        onlineCount={snapshot?.onlineCount}
+        dbMode={snapshot?.db?.mode}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onSwitchAccount={handleSwitchAccount}
+      />
 
-      {/* มุมขวาล่าง: แถบควบคุมบรรยากาศ & เอฟเฟกต์ละอองแสง */}
-      <div className="fixed bottom-5 right-5 z-40 cozy-glass rounded-[22px] p-1.5 flex items-center gap-1.5">
-        <button
-          onClick={handleToggleAtmosphere}
-          className="px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 transition-colors bg-[#F7F1E8] hover:bg-[#FDECD8] text-[#3B312B]"
-        >
-          {atmosphere === 'warm-cream' ? (
-            <>
-              <Sun className="w-4 h-4 text-[#D98A4E]" />
-              <span>Warm Cream</span>
-            </>
-          ) : (
-            <>
-              <Trees className="w-4 h-4 text-[#5A9A6E]" />
-              <span>Misty Sage</span>
-            </>
-          )}
-        </button>
+      <LeaderboardHud
+        leaderboard={snapshot?.leaderboard || []}
+        seats={snapshot?.seats || []}
+        myPlayerId={player?.playerId}
+      />
 
-        <button
-          onClick={() => setVfxEnabled((v) => !v)}
-          className={`px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-            vfxEnabled
-              ? 'bg-[#DCF5F0] text-[#2A9D8F]'
-              : 'bg-[#F7F1E8] text-[#8C7A6B]'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>{vfxEnabled ? 'VFX On' : 'VFX Off'}</span>
-        </button>
-      </div>
+      <ActivityLogHud logs={snapshot?.recentLogs || []} />
+
+      <AmbienceControlHud
+        atmosphere={atmosphere}
+        vfxEnabled={vfxEnabled}
+        onToggleAtmosphere={handleToggleAtmosphere}
+        onToggleVfx={() => setVfxEnabled((v) => !v)}
+      />
+
+      {/* หน้าต่างเข้าสู่ระบบ / สร้างบัญชี (PIN 4 หลัก) */}
+      <AuthModal open={authReady && !player} onAuthenticated={handleAuthenticated} />
+
+      {/* หน้าต่างปรับเฉดสีประจำตัวแบบ Real-time */}
+      <ThemePickerModal
+        open={paletteOpen}
+        player={player}
+        onClose={() => setPaletteOpen(false)}
+        onSave={handleSaveTheme}
+      />
     </div>
   );
 }

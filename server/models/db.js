@@ -1,10 +1,22 @@
 import mongoose from 'mongoose';
 import { GAME_CONFIG } from '../config/gameConfig.js';
+import { EventLogModel } from './EventLog.js';
 
-/**
- * ตัวจัดการเชื่อมต่อฐานข้อมูลพร้อม Memory Fallback อัตโนมัติ
- * หากไม่ระบุ MONGO_URI หรือเชื่อมต่อไม่สำเร็จ ระบบจะทำงานต่อในหน่วยความจำโดยไม่แครช
- */
+export function createEmptySeat(seatIndex) {
+  return {
+    seatIndex,
+    occupied: false,
+    online: false,
+    playerId: null,
+    name: `ที่นั่งว่าง #${seatIndex + 1}`,
+    avatar: '🪑',
+    cardCount: 0,
+    coins: 0,
+    wins: 0,
+    theme: GAME_CONFIG.THEME_PRESETS[seatIndex % GAME_CONFIG.THEME_PRESETS.length]
+  };
+}
+
 export const memoryStore = {
   players: new Map(),
   room: {
@@ -13,12 +25,7 @@ export const memoryStore = {
     roundNumber: 1,
     status: 'waiting',
     activeSeatIndex: 0,
-    seats: [
-      { seatIndex: 0, occupied: false, playerId: null, name: 'ที่นั่งทิศใต้', avatar: '🪑', cardCount: 0, theme: GAME_CONFIG.THEME_PRESETS[0] },
-      { seatIndex: 1, occupied: false, playerId: null, name: 'ที่นั่งทิศตะวันตก', avatar: '🪑', cardCount: 0, theme: GAME_CONFIG.THEME_PRESETS[1] },
-      { seatIndex: 2, occupied: false, playerId: null, name: 'ที่นั่งทิศเหนือ', avatar: '🪑', cardCount: 0, theme: GAME_CONFIG.THEME_PRESETS[2] },
-      { seatIndex: 3, occupied: false, playerId: null, name: 'ที่นั่งทิศตะวันออก', avatar: '🪑', cardCount: 0, theme: GAME_CONFIG.THEME_PRESETS[3] }
-    ],
+    seats: [0, 1, 2, 3].map((idx) => createEmptySeat(idx)),
     deckCount: 52,
     discardPile: []
   },
@@ -26,9 +33,9 @@ export const memoryStore = {
     {
       id: 'init-1',
       type: 'system',
-      actorName: 'MixedTen Table',
+      actorName: 'โต๊ะจับคู่ผสมสิบ',
       actorAvatar: '🎴',
-      message: 'เปิดโต๊ะ MixedTen-Horizon พร้อมรับผู้เล่นเข้าสู่รอบผสมสิบแล้ว',
+      message: 'เปิดโต๊ะกลมจับคู่ผสมสิบแล้ว เข้าระบบเพื่อรับที่นั่งอัตโนมัติได้เลย',
       accent: '#D98A4E',
       createdAt: new Date().toISOString()
     }
@@ -45,6 +52,68 @@ export function getDbStatus() {
   return { ...dbStatus };
 }
 
+export function isMongoConnected() {
+  return dbStatus.connected && mongoose.connection.readyState === 1;
+}
+
+export async function pushActivityLog({ type = 'system', actorName = 'โต๊ะจับคู่ผสมสิบ', actorAvatar = '✨', message, accent = '#D98A4E' }) {
+  const entry = {
+    id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    type,
+    actorName,
+    actorAvatar,
+    message,
+    accent,
+    createdAt: new Date().toISOString()
+  };
+
+  memoryStore.logs.push(entry);
+  if (memoryStore.logs.length > GAME_CONFIG.TABLE.MAX_ACTIVITY_LOGS) {
+    memoryStore.logs.shift();
+  }
+
+  if (isMongoConnected()) {
+    try {
+      await EventLogModel.create({
+        roomId: GAME_CONFIG.ROOM_ID_DEFAULT,
+        type,
+        actorName,
+        actorAvatar,
+        message,
+        accent
+      });
+    } catch {
+      // ไม่ให้การบันทึก Log มาขัดจังหวะเกม
+    }
+  }
+
+  return entry;
+}
+
+export async function hydrateRecentLogs() {
+  if (!isMongoConnected()) return;
+  try {
+    const docs = await EventLogModel.find({ roomId: GAME_CONFIG.ROOM_ID_DEFAULT })
+      .sort({ createdAt: -1 })
+      .limit(18)
+      .lean();
+
+    if (docs.length > 0) {
+      memoryStore.logs = docs.reverse().map((d) => ({
+        id: String(d._id),
+        type: d.type,
+        actorName: d.actorName,
+        actorAvatar: d.actorAvatar,
+        message: d.message,
+        accent: d.accent,
+        createdAt: d.createdAt?.toISOString?.() || new Date().toISOString()
+      }));
+    }
+  } catch (err) {
+    console.warn('⚠️  [DB] โหลดประวัติเหตุการณ์ไม่สำเร็จ:', err.message);
+  }
+}
+
 export async function initDatabase() {
   const uri = process.env.MONGO_URI?.trim();
   if (!uri) {
@@ -57,6 +126,7 @@ export async function initDatabase() {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
     dbStatus = { mode: 'mongodb', connected: true, reason: 'Connected to MongoDB' };
     console.log('✅ [DB] เชื่อมต่อ MongoDB สำเร็จ');
+    await hydrateRecentLogs();
   } catch (err) {
     dbStatus = { mode: 'memory', connected: false, reason: `Fallback (${err.message})` };
     console.warn(`⚠️  [DB] เชื่อมต่อ MongoDB ไม่สำเร็จ -> สลับใช้ Memory Fallback (${err.message})`);

@@ -60,50 +60,57 @@ body,
   transform-style: preserve-3d;
 }
 
-/* สันหนา 3D แบบเซรามิก/ไม้ขัดมัน ไล่เฉดครีม-น้ำตาลอ่อน */
-.ceramic-slab {
-  background: linear-gradient(145deg, #FFFDF9 0%, #F7F1E8 100%);
-  border: 2px solid rgba(255, 255, 255, 0.96);
+/* โต๊ะเซรามิกทรงกลมแบบมีสันหนา 3D ไล่เฉดครีม-น้ำตาลอ่อน */
+.ceramic-slab-round {
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, #FFFDF9 0%, #FAF5EC 58%, #F3EADF 100%);
+  border: 3px solid rgba(255, 255, 255, 0.96);
   box-shadow:
-    1px 1px 0 #dfd2be,
+    1px 1px 0 #e6dac8,
     2px 2px 0 #dfd2be,
-    3px 3px 0 #cebea6,
+    3px 3px 0 #dfd2be,
     4px 4px 0 #cebea6,
-    5px 5px 0 #bca98f,
+    5px 5px 0 #cebea6,
     6px 6px 0 #bca98f,
-    7px 7px 0 #aa967b,
+    7px 7px 0 #bca98f,
     8px 8px 0 #aa967b,
-    18px 26px 42px rgba(91, 77, 66, 0.18);
+    9px 9px 0 #aa967b,
+    10px 10px 0 #9a8569,
+    22px 28px 46px rgba(91, 77, 66, 0.2);
 }
 
-.ceramic-tile {
-  background: #FFFDF9;
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
+/* แท่นที่นั่งทรงกลมเซรามิก */
+.ceramic-seat-disc {
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #FFFDF9 0%, #F7F1E8 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
   box-shadow:
     1px 1px 0 #dfd2be,
     2px 2px 0 #cebea6,
     3px 3px 0 #bca98f,
     4px 4px 0 #aa967b,
-    0 10px 18px rgba(59, 49, 43, 0.12);
+    0 10px 18px rgba(59, 49, 43, 0.14);
 }
 
-/* เงาเบลอใต้ฉากที่ระดับ translateZ(-48px) */
-.board-ambient-shadow {
+/* เงาเบลอทรงกลมใต้โต๊ะที่ระดับ translateZ(-48px) */
+.board-ambient-shadow-round {
+  border-radius: 9999px;
   transform: translateZ(-48px);
-  background: radial-gradient(ellipse at center, rgba(91, 77, 66, 0.24) 0%, rgba(91, 77, 66, 0.08) 52%, transparent 74%);
-  filter: blur(20px);
+  background: radial-gradient(circle at center, rgba(91, 77, 66, 0.25) 0%, rgba(91, 77, 66, 0.10) 52%, transparent 74%);
+  filter: blur(22px);
 }
 
 /* Upright Billboarding: หมุนย้อนแกนให้ตั้งตรงหันหน้าหาผู้เล่นตลอดเวลา */
 .billboard-upright {
   transform-style: preserve-3d;
-  transform: rotateZ(calc(-1 * (var(--board-rotate-z) + var(--parallax-x))))
+  transform:
+    rotateZ(calc(-1 * (var(--board-rotate-z) + var(--parallax-x))))
     rotateX(calc(-1 * (var(--board-tilt-x) + var(--parallax-y))));
 }
 
 /* Frosted Glass HUD Card */
 .cozy-glass {
-  background: rgba(255, 253, 249, 0.82);
+  background: rgba(255, 253, 249, 0.84);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.95);
@@ -119,4 +126,16 @@ body,
 }
 .prism-face-front {
   filter: brightness(0.78);
+}
+
+/* Scrollbar ละมุนสำหรับฟีดข่าวและตาราง */
+.cozy-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.cozy-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cozy-scroll::-webkit-scrollbar-thumb {
+  background: #DFD2BE;
+  border-radius: 9999px;
 }
