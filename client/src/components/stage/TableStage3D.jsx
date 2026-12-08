@@ -297,6 +297,7 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
       >
         {Array.from({ length: count }).map((_, idx) => {
           const deg = (360 / count) * idx;
+          const isGoldenOrbitCard = Boolean(seat.hasGoldenWild) && idx === 0;
           return (
             <div
               key={`${seat.seatIndex}-orb-${idx}`}
@@ -306,17 +307,35 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
               }}
             >
               <div
-                className="opponent-orbit-card-body -ml-[11px] -mt-[16px] w-[22px] h-[33px] rounded-[5px] border border-white/95 flex items-center justify-center"
+                className={`opponent-orbit-card-body -ml-[11px] -mt-[16px] w-[22px] h-[33px] rounded-[5px] border flex items-center justify-center ${
+                  isGoldenOrbitCard
+                    ? 'border-[#FFF8CC] golden-wild-glow'
+                    : 'border-white/95'
+                }`}
                 style={{
                   animationDelay: `${idx * 0.25}s`,
-                  background: gradient,
-                  boxShadow: isActiveTurn
-                    ? '0 0 12px rgba(42, 157, 143, 0.75), 0 4px 10px rgba(59, 49, 43, 0.3)'
-                    : `0 0 9px ${accentColor}65, 0 4px 8px rgba(59, 49, 43, 0.25)`
+                  background: isGoldenOrbitCard
+                    ? 'linear-gradient(145deg, #FFF5B8 0%, #F4B62A 50%, #D98A1A 100%)'
+                    : gradient,
+                  boxShadow: isGoldenOrbitCard
+                    ? '0 0 18px rgba(255, 224, 102, 1), 0 0 32px rgba(230, 168, 23, 0.9)'
+                    : isActiveTurn
+                      ? '0 0 12px rgba(42, 157, 143, 0.75), 0 4px 10px rgba(59, 49, 43, 0.3)'
+                      : `0 0 9px ${accentColor}65, 0 4px 8px rgba(59, 49, 43, 0.25)`
                 }}
               >
-                <div className="w-[14px] h-[25px] rounded-[3px] border border-white/65 bg-white/15 flex items-center justify-center">
-                  <span className="w-2 h-2 rotate-45 bg-[#FFFDF9]/90 rounded-[1px]" />
+                <div
+                  className={`w-[14px] h-[25px] rounded-[3px] border flex items-center justify-center ${
+                    isGoldenOrbitCard
+                      ? 'border-white bg-white/35'
+                      : 'border-white/65 bg-white/15'
+                  }`}
+                >
+                  {isGoldenOrbitCard ? (
+                    <span className="text-[10px] leading-none drop-shadow">✨</span>
+                  ) : (
+                    <span className="w-2 h-2 rotate-45 bg-[#FFFDF9]/90 rounded-[1px]" />
+                  )}
                 </div>
               </div>
             </div>
@@ -411,8 +430,8 @@ export default function TableStage3D({
     document.documentElement.style.setProperty('--parallax-y', '0deg');
   };
 
-  const deckCount = snapshot?.deckCount ?? 56;
-  const deckPrismHeight = Math.max(10, Math.round((deckCount / 56) * 36));
+  const deckCount = snapshot?.deckCount ?? 57;
+  const deckPrismHeight = Math.max(10, Math.round((deckCount / 57) * 36));
   const discardCount = snapshot?.discardCount ?? 0;
   const discardPrismHeight = Math.max(10, Math.min(24, 10 + Math.round(discardCount * 0.7)));
   const discardTop = snapshot?.discardTop || null;
@@ -508,7 +527,7 @@ export default function TableStage3D({
       <div className="stage-board-3d relative w-[490px] h-[490px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px] shrink-0">
         <div className="board-ambient-shadow-round absolute -inset-8 pointer-events-none" />
 
-        <div className="ceramic-slab-round relative w-full h-full preserve-3d">
+        <div className={`ceramic-slab-round relative w-full h-full preserve-3d transition-all duration-500 ${duel ? 'duel-table-radiance' : ''}`}>
           <div
             className="absolute inset-6 rounded-full border border-[#EFE7DB] pointer-events-none"
             style={{
@@ -666,7 +685,7 @@ export default function TableStage3D({
                       initial={{ opacity: 0, scale: 0.65, filter: 'brightness(2.2) blur(4px)' }}
                       animate={{ opacity: 1, scale: 1, filter: 'brightness(1) blur(0px)' }}
                       exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.28, delay: 0.58, ease: 'easeOut' }}
+                      transition={{ duration: 0.22, delay: 0.62, ease: 'easeOut' }}
                       className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
                       style={{ borderColor: discardSuit.borderColor }}
                     >
@@ -742,6 +761,9 @@ export default function TableStage3D({
                 ) : (
                   <span>
                     ไพ่ทิ้งล่าสุด{discardCount > 0 ? ` (${discardCount})` : ''}
+                    {snapshot?.berryStreak?.count >= 2 && snapshot?.berryStreak?.suit
+                      ? ` • 🌪️ ${snapshot.berryStreak.count}/3`
+                      : ''}
                   </span>
                 )}
               </div>
@@ -902,6 +924,9 @@ export default function TableStage3D({
                         ) : (
                           <>
                             <span>🃏 {seat.cardCount} ใบ</span>
+                            {seat.hasGoldenWild && (
+                              <span className="px-1 rounded bg-[#FFF4C4] text-[#9C6505] font-black">✨Wild</span>
+                            )}
                             {isDuelingSeat ? (
                               <span>• ดวลเวท!</span>
                             ) : (

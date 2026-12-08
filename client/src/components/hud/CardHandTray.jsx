@@ -16,7 +16,8 @@ import {
   PAIR_BADGE_THEMES,
   analyzeHandPairs,
   sortCardsByPairs,
-  getNeededRankLabel
+  getNeededRankLabel,
+  isGoldenWildCard
 } from '../utils/cardHelpers';
 import { playCeramicTap, playPairSparkle } from '../utils/soundEngine';
 
@@ -32,6 +33,7 @@ export default function CardHandTray({
   onDrawDeck,
   onTakeDiscard,
   onDiscardCard,
+  onBlockedDiscard,
   onDeclareKnock,
   onResetLobby
 }) {
@@ -114,6 +116,11 @@ export default function CardHandTray({
   const handleCardTap = (card) => {
     if (!canDiscard || busy) return;
     if (Date.now() - lastDragEndAtRef.current < 180) return;
+    if (isGoldenWildCard(card)) {
+      playCeramicTap();
+      onBlockedDiscard?.('✨ ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+      return;
+    }
     if (selectedCardId === card.id) {
       triggerDiscardWithRect(card);
     } else {
@@ -328,6 +335,7 @@ export default function CardHandTray({
                   : null;
                 const pairTheme =
                   pairInfo !== null ? PAIR_BADGE_THEMES[pairInfo.pairIdx] : null;
+                const isGoldenWild = isGoldenWildCard(renderedCard);
                 const isSelected = selectedCardId === card.id;
                 const isDragging = draggingCardId === card.id;
                 const isNewlyWarped =
@@ -371,10 +379,10 @@ export default function CardHandTray({
                     }}
                     transition={
                       isNewlyWarped
-                        ? { type: 'spring', stiffness: 360, damping: 24, delay: 0.42 }
+                        ? { type: 'spring', stiffness: 380, damping: 24, delay: 0.38 }
                         : { type: 'spring', stiffness: 320, damping: 26 }
                     }
-                    drag={canDiscard && !busy && !isBurningThisCard ? 'y' : false}
+                    drag={canDiscard && !busy && !isBurningThisCard && !isGoldenWild ? 'y' : false}
                     dragConstraints={{ top: -120, bottom: 8 }}
                     dragElastic={0.22}
                     dragSnapToOrigin
@@ -393,7 +401,7 @@ export default function CardHandTray({
                     whileHover={canDiscard && !isBurningThisCard ? { y: -12, scale: 1.05 } : { y: -4 }}
                     onClick={() => handleCardTap(card)}
                     className={`relative w-[54px] h-[88px] min-[390px]:w-[60px] min-[390px]:h-[96px] sm:w-[86px] sm:h-[130px] rounded-[15px] sm:rounded-[20px] select-none shrink-0 ${
-                      canDiscard && !isBurningThisCard
+                      canDiscard && !isBurningThisCard && !isGoldenWild
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'
                     } ${
@@ -510,7 +518,9 @@ export default function CardHandTray({
                     <div
                       className={`relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] p-1.5 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
                         isBurningThisCard
-                          ? 'card-burning-shake ring-2 ring-[#FF9F1C]'
+                          ? 'card-burning-shake ring-2 ring-white'
+                          : isGoldenWild
+                            ? 'golden-wild-glow ring-2 ring-[#FFE45E]'
                           : isSelected
                             ? 'ring-2 ring-[#D98A4E]'
                             : isDragging
@@ -545,7 +555,7 @@ export default function CardHandTray({
                         <div
                           className="card-warp-flash-overlay absolute inset-0 rounded-[14px] sm:rounded-[18px] pointer-events-none z-30"
                           style={{
-                            animationDelay: isReformingFromBurn ? '0s' : '0.42s',
+                            animationDelay: isReformingFromBurn ? '0s' : '0.38s',
                             background: `radial-gradient(circle, #FFFFFF 24%, ${suit.sparkColor} 68%, transparent 100%)`
                           }}
                         />
@@ -567,7 +577,7 @@ export default function CardHandTray({
                           className="text-sm sm:text-lg font-black tracking-tight"
                           style={{ color: suit.color }}
                         >
-                          {renderedCard.rank}
+                          {isGoldenWild ? '★' : renderedCard.rank}
                         </span>
                         <BerryIcon
                           suit={renderedCard.suit}
@@ -618,7 +628,7 @@ export default function CardHandTray({
                           className="text-[11px] sm:text-xs font-black ml-auto opacity-85"
                           style={{ color: suit.color }}
                         >
-                          {renderedCard.rank}
+                          {isGoldenWild ? '★' : renderedCard.rank}
                         </span>
                       </div>
                     </div>

@@ -616,3 +616,53 @@ body,
   background: #DFD2BE;
   border-radius: 9999px;
 }
+
+/* =====================================================================
+ * ฉากดวลเวท: โต๊ะกลม 3D สว่างวาบโดดเด่นตัดกับพื้นหลังที่มืดลง
+ * ===================================================================== */
+@keyframes duelTableFlashPulse {
+  0%, 100% {
+    box-shadow:
+      1px 1px 0 #e6dac8,
+      2px 2px 0 #dfd2be,
+      4px 4px 0 #cebea6,
+      6px 6px 0 #bca98f,
+      8px 8px 0 #aa967b,
+      0 0 46px rgba(255, 240, 198, 0.88),
+      0 0 98px rgba(166, 108, 255, 0.55),
+      0 0 140px rgba(77, 166, 255, 0.35);
+    filter: brightness(1.08);
+  }
+  50% {
+    box-shadow:
+      1px 1px 0 #e6dac8,
+      2px 2px 0 #dfd2be,
+      4px 4px 0 #cebea6,
+      6px 6px 0 #bca98f,
+      8px 8px 0 #aa967b,
+      0 0 68px rgba(255, 248, 220, 0.98),
+      0 0 130px rgba(166, 108, 255, 0.72),
+      0 0 180px rgba(255, 214, 92, 0.45);
+    filter: brightness(1.16);
+  }
+}
+
+.duel-table-radiance {
+  animation: duelTableFlashPulse 1.5s ease-in-out infinite;
+}
+
+/* =====================================================================
+ * ไพ่เบอร์รี่ทองคำ (Golden Berry Wild) — ประกายทองเรืองรอง
+ * ===================================================================== */
+@keyframes goldenWildShimmer {
+  0%, 100% {
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.9), 0 0 32px rgba(230, 168, 23, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(255, 245, 168, 1), 0 0 48px rgba(230, 168, 23, 0.85);
+  }
+}
+
+.golden-wild-glow {
+  animation: goldenWildShimmer 1.8s ease-in-out infinite;
+}

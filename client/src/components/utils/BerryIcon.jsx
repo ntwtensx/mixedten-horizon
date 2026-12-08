@@ -8,6 +8,53 @@ import React from 'react';
  * - spades   -> Blackberry (แบล็กเบอร์รี่)
  */
 export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }) {
+  // 0. เบอร์รี่ทองคำ (Golden Berry Wild — จับคู่ได้ทุกใบ)
+  if (suit === 'golden') {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 32 32"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={className}
+        aria-label="เบอร์รี่ทองคำ"
+      >
+        {/* มงกุฎทองเล็กๆ ด้านบน */}
+        <path
+          d="M10.2 9.2L11.6 4.8L14.6 7.5L16 3.8L17.4 7.5L20.4 4.8L21.8 9.2H10.2Z"
+          fill="#FFE45E"
+          stroke="#B87A14"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        {/* ใบทองส่องแสง */}
+        <path
+          d="M16 10.2C13 7.6 8.4 8.2 7.8 11.2C10.4 12.2 13.4 11.8 16 10.9C18.6 11.8 21.6 12.2 24.2 11.2C23.6 8.2 19 7.6 16 10.2Z"
+          fill="#F6C445"
+          stroke="#A86E10"
+          strokeWidth="1.15"
+          strokeLinejoin="round"
+        />
+        {/* ผลเบอร์รี่ทองคำเปล่งประกาย */}
+        <path
+          d="M16 10.2C10.2 10.2 7 14.4 8.1 20C9 24.8 12.8 28.6 16 28.6C19.2 28.6 23 24.8 23.9 20C25 14.4 21.8 10.2 16 10.2Z"
+          fill="#F4B62A"
+          stroke="#A86E10"
+          strokeWidth="1.4"
+        />
+        <ellipse cx="12.2" cy="16.2" rx="2.4" ry="4.2" transform="rotate(-14 12.2 16.2)" fill="#FFF8CC" fillOpacity="0.8" />
+        {/* ดาวประกาย 4 แฉกกลางผล */}
+        <path
+          d="M16 14.2L17.2 17.4L20.4 18.6L17.2 19.8L16 23L14.8 19.8L11.6 18.6L14.8 17.4L16 14.2Z"
+          fill="#FFFFFF"
+        />
+        <circle cx="20.4" cy="13.8" r="1.1" fill="#FFFDF5" />
+        <circle cx="11.6" cy="22.4" r="1" fill="#FFFDF5" />
+      </svg>
+    );
+  }
+
   // 1. สตรอเบอร์รี่ (Strawberry)
   if (suit === 'hearts') {
     return (

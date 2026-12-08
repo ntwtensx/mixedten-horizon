@@ -8,6 +8,7 @@ const BERRY_LABEL = {
   diamonds: 'ราสเบอร์รี่',
   clubs: 'บลูเบอร์รี่',
   spades: 'แบล็กเบอร์รี่',
+  golden: 'เบอร์รี่ทองคำ',
   rainbow: 'เพลิงสีรุ้ง'
 };
 
@@ -15,7 +16,8 @@ const BERRY_COLORS = {
   hearts: { colorA: '#D94B5A', colorB: '#FF9AA8' },
   diamonds: { colorA: '#C44B7D', colorB: '#FF94C6' },
   clubs: { colorA: '#3B7FB8', colorB: '#7FD1FF' },
-  spades: { colorA: '#6A4FA3', colorB: '#C5A6FF' }
+  spades: { colorA: '#6A4FA3', colorB: '#C5A6FF' },
+  golden: { colorA: '#E6A817', colorB: '#FFF2A6' }
 };
 
 const VALID_RPS = ['rock', 'paper', 'scissors'];
@@ -74,10 +76,27 @@ function makeActionId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
+export function isGoldenWildCard(card) {
+  return Boolean(card && (card.type === 'golden_wild' || card.rank === 'WILD' || card.suit === 'golden'));
+}
+
 export function formatCardLabel(card) {
   if (!card) return '';
   if (card.type === 'rainbow_burn') return 'ไพ่เวทเพลิงสีรุ้งเผาการ์ด';
+  if (isGoldenWildCard(card)) return '✨ เบอร์รี่ทองคำ (Wild)';
   return `${card.rank} ${BERRY_LABEL[card.suit] || ''}`.trim();
+}
+
+function syncSeatGoldenFlags() {
+  const room = memoryStore.room;
+  for (const seat of room.seats) {
+    if (!seat.occupied || !seat.playerId) {
+      seat.hasGoldenWild = false;
+      continue;
+    }
+    const hand = room.hands[seat.playerId] || [];
+    seat.hasGoldenWild = hand.some((c) => isGoldenWildCard(c));
+  }
 }
 
 export function createShuffledDeck() {
@@ -90,6 +109,16 @@ export function createShuffledDeck() {
         suit
       });
     }
+  }
+  // ใส่ไพ่เบอร์รี่ทองคำ (Golden Berry Wild) 1 ใบลงในสำรับ
+  const wildCount = GAME_CONFIG.SPECIAL_CARDS?.GOLDEN_WILD_COUNT ?? 1;
+  for (let i = 0; i < wildCount; i += 1) {
+    deck.push({
+      id: wildCount === 1 ? 'WILD-golden' : `WILD-golden-${i + 1}`,
+      rank: 'WILD',
+      suit: 'golden',
+      type: 'golden_wild'
+    });
   }
   return shuffleArray(deck);
 }
@@ -135,9 +164,6 @@ export function findWinningPairs(cards) {
   return backtrack(cards, []);
 }
 
-/**
- * หาเซตของ ID ไพ่ที่จับคู่กันได้สูงสุดในมือ (ใช้สำหรับคำนวณน้ำหนักสุ่มสลับไพ่)
- */
 function findBestPairedCardIds(cards = []) {
   let bestPairs = [];
 
@@ -169,7 +195,7 @@ function findBestPairedCardIds(cards = []) {
 
 /**
  * สุ่มเลือกไพ่ 1 ใบจากมือคู่อริแบบสุ่มแท้ (ไม่ล็อกผล ไม่บังคับออกใบไม่มีคู่)
- * แต่เพิ่มโอกาส (น้ำหนัก) ให้ไพ่ที่มีคู่ในมือคู่อริสูงขึ้นเล็กน้อย (1.35x vs 1.0x)
+ * เพิ่มน้ำหนักให้ไพ่ที่มีคู่ของคู่อริขึ้นเล็กน้อย (1.35x vs 1.0x)
  */
 function pickWeightedLoserCardIndex(hand) {
   if (!Array.isArray(hand) || hand.length === 0) return -1;
@@ -284,7 +310,8 @@ export function getPrivateHandPayload(playerId) {
 }
 
 /**
- * แจกไพ่เริ่มต้นจากสำรับผลไม้ 52 ใบ แล้วสับไพ่เวทเพลิงสีรุ้ง 4 ใบเข้าสู่กองจั่วกลาง
+ * แจกไพ่เริ่มต้นจากสำรับ 53 ใบ (52 ผลไม้ + 1 เบอร์รี่ทองคำ Wild)
+ * แล้วสับไพ่เวทเพลิงสีรุ้ง 4 ใบเข้าสู่กองจั่วกลาง
  */
 export function dealRoundHands(firstSeatIndex) {
   clearDuelTimers();
@@ -295,6 +322,7 @@ export function dealRoundHands(firstSeatIndex) {
 
   for (const seat of room.seats) {
     seat.waitingNextRound = false;
+    seat.hasGoldenWild = false;
     if (!seat.occupied || !seat.playerId) {
       seat.cardCount = 0;
       continue;
@@ -310,7 +338,6 @@ export function dealRoundHands(firstSeatIndex) {
     seat.cardCount = hand.length;
   }
 
-  // ใส่ไพ่เวทเพลิงสีรุ้งเผาการ์ด 4 ใบลงในสำรับจั่วแล้วสับให้ทั่ว
   const deckWithMagic = shuffleArray([...deck, ...createRainbowBurnCards()]);
   const firstSeat = room.seats[firstSeatIndex];
 
@@ -318,6 +345,7 @@ export function dealRoundHands(firstSeatIndex) {
   room.deckCount = deckWithMagic.length;
   room.discardPile = [];
   room.hands = hands;
+  room.berryStreak = { suit: null, count: 0 };
   room.lastDrawnCardByPlayer = {};
   room.activeSeatIndex = firstSeatIndex;
   room.turnPhase = 'discard';
@@ -325,6 +353,8 @@ export function dealRoundHands(firstSeatIndex) {
   room.lastDrawCard = null;
   room.lastRoundResult = null;
   room.duel = null;
+  syncSeatGoldenFlags();
+
   room.tableRing = {
     id: makeActionId('ring'),
     state: 'spinning',
@@ -378,7 +408,9 @@ function ensureDeckHasCards() {
 
   if (room.discardPile.length > 1) {
     const latest = room.discardPile.pop();
-    const cleaned = room.discardPile.map(({ id, rank, suit }) => ({ id, rank, suit }));
+    const cleaned = room.discardPile.map(({ id, rank, suit, type }) =>
+      type ? { id, rank, suit, type } : { id, rank, suit }
+    );
     room.deck = shuffleArray(cleaned);
     room.discardPile = [latest];
     room.deckCount = room.deck.length;
@@ -388,20 +420,13 @@ function ensureDeckHasCards() {
   return false;
 }
 
-/**
- * ประมวลผลเมื่อผู้เล่นจั่วเจอ "ไพ่เวทเพลิงสีรุ้งเผาการ์ด":
- * 1) สุ่มเผาไพ่ในมือของทุกคนที่กำลังเล่นอยู่คนละ 1 ใบ (สุ่มแท้ 100%)
- * 2) นำไพ่ที่ถูกเผาทั้งหมดสับกลับเข้าไปในสำรับจั่ว
- * 3) ดึงไพ่ผลไม้ปกติใบใหม่จากสำรับจั่วเปลี่ยนให้ผู้เล่นแต่ละคนทันที
- * 4) ไพ่เวทเพลิงสีรุ้งสลายไป และผู้ที่จั่วต้องจั่วใหม่อีกรอบตามระบบเดิม (turnPhase ยังเป็น 'draw')
- */
 async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   const room = memoryStore.room;
   const activeSeats = room.seats.filter(
     (s) => s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0
   );
 
-  // 1) สุ่มเผาไพ่ของทุกคนคนละ 1 ใบแบบสุ่มแท้
+  // 1) สุ่มเผาไพ่ของทุกคนคนละ 1 ใบแบบสุ่มแท้ (รวมไพ่เบอร์รี่ทองคำด้วย)
   const burnedRecords = [];
   for (const s of activeSeats) {
     const hand = room.hands[s.playerId];
@@ -418,15 +443,24 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
 
   // 2) นำไพ่ที่ถูกเผาทั้งหมดสับกลับเข้าไปในสำรับจั่ว
   for (const rec of burnedRecords) {
-    room.deck.push({
-      id: rec.burnedCard.id,
-      rank: rec.burnedCard.rank,
-      suit: rec.burnedCard.suit
-    });
+    room.deck.push(
+      rec.burnedCard.type
+        ? {
+            id: rec.burnedCard.id,
+            rank: rec.burnedCard.rank,
+            suit: rec.burnedCard.suit,
+            type: rec.burnedCard.type
+          }
+        : {
+            id: rec.burnedCard.id,
+            rank: rec.burnedCard.rank,
+            suit: rec.burnedCard.suit
+          }
+    );
   }
   room.deck = shuffleArray(room.deck);
 
-  // 3) ดึงไพ่ผลไม้ปกติจากกองจั่ว (ข้ามใบเพลิงสีรุ้งอื่นที่อยู่ในกอง) แจกเปลี่ยนให้แต่ละคนทันที
+  // 3) ดึงไพ่ใบใหม่ (ที่ไม่ใช่ใบเพลิงสีรุ้ง) เปลี่ยนให้ผู้เล่นแต่ละคนทันที
   const privateBurnPayloads = [];
   const now = Date.now();
 
@@ -459,9 +493,9 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
     });
   }
 
+  syncSeatGoldenFlags();
   room.deckCount = room.deck.length;
 
-  // 4) ผู้ที่จั่วต้องจั่วใหม่อีกรอบตามระบบเดิม (ยังคง activeSeatIndex และ turnPhase = 'draw')
   room.activeSeatIndex = drawerSeat.seatIndex;
   room.turnPhase = 'draw';
   room.lastDrawSource = null;
@@ -520,7 +554,6 @@ export async function performDrawFromDeck(playerId) {
 
   const drawnCard = room.deck.pop();
 
-  // หากจั่วได้ไพ่เวทเพลิงสีรุ้งเผาการ์ด -> เผาและเปลี่ยนไพ่ทุกคน 1 ใบทันที แล้วให้จั่วใหม่อีกรอบ
   if (drawnCard.type === 'rainbow_burn') {
     return executeRainbowBurnEvent(seat, drawnCard);
   }
@@ -533,13 +566,15 @@ export async function performDrawFromDeck(playerId) {
   room.lastDrawSource = 'deck';
   room.lastDrawCard = drawnCard;
   room.lastDrawnCardByPlayer[playerId] = { cardId: drawnCard.id, at: Date.now() };
+  syncSeatGoldenFlags();
 
+  const isWild = isGoldenWildCard(drawnCard);
   clearRingTimer();
   room.tableRing = {
     id: makeActionId('ring'),
     state: 'spinning',
-    colorA: seat.theme?.start || '#D98A4E',
-    colorB: seat.theme?.end || '#FEF5D6',
+    colorA: isWild ? '#E6A817' : seat.theme?.start || '#D98A4E',
+    colorB: isWild ? '#FFF2A6' : seat.theme?.end || '#FEF5D6',
     seatIndex: seat.seatIndex,
     updatedAt: Date.now()
   };
@@ -550,18 +585,20 @@ export async function performDrawFromDeck(playerId) {
     type: 'draw_deck',
     actorName: seat.name,
     seatIndex: seat.seatIndex,
-    playerTheme: seat.theme,
+    playerTheme: isWild ? { start: '#E6A817', end: '#FFF2A6' } : seat.theme,
     at: Date.now()
   };
 
   const log = await pushActivityLog({
     type: 'draw',
     actorName: seat.name,
-    actorAvatar: seat.avatar,
-    message: reshuffled
-      ? `${seat.name} สับกองไพ่เก่าแล้วจั่วไพ่ 1 ใบจากกองกลาง`
-      : `${seat.name} จั่วไพ่ 1 ใบจากกองกลาง`,
-    accent: '#D98A4E'
+    actorAvatar: isWild ? '✨' : seat.avatar,
+    message: isWild
+      ? `✨ ${seat.name} จั่วได้ไพ่เบอร์รี่ทองคำ (Wild) จากกองกลาง! ไพ่สีทองเรืองแสงรอบตัวแล้ว`
+      : reshuffled
+        ? `${seat.name} สับกองไพ่เก่าแล้วจั่วไพ่ 1 ใบจากกองกลาง`
+        : `${seat.name} จั่วไพ่ 1 ใบจากกองกลาง`,
+    accent: isWild ? '#D49A2A' : '#D98A4E'
   });
 
   return {
@@ -571,9 +608,11 @@ export async function performDrawFromDeck(playerId) {
     drawnCard,
     reshuffled,
     log,
-    toastText: reshuffled
-      ? `กองจั่วหมด! สับกองไพ่ทิ้งกลับมาแล้ว • ${seat.name} จั่วไพ่ 1 ใบ`
-      : `${seat.name} จั่วไพ่จากกองกลาง`
+    toastText: isWild
+      ? `✨ ${seat.name} จั่วได้ไพ่เบอร์รี่ทองคำ (Wild)!`
+      : reshuffled
+        ? `กองจั่วหมด! สับกองไพ่ทิ้งกลับมาแล้ว • ${seat.name} จั่วไพ่ 1 ใบ`
+        : `${seat.name} จั่วไพ่จากกองกลาง`
   };
 }
 
@@ -590,7 +629,9 @@ export async function performTakeLatestDiscard(playerId) {
   }
 
   const rawTaken = room.discardPile.pop();
-  const takenCard = { id: rawTaken.id, rank: rawTaken.rank, suit: rawTaken.suit };
+  const takenCard = rawTaken.type
+    ? { id: rawTaken.id, rank: rawTaken.rank, suit: rawTaken.suit, type: rawTaken.type }
+    : { id: rawTaken.id, rank: rawTaken.rank, suit: rawTaken.suit };
   hand.push(takenCard);
   room.hands[playerId] = hand;
   seat.cardCount = hand.length;
@@ -598,6 +639,8 @@ export async function performTakeLatestDiscard(playerId) {
   room.lastDrawSource = 'discard';
   room.lastDrawCard = takenCard;
   room.lastDrawnCardByPlayer[playerId] = { cardId: takenCard.id, at: Date.now() };
+  room.berryStreak = { suit: null, count: 0 };
+  syncSeatGoldenFlags();
 
   clearRingTimer();
   const fruitCol = BERRY_COLORS[takenCard.suit] || { colorA: '#2A9D8F', colorB: '#DCF5F0' };
@@ -793,7 +836,7 @@ async function resolveBothDuelChoices() {
         type: 'system',
         actorName: curr.defenderName,
         actorAvatar: '🛡️',
-        message: `🛡️ ${curr.defenderName} กันพลังเวทสำเร็จ (${curr.scores.defender}-${curr.scores.challenger})! ${curr.challengerName} ดวลแพ้ จึงไม่มีการสลับไพ่ (ไพ่ลงกองทิ้งตามปกติ)`,
+        message: `🛡️ ${curr.defenderName} กันพลังเวทสำเร็จ (${curr.scores.defender}-${curr.scores.challenger})! ${curr.challengerName} ดวลแพ้ จึงไม่มีการสลับไพ่`,
         accent: '#5A9A6E'
       });
 
@@ -880,13 +923,13 @@ async function executeWinnerCardSwap(playerId, cardId) {
 
   clearDuelTimers();
 
-  // สุ่มแท้แบบถ่วงน้ำหนักเล็กน้อยให้ไพ่ที่มีคู่ของคู่อริมีโอกาสถูกเลือกเพิ่มขึ้นนิดหน่อย (ไม่ล็อกผล)
   const weightedLoserIdx = pickWeightedLoserCardIndex(loserHand);
   const cardFromWinner = winnerHand[chosenIdx];
   const cardFromLoser = loserHand[weightedLoserIdx];
 
   winnerHand[chosenIdx] = cardFromLoser;
   loserHand[weightedLoserIdx] = cardFromWinner;
+  syncSeatGoldenFlags();
 
   room.lastDrawnCardByPlayer[duel.winnerId] = { cardId: cardFromLoser.id, at: Date.now() };
   room.lastDrawnCardByPlayer[duel.loserId] = { cardId: cardFromWinner.id, at: Date.now() };
@@ -897,11 +940,14 @@ async function executeWinnerCardSwap(playerId, cardId) {
   duel.updatedAt = Date.now();
 
   const duelIdSnapshot = duel.id;
+  const stoleGolden = isGoldenWildCard(cardFromLoser);
   const log = await pushActivityLog({
     type: 'system',
     actorName: duel.winnerName,
-    actorAvatar: '🔄',
-    message: `🔄 ${duel.winnerName} เลือกสลับไพ่ 1 ใบในมือกับไพ่สุ่มของ ${duel.loserName} สำเร็จ!`,
+    actorAvatar: stoleGolden ? '✨' : '🔄',
+    message: stoleGolden
+      ? `✨🔄 ${duel.winnerName} ชนะดวลและแย่งไพ่เบอร์รี่ทองคำ (Wild) จากมือ ${duel.loserName} ไปได้สำเร็จ!`
+      : `🔄 ${duel.winnerName} เลือกสลับไพ่ 1 ใบในมือกับไพ่สุ่มของ ${duel.loserName} สำเร็จ!`,
     accent: '#D49A2A'
   });
 
@@ -967,18 +1013,64 @@ export async function performDiscardCard(playerId, cardId) {
     throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
   }
 
+  // เงื่อนไขคุมสมดุล: ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง
+  if (isGoldenWildCard(hand[cardIdx])) {
+    throw new Error('ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+  }
+
   const prevTop = room.discardPile[room.discardPile.length - 1] || null;
 
   const [discarded] = hand.splice(cardIdx, 1);
   room.hands[playerId] = hand;
   seat.cardCount = hand.length;
   delete room.lastDrawnCardByPlayer[playerId];
+  syncSeatGoldenFlags();
 
   room.discardPile.push({
     ...discarded,
     discardedByPlayerId: seat.playerId,
     discardedBySeatIndex: seat.seatIndex
   });
+
+  // นับคอมโบพายุเบอร์รี่ (ทิ้งผลไม้ชนิดเดียวกันติดกันครบ 3 เทิร์น -> ดูดไพ่ใบบนสุดกลืนลงก้นกองจั่วทันที)
+  const streakTarget = GAME_CONFIG.SPECIAL_CARDS?.BERRY_STORM_STREAK ?? 3;
+  if (room.berryStreak?.suit === discarded.suit) {
+    room.berryStreak = {
+      suit: discarded.suit,
+      count: (room.berryStreak.count || 0) + 1
+    };
+  } else {
+    room.berryStreak = { suit: discarded.suit, count: 1 };
+  }
+
+  let berryStormEvent = null;
+  if (room.berryStreak.count >= streakTarget && room.discardPile.length > 0) {
+    const swallowed = room.discardPile.pop();
+    const cleanSwallowed = swallowed.type
+      ? { id: swallowed.id, rank: swallowed.rank, suit: swallowed.suit, type: swallowed.type }
+      : { id: swallowed.id, rank: swallowed.rank, suit: swallowed.suit };
+    // กลืนหายกลับลง "ก้นกองจั่ว" ทันที (unshift = ก้นกอง, pop = ใบบนสุด)
+    room.deck.unshift(cleanSwallowed);
+    room.deckCount = room.deck.length;
+    room.berryStreak = { suit: null, count: 0 };
+
+    berryStormEvent = {
+      id: makeActionId('storm'),
+      suit: discarded.suit,
+      fruitName: BERRY_LABEL[discarded.suit] || 'เบอร์รี่',
+      swallowedCard: cleanSwallowed,
+      triggeredByName: seat.name,
+      triggeredByAvatar: seat.avatar
+    };
+
+    await pushActivityLog({
+      type: 'system',
+      actorName: seat.name,
+      actorAvatar: '🌪️',
+      message: `🌪️🍓 คอมโบพายุ${BERRY_LABEL[discarded.suit]}ครบ 3 ใบติด! ดูดไพ่ [${formatCardLabel(cleanSwallowed)}] กลืนกลับลงก้นกองจั่วทันที`,
+      accent: BERRY_COLORS[discarded.suit]?.colorA || '#D94B5A'
+    });
+  }
 
   const fruitCol = BERRY_COLORS[discarded.suit] || { colorA: '#D98A4E', colorB: '#FDECD8' };
   const ringId = room.tableRing?.id || makeActionId('ring');
@@ -1054,6 +1146,7 @@ export async function performDiscardCard(playerId, cardId) {
       nextSeatIndex: nextSeatIdx,
       card: discarded,
       triggeredDuel: true,
+      triggeredBerryStorm: Boolean(berryStormEvent),
       at: Date.now()
     };
 
@@ -1071,8 +1164,11 @@ export async function performDiscardCard(playerId, cardId) {
       nextSeat,
       discarded,
       triggeredDuel: true,
+      berryStormEvent,
       log,
-      toastText: `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
+      toastText: berryStormEvent
+        ? `🌪️ พายุ${berryStormEvent.fruitName}กลืนไพ่ + ⚡ เปิดศึกดวลหน้า ${discarded.rank}!`
+        : `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
     };
   }
 
@@ -1087,6 +1183,7 @@ export async function performDiscardCard(playerId, cardId) {
     seatIndex: seat.seatIndex,
     nextSeatIndex: nextSeatIdx,
     card: discarded,
+    triggeredBerryStorm: Boolean(berryStormEvent),
     at: Date.now()
   };
 
@@ -1104,8 +1201,11 @@ export async function performDiscardCard(playerId, cardId) {
     nextSeat,
     discarded,
     triggeredDuel: false,
+    berryStormEvent,
     log,
-    toastText: `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
+    toastText: berryStormEvent
+      ? `🌪️ พายุ${berryStormEvent.fruitName}ครบ 3 เทิร์น! ดูด [${label}] ลงก้นกองจั่วแล้ว ➔ ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
+      : `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
   };
 }
 
@@ -1183,9 +1283,13 @@ export async function performDeclareKnock(playerId) {
     }
     s.ready = false;
     s.waitingNextRound = false;
+    s.hasGoldenWild = false;
   }
 
   const pairDescriptions = winningPairs.map(([a, b]) => {
+    if (isGoldenWildCard(a) || isGoldenWildCard(b)) {
+      return `${formatCardLabel(a)} + ${formatCardLabel(b)} (ปิดคู่ด้วยเบอร์รี่ทองคำ)`;
+    }
     const isSameFace = GAME_CONFIG.CARDS.SAME_RANK_ONLY.includes(a.rank);
     return `${formatCardLabel(a)} + ${formatCardLabel(b)} (${isSameFace ? 'คู่หน้าเดียวกัน' : 'ผสมสิบ'})`;
   });
@@ -1229,6 +1333,7 @@ export async function performDeclareKnock(playerId) {
   room.status = 'round_over';
   room.duel = null;
   room.tableRing = null;
+  room.berryStreak = { suit: null, count: 0 };
   room.lastDrawnCardByPlayer = {};
   room.lastRoundResult = roundResult;
   room.lastAction = {
@@ -1266,6 +1371,7 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
     room.deck = shuffleArray([...room.deck, ...leftCards]);
     room.deckCount = room.deck.length;
   }
+  syncSeatGoldenFlags();
 
   if (
     room.duel &&
@@ -1289,6 +1395,7 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
     room.deckCount = FULL_DECK_SIZE;
     room.discardPile = [];
     room.hands = {};
+    room.berryStreak = { suit: null, count: 0 };
     room.lastDrawnCardByPlayer = {};
     room.duel = null;
     room.tableRing = null;
@@ -1296,6 +1403,7 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
       if (s.occupied) {
         s.ready = false;
         s.waitingNextRound = false;
+        s.hasGoldenWild = false;
         s.cardCount = 0;
       }
     });

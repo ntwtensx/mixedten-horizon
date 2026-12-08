@@ -62,6 +62,7 @@ export function getPublicTableSnapshot() {
     turnPhase: room.turnPhase,
     tableRing: room.tableRing ? { ...room.tableRing } : null,
     duel: getPublicDuelState(),
+    berryStreak: room.berryStreak ? { ...room.berryStreak } : { suit: null, count: 0 },
     lastAction: room.lastAction,
     lastRoundResult: room.lastRoundResult,
     deckCount: room.deckCount,
@@ -224,9 +225,11 @@ export async function togglePlayerReady({ playerId, ready }) {
     memoryStore.room.lastDrawnCardByPlayer = {};
     memoryStore.room.duel = null;
     memoryStore.room.tableRing = null;
+    memoryStore.room.berryStreak = { suit: null, count: 0 };
     memoryStore.room.seats.forEach((s) => {
       s.cardCount = 0;
       s.waitingNextRound = false;
+      s.hasGoldenWild = false;
     });
   }
 
@@ -281,11 +284,13 @@ export async function resetRoundToLobby({ playerId } = {}) {
   memoryStore.room.lastDrawnCardByPlayer = {};
   memoryStore.room.duel = null;
   memoryStore.room.tableRing = null;
+  memoryStore.room.berryStreak = { suit: null, count: 0 };
   memoryStore.room.lastRoundResult = null;
 
   for (const seat of memoryStore.room.seats) {
     seat.ready = false;
     seat.waitingNextRound = false;
+    seat.hasGoldenWild = false;
     seat.cardCount = 0;
   }
 

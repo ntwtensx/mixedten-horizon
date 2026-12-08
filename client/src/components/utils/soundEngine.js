@@ -786,3 +786,37 @@ export function playRainbowBurn() {
   playMysticBell(987.77, { delay: 1.48, duration: 0.68, gain: 0.17, pan: 0.3 });
   playMysticBell(1318.51, { delay: 1.56, duration: 0.76, gain: 0.15, pan: 0 });
 }
+
+/** 16) คอมโบพายุเบอร์รี่ (3 เทิร์นติด): ลมพายุหมุนดูดไพ่ใบบนสุดกลืนกลับลงก้นกองจั่ว */
+export function playBerryStorm() {
+  playArcaneWhoosh({
+    delay: 0,
+    duration: 0.95,
+    startFreq: 380,
+    peakFreq: 2600,
+    endFreq: 220,
+    gain: 0.24
+  });
+  playNoise({
+    delay: 0.08,
+    duration: 0.85,
+    gain: 0.2,
+    attack: 0.1,
+    filterType: 'bandpass',
+    startFreq: 1800,
+    midFreq: 650,
+    endFreq: 240,
+    q: 2.4
+  });
+  // โน้ตหมุนวนลงก้นกอง
+  [1174.66, 987.77, 783.99, 587.33, 392.0].forEach((f, idx) => {
+    playMysticBell(f, {
+      delay: 0.08 + idx * 0.09,
+      duration: 0.45,
+      gain: 0.12,
+      pan: ((idx % 2 === 0 ? -1 : 1) * 0.55)
+    });
+  });
+  // เสียงดูดกลืนลงก้นกองจั่ว
+  playTone({ freq: 340, endFreq: 85, type: 'sine', duration: 0.34, delay: 0.58, gain: 0.24, attack: 0.01 });
+}

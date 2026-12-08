@@ -272,12 +272,17 @@ io.on('connection', async (socket) => {
         true
       );
 
+      if (result.berryStormEvent) {
+        io.emit('berry:storm', result.berryStormEvent);
+      }
+
       if (typeof ack === 'function') {
         ack({
           ok: true,
           discarded: result.discarded,
           actionId: result.actionId,
-          triggeredDuel: result.triggeredDuel
+          triggeredDuel: result.triggeredDuel,
+          triggeredBerryStorm: Boolean(result.berryStormEvent)
         });
       }
     } catch (err) {

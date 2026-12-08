@@ -37,7 +37,8 @@ import {
   playShieldDeflect,
   playCardSwap,
   playKnockFanfare,
-  playRainbowBurn
+  playRainbowBurn,
+  playBerryStorm
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -292,6 +293,11 @@ export default function App() {
           myCardSelector: latestBurnCardSelectorRef.current
         });
       });
+    });
+
+    socket.on('berry:storm', (payload) => {
+      playBerryStorm();
+      vfxRef.current?.triggerBerryStorm({ suit: payload?.suit || 'hearts' });
     });
 
     socket.on('duel:explosion', (payload) => {
@@ -710,6 +716,25 @@ export default function App() {
     <div className="ambient-cozy-fancy relative w-screen h-[100dvh] overflow-hidden">
       <AtmosphereCanvas layer="back" enabled={vfxEnabled} />
 
+      {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
+      <AnimatePresence>
+        {hasActiveDuel && (
+          <motion.div
+            key="duel-dim-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45 }}
+            aria-hidden="true"
+            className="fixed inset-0 z-[5] pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 44%, rgba(28, 16, 48, 0.42) 0%, rgba(15, 10, 26, 0.78) 58%, rgba(8, 5, 16, 0.90) 100%)'
+            }}
+          />
+        )}
+      </AnimatePresence>
+
       <TableStage3D
         snapshot={snapshot}
         myPlayerId={player?.playerId}
@@ -829,6 +854,7 @@ export default function App() {
           onDrawDeck={handleDrawDeck}
           onTakeDiscard={handleTakeDiscard}
           onDiscardCard={handleDiscardCard}
+          onBlockedDiscard={showToast}
           onDeclareKnock={handleDeclareKnock}
           onResetLobby={() => emitGameAction('game:reset_lobby')}
         />

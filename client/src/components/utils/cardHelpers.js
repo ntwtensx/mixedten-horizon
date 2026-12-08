@@ -54,6 +54,20 @@ export const SUIT_META = {
     borderColor: '#CBBDE8',
     shadowRim: '#C3B6DC',
     buttonBg: 'linear-gradient(135deg, #795CB5, #8A6BC1)'
+  },
+  golden: {
+    key: 'golden',
+    name: 'เบอร์รี่ทองคำ',
+    shortName: 'ทองคำ',
+    emoji: '✨',
+    color: '#C7850A',
+    sparkColor: '#FFE875',
+    darkColor: '#8B5804',
+    softBg: '#FFF4C4',
+    cardBg: 'linear-gradient(155deg, #FFFDF2 0%, #FFF3C4 52%, #FCE08B 100%)',
+    borderColor: '#E6A817',
+    shadowRim: '#D49A2A',
+    buttonBg: 'linear-gradient(135deg, #E6A817, #D98A4E)'
   }
 };
 
@@ -77,7 +91,13 @@ export const PAIR_BADGE_THEMES = [
   { label: 'คู่ 3', bg: '#FEF5D6', text: '#A67212', border: '#D49A2A' }
 ];
 
+export function isGoldenWildCard(card) {
+  return Boolean(card && (card.type === 'golden_wild' || card.rank === 'WILD' || card.suit === 'golden'));
+}
+
 export function isValidPairRank(rankA, rankB) {
+  if (!rankA || !rankB) return false;
+  if (rankA === 'WILD' || rankB === 'WILD') return true;
   if (SAME_FACE_RANKS.includes(rankA) || SAME_FACE_RANKS.includes(rankB)) {
     return rankA === rankB;
   }
@@ -87,6 +107,7 @@ export function isValidPairRank(rankA, rankB) {
 }
 
 export function getNeededRankLabel(rank) {
+  if (rank === 'WILD') return 'ทุกใบ ✨';
   if (SAME_FACE_RANKS.includes(rank)) return rank;
   const val = SUM_VALUES[rank];
   if (!val) return '';
@@ -125,7 +146,6 @@ export function analyzeHandPairs(cards = []) {
     const suitB = SUIT_META[cardB.suit] || SUIT_META.hearts;
     const sameSuit = cardA.suit === cardB.suit;
 
-    // ไล่เฉดสีจากผลไม้ทั้งสองใบที่คู่กัน (หากผลไม้ชนิดเดียวกัน ใช้สีหลักไล่สีประกายสว่าง)
     const auraA = suitA.color;
     const auraB = sameSuit ? suitA.sparkColor : suitB.color;
     const auraSpark = sameSuit ? '#FFF3D1' : suitB.sparkColor;
@@ -163,7 +183,7 @@ export function analyzeHandPairs(cards = []) {
 
 export function sortCardsByPairs(cards = []) {
   const { pairs, unpaired } = analyzeHandPairs(cards);
-  const rankOrder = ['A', '9', '2', '8', '3', '7', '4', '6', '5', '10', 'J', 'Q', 'K'];
+  const rankOrder = ['WILD', 'A', '9', '2', '8', '3', '7', '4', '6', '5', '10', 'J', 'Q', 'K'];
   const sortedUnpaired = [...unpaired].sort(
     (a, b) => rankOrder.indexOf(a.rank) - rankOrder.indexOf(b.rank)
   );

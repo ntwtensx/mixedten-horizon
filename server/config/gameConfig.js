@@ -38,7 +38,9 @@ export const GAME_CONFIG = {
   },
 
   SPECIAL_CARDS: {
-    RAINBOW_BURN_COUNT: 4
+    RAINBOW_BURN_COUNT: 4,
+    GOLDEN_WILD_COUNT: 1,
+    BERRY_STORM_STREAK: 3
   },
 
   DUEL: {
@@ -67,9 +69,17 @@ export const GAME_CONFIG = {
   AVATAR_EMOJIS: ['🦊', '🐱', '🐻', '🐰', '🦉', '🦝', '🦌', '🐸', '☕', '🍵', '🥐', '🌿']
 };
 
-export const FULL_DECK_SIZE = 52 + GAME_CONFIG.SPECIAL_CARDS.RAINBOW_BURN_COUNT;
+// 52 ใบผลไม้ปกติ + 1 ไพ่เบอร์รี่ทองคำ (Wild) + 4 ไพ่เวทเพลิงสีรุ้ง = 57 ใบ
+export const FULL_DECK_SIZE =
+  52 +
+  GAME_CONFIG.SPECIAL_CARDS.GOLDEN_WILD_COUNT +
+  GAME_CONFIG.SPECIAL_CARDS.RAINBOW_BURN_COUNT;
 
 export function isValidMixedTenPair(rankA, rankB) {
+  if (!rankA || !rankB) return false;
+  // ไพ่เบอร์รี่ทองคำ (WILD) จับคู่กับไพ่หน้าไหนก็ได้
+  if (rankA === 'WILD' || rankB === 'WILD') return true;
+
   const { SUM_VALUES, SAME_RANK_ONLY, TARGET_SUM } = GAME_CONFIG.CARDS;
   if (SAME_RANK_ONLY.includes(rankA) || SAME_RANK_ONLY.includes(rankB)) {
     return rankA === rankB;
