@@ -16,6 +16,7 @@ import AuthModal from './components/modals/AuthModal';
 import ThemePickerModal from './components/modals/ThemePickerModal';
 import KnockStoryModal from './components/modals/KnockStoryModal';
 import MagicDuelModal from './components/modals/MagicDuelModal';
+import RainbowBurnBanner from './components/modals/RainbowBurnBanner';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
 import {
   initAudioUnlock,
@@ -32,7 +33,8 @@ import {
   playDuelExplosion,
   playShieldDeflect,
   playCardSwap,
-  playKnockFanfare
+  playKnockFanfare,
+  playRainbowBurn
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -54,8 +56,8 @@ export default function App() {
   const processedActionIdsRef = useRef(new Set());
   const joinedSocketKeyRef = useRef(null);
   const busyTimeoutRef = useRef(null);
+  const mySeatIndexRef = useRef(-1);
 
-  // Refs กันเสียงซ้ำเมื่อ snapshot อัปเดตหลายรอบ
   const lastCountdownSecRef = useRef(null);
   const lastDuelIdRef = useRef(null);
   const lastDuelRevealKeyRef = useRef(null);
@@ -67,6 +69,7 @@ export default function App() {
   const [roundResult, setRoundResult] = useState(null);
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState(null);
   const [privateSwapInfo, setPrivateSwapInfo] = useState(null);
+  const [rainbowBurnInfo, setRainbowBurnInfo] = useState(null);
 
   const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
@@ -79,7 +82,10 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
-  // ปลุก Web Audio Context ตั้งแต่แตะหน้าจอครั้งแรก
+  useEffect(() => {
+    mySeatIndexRef.current = mySeatIndex;
+  }, [mySeatIndex]);
+
   useEffect(() => {
     initAudioUnlock();
   }, []);
@@ -123,12 +129,17 @@ export default function App() {
   }, [newlyDrawnCardId]);
 
   useEffect(() => {
+    if (!rainbowBurnInfo) return;
+    const t = setTimeout(() => setRainbowBurnInfo(null), 4000);
+    return () => clearTimeout(t);
+  }, [rainbowBurnInfo]);
+
+  useEffect(() => {
     if (!snapshot?.duel) {
       setPrivateSwapInfo(null);
     }
   }, [snapshot?.duel]);
 
-  // เสียงนับถอยหลัง 3 - 2 - 1
   useEffect(() => {
     if (snapshot?.status === 'starting' && snapshot?.countdownSec) {
       if (lastCountdownSecRef.current !== snapshot.countdownSec) {
@@ -140,7 +151,6 @@ export default function App() {
     }
   }, [snapshot?.status, snapshot?.countdownSec]);
 
-  // ซิงค์ลำแสงดวลพลังเวท + เสียงเปิดศึก / ปะทะแต่ละยก / โล่กันสำเร็จ
   useEffect(() => {
     const duel = snapshot?.duel;
 
@@ -183,7 +193,6 @@ export default function App() {
     }
   }, [snapshot?.duel]);
 
-  // 1) เชื่อมต่อ Socket.io
   useEffect(() => {
     const socket = io('/', { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
@@ -217,6 +226,24 @@ export default function App() {
     socket.on('round:finished', (result) => {
       setRoundResult(result);
       playKnockFanfare();
+    });
+
+    socket.on('rainbow:burn', (payload) => {
+      playRainbowBurn();
+      vfxRef.current?.triggerRainbowBurn({
+        affectedSeatIndices: payload?.affectedSeatIndices || [],
+        mySeatIndex: mySeatIndexRef.current
+      });
+    });
+
+    socket.on('rainbow:burn_private', (payload) => {
+      setRainbowBurnInfo({
+        id: `rb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        ...payload
+      });
+      if (payload?.replacementCard?.id) {
+        setNewlyDrawnCardId(payload.replacementCard.id);
+      }
     });
 
     socket.on('duel:explosion', (payload) => {
@@ -272,7 +299,6 @@ export default function App() {
     };
   }, [showToast, clearActionBusy]);
 
-  // 2) กู้คืนเซสชันเดิมจาก localStorage
   useEffect(() => {
     const restoreSession = async () => {
       const savedId = localStorage.getItem(STORAGE_KEY);
@@ -303,7 +329,6 @@ export default function App() {
     restoreSession();
   }, []);
 
-  // 3) ส่ง player:join_table เพียงจุดเดียว
   useEffect(() => {
     const socket = socketRef.current;
     if (!connected || !socket?.id || !player?.playerId) return;
@@ -337,7 +362,6 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
-  // ซิงค์ VFX + เสียงสำหรับแจกไพ่และแอ็กชันของผู้เล่นคนอื่น
   useEffect(() => {
     const action = snapshot?.lastAction;
     const actionKey = action?.id || (action?.at ? `ts_${action.at}` : null);
@@ -346,6 +370,11 @@ export default function App() {
     if (action.type === 'deal') {
       markActionProcessed(actionKey);
       playDealFan();
+      return;
+    }
+
+    if (action.type === 'rainbow_burn') {
+      markActionProcessed(actionKey);
       return;
     }
 
@@ -464,6 +493,7 @@ export default function App() {
     setPrivateHand(null);
     setRoundResult(null);
     setPrivateSwapInfo(null);
+    setRainbowBurnInfo(null);
     setMySeatIndex(-1);
     setPaletteOpen(false);
   };
@@ -483,7 +513,6 @@ export default function App() {
 
     const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.44, window.innerHeight * 0.44);
     if (privateHand?.canDrawDeck) {
-      playDrawWarp(false);
       vfxRef.current?.triggerInstantFlash({
         x: from.x,
         y: from.y,
@@ -495,6 +524,11 @@ export default function App() {
 
     emitGameAction('game:draw_deck', {}, (res) => {
       if (res.actionId) markActionProcessed(res.actionId);
+
+      // หากจั่วเจอไพ่เวทเพลิงสีรุ้ง อีเวนต์ rainbow:burn จะเล่น VFX และเสียงเพลิงสีรุ้งเต็มรูปแบบแทน
+      if (res.isRainbowBurn) return;
+
+      playDrawWarp(false);
       const drawn = res.card;
       const suit = drawn ? SUIT_META[drawn.suit] || SUIT_META.hearts : null;
       const fallbackHand = getAnchorCenter('[data-vfx-anchor="hand"]', window.innerWidth * 0.5, window.innerHeight * 0.84);
@@ -691,6 +725,9 @@ export default function App() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* ป้ายแจ้งผลไพ่เวทเพลิงสีรุ้งเผาการ์ด (ไม่บังปุ่มจั่วต่อ) */}
+      <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
 
       {/* HUD มุมบน */}
       <ProfileHud

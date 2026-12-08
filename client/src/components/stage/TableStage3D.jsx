@@ -337,8 +337,8 @@ export default function TableStage3D({
     document.documentElement.style.setProperty('--parallax-y', '0deg');
   };
 
-  const deckCount = snapshot?.deckCount ?? 52;
-  const deckPrismHeight = Math.max(10, Math.round((deckCount / 52) * 34));
+  const deckCount = snapshot?.deckCount ?? 56;
+  const deckPrismHeight = Math.max(10, Math.round((deckCount / 56) * 36));
   const discardCount = snapshot?.discardCount ?? 0;
   const discardPrismHeight = Math.max(10, Math.min(24, 10 + Math.round(discardCount * 0.7)));
   const discardTop = snapshot?.discardTop || null;

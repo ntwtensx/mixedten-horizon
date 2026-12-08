@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { GAME_CONFIG } from '../config/gameConfig.js';
+import { GAME_CONFIG, FULL_DECK_SIZE } from '../config/gameConfig.js';
 import { EventLogModel } from './EventLog.js';
 
 export function createEmptySeat(seatIndex) {
@@ -39,7 +39,7 @@ export const memoryStore = {
     duel: null,
     seats: [0, 1, 2, 3].map((idx) => createEmptySeat(idx)),
     deck: [],
-    deckCount: 52,
+    deckCount: FULL_DECK_SIZE,
     discardPile: [],
     hands: {}
   },

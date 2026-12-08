@@ -8,7 +8,7 @@ import {
   clearRingTimer,
   handleSeatVacatedDuringPlay
 } from './mixedTenEngine.js';
-import { GAME_CONFIG } from '../config/gameConfig.js';
+import { GAME_CONFIG, FULL_DECK_SIZE } from '../config/gameConfig.js';
 
 const socketToPlayer = new Map();
 const playerSockets = new Map();
@@ -218,7 +218,7 @@ export async function togglePlayerReady({ playerId, ready }) {
     memoryStore.room.roundNumber += 1;
     memoryStore.room.status = 'waiting';
     memoryStore.room.deck = [];
-    memoryStore.room.deckCount = 52;
+    memoryStore.room.deckCount = FULL_DECK_SIZE;
     memoryStore.room.discardPile = [];
     memoryStore.room.hands = {};
     memoryStore.room.lastDrawnCardByPlayer = {};
@@ -275,7 +275,7 @@ export async function resetRoundToLobby({ playerId } = {}) {
   memoryStore.room.status = 'waiting';
   memoryStore.room.countdownSec = null;
   memoryStore.room.deck = [];
-  memoryStore.room.deckCount = 52;
+  memoryStore.room.deckCount = FULL_DECK_SIZE;
   memoryStore.room.discardPile = [];
   memoryStore.room.hands = {};
   memoryStore.room.lastDrawnCardByPlayer = {};

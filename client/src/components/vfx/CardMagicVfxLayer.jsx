@@ -214,6 +214,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderDiscardDissolve(ctx, fx, elapsed);
         } else if (fx.kind === 'duel_explosion') {
           renderDuelExplosion(ctx, fx, elapsed);
+        } else if (fx.kind === 'rainbow_burn') {
+          renderRainbowBurn(ctx, fx, elapsed);
         }
 
         active.push(fx);
@@ -420,6 +422,161 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.restore();
   };
 
+  const renderRainbowBurn = (ctx, fx, elapsed) => {
+    const { deckSelector, targets, embers, palette } = fx;
+    const deckPos = resolveAnchorCenter(
+      deckSelector,
+      window.innerWidth * 0.45,
+      window.innerHeight * 0.44
+    );
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // จังหวะที่ 1: ระเบิดเพลิงสีรุ้งกลางกองจั่ว (0 - 460ms)
+    if (elapsed < 460) {
+      const p = elapsed / 460;
+      const eased = easeOutQuart(p);
+      const maxR = 148;
+      drawCrispFlashBlink(ctx, deckPos.x, deckPos.y, Math.min(1, p * 1.4), 128, '#D94B5A', '#7FD1FF');
+
+      palette.forEach((col, idx) => {
+        const ringR = Math.max(4, 10 + eased * (maxR - idx * 14));
+        ctx.globalAlpha = (1 - p) * 0.78;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.5, (1 - p) * 5.2);
+        ctx.beginPath();
+        ctx.arc(deckPos.x, deckPos.y, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }
+
+    // จังหวะที่ 2: เปลวไฟสีรุ้งพุ่งไปเผาไพ่ของทุกคน (140 - 600ms)
+    if (elapsed >= 140 && elapsed <= 620) {
+      const p = (elapsed - 140) / 480;
+      const headT = easeInOutCubic(Math.min(1, p));
+      const tailT = easeInOutCubic(Math.max(0, p - 0.38));
+
+      targets.forEach((tgt, idx) => {
+        const pos = resolveAnchorCenter(tgt.selector, tgt.fallbackX, tgt.fallbackY);
+        const ctrlX = (deckPos.x + pos.x) / 2 + (idx % 2 === 0 ? 58 : -58);
+        const ctrlY = (deckPos.y + pos.y) / 2 - 48;
+
+        const hx = quadBezier(deckPos.x, ctrlX, pos.x, headT);
+        const hy = quadBezier(deckPos.y, ctrlY, pos.y, headT);
+        const tx = quadBezier(deckPos.x, ctrlX, pos.x, tailT);
+        const ty = quadBezier(deckPos.y, ctrlY, pos.y, tailT);
+
+        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+        grad.addColorStop(0, 'rgba(255,253,249,0)');
+        grad.addColorStop(0.3, palette[idx % palette.length]);
+        grad.addColorStop(0.65, palette[(idx + 2) % palette.length]);
+        grad.addColorStop(1, '#FFFFFF');
+
+        ctx.globalAlpha = Math.sin(Math.min(1, p) * Math.PI) * 0.95;
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let s = 0; s <= 14; s += 1) {
+          const st = tailT + ((headT - tailT) * s) / 14;
+          const px = quadBezier(deckPos.x, ctrlX, pos.x, st);
+          const py = quadBezier(deckPos.y, ctrlY, pos.y, st);
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        drawFourPointStar(ctx, hx, hy, 22, 5, '#FFFFFF', 0.92, p * 4);
+      });
+    }
+
+    // จังหวะที่ 3: เผาไพ่ทุกคนสลายเป็นเถ้าสีรุ้งไหลกลับเข้ากองจั่ว (520 - 980ms)
+    if (elapsed >= 480 && elapsed <= 1020) {
+      const p = (elapsed - 480) / 540;
+      const eased = easeInOutCubic(Math.min(1, p));
+
+      targets.forEach((tgt, idx) => {
+        const pos = resolveAnchorCenter(tgt.selector, tgt.fallbackX, tgt.fallbackY);
+        if (p < 0.4) {
+          drawCrispFlashBlink(
+            ctx,
+            pos.x,
+            pos.y,
+            p / 0.4,
+            84,
+            palette[idx % palette.length],
+            palette[(idx + 3) % palette.length]
+          );
+        }
+
+        const ctrlX = (pos.x + deckPos.x) / 2 + (idx % 2 === 0 ? -64 : 64);
+        const ctrlY = (pos.y + deckPos.y) / 2 - 42;
+        const bx = quadBezier(pos.x, ctrlX, deckPos.x, eased);
+        const by = quadBezier(pos.y, ctrlY, deckPos.y, eased);
+
+        const col = palette[(idx + 1) % palette.length];
+        const glow = ctx.createRadialGradient(bx, by, 0, bx, by, 26);
+        glow.addColorStop(0, '#FFFFFF');
+        glow.addColorStop(0.5, col);
+        glow.addColorStop(1, 'rgba(255,253,249,0)');
+        ctx.globalAlpha = Math.sin(Math.min(1, p) * Math.PI) * 0.92;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(bx, by, 26, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // จังหวะที่ 4: สับแล้วแจกไพ่ใบใหม่สีรุ้งพุ่งกลับคืนให้ทุกคน (840 - 1440ms)
+    if (elapsed >= 840 && elapsed <= 1440) {
+      const p = (elapsed - 840) / 600;
+      const eased = easeOutCubic(Math.min(1, p));
+
+      if (p < 0.35) {
+        drawCrispFlashBlink(ctx, deckPos.x, deckPos.y, p / 0.35, 92, '#D49A2A', '#C5A6FF');
+      }
+
+      targets.forEach((tgt, idx) => {
+        const pos = resolveAnchorCenter(tgt.selector, tgt.fallbackX, tgt.fallbackY);
+        const ctrlX = (deckPos.x + pos.x) / 2 + (idx % 2 === 0 ? 44 : -44);
+        const ctrlY = (deckPos.y + pos.y) / 2 - 36;
+        const rx = quadBezier(deckPos.x, ctrlX, pos.x, eased);
+        const ry = quadBezier(deckPos.y, ctrlY, pos.y, eased);
+
+        const col = palette[(idx + 4) % palette.length];
+        const orb = ctx.createRadialGradient(rx, ry, 0, rx, ry, 24);
+        orb.addColorStop(0, '#FFFFFF');
+        orb.addColorStop(0.45, col);
+        orb.addColorStop(1, 'rgba(255,253,249,0)');
+        ctx.globalAlpha = (1 - Math.max(0, (p - 0.72) / 0.28)) * 0.95;
+        ctx.fillStyle = orb;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p >= 0.68) {
+          drawCrispFlashBlink(ctx, pos.x, pos.y, (p - 0.68) / 0.32, 76, col, '#FFFDF9');
+        }
+      });
+    }
+
+    // ละอองไฟสีรุ้งฟุ้งรอบโต๊ะตลอดเหตุการณ์
+    for (const em of embers) {
+      if (elapsed < em.delay) continue;
+      const lp = Math.min(1, (elapsed - em.delay) / em.life);
+      if (lp >= 1) continue;
+      const ex = deckPos.x + em.dx * easeOutCubic(lp);
+      const ey = deckPos.y + em.dy * easeOutCubic(lp) - lp * 28;
+      ctx.globalAlpha = (1 - lp) * 0.9;
+      ctx.fillStyle = em.color;
+      ctx.beginPath();
+      ctx.arc(ex, ey, em.size * (1 - lp * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  };
   const renderInstantFlash = (ctx, fx, elapsed) => {
     const p = elapsed / fx.duration;
     ctx.save();
@@ -724,6 +881,42 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       ensureLoopRunning();
     },
 
+    triggerRainbowBurn({ affectedSeatIndices = [], mySeatIndex = -1 }) {
+      const palette = ['#E55362', '#D98A4E', '#D49A2A', '#2A9D8F', '#3B9AB2', '#8A6BC1', '#D9548B'];
+      const targets = affectedSeatIndices.map((sIdx) => {
+        const isMe = sIdx === mySeatIndex;
+        return {
+          seatIndex: sIdx,
+          selector: isMe ? '[data-vfx-anchor="hand"]' : `[data-seat-orbit="${sIdx}"]`,
+          fallbackX: window.innerWidth * 0.5,
+          fallbackY: isMe ? window.innerHeight * 0.84 : window.innerHeight * 0.24
+        };
+      });
+
+      const embers = Array.from({ length: 48 }, (_, i) => {
+        const ang = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.25;
+        const dist = 50 + Math.random() * 190;
+        return {
+          delay: Math.random() * 180,
+          life: 620 + Math.random() * 680,
+          dx: Math.cos(ang) * dist,
+          dy: Math.sin(ang) * dist,
+          size: 2.2 + Math.random() * 3.4,
+          color: palette[i % palette.length]
+        };
+      });
+
+      effectsRef.current.push({
+        kind: 'rainbow_burn',
+        startTime: performance.now(),
+        duration: 1480,
+        deckSelector: '[data-vfx-anchor="deck"]',
+        targets,
+        embers,
+        palette
+      });
+      ensureLoopRunning();
+    },
     triggerInstantFlash({ x, y, maxRadius = 96, colorA = '#D98A4E', colorB = '#FEF5D6' }) {
       effectsRef.current.push({
         kind: 'instant_flash',

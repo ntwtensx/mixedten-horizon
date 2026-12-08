@@ -1,4 +1,4 @@
-import { GAME_CONFIG, isValidMixedTenPair } from '../config/gameConfig.js';
+import { GAME_CONFIG, FULL_DECK_SIZE, isValidMixedTenPair } from '../config/gameConfig.js';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { recordRoundOutcome } from './playerService.js';
 import { gameActionQueue } from './actionQueue.js';
@@ -7,7 +7,8 @@ const BERRY_LABEL = {
   hearts: 'สตรอเบอร์รี่',
   diamonds: 'ราสเบอร์รี่',
   clubs: 'บลูเบอร์รี่',
-  spades: 'แบล็กเบอร์รี่'
+  spades: 'แบล็กเบอร์รี่',
+  rainbow: 'เพลิงสีรุ้ง'
 };
 
 const BERRY_COLORS = {
@@ -58,7 +59,12 @@ function scheduleRingCleanup(ringId, updatedAt) {
   ringClearTimer = setTimeout(() => {
     ringClearTimer = null;
     const current = memoryStore.room.tableRing;
-    if (current && current.id === ringId && current.state === 'reversing' && current.updatedAt === updatedAt) {
+    if (
+      current &&
+      current.id === ringId &&
+      current.state === 'reversing' &&
+      current.updatedAt === updatedAt
+    ) {
       memoryStore.room.tableRing = null;
     }
   }, 1600);
@@ -70,6 +76,7 @@ function makeActionId(prefix) {
 
 export function formatCardLabel(card) {
   if (!card) return '';
+  if (card.type === 'rainbow_burn') return 'ไพ่เวทเพลิงสีรุ้งเผาการ์ด';
   return `${card.rank} ${BERRY_LABEL[card.suit] || ''}`.trim();
 }
 
@@ -85,6 +92,16 @@ export function createShuffledDeck() {
     }
   }
   return shuffleArray(deck);
+}
+
+export function createRainbowBurnCards() {
+  const count = GAME_CONFIG.SPECIAL_CARDS?.RAINBOW_BURN_COUNT ?? 4;
+  return Array.from({ length: count }, (_, idx) => ({
+    id: `rainbow-burn-${idx + 1}`,
+    rank: 'BURN',
+    suit: 'rainbow',
+    type: 'rainbow_burn'
+  }));
 }
 
 export function shuffleArray(arr) {
@@ -119,8 +136,60 @@ export function findWinningPairs(cards) {
 }
 
 /**
- * หาที่นั่งถัดไปที่มีสิทธิ์เล่นในรอบนี้ (ข้ามที่นั่งว่างและข้ามผู้เล่นที่เพิ่งเข้ามากลางรอบซึ่งยังไม่มีไพ่ในมือ)
+ * หาเซตของ ID ไพ่ที่จับคู่กันได้สูงสุดในมือ (ใช้สำหรับคำนวณน้ำหนักสุ่มสลับไพ่)
  */
+function findBestPairedCardIds(cards = []) {
+  let bestPairs = [];
+
+  function search(remaining, currentPairs) {
+    if (currentPairs.length > bestPairs.length) {
+      bestPairs = currentPairs;
+    }
+    if (bestPairs.length === 3 || remaining.length < 2) return;
+
+    for (let i = 0; i < remaining.length; i += 1) {
+      for (let j = i + 1; j < remaining.length; j += 1) {
+        if (isValidMixedTenPair(remaining[i].rank, remaining[j].rank)) {
+          const next = remaining.filter((_, idx) => idx !== i && idx !== j);
+          search(next, [...currentPairs, [remaining[i], remaining[j]]]);
+          if (bestPairs.length === 3) return;
+        }
+      }
+    }
+  }
+
+  search(cards, []);
+  const pairedIds = new Set();
+  for (const [a, b] of bestPairs) {
+    pairedIds.add(a.id);
+    pairedIds.add(b.id);
+  }
+  return pairedIds;
+}
+
+/**
+ * สุ่มเลือกไพ่ 1 ใบจากมือคู่อริแบบสุ่มแท้ (ไม่ล็อกผล ไม่บังคับออกใบไม่มีคู่)
+ * แต่เพิ่มโอกาส (น้ำหนัก) ให้ไพ่ที่มีคู่ในมือคู่อริสูงขึ้นเล็กน้อย (1.35x vs 1.0x)
+ */
+function pickWeightedLoserCardIndex(hand) {
+  if (!Array.isArray(hand) || hand.length === 0) return -1;
+  if (hand.length === 1) return 0;
+
+  const pairedIds = findBestPairedCardIds(hand);
+  const pairedWeight = GAME_CONFIG.DUEL?.SWAP_PAIRED_WEIGHT ?? 1.35;
+  const unpairedWeight = GAME_CONFIG.DUEL?.SWAP_UNPAIRED_WEIGHT ?? 1.0;
+
+  const weights = hand.map((card) => (pairedIds.has(card.id) ? pairedWeight : unpairedWeight));
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+
+  let roll = Math.random() * totalWeight;
+  for (let i = 0; i < weights.length; i += 1) {
+    roll -= weights[i];
+    if (roll < 0) return i;
+  }
+  return hand.length - 1;
+}
+
 export function getNextOccupiedSeatIndex(currentSeatIndex) {
   const room = memoryStore.room;
   const seats = room.seats;
@@ -143,7 +212,7 @@ export function getPublicDuelState() {
 
   return {
     id: d.id,
-    phase: d.phase, // 'choosing' | 'round_reveal' | 'picking_swap' | 'finished'
+    phase: d.phase,
     triggerRank: d.triggerRank,
     prevCard: d.prevCard,
     newCard: d.newCard,
@@ -214,6 +283,9 @@ export function getPrivateHandPayload(playerId) {
   };
 }
 
+/**
+ * แจกไพ่เริ่มต้นจากสำรับผลไม้ 52 ใบ แล้วสับไพ่เวทเพลิงสีรุ้ง 4 ใบเข้าสู่กองจั่วกลาง
+ */
 export function dealRoundHands(firstSeatIndex) {
   clearDuelTimers();
   clearRingTimer();
@@ -238,10 +310,12 @@ export function dealRoundHands(firstSeatIndex) {
     seat.cardCount = hand.length;
   }
 
+  // ใส่ไพ่เวทเพลิงสีรุ้งเผาการ์ด 4 ใบลงในสำรับจั่วแล้วสับให้ทั่ว
+  const deckWithMagic = shuffleArray([...deck, ...createRainbowBurnCards()]);
   const firstSeat = room.seats[firstSeatIndex];
 
-  room.deck = deck;
-  room.deckCount = deck.length;
+  room.deck = deckWithMagic;
+  room.deckCount = deckWithMagic.length;
   room.discardPile = [];
   room.hands = hands;
   room.lastDrawnCardByPlayer = {};
@@ -314,6 +388,122 @@ function ensureDeckHasCards() {
   return false;
 }
 
+/**
+ * ประมวลผลเมื่อผู้เล่นจั่วเจอ "ไพ่เวทเพลิงสีรุ้งเผาการ์ด":
+ * 1) สุ่มเผาไพ่ในมือของทุกคนที่กำลังเล่นอยู่คนละ 1 ใบ (สุ่มแท้ 100%)
+ * 2) นำไพ่ที่ถูกเผาทั้งหมดสับกลับเข้าไปในสำรับจั่ว
+ * 3) ดึงไพ่ผลไม้ปกติใบใหม่จากสำรับจั่วเปลี่ยนให้ผู้เล่นแต่ละคนทันที
+ * 4) ไพ่เวทเพลิงสีรุ้งสลายไป และผู้ที่จั่วต้องจั่วใหม่อีกรอบตามระบบเดิม (turnPhase ยังเป็น 'draw')
+ */
+async function executeRainbowBurnEvent(drawerSeat, burnCard) {
+  const room = memoryStore.room;
+  const activeSeats = room.seats.filter(
+    (s) => s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0
+  );
+
+  // 1) สุ่มเผาไพ่ของทุกคนคนละ 1 ใบแบบสุ่มแท้
+  const burnedRecords = [];
+  for (const s of activeSeats) {
+    const hand = room.hands[s.playerId];
+    const randIdx = Math.floor(Math.random() * hand.length);
+    const burnedCard = hand[randIdx];
+    burnedRecords.push({
+      seat: s,
+      playerId: s.playerId,
+      seatIndex: s.seatIndex,
+      burnedIndex: randIdx,
+      burnedCard
+    });
+  }
+
+  // 2) นำไพ่ที่ถูกเผาทั้งหมดสับกลับเข้าไปในสำรับจั่ว
+  for (const rec of burnedRecords) {
+    room.deck.push({
+      id: rec.burnedCard.id,
+      rank: rec.burnedCard.rank,
+      suit: rec.burnedCard.suit
+    });
+  }
+  room.deck = shuffleArray(room.deck);
+
+  // 3) ดึงไพ่ผลไม้ปกติจากกองจั่ว (ข้ามใบเพลิงสีรุ้งอื่นที่อยู่ในกอง) แจกเปลี่ยนให้แต่ละคนทันที
+  const privateBurnPayloads = [];
+  const now = Date.now();
+
+  for (const rec of burnedRecords) {
+    let pickIdx = -1;
+    for (let i = room.deck.length - 1; i >= 0; i -= 1) {
+      if (room.deck[i].type !== 'rainbow_burn') {
+        pickIdx = i;
+        break;
+      }
+    }
+
+    const [replacementCard] =
+      pickIdx >= 0 ? room.deck.splice(pickIdx, 1) : [rec.burnedCard];
+
+    room.hands[rec.playerId][rec.burnedIndex] = replacementCard;
+    rec.seat.cardCount = room.hands[rec.playerId].length;
+    room.lastDrawnCardByPlayer[rec.playerId] = {
+      cardId: replacementCard.id,
+      at: now
+    };
+
+    privateBurnPayloads.push({
+      playerId: rec.playerId,
+      triggeredByName: drawerSeat.name,
+      triggeredByAvatar: drawerSeat.avatar,
+      isDrawer: rec.playerId === drawerSeat.playerId,
+      burnedCard: rec.burnedCard,
+      replacementCard
+    });
+  }
+
+  room.deckCount = room.deck.length;
+
+  // 4) ผู้ที่จั่วต้องจั่วใหม่อีกรอบตามระบบเดิม (ยังคง activeSeatIndex และ turnPhase = 'draw')
+  room.activeSeatIndex = drawerSeat.seatIndex;
+  room.turnPhase = 'draw';
+  room.lastDrawSource = null;
+  room.lastDrawCard = null;
+
+  const actionId = makeActionId('rainbow_burn');
+  room.lastAction = {
+    id: actionId,
+    type: 'rainbow_burn',
+    actorName: drawerSeat.name,
+    seatIndex: drawerSeat.seatIndex,
+    card: burnCard,
+    at: now
+  };
+
+  const log = await pushActivityLog({
+    type: 'system',
+    actorName: drawerSeat.name,
+    actorAvatar: '🌈',
+    message: `🔥🌈 ${drawerSeat.name} จั่วเจอไพ่เวทเพลิงสีรุ้ง! เผาไพ่ทุกคน 1 ใบสับคืนกองและรับใบใหม่ทันที — ${drawerSeat.name} จั่วใหม่อีกรอบ!`,
+    accent: '#8A6BC1'
+  });
+
+  return {
+    isRainbowBurn: true,
+    actionId,
+    seat: drawerSeat,
+    burnCard,
+    burnEventPayload: {
+      id: actionId,
+      drawerSeatIndex: drawerSeat.seatIndex,
+      drawerName: drawerSeat.name,
+      drawerAvatar: drawerSeat.avatar,
+      affectedSeatIndices: activeSeats.map((s) => s.seatIndex),
+      remainingDeckCount: room.deckCount
+    },
+    privateBurnPayloads,
+    log,
+    toastText: `🔥🌈 ไพ่เวทเพลิงสีรุ้งทำงาน! เผาและเปลี่ยนไพ่ทุกคน 1 ใบ • ${drawerSeat.name} จั่วใหม่อีกรอบ!`
+  };
+}
+
 export async function performDrawFromDeck(playerId) {
   const seat = assertMyTurn(playerId, 'draw');
   const room = memoryStore.room;
@@ -329,6 +519,12 @@ export async function performDrawFromDeck(playerId) {
   }
 
   const drawnCard = room.deck.pop();
+
+  // หากจั่วได้ไพ่เวทเพลิงสีรุ้งเผาการ์ด -> เผาและเปลี่ยนไพ่ทุกคน 1 ใบทันที แล้วให้จั่วใหม่อีกรอบ
+  if (drawnCard.type === 'rainbow_burn') {
+    return executeRainbowBurnEvent(seat, drawnCard);
+  }
+
   hand.push(drawnCard);
   room.hands[playerId] = hand;
   seat.cardCount = hand.length;
@@ -369,6 +565,7 @@ export async function performDrawFromDeck(playerId) {
   });
 
   return {
+    isRainbowBurn: false,
     actionId,
     seat,
     drawnCard,
@@ -444,8 +641,6 @@ export async function performTakeLatestDiscard(playerId) {
 
 // =============================================================================
 // กติกาเสริมดวลพลังเวท (บังคับดวลทันที -> เป่ายิ้งฉุบ 2/3)
-// - ผู้เปิดศึกชนะ: เลือกไพ่ใบไหนก็ได้ในมือของตัวเอง 1 ใบ สลับกับไพ่สุ่มจากคู่อริ
-// - ผู้เปิดศึกแพ้: ไม่เกิดอะไรขึ้น ไพ่ลงกองทิ้งตามปกติและส่งตาให้คนถัดไป
 // =============================================================================
 function evaluateRps(a, b) {
   if (a === b) return 'draw';
@@ -546,7 +741,6 @@ async function resolveBothDuelChoices() {
   const defenderWonMatch = duel.scores.defender >= 2;
 
   if (challengerWonMatch) {
-    // ผู้เปิดศึกชนะ -> ระเบิดพลังใส่คู่อริ แล้วเปิดให้เลือกไพ่ใบใดก็ได้ในมือมาสลับ
     scheduleDuelPhaseTimer(1200, 'duel:challenger_victory', async () => {
       const curr = memoryStore.room.duel;
       if (!curr || curr.id !== duelIdSnapshot) return;
@@ -581,7 +775,6 @@ async function resolveBothDuelChoices() {
       });
     });
   } else if (defenderWonMatch) {
-    // ผู้เปิดศึกแพ้ -> ไม่เกิดการสลับไพ่ ไพ่คงอยู่ในกองทิ้งตามปกติแล้วจบดวล
     scheduleDuelPhaseTimer(1200, 'duel:challenger_defeated', async () => {
       const curr = memoryStore.room.duel;
       if (!curr || curr.id !== duelIdSnapshot) return;
@@ -636,7 +829,6 @@ async function resolveBothDuelChoices() {
       });
     });
   } else {
-    // ยังไม่ครบ 2 แต้ม -> ขึ้นยกถัดไป
     scheduleDuelPhaseTimer(1500, 'duel:next_round', async () => {
       const curr = memoryStore.room.duel;
       if (!curr || curr.id !== duelIdSnapshot) return;
@@ -688,12 +880,13 @@ async function executeWinnerCardSwap(playerId, cardId) {
 
   clearDuelTimers();
 
-  const randomLoserIdx = Math.floor(Math.random() * loserHand.length);
+  // สุ่มแท้แบบถ่วงน้ำหนักเล็กน้อยให้ไพ่ที่มีคู่ของคู่อริมีโอกาสถูกเลือกเพิ่มขึ้นนิดหน่อย (ไม่ล็อกผล)
+  const weightedLoserIdx = pickWeightedLoserCardIndex(loserHand);
   const cardFromWinner = winnerHand[chosenIdx];
-  const cardFromLoser = loserHand[randomLoserIdx];
+  const cardFromLoser = loserHand[weightedLoserIdx];
 
   winnerHand[chosenIdx] = cardFromLoser;
-  loserHand[randomLoserIdx] = cardFromWinner;
+  loserHand[weightedLoserIdx] = cardFromWinner;
 
   room.lastDrawnCardByPlayer[duel.winnerId] = { cardId: cardFromLoser.id, at: Date.now() };
   room.lastDrawnCardByPlayer[duel.loserId] = { cardId: cardFromWinner.id, at: Date.now() };
@@ -787,7 +980,6 @@ export async function performDiscardCard(playerId, cardId) {
     discardedBySeatIndex: seat.seatIndex
   });
 
-  // หมุนวงแหวนบนโต๊ะย้อนกลับ (ทวนเข็ม) แล้วล้างสถานะอัตโนมัติหลังสลายจบ
   const fruitCol = BERRY_COLORS[discarded.suit] || { colorA: '#D98A4E', colorB: '#FDECD8' };
   const ringId = room.tableRing?.id || makeActionId('ring');
   const ringUpdatedAt = Date.now();
@@ -806,7 +998,6 @@ export async function performDiscardCard(playerId, cardId) {
   const label = formatCardLabel(discarded);
   const actionId = makeActionId('discard');
 
-  // เช็กเงื่อนไขดวลพลังเวท: วางเลข/หน้าเดียวกันทับไพ่ทิ้งของคนก่อนหน้า -> เปิดศึกทันที (ห้ามปฏิเสธ)
   const defenderSeat =
     prevTop &&
     prevTop.rank === discarded.rank &&
@@ -823,7 +1014,7 @@ export async function performDiscardCard(playerId, cardId) {
     const duelId = makeActionId('duel');
     room.duel = {
       id: duelId,
-      phase: 'choosing', // เข้าสู่ฉากยิงลำแสงเป่ายิ้งฉุบ 2/3 ทันที ไม่มีปุ่มปฏิเสธ
+      phase: 'choosing',
       triggerRank: discarded.rank,
       prevCard: { id: prevTop.id, rank: prevTop.rank, suit: prevTop.suit },
       newCard: { id: discarded.id, rank: discarded.rank, suit: discarded.suit },
@@ -1095,7 +1286,7 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
     clearRingTimer();
     room.status = 'waiting';
     room.deck = [];
-    room.deckCount = 52;
+    room.deckCount = FULL_DECK_SIZE;
     room.discardPile = [];
     room.hands = {};
     room.lastDrawnCardByPlayer = {};

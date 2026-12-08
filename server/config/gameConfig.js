@@ -37,6 +37,16 @@ export const GAME_CONFIG = {
     TARGET_SUM: 10
   },
 
+  SPECIAL_CARDS: {
+    RAINBOW_BURN_COUNT: 4
+  },
+
+  DUEL: {
+    // สุ่มจริงทุกใบ ไม่ล็อกผล แต่เพิ่มน้ำหนักให้ไพ่ที่มีคู่ของคู่อริขึ้นเล็กน้อย
+    SWAP_PAIRED_WEIGHT: 1.35,
+    SWAP_UNPAIRED_WEIGHT: 1.0
+  },
+
   SCORING: {
     BASE_WIN_COINS: 120,
     INSTANT_KNOCK_BONUS: 80,
@@ -56,6 +66,8 @@ export const GAME_CONFIG = {
 
   AVATAR_EMOJIS: ['🦊', '🐱', '🐻', '🐰', '🦉', '🦝', '🦌', '🐸', '☕', '🍵', '🥐', '🌿']
 };
+
+export const FULL_DECK_SIZE = 52 + GAME_CONFIG.SPECIAL_CARDS.RAINBOW_BURN_COUNT;
 
 export function isValidMixedTenPair(rankA, rankB) {
   const { SUM_VALUES, SAME_RANK_ONLY, TARGET_SUM } = GAME_CONFIG.CARDS;

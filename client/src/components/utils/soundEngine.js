@@ -475,3 +475,50 @@ export function playKnockFanfare() {
   playTone({ freq: 261.63, type: 'sine', duration: 0.9, delay: 0.05, gain: 0.15 });
   playTone({ freq: 392.0, type: 'sine', duration: 0.85, delay: 0.12, gain: 0.12 });
 }
+
+/** 15) ไพ่เวทเพลิงสีรุ้งเผาการ์ด: เปลวไฟคำราม + ระฆังสีรุ้งไล่เสียง + สับเปลี่ยนไพ่คืนทุกคน */
+export function playRainbowBurn() {
+  // เปลวเพลิงเวทลุกโชน
+  playNoise({
+    duration: 0.72,
+    delay: 0.02,
+    gain: 0.24,
+    filterType: 'bandpass',
+    startFreq: 380,
+    endFreq: 2600,
+    q: 1.1
+  });
+  playTone({ freq: 185, endFreq: 52, type: 'sine', duration: 0.45, gain: 0.26, attack: 0.006 });
+
+  // ไล่โน้ตสีรุ้งพราวขึ้น (Prismatic Arpeggio)
+  const prismNotes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1318.51];
+  prismNotes.forEach((f, idx) => {
+    playTone({
+      freq: f,
+      type: 'sine',
+      duration: 0.34,
+      delay: 0.08 + idx * 0.055,
+      gain: 0.13,
+      pan: ((idx - 3) / 3) * 0.65
+    });
+  });
+
+  // จังหวะไพ่ใหม่ถูกแจกกลับมาเข้ามือทุกคน (880ms)
+  playNoise({
+    duration: 0.26,
+    delay: 0.82,
+    gain: 0.12,
+    filterType: 'highpass',
+    startFreq: 1900,
+    endFreq: 850
+  });
+  [659.25, 987.77, 1318.51].forEach((f, idx) => {
+    playTone({
+      freq: f,
+      type: 'triangle',
+      duration: 0.24,
+      delay: 0.88 + idx * 0.06,
+      gain: 0.14
+    });
+  });
+}

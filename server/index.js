@@ -209,12 +209,27 @@ io.on('connection', async (socket) => {
       broadcastTableState(
         getPublicTableSnapshot(),
         leaderboard,
-        { text: result.toastText, accent: '#D98A4E' },
+        { text: result.toastText, accent: result.isRainbowBurn ? '#8A6BC1' : '#D98A4E' },
         true
       );
 
+      if (result.isRainbowBurn) {
+        io.emit('rainbow:burn', result.burnEventPayload);
+        for (const item of result.privateBurnPayloads || []) {
+          const sids = getSocketsForPlayer(item.playerId);
+          for (const sid of sids) {
+            io.to(sid).emit('rainbow:burn_private', item);
+          }
+        }
+      }
+
       if (typeof ack === 'function') {
-        ack({ ok: true, card: result.drawnCard, actionId: result.actionId });
+        ack({
+          ok: true,
+          isRainbowBurn: Boolean(result.isRainbowBurn),
+          card: result.drawnCard || null,
+          actionId: result.actionId
+        });
       }
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
