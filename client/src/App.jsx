@@ -15,6 +15,7 @@ import CardHandTray from './components/hud/CardHandTray';
 import AuthModal from './components/modals/AuthModal';
 import ThemePickerModal from './components/modals/ThemePickerModal';
 import KnockStoryModal from './components/modals/KnockStoryModal';
+import MagicDuelModal from './components/modals/MagicDuelModal';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -40,7 +41,7 @@ export default function App() {
   const [privateHand, setPrivateHand] = useState(null);
   const [roundResult, setRoundResult] = useState(null);
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState(null);
-  const [tableMagicRings, setTableMagicRings] = useState([]);
+  const [privateSwapInfo, setPrivateSwapInfo] = useState(null);
 
   const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
@@ -54,19 +55,6 @@ export default function App() {
 
   const showToast = useCallback((text) => {
     setToast({ id: Date.now() + Math.random(), text });
-  }, []);
-
-  /**
-   * ปล่อยวงแหวนเวทมนตร์บนหน้าโต๊ะ 3D
-   * - direction="cw"  : หมุนตามเข็มนาฬิกา (ทุกการจั่ว/เก็บไพ่) แล้วสลายไป
-   * - direction="ccw" : หมุนทวนเข็มนาฬิกา (ทุกการทิ้งไพ่) แล้วสลายไป
-   */
-  const triggerTableMagicRing = useCallback(({ direction = 'cw', colorA = '#D98A4E', colorB = '#FEF5D6' }) => {
-    const id = `ring_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setTableMagicRings((prev) => [...prev.slice(-4), { id, direction, colorA, colorB }]);
-    setTimeout(() => {
-      setTableMagicRings((prev) => prev.filter((r) => r.id !== id));
-    }, 1450);
   }, []);
 
   const markActionProcessed = useCallback((actionId) => {
@@ -90,6 +78,31 @@ export default function App() {
     const t = setTimeout(() => setNewlyDrawnCardId(null), 1150);
     return () => clearTimeout(t);
   }, [newlyDrawnCardId]);
+
+  // ล้างข้อมูลสลับไพ่ส่วนตัวเมื่อจบดวล
+  useEffect(() => {
+    if (!snapshot?.duel) {
+      setPrivateSwapInfo(null);
+    }
+  }, [snapshot?.duel]);
+
+  // ซิงค์ลำแสงดวลพลังเวทต่อเนื่องบนโต๊ะ 3D ตามสถานะ duel
+  useEffect(() => {
+    const duel = snapshot?.duel;
+    if (duel && (duel.phase === 'choosing' || duel.phase === 'round_reveal' || duel.phase === 'finished')) {
+      vfxRef.current?.setDuelBeamState({
+        challengerSeatIndex: duel.challenger.seatIndex,
+        defenderSeatIndex: duel.defender.seatIndex,
+        challengerColorA: duel.challenger.theme?.start || '#D98A4E',
+        challengerColorB: duel.challenger.theme?.end || '#FEF5D6',
+        defenderColorA: duel.defender.theme?.start || '#3B9AB2',
+        defenderColorB: duel.defender.theme?.end || '#DCF3F8',
+        targetBalance: duel.beamBalance || 0
+      });
+    } else {
+      vfxRef.current?.setDuelBeamState(null);
+    }
+  }, [snapshot?.duel]);
 
   const joinTableAsPlayer = useCallback(
     (targetPlayer) => {
@@ -146,6 +159,17 @@ export default function App() {
 
     socket.on('round:finished', (result) => {
       setRoundResult(result);
+    });
+
+    socket.on('duel:explosion', (payload) => {
+      vfxRef.current?.triggerDuelExplosion(payload);
+    });
+
+    socket.on('duel:swap_private', (swapPayload) => {
+      setPrivateSwapInfo(swapPayload);
+      if (swapPayload?.receivedCard?.id) {
+        setNewlyDrawnCardId(swapPayload.receivedCard.id);
+      }
     });
 
     socket.on('server:online_count', ({ onlineCount }) => {
@@ -221,17 +245,12 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
-  /**
-   * เล่นเอฟเฟกต์เต็มรูปแบบเหมือนกันทุกหน้าจอเมื่อผู้เล่นคนอื่นจั่ว / เก็บไพ่ทิ้ง / ทิ้งไพ่:
-   * - จั่วกองกลาง / เก็บไพ่ทิ้ง: แสงวาบ ➔ ลำแสงวาร์ปพุ่งเข้าวงโคจรไพ่ของคนนั้น ➔ วงแหวนโต๊ะหมุนตามเข็ม
-   * - ทิ้งไพ่: แสงกะพริบวาบ+ระเบิดฟุ้งที่วงโคจรไพ่ของคนนั้น ➔ ลอยรวมตัวที่กองทิ้ง ➔ วงแหวนโต๊ะหมุนทวนเข็ม
-   */
+  // ซิงค์ VFX วาร์ป/สลายทิ้งสำหรับแอ็กชันของผู้เล่นคนอื่นให้เห็นเหมือนกันทุกหน้าจอ
   useEffect(() => {
     const action = snapshot?.lastAction;
     const actionKey = action?.id || (action?.at ? `ts_${action.at}` : null);
     if (!actionKey || processedActionIdsRef.current.has(actionKey)) return;
 
-    // ของตัวเราเองถูกยิงตรงจาก handler พร้อมพิกัดการ์ดจริงแล้ว (ข้ามเพื่อไม่ให้ซ้ำ)
     if (action.seatIndex === mySeatIndex) {
       markActionProcessed(actionKey);
       return;
@@ -252,7 +271,6 @@ export default function App() {
       const cA = action.playerTheme?.start || '#D98A4E';
       const cB = action.playerTheme?.end || '#FEF5D6';
 
-      triggerTableMagicRing({ direction: 'cw', colorA: cA, colorB: cB });
       vfxRef.current?.triggerDeckWarp({
         fromX: from.x,
         fromY: from.y,
@@ -270,7 +288,6 @@ export default function App() {
       const cA = suit?.color || '#2A9D8F';
       const cB = suit?.sparkColor || '#DCF5F0';
 
-      triggerTableMagicRing({ direction: 'cw', colorA: cA, colorB: cB });
       vfxRef.current?.triggerDeckWarp({
         fromX: from.x,
         fromY: from.y,
@@ -288,7 +305,6 @@ export default function App() {
       const from = getAnchorCenter(orbitSelector, seatFallback.x, seatFallback.y);
       const to = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.55, window.innerHeight * 0.42);
 
-      triggerTableMagicRing({ direction: 'ccw', colorA: suit.color, colorB: suit.sparkColor });
       vfxRef.current?.triggerDiscardDissolve({
         rect: orbitRect,
         fromX: from.x,
@@ -300,7 +316,7 @@ export default function App() {
         sparkColor: suit.sparkColor
       });
     }
-  }, [snapshot?.lastAction, mySeatIndex, triggerTableMagicRing, markActionProcessed]);
+  }, [snapshot?.lastAction, mySeatIndex, markActionProcessed]);
 
   const discardHint = useMemo(
     () => checkDiscardMatchHint(privateHand?.cards || [], snapshot?.discardTop || null),
@@ -337,11 +353,11 @@ export default function App() {
     setPlayer(null);
     setPrivateHand(null);
     setRoundResult(null);
+    setPrivateSwapInfo(null);
     setMySeatIndex(-1);
     setPaletteOpen(false);
   };
 
-  // จั่วจากกองไพ่ -> วงแหวนโต๊ะหมุนตามเข็ม + แสงวาบกองกลาง + วาร์ปล็อกเป้าตำแหน่งไพ่ + วาบเข้ามือ
   const handleDrawDeck = () => {
     if (snapshot?.status !== 'playing') {
       showToast('กดพร้อมครบทุกคน (อย่างน้อย 2 คน) เพื่อเริ่มแจกไพ่');
@@ -368,12 +384,6 @@ export default function App() {
 
       if (drawn?.id) setNewlyDrawnCardId(drawn.id);
 
-      triggerTableMagicRing({
-        direction: 'cw',
-        colorA: suit?.color || '#D98A4E',
-        colorB: suit?.sparkColor || '#FEF5D6'
-      });
-
       requestAnimationFrame(() => {
         const target = getAnchorCenter(cardSelector, fallbackHand.x, fallbackHand.y);
         vfxRef.current?.triggerDeckWarp({
@@ -390,7 +400,6 @@ export default function App() {
     });
   };
 
-  // หยิบจากไพ่ทิ้ง -> วงแหวนโต๊ะหมุนตามเข็ม + แสงวาบ + วาร์ปลงตำแหน่งไพ่ในมือ
   const handleTakeDiscard = () => {
     if (snapshot?.status !== 'playing') {
       showToast('กองไพ่ทิ้ง — เมื่อเริ่มเกมสามารถเก็บใบล่าสุดจากจุดนี้ได้');
@@ -418,12 +427,6 @@ export default function App() {
 
       if (taken?.id) setNewlyDrawnCardId(taken.id);
 
-      triggerTableMagicRing({
-        direction: 'cw',
-        colorA: suit?.color || '#2A9D8F',
-        colorB: suit?.sparkColor || '#DCF5F0'
-      });
-
       requestAnimationFrame(() => {
         const target = getAnchorCenter(cardSelector, fallbackHand.x, fallbackHand.y);
         vfxRef.current?.triggerDeckWarp({
@@ -440,17 +443,10 @@ export default function App() {
     });
   };
 
-  // ทิ้งไพ่ -> วงแหวนโต๊ะหมุนทวนเข็ม + แสงกะพริบวาบ & ระเบิดฟุ้งที่มือ + ลอยรวมตัวที่กองทิ้ง 3D
   const handleDiscardCard = (card, sourceRect) => {
     if (!card?.id) return;
     const suit = SUIT_META[card.suit] || SUIT_META.hearts;
     const to = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
-
-    triggerTableMagicRing({
-      direction: 'ccw',
-      colorA: suit.color,
-      colorB: suit.sparkColor
-    });
 
     vfxRef.current?.triggerDiscardDissolve({
       rect: sourceRect,
@@ -466,6 +462,14 @@ export default function App() {
     emitGameAction('game:discard_card', { cardId: card.id }, (res) => {
       if (res.actionId) markActionProcessed(res.actionId);
     });
+  };
+
+  const handleRespondDuelOffer = (accept) => {
+    emitGameAction('duel:respond_offer', { accept });
+  };
+
+  const handleSubmitDuelChoice = (choice) => {
+    emitGameAction('duel:submit_choice', { choice });
   };
 
   const handleDeclareKnock = () => {
@@ -505,6 +509,7 @@ export default function App() {
   };
 
   const isPlaying = snapshot?.status === 'playing';
+  const hasActiveDuel = Boolean(snapshot?.duel);
 
   return (
     <div
@@ -519,7 +524,6 @@ export default function App() {
         myPlayerId={player?.playerId}
         privateHand={privateHand}
         discardHint={discardHint}
-        tableMagicRings={tableMagicRings}
         onDrawDeck={handleDrawDeck}
         onTakeDiscard={handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
@@ -540,7 +544,7 @@ export default function App() {
 
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* เลเยอร์ Canvas เวทมนตร์สำหรับทั้งตัวเราและเพื่อนร่วมโต๊ะ */}
+      {/* เลเยอร์ Canvas เวทมนตร์: แสงวาบ + วาร์ป + สลายทิ้ง + ลำแสงดวล 3D + ระเบิดสลับไพ่ */}
       <CardMagicVfxLayer ref={vfxRef} />
 
       {/* กึ่งกลางด้านบน: Animated Toast Banner */}
@@ -603,18 +607,31 @@ export default function App() {
         />
       )}
 
-      {/* ถาดไพ่ 5-6 ใบ + ป้ายคำชี้แจงใหญ่ชัดเจน */}
-      <CardHandTray
-        snapshot={snapshot}
-        privateHand={privateHand}
-        discardHint={discardHint}
-        newlyDrawnCardId={newlyDrawnCardId}
+      {/* ถาดไพ่ 5-6 ใบ (ซ่อนชั่วคราวเฉพาะช่วงดวลพลังเวทเพื่อให้เห็นลำแสงและปุ่มเป่ายิ้งฉุบเต็มตา) */}
+      {!hasActiveDuel && (
+        <CardHandTray
+          snapshot={snapshot}
+          privateHand={privateHand}
+          discardHint={discardHint}
+          newlyDrawnCardId={newlyDrawnCardId}
+          busy={actionBusy}
+          onDrawDeck={handleDrawDeck}
+          onTakeDiscard={handleTakeDiscard}
+          onDiscardCard={handleDiscardCard}
+          onDeclareKnock={handleDeclareKnock}
+          onResetLobby={() => emitGameAction('game:reset_lobby')}
+        />
+      )}
+
+      {/* หน้าต่างดวลพลังเวท (Offer / เป่ายิ้งฉุบ 2/3 + ดันลำแสง / สุ่มสลับไพ่) */}
+      <MagicDuelModal
+        duel={snapshot?.duel}
+        myPlayerId={player?.playerId}
+        myDuelChoice={privateHand?.myDuelChoice}
+        privateSwapInfo={privateSwapInfo}
         busy={actionBusy}
-        onDrawDeck={handleDrawDeck}
-        onTakeDiscard={handleTakeDiscard}
-        onDiscardCard={handleDiscardCard}
-        onDeclareKnock={handleDeclareKnock}
-        onResetLobby={() => emitGameAction('game:reset_lobby')}
+        onRespondOffer={handleRespondDuelOffer}
+        onSubmitChoice={handleSubmitDuelChoice}
       />
 
       {/* Modals */}

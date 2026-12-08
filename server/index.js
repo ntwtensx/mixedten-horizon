@@ -25,11 +25,14 @@ import {
   resetRoundToLobby
 } from './engine/tableSessionEngine.js';
 import {
+  registerDuelNotifier,
   getPrivateHandPayload,
   performDrawFromDeck,
   performTakeLatestDiscard,
   performDiscardCard,
-  performDeclareKnock
+  performDeclareKnock,
+  respondToDuelOffer,
+  submitDuelChoice
 } from './engine/mixedTenEngine.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -87,6 +90,25 @@ function broadcastTableState(snapshot, leaderboard, toast = null, syncHands = fa
 
 registerTableBroadcaster(({ snapshot, leaderboard, toast, syncHands }) => {
   broadcastTableState(snapshot, leaderboard, toast, Boolean(syncHands));
+});
+
+// รับสัญญาณจังหวะดวลพลังเวท (เปลี่ยนยก / ระเบิดใส่ผู้แพ้ / ส่งผลสลับไพ่ส่วนตัว / จบดวล)
+registerDuelNotifier(async ({ toast, syncHands, duelExplosion, privateSwapPayloads } = {}) => {
+  const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+  broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
+
+  if (duelExplosion) {
+    io.emit('duel:explosion', duelExplosion);
+  }
+
+  if (Array.isArray(privateSwapPayloads)) {
+    for (const swap of privateSwapPayloads) {
+      const sids = getSocketsForPlayer(swap.playerId);
+      for (const sid of sids) {
+        io.to(sid).emit('duel:swap_private', swap);
+      }
+    }
+  }
 });
 
 io.on('connection', async (socket) => {
@@ -224,13 +246,60 @@ io.on('connection', async (socket) => {
       broadcastTableState(
         getPublicTableSnapshot(),
         leaderboard,
-        { text: result.toastText, accent: '#3B9AB2' },
+        { text: result.toastText, accent: result.triggeredDuel ? '#8A6BC1' : '#3B9AB2' },
         true
       );
 
       if (typeof ack === 'function') {
-        ack({ ok: true, discarded: result.discarded, actionId: result.actionId });
+        ack({
+          ok: true,
+          discarded: result.discarded,
+          actionId: result.actionId,
+          triggeredDuel: result.triggeredDuel
+        });
       }
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  // ตอบรับหรือปฏิเสธคำท้าดวลพลังเวท
+  socket.on('duel:respond_offer', async ({ playerId, accept } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('duel:respond_offer', async () => {
+        return respondToDuelOffer({ playerId, accept: Boolean(accept) });
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(
+        getPublicTableSnapshot(),
+        leaderboard,
+        { text: result.toastText, accent: result.accepted ? '#8A6BC1' : '#5A9A6E' },
+        true
+      );
+
+      if (typeof ack === 'function') ack({ ok: true, accepted: result.accepted });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  // ส่งตัวเลือกเป่ายิ้งฉุบในการดวล 2/3
+  socket.on('duel:submit_choice', async ({ playerId, choice } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('duel:submit_choice', async () => {
+        return submitDuelChoice({ playerId, choice });
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(
+        getPublicTableSnapshot(),
+        leaderboard,
+        result.toastText ? { text: result.toastText, accent: '#8A6BC1' } : null,
+        true
+      );
+
+      if (typeof ack === 'function') ack({ ok: true, bothChosen: result.bothChosen });
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
     }

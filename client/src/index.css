@@ -149,7 +149,7 @@ body,
 }
 
 .cozy-glass {
-  background: rgba(255, 253, 249, 0.86);
+  background: rgba(255, 253, 249, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.95);
@@ -254,84 +254,131 @@ body,
 }
 
 /* =====================================================================
- * ไพ่ 5-6 ใบบินวน 3D รอบตัวผู้เล่นคนอื่น (Opponent Orbiting Cards)
+ * ไพ่ 5-6 ใบบินวนรอบตัวเพื่อน — ยกสูงขึ้นและเอียงระนาบขวางขึ้นเล็กน้อย
  * ===================================================================== */
 @keyframes opponentOrbitSpin {
   0% {
-    transform: translateZ(34px) rotateZ(0deg);
+    transform: rotateZ(0deg);
   }
   100% {
-    transform: translateZ(34px) rotateZ(360deg);
+    transform: rotateZ(360deg);
   }
 }
 
 @keyframes opponentCardBob {
   0%, 100% {
-    transform: rotateX(-72deg) translateY(0px);
+    transform: rotateX(-76deg) translateY(0px);
   }
   50% {
-    transform: rotateX(-72deg) translateY(-6px);
+    transform: rotateX(-76deg) translateY(-7px);
   }
+}
+
+.opponent-orbit-plane {
+  transform-style: preserve-3d;
+  /* ยกสูงขึ้น (56px) และเอียงระนาบขวางขึ้นเล็กน้อยให้ดูมีมิติ */
+  transform: translate(-50%, -50%) translateZ(56px) rotateX(22deg) rotateY(-12deg);
 }
 
 .opponent-orbit-ring {
   transform-style: preserve-3d;
-  animation: opponentOrbitSpin var(--orbit-speed, 14s) linear infinite;
+  animation: opponentOrbitSpin var(--orbit-speed, 13s) linear infinite;
 }
 
 .opponent-orbit-card-body {
   backface-visibility: visible;
-  animation: opponentCardBob 2.4s ease-in-out infinite;
+  animation: opponentCardBob 2.3s ease-in-out infinite;
 }
 
 /* =====================================================================
- * วงแหวนเวทมนตร์บนหน้าโต๊ะ 3D
- * - จั่ว/เก็บไพ่: หมุนตามเข็มนาฬิกา (CW) แล้วสลายไป
- * - ทิ้งไพ่: หมุนทวนเข็มนาฬิกา (CCW) แล้วสลายไป
+ * อนูเวทมนตร์เล็กๆ ลอยวนเหนือหัวผู้เล่นที่กำลังถึงเทิร์น
  * ===================================================================== */
-@keyframes magicTableRingCW {
+@keyframes turnCrownMoteOrbit {
   0% {
-    opacity: 0;
-    transform: translateZ(5px) scale(0.72) rotateZ(0deg);
-    filter: blur(2px) brightness(1.6);
+    transform: translate(-50%, -50%) rotate(0deg) translateX(var(--mote-r, 24px)) scale(0.75);
+    opacity: 0.45;
   }
-  18% {
-    opacity: 0.96;
-    transform: translateZ(7px) scale(1) rotateZ(28deg);
-    filter: blur(0px) brightness(1.25);
-  }
-  68% {
-    opacity: 0.82;
-    transform: translateZ(9px) scale(1.03) rotateZ(128deg);
-    filter: blur(0.4px) brightness(1.05);
+  50% {
+    transform: translate(-50%, -50%) rotate(180deg) translateX(var(--mote-r, 24px)) translateY(-5px) scale(1.2);
+    opacity: 1;
   }
   100% {
-    opacity: 0;
-    transform: translateZ(20px) scale(1.18) rotateZ(195deg);
-    filter: blur(7px) brightness(1.4);
+    transform: translate(-50%, -50%) rotate(360deg) translateX(var(--mote-r, 24px)) scale(0.75);
+    opacity: 0.45;
   }
 }
 
-@keyframes magicTableRingCCW {
+@keyframes turnCrownMoteRise {
+  0% {
+    transform: translateY(4px) scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22px) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.turn-head-mote-orbit {
+  animation: turnCrownMoteOrbit var(--mote-dur, 2.8s) linear infinite;
+}
+
+.turn-head-mote-rise {
+  animation: turnCrownMoteRise var(--mote-dur, 2.1s) ease-out infinite;
+}
+
+/* =====================================================================
+ * วงแหวนเวทมนตร์บนหน้าโต๊ะ 3D (ค้างหมุนช้าๆ ตอนจั่ว -> หมุนย้อนกลับและสลายตอนทิ้ง)
+ * ===================================================================== */
+@keyframes magicTableRingAppear {
   0% {
     opacity: 0;
-    transform: translateZ(5px) scale(0.72) rotateZ(0deg);
-    filter: blur(2px) brightness(1.6);
+    transform: translateZ(4px) scale(0.76);
+    filter: blur(3px) brightness(1.5);
   }
-  18% {
-    opacity: 0.96;
-    transform: translateZ(7px) scale(1) rotateZ(-28deg);
-    filter: blur(0px) brightness(1.25);
+  100% {
+    opacity: 0.88;
+    transform: translateZ(7px) scale(1);
+    filter: blur(0px) brightness(1.05);
   }
-  68% {
-    opacity: 0.82;
-    transform: translateZ(9px) scale(1.03) rotateZ(-128deg);
-    filter: blur(0.4px) brightness(1.05);
+}
+
+@keyframes magicTableRingIdleCW {
+  0% {
+    transform: rotateZ(0deg);
+  }
+  100% {
+    transform: rotateZ(360deg);
+  }
+}
+
+@keyframes magicTableRingDissolveFade {
+  0% {
+    opacity: 0.94;
+    transform: translateZ(8px) scale(1);
+    filter: blur(0px) brightness(1.3);
+  }
+  65% {
+    opacity: 0.72;
+    transform: translateZ(12px) scale(1.06);
+    filter: blur(0.8px) brightness(1.15);
   }
   100% {
     opacity: 0;
-    transform: translateZ(20px) scale(1.18) rotateZ(-195deg);
-    filter: blur(7px) brightness(1.4);
+    transform: translateZ(24px) scale(1.2);
+    filter: blur(8px) brightness(1.5);
+  }
+}
+
+@keyframes magicTableRingReverseCCW {
+  0% {
+    transform: rotateZ(0deg);
+  }
+  100% {
+    transform: rotateZ(-220deg);
   }
 }
 
@@ -342,20 +389,28 @@ body,
   }
   25% {
     opacity: 1;
-    transform: translate(-50%, -50%) translateZ(16px) scale(1.15);
+    transform: translate(-50%, -50%) translateZ(18px) scale(1.2);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) translateZ(58px) scale(0.2);
+    transform: translate(-50%, -50%) translateZ(64px) scale(0.2);
   }
 }
 
-.magic-table-ring-cw {
-  animation: magicTableRingCW 1.38s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
+.magic-ring-shell-spinning {
+  animation: magicTableRingAppear 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.magic-table-ring-ccw {
-  animation: magicTableRingCCW 1.38s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
+.magic-ring-rotor-spinning {
+  animation: magicTableRingIdleCW 20s linear infinite;
+}
+
+.magic-ring-shell-reversing {
+  animation: magicTableRingDissolveFade 1.38s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
+}
+
+.magic-ring-rotor-reversing {
+  animation: magicTableRingReverseCCW 1.38s cubic-bezier(0.2, 0.75, 0.3, 1) forwards;
 }
 
 .magic-ring-dissolve-mote {

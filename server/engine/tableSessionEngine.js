@@ -3,6 +3,8 @@ import { getPlayerById, updatePlayerAppearance, getLeaderboard } from './playerS
 import {
   dealRoundHands,
   getPrivateHandPayload,
+  getPublicDuelState,
+  clearDuelTimers,
   handleSeatVacatedDuringPlay
 } from './mixedTenEngine.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
@@ -47,6 +49,7 @@ export function getReadySummary() {
 
 export function getPublicTableSnapshot() {
   const { room, logs } = memoryStore;
+  const topDiscard = room.discardPile[room.discardPile.length - 1] || null;
   return {
     roomId: room.roomId,
     atmosphere: room.atmosphere,
@@ -56,10 +59,19 @@ export function getPublicTableSnapshot() {
     activeSeatIndex: room.activeSeatIndex,
     firstPlayerSeatIndex: room.firstPlayerSeatIndex,
     turnPhase: room.turnPhase,
+    tableRing: room.tableRing ? { ...room.tableRing } : null,
+    duel: getPublicDuelState(),
     lastAction: room.lastAction,
     lastRoundResult: room.lastRoundResult,
     deckCount: room.deckCount,
-    discardTop: room.discardPile[room.discardPile.length - 1] || null,
+    discardTop: topDiscard
+      ? {
+          id: topDiscard.id,
+          rank: topDiscard.rank,
+          suit: topDiscard.suit,
+          discardedByPlayerId: topDiscard.discardedByPlayerId || null
+        }
+      : null,
     discardCount: room.discardPile.length,
     readySummary: getReadySummary(),
     seats: room.seats.map((s) => ({ ...s })),
@@ -105,6 +117,7 @@ async function emitFullSync(toastText = null, accent = '#D98A4E', syncHands = fa
 
 export async function startRoundNow({ triggeredByName = 'โต๊ะจับคู่ผสมสิบ' } = {}) {
   cancelRoundCountdown();
+  clearDuelTimers();
 
   const summary = getReadySummary();
   const occupiedSeats = memoryStore.room.seats.filter((s) => s.occupied);
@@ -116,7 +129,6 @@ export async function startRoundNow({ triggeredByName = 'โต๊ะจับ�
     throw new Error('ยังมีผู้เล่นที่ยังไม่ได้กดพร้อมบนโต๊ะ');
   }
 
-  // หากเพิ่งจบรอบก่อนหน้า ให้เพิ่มหมายเลขรอบ
   if (memoryStore.room.status === 'round_over') {
     memoryStore.room.roundNumber += 1;
   }
@@ -136,7 +148,6 @@ export async function startRoundNow({ triggeredByName = 'โต๊ะจับ�
   memoryStore.room.countdownSec = null;
   memoryStore.room.firstPlayerSeatIndex = firstIdx;
 
-  // แจกไพ่จริง 52 ใบ (คนเริ่มก่อน 6 ใบ คนอื่น 5 ใบ)
   const { deckCount } = dealRoundHands(firstIdx);
 
   const firstSeat = memoryStore.room.seats[firstIdx];
@@ -201,7 +212,6 @@ export async function togglePlayerReady({ playerId, ready }) {
     throw new Error('รอบเกมกำลังดำเนินอยู่แล้ว');
   }
 
-  // ถ้าอยู่สถานะ round_over แล้วมีคนกดพร้อม ให้สลับกลับ waiting เพื่อเริ่มรอบใหม่
   if (memoryStore.room.status === 'round_over') {
     memoryStore.room.roundNumber += 1;
     memoryStore.room.status = 'waiting';
@@ -209,6 +219,8 @@ export async function togglePlayerReady({ playerId, ready }) {
     memoryStore.room.deckCount = 52;
     memoryStore.room.discardPile = [];
     memoryStore.room.hands = {};
+    memoryStore.room.duel = null;
+    memoryStore.room.tableRing = null;
     memoryStore.room.seats.forEach((s) => {
       s.cardCount = 0;
     });
@@ -217,9 +229,7 @@ export async function togglePlayerReady({ playerId, ready }) {
   const nextReady = typeof ready === 'boolean' ? ready : !seat.ready;
   seat.ready = nextReady;
 
-  let toastMsg = nextReady
-    ? `${seat.name} กดพร้อมแล้ว!`
-    : `${seat.name} ยกเลิกสถานะพร้อม`;
+  let toastMsg = nextReady ? `${seat.name} กดพร้อมแล้ว!` : `${seat.name} ยกเลิกสถานะพร้อม`;
 
   const log = await pushActivityLog({
     type: 'system',
@@ -250,6 +260,7 @@ export async function togglePlayerReady({ playerId, ready }) {
 
 export async function resetRoundToLobby({ playerId } = {}) {
   cancelRoundCountdown();
+  clearDuelTimers();
 
   const actor = playerId ? findPlayerSeat(playerId) : null;
   if (memoryStore.room.status === 'playing' || memoryStore.room.status === 'round_over') {
@@ -262,6 +273,8 @@ export async function resetRoundToLobby({ playerId } = {}) {
   memoryStore.room.deckCount = 52;
   memoryStore.room.discardPile = [];
   memoryStore.room.hands = {};
+  memoryStore.room.duel = null;
+  memoryStore.room.tableRing = null;
   memoryStore.room.lastRoundResult = null;
 
   for (const seat of memoryStore.room.seats) {

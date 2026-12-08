@@ -29,15 +29,17 @@ export const memoryStore = {
     activeSeatIndex: 0,
     firstPlayerSeatIndex: null,
     turnPhase: 'draw', // 'draw' | 'discard'
-    lastDrawSource: 'initial', // 'initial' | 'deck' | 'discard'
+    lastDrawSource: 'initial',
     lastDrawCard: null,
     lastAction: null,
     lastRoundResult: null,
+    tableRing: null, // { id, state: 'spinning'|'reversing', colorA, colorB, seatIndex, updatedAt }
+    duel: null, // สถานะดวลพลังเวทเมื่อวางไพ่หน้าเดียวกันทับคนก่อนหน้า
     seats: [0, 1, 2, 3].map((idx) => createEmptySeat(idx)),
     deck: [],
     deckCount: 52,
     discardPile: [],
-    hands: {} // { [playerId]: Card[] } — เก็บเป็นความลับฝั่ง Server เท่านั้น
+    hands: {}
   },
   logs: [
     {
