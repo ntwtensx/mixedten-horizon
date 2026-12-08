@@ -30,6 +30,9 @@ import {
   playDiscardDissolve,
   playDuelStart,
   playBeamClash,
+  startDuelBeamLoop,
+  updateDuelBeamLoop,
+  stopDuelBeamLoop,
   playDuelExplosion,
   playShieldDeflect,
   playCardSwap,
@@ -131,7 +134,7 @@ export default function App() {
 
   useEffect(() => {
     if (!newlyDrawnCardId) return;
-    const t = setTimeout(() => setNewlyDrawnCardId(null), 1950);
+    const t = setTimeout(() => setNewlyDrawnCardId(null), 1250);
     return () => clearTimeout(t);
   }, [newlyDrawnCardId]);
 
@@ -186,6 +189,8 @@ export default function App() {
     }
 
     if (duel && (duel.phase === 'choosing' || duel.phase === 'round_reveal')) {
+      startDuelBeamLoop(duel.beamBalance || 0);
+      updateDuelBeamLoop(duel.beamBalance || 0);
       vfxRef.current?.setDuelBeamState({
         challengerSeatIndex: duel.challenger.seatIndex,
         defenderSeatIndex: duel.defender.seatIndex,
@@ -196,6 +201,7 @@ export default function App() {
         targetBalance: duel.beamBalance || 0
       });
     } else {
+      stopDuelBeamLoop();
       vfxRef.current?.setDuelBeamState(null);
     }
   }, [snapshot?.duel]);
@@ -264,12 +270,12 @@ export default function App() {
             burnedCard: payload.burnedCard,
             replacementCard: payload.replacementCard
           });
-        }, 1850);
+        }, 1380);
 
-        // 2.85s: จบฉากเผาไพ่สมบูรณ์
+        // 2.25s: จบฉากเผาไพ่สมบูรณ์
         const t2 = setTimeout(() => {
           setActiveBurnVisual(null);
-        }, 2850);
+        }, 2250);
 
         burnTimersRef.current = [t1, t2];
       }
@@ -322,6 +328,7 @@ export default function App() {
     });
 
     return () => {
+      stopDuelBeamLoop();
       clearActionBusy();
       clearBurnVisualTimers();
       socket.disconnect();

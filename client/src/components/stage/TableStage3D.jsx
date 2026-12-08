@@ -666,7 +666,7 @@ export default function TableStage3D({
                       initial={{ opacity: 0, scale: 0.65, filter: 'brightness(2.2) blur(4px)' }}
                       animate={{ opacity: 1, scale: 1, filter: 'brightness(1) blur(0px)' }}
                       exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.55, delay: 0.96, ease: 'easeOut' }}
+                      transition={{ duration: 0.28, delay: 0.58, ease: 'easeOut' }}
                       className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
                       style={{ borderColor: discardSuit.borderColor }}
                     >

@@ -1,8 +1,8 @@
 /**
  * Grand Mystical & Arcane Procedural Web Audio Synthesizer
- * - โทนเวทมนตร์ขลัง หวือหวา (Ethereal Chimes + Sweeping Arcane Whooshes + Deep Resonance)
- * - เสียงไฟเผาไหม้ดัง "ฟุ่ม..!" สำหรับไพ่เวทเพลิงสีรุ้ง
- * - ซิงค์เวลาเป๊ะกับแอนิเมชันที่ช้าลงและชัดเจนขึ้นทุกจังหวะ
+ * - เสียงจี่พลังเวทปะทะกันจริงแบบต่อเนื่องระหว่างดวลลำแสง (Arcane Plasma Sizzle Loop)
+ * - เสียงหวือหวาเวทมนตร์ขลัง + เสียงไฟเผาดัง "ฟุ่ม..!"
+ * - ซิงค์จังหวะตรงกับแอนิเมชันที่กระชับและชัดเจนขึ้น
  */
 
 const SOUND_STORAGE_KEY = 'phasomsib_sfx_enabled';
@@ -11,6 +11,11 @@ let audioCtx = null;
 let masterGain = null;
 let cachedNoiseBuffer = null;
 let unlockedListenersBound = false;
+
+// โหนดเสียงจี่ลำแสงเวทต่อเนื่องขณะดวล
+let activeBeamLoop = null;
+let beamLoopDesired = false;
+let beamLoopBalance = 0;
 
 let soundEnabled = (() => {
   try {
@@ -176,17 +181,15 @@ function playNoise({
   src.stop(t + duration + 0.05);
 }
 
-/** ระฆังคริสตัลขลังๆ มีกังวานคู่ Harmonic + Shimmer */
-function playMysticBell(freq, { delay = 0, duration = 0.72, gain = 0.16, pan = 0 } = {}) {
+function playMysticBell(freq, { delay = 0, duration = 0.65, gain = 0.16, pan = 0 } = {}) {
   playTone({ freq, type: 'sine', duration, delay, gain, attack: 0.006, pan });
-  playTone({ freq: freq * 2, type: 'triangle', duration: duration * 0.7, delay: delay + 0.006, gain: gain * 0.36, attack: 0.005, pan, detune: 5 });
-  playTone({ freq: freq * 3.01, type: 'sine', duration: duration * 0.45, delay: delay + 0.01, gain: gain * 0.16, attack: 0.004, pan });
+  playTone({ freq: freq * 2, type: 'triangle', duration: duration * 0.68, delay: delay + 0.006, gain: gain * 0.36, attack: 0.005, pan, detune: 5 });
+  playTone({ freq: freq * 3.01, type: 'sine', duration: duration * 0.42, delay: delay + 0.01, gain: gain * 0.16, attack: 0.004, pan });
 }
 
-/** เสียงหวือหวาเวทมนตร์ (Sweeping Arcane Whoosh) */
 function playArcaneWhoosh({
   delay = 0,
-  duration = 0.65,
+  duration = 0.55,
   startFreq = 260,
   peakFreq = 2400,
   endFreq = 420,
@@ -207,14 +210,235 @@ function playArcaneWhoosh({
   });
   playTone({
     delay,
-    duration: duration * 0.9,
+    duration: duration * 0.88,
     freq: startFreq * 0.75,
     endFreq: peakFreq * 0.36,
     type: 'sine',
-    gain: gain * 0.48,
+    gain: gain * 0.45,
     attack: duration * 0.25,
     pan
   });
+}
+
+// =============================================================================
+// เสียงจี่พลังเวทปะทะกันจริงแบบต่อเนื่อง (Continuous Sizzling Wizard Beam Loop)
+// =============================================================================
+function tearDownBeamLoopImmediate() {
+  if (!activeBeamLoop) return;
+  const loop = activeBeamLoop;
+  activeBeamLoop = null;
+
+  if (loop.crackleTimer) clearInterval(loop.crackleTimer);
+  try {
+    const now = loop.ctx.currentTime;
+    loop.outGain.gain.cancelScheduledValues(now);
+    loop.outGain.gain.setTargetAtTime(0.0001, now, 0.04);
+    setTimeout(() => {
+      loop.nodes.forEach((n) => {
+        try {
+          if (typeof n.stop === 'function') n.stop();
+        } catch {
+          // ignore
+        }
+        try {
+          n.disconnect();
+        } catch {
+          // ignore
+        }
+      });
+    }, 180);
+  } catch {
+    // ignore
+  }
+}
+
+export function startDuelBeamLoop(initialBalance = 0) {
+  beamLoopDesired = true;
+  beamLoopBalance = Number(initialBalance) || 0;
+
+  if (!soundEnabled) return;
+  if (activeBeamLoop) {
+    updateDuelBeamLoop(beamLoopBalance);
+    return;
+  }
+
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+
+  const now = ctx.currentTime;
+  const outGain = ctx.createGain();
+  outGain.gain.setValueAtTime(0.0001, now);
+  outGain.gain.linearRampToValueAtTime(0.24, now + 0.25);
+  outGain.connect(masterGain);
+
+  // Layer 1: เสียงฮัมพลาสมาคู่ (Sawtooth คู่ detune ผ่าน Bandpass สั่นสะเทือน)
+  const oscA = ctx.createOscillator();
+  oscA.type = 'sawtooth';
+  oscA.frequency.setValueAtTime(118, now);
+
+  const oscB = ctx.createOscillator();
+  oscB.type = 'sawtooth';
+  oscB.frequency.setValueAtTime(177, now);
+  oscB.detune.setValueAtTime(16, now);
+
+  const plasmaFilter = ctx.createBiquadFilter();
+  plasmaFilter.type = 'bandpass';
+  plasmaFilter.frequency.setValueAtTime(760, now);
+  plasmaFilter.Q.setValueAtTime(3.2, now);
+
+  // LFO สั่นความถี่ฟิลเตอร์ให้เสียงจี่สั่นระรัวเหมือนลำแสงต้านกัน
+  const filterLfo = ctx.createOscillator();
+  filterLfo.type = 'sine';
+  filterLfo.frequency.setValueAtTime(13.5, now);
+  const filterLfoGain = ctx.createGain();
+  filterLfoGain.gain.setValueAtTime(280, now);
+  filterLfo.connect(filterLfoGain);
+  filterLfoGain.connect(plasmaFilter.frequency);
+
+  const plasmaGain = ctx.createGain();
+  plasmaGain.gain.setValueAtTime(0.32, now);
+  oscA.connect(plasmaFilter);
+  oscB.connect(plasmaFilter);
+  plasmaFilter.connect(plasmaGain);
+  plasmaGain.connect(outGain);
+
+  // Layer 2: เสียงจี่ไฟฟ้าแหลม (AM-Modulated High Buzz 320Hz x 46Hz)
+  const buzzCarrier = ctx.createOscillator();
+  buzzCarrier.type = 'sawtooth';
+  buzzCarrier.frequency.setValueAtTime(320, now);
+
+  const buzzMod = ctx.createOscillator();
+  buzzMod.type = 'square';
+  buzzMod.frequency.setValueAtTime(46, now);
+  const buzzModDepth = ctx.createGain();
+  buzzModDepth.gain.setValueAtTime(110, now);
+  buzzMod.connect(buzzModDepth);
+  buzzModDepth.connect(buzzCarrier.frequency);
+
+  const buzzFilter = ctx.createBiquadFilter();
+  buzzFilter.type = 'bandpass';
+  buzzFilter.frequency.setValueAtTime(1850, now);
+  buzzFilter.Q.setValueAtTime(2.6, now);
+
+  const buzzGain = ctx.createGain();
+  buzzGain.gain.setValueAtTime(0.24, now);
+  buzzCarrier.connect(buzzFilter);
+  buzzFilter.connect(buzzGain);
+  buzzGain.connect(outGain);
+
+  // Layer 3: เสียงซ่าประจุเวทมนตร์ (Looped White Noise ผ่าน Bandpass สูง)
+  const noiseSrc = ctx.createBufferSource();
+  noiseSrc.buffer = getNoiseBuffer(ctx);
+  noiseSrc.loop = true;
+
+  const sizzleFilter = ctx.createBiquadFilter();
+  sizzleFilter.type = 'bandpass';
+  sizzleFilter.frequency.setValueAtTime(3100, now);
+  sizzleFilter.Q.setValueAtTime(2.2, now);
+
+  const sizzleLfo = ctx.createOscillator();
+  sizzleLfo.type = 'triangle';
+  sizzleLfo.frequency.setValueAtTime(19, now);
+  const sizzleLfoGain = ctx.createGain();
+  sizzleLfoGain.gain.setValueAtTime(0.11, now);
+
+  const sizzleGain = ctx.createGain();
+  sizzleGain.gain.setValueAtTime(0.22, now);
+  sizzleLfo.connect(sizzleLfoGain);
+  sizzleLfoGain.connect(sizzleGain.gain);
+
+  noiseSrc.connect(sizzleFilter);
+  sizzleFilter.connect(sizzleGain);
+  sizzleGain.connect(outGain);
+
+  oscA.start(now);
+  oscB.start(now);
+  filterLfo.start(now);
+  buzzCarrier.start(now);
+  buzzMod.start(now);
+  noiseSrc.start(now);
+  sizzleLfo.start(now);
+
+  // เสียงสปาร์กไฟฟ้าเปรี๊ยะๆ จี่สุ่มแทรกเป็นระยะระหว่างปะทะ
+  const crackleTimer = setInterval(() => {
+    if (!soundEnabled || !activeBeamLoop) return;
+    const freq = 1700 + Math.random() * 2400;
+    playNoise({
+      duration: 0.045 + Math.random() * 0.055,
+      gain: 0.13 + Math.random() * 0.08,
+      attack: 0.003,
+      filterType: 'bandpass',
+      startFreq: freq,
+      endFreq: freq * 0.6,
+      q: 3.8,
+      pan: (Math.random() * 2 - 1) * 0.55
+    });
+    if (Math.random() < 0.55) {
+      playTone({
+        freq: 920 + Math.random() * 980,
+        endFreq: 420 + Math.random() * 480,
+        type: 'sawtooth',
+        duration: 0.05,
+        gain: 0.06,
+        attack: 0.002,
+        filterFreq: 2600,
+        pan: (Math.random() * 2 - 1) * 0.5
+      });
+    }
+  }, 155);
+
+  activeBeamLoop = {
+    ctx,
+    outGain,
+    oscA,
+    oscB,
+    plasmaFilter,
+    buzzCarrier,
+    sizzleFilter,
+    crackleTimer,
+    nodes: [
+      oscA,
+      oscB,
+      filterLfo,
+      filterLfoGain,
+      plasmaFilter,
+      plasmaGain,
+      buzzCarrier,
+      buzzMod,
+      buzzModDepth,
+      buzzFilter,
+      buzzGain,
+      noiseSrc,
+      sizzleFilter,
+      sizzleLfo,
+      sizzleLfoGain,
+      sizzleGain,
+      outGain
+    ]
+  };
+
+  updateDuelBeamLoop(beamLoopBalance);
+}
+
+export function updateDuelBeamLoop(balance = 0) {
+  beamLoopBalance = Number(balance) || 0;
+  if (!activeBeamLoop) return;
+
+  const { ctx, oscA, oscB, plasmaFilter, buzzCarrier, sizzleFilter } = activeBeamLoop;
+  const intensity = Math.min(1, Math.abs(beamLoopBalance) / 100);
+  const now = ctx.currentTime;
+
+  // ยิ่งดันลำแสงใกล้ชนะ เสียงจี่จะยิ่งแหลมตึงและสั่นแรงขึ้น
+  oscA.frequency.setTargetAtTime(118 + intensity * 38, now, 0.08);
+  oscB.frequency.setTargetAtTime(177 + intensity * 56, now, 0.08);
+  plasmaFilter.frequency.setTargetAtTime(760 + intensity * 620, now, 0.08);
+  buzzCarrier.frequency.setTargetAtTime(320 + intensity * 145, now, 0.08);
+  sizzleFilter.frequency.setTargetAtTime(3100 + intensity * 1200, now, 0.08);
+}
+
+export function stopDuelBeamLoop() {
+  beamLoopDesired = false;
+  tearDownBeamLoopImmediate();
 }
 
 export function initAudioUnlock() {
@@ -225,6 +449,9 @@ export function initAudioUnlock() {
     const ctx = getContext();
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
+    }
+    if (beamLoopDesired && soundEnabled && !activeBeamLoop) {
+      startDuelBeamLoop(beamLoopBalance);
     }
   };
 
@@ -248,135 +475,136 @@ export function setSoundEnabled(next) {
     masterGain.gain.setTargetAtTime(soundEnabled ? 0.42 : 0, audioCtx.currentTime, 0.02);
   }
 
-  if (soundEnabled) {
+  if (!soundEnabled) {
+    tearDownBeamLoopImmediate();
+  } else {
     playCeramicTap();
+    if (beamLoopDesired) {
+      startDuelBeamLoop(beamLoopBalance);
+    }
   }
   return soundEnabled;
 }
 
-/** 1) แตะไพ่ / ปุ่ม UI: ระฆังแก้วคริสตัลสั้นอุ่นขลัง */
+/** 1) แตะไพ่ / ปุ่ม UI */
 export function playCeramicTap() {
-  playMysticBell(jitter(987.77), { duration: 0.18, gain: 0.11 });
+  playMysticBell(jitter(987.77), { duration: 0.16, gain: 0.11 });
   playTone({
     freq: jitter(580),
     endFreq: jitter(390),
     type: 'triangle',
-    duration: 0.06,
+    duration: 0.055,
     gain: 0.12,
     attack: 0.003
   });
 }
 
-/** 2) กดพร้อม / ยกเลิกพร้อม: คอร์ดร่ายเวทขลัง */
+/** 2) กดพร้อม / ยกเลิกพร้อม */
 export function playReadyToggle(isReady) {
   if (isReady) {
-    playArcaneWhoosh({ duration: 0.36, startFreq: 320, peakFreq: 1800, endFreq: 700, gain: 0.1 });
-    playMysticBell(523.25, { duration: 0.55, gain: 0.14, pan: -0.25 });
-    playMysticBell(783.99, { delay: 0.08, duration: 0.65, gain: 0.16, pan: 0.25 });
-    playMysticBell(1046.5, { delay: 0.16, duration: 0.72, gain: 0.13, pan: 0 });
+    playArcaneWhoosh({ duration: 0.34, startFreq: 320, peakFreq: 1800, endFreq: 700, gain: 0.1 });
+    playMysticBell(523.25, { duration: 0.5, gain: 0.14, pan: -0.25 });
+    playMysticBell(783.99, { delay: 0.075, duration: 0.58, gain: 0.16, pan: 0.25 });
+    playMysticBell(1046.5, { delay: 0.15, duration: 0.65, gain: 0.13, pan: 0 });
   } else {
-    playMysticBell(659.25, { duration: 0.35, gain: 0.12 });
-    playMysticBell(440, { delay: 0.08, duration: 0.42, gain: 0.11 });
+    playMysticBell(659.25, { duration: 0.32, gain: 0.12 });
+    playMysticBell(440, { delay: 0.075, duration: 0.38, gain: 0.11 });
   }
 }
 
-/** 3) นับถอยหลัง 3 - 2 - 1: ระฆังวิหารเวทมนตร์กังวาน */
+/** 3) นับถอยหลัง 3 - 2 - 1 */
 export function playCountdownTick(sec) {
   const noteMap = { 3: 440, 2: 554.37, 1: 659.25 };
   const f = noteMap[sec] || 440;
-  playTone({ freq: f * 0.5, type: 'sine', duration: 0.55, gain: 0.14, attack: 0.02 });
-  playMysticBell(f, { duration: 0.65, gain: 0.18 });
+  playTone({ freq: f * 0.5, type: 'sine', duration: 0.5, gain: 0.14, attack: 0.02 });
+  playMysticBell(f, { duration: 0.6, gain: 0.18 });
 }
 
-/** 4) แจกไพ่เริ่มต้นรอบใหม่: ลมเวทหวือหวา + ฮาร์ปไล่โน้ตเปิดวงแหวน */
+/** 4) แจกไพ่เริ่มต้นรอบใหม่ */
 export function playDealFan() {
-  playArcaneWhoosh({ duration: 0.9, startFreq: 240, peakFreq: 2200, endFreq: 520, gain: 0.16 });
-  playTone({ freq: 146.83, type: 'sine', duration: 1.2, gain: 0.15, attack: 0.12 });
+  playArcaneWhoosh({ duration: 0.8, startFreq: 240, peakFreq: 2200, endFreq: 520, gain: 0.16 });
+  playTone({ freq: 146.83, type: 'sine', duration: 1.0, gain: 0.15, attack: 0.1 });
   const notes = [440, 523.25, 659.25, 783.99, 987.77, 1318.51];
   notes.forEach((f, idx) => {
     playMysticBell(jitter(f, 0.01), {
-      delay: 0.06 + idx * 0.095,
-      duration: 0.65,
+      delay: 0.05 + idx * 0.08,
+      duration: 0.58,
       gain: 0.11,
       pan: ((idx - 2.5) / 2.5) * 0.5
     });
   });
 }
 
-/** 5) จั่วกองกลาง / เก็บไพ่ทิ้ง: แสงวาบขลัง -> หวือหวาวาร์ปยาว 0.85 วิ -> คริสตัลลงมือ (ซิงค์ 1.38 วิ) */
+/** 5) จั่วกองกลาง / เก็บไพ่ทิ้ง: แสงวาบ -> หวือหวาวาร์ปไวขึ้น -> คริสตัลลงมือ (ซิงค์ 0.46s) */
 export function playDrawWarp(isOtherPlayer = false) {
   const scale = isOtherPlayer ? 0.55 : 1;
 
-  // 1) วาบแสงเริ่มต้น + กังวานวงแหวนบนโต๊ะ
-  playTone({ freq: 196, endFreq: 293.66, type: 'sine', duration: 0.75, gain: 0.14 * scale, attack: 0.04 });
-  playMysticBell(jitter(1174.66), { duration: 0.55, gain: 0.16 * scale });
+  playTone({ freq: 210, endFreq: 310, type: 'sine', duration: 0.46, gain: 0.14 * scale, attack: 0.02 });
+  playMysticBell(jitter(1174.66), { duration: 0.42, gain: 0.16 * scale });
 
-  // 2) เสียงหวือหวาลำแสงวาร์ปพุ่งโค้ง (0.08s - 0.88s)
   playArcaneWhoosh({
-    delay: 0.08,
-    duration: 0.82,
-    startFreq: 280,
-    peakFreq: 2900,
-    endFreq: 680,
+    delay: 0.04,
+    duration: 0.48,
+    startFreq: 300,
+    peakFreq: 3000,
+    endFreq: 740,
     gain: 0.18 * scale
   });
   playTone({
-    delay: 0.1,
-    duration: 0.76,
-    freq: 330,
-    endFreq: 1174.66,
+    delay: 0.06,
+    duration: 0.42,
+    freq: 360,
+    endFreq: 1244,
     type: 'triangle',
     gain: 0.1 * scale,
-    attack: 0.12,
-    filterFreq: 2200
+    attack: 0.06,
+    filterFreq: 2400
   });
 
-  // 3) วาบแสงรวมตัวลงช่องไพ่ในมือ (0.86s)
-  playMysticBell(jitter(659.25), { delay: 0.86, duration: 0.62, gain: 0.18 * scale, pan: -0.2 });
-  playMysticBell(jitter(987.77), { delay: 0.92, duration: 0.68, gain: 0.16 * scale, pan: 0.2 });
-  playMysticBell(jitter(1318.51), { delay: 0.98, duration: 0.72, gain: 0.12 * scale });
+  // จังหวะไพ่เข้ามือ (460ms)
+  playMysticBell(jitter(659.25), { delay: 0.45, duration: 0.52, gain: 0.18 * scale, pan: -0.2 });
+  playMysticBell(jitter(987.77), { delay: 0.5, duration: 0.58, gain: 0.16 * scale, pan: 0.2 });
+  playMysticBell(jitter(1318.51), { delay: 0.55, duration: 0.62, gain: 0.12 * scale });
 }
 
-/** 6) ทิ้งไพ่: กะพริบวาบ -> หวือหวาสลายฟุ้ง + วงแหวนหมุนกลับ -> ผนึกไพ่ลงแท่น (ซิงค์ 1.65 วิ) */
+/** 6) ทิ้งไพ่: กะพริบวาบ -> ฟุ้งทั่วโต๊ะหมุนวน -> ผนึกลงกองทิ้ง (ซิงค์ 0.68s) */
 export function playDiscardDissolve(isOtherPlayer = false) {
   const scale = isOtherPlayer ? 0.55 : 1;
 
-  // 1) กะพริบวาบ + ระเบิดฟุ้งที่มือ
-  playMysticBell(jitter(1046.5), { duration: 0.42, gain: 0.14 * scale });
+  playMysticBell(jitter(1046.5), { duration: 0.36, gain: 0.14 * scale });
   playArcaneWhoosh({
     delay: 0.02,
-    duration: 0.95,
-    startFreq: 2400,
-    peakFreq: 900,
-    endFreq: 240,
+    duration: 0.72,
+    startFreq: 2500,
+    peakFreq: 1050,
+    endFreq: 260,
     gain: 0.2 * scale
   });
 
-  // 2) ละอองหมุนวนทวนเข็มกลางอากาศ
-  [987.77, 830.61, 659.25, 523.25].forEach((f, idx) => {
+  [987.77, 830.61, 659.25].forEach((f, idx) => {
     playMysticBell(jitter(f, 0.015), {
-      delay: 0.16 + idx * 0.15,
-      duration: 0.45,
+      delay: 0.12 + idx * 0.13,
+      duration: 0.4,
       gain: 0.08 * scale,
-      pan: ((idx % 2 === 0 ? -1 : 1) * 0.4)
+      pan: ((idx % 2 === 0 ? -1 : 1) * 0.45)
     });
   });
 
-  // 3) จังหวะรวมตัวก่อรูปไพ่บนกองทิ้ง 3D (1.02s)
+  // จังหวะอนุภาคหมุนวนรวมตัวเป็นไพ่ที่กองทิ้ง (680ms)
   playTone({
-    freq: 360,
-    endFreq: 130,
+    freq: 380,
+    endFreq: 140,
     type: 'triangle',
-    duration: 0.22,
-    delay: 1.02,
+    duration: 0.2,
+    delay: 0.68,
     gain: 0.18 * scale,
     attack: 0.008
   });
-  playMysticBell(jitter(1318.51), { delay: 1.04, duration: 0.65, gain: 0.15 * scale });
-  playMysticBell(jitter(1567.98), { delay: 1.12, duration: 0.58, gain: 0.11 * scale });
+  playMysticBell(jitter(1318.51), { delay: 0.69, duration: 0.58, gain: 0.15 * scale });
+  playMysticBell(jitter(1567.98), { delay: 0.76, duration: 0.52, gain: 0.11 * scale });
 }
 
-/** 7) จับคู่ในมือติดออร่าเพลิงเวทมนตร์ (ฮาร์ปคริสตัลขลังไล่ระดับ 1 -> 2 -> 3) */
+/** 7) จับคู่ในมือติดออร่าเพลิงเวทมนตร์ */
 export function playPairSparkle(pairCount = 1) {
   const chords = {
     1: [523.25, 659.25, 783.99, 1046.5],
@@ -384,56 +612,70 @@ export function playPairSparkle(pairCount = 1) {
     3: [659.25, 830.61, 987.77, 1318.51, 1661.22, 1975.53]
   };
   const notes = chords[Math.max(1, Math.min(3, pairCount))] || chords[1];
-  playArcaneWhoosh({ duration: 0.55, startFreq: 420, peakFreq: 2600, endFreq: 900, gain: 0.1 });
+  playArcaneWhoosh({ duration: 0.48, startFreq: 420, peakFreq: 2600, endFreq: 900, gain: 0.1 });
   notes.forEach((f, i) => {
     playMysticBell(f, {
-      delay: i * 0.075,
-      duration: 0.72,
+      delay: i * 0.065,
+      duration: 0.65,
       gain: 0.13,
       pan: ((i - (notes.length - 1) / 2) / Math.max(1, notes.length)) * 0.8
     });
   });
 }
 
-/** 8) เปิดศึกดวลพลังเวท: เสียงร่ายมหาเวทขลัง + หวือหวาแรงอัด */
+/** 8) เปิดศึกดวลพลังเวท: ร่ายเปิดลำแสง + จี่แรงปะทะ */
 export function playDuelStart() {
-  playTone({ freq: 110, endFreq: 220, type: 'sawtooth', duration: 0.85, gain: 0.14, attack: 0.06, filterFreq: 420, filterEndFreq: 1800 });
-  playTone({ freq: 164.81, endFreq: 329.63, type: 'triangle', duration: 0.9, delay: 0.06, gain: 0.16, attack: 0.06 });
-  playArcaneWhoosh({ duration: 0.85, startFreq: 220, peakFreq: 2800, endFreq: 600, gain: 0.22 });
-  playMysticBell(880, { delay: 0.22, duration: 0.8, gain: 0.16 });
+  playTone({ freq: 110, endFreq: 260, type: 'sawtooth', duration: 0.72, gain: 0.16, attack: 0.04, filterFreq: 520, filterEndFreq: 2200 });
+  playTone({ freq: 220, endFreq: 520, type: 'sawtooth', duration: 0.68, delay: 0.04, gain: 0.14, filterFreq: 1200, filterEndFreq: 2900 });
+  playArcaneWhoosh({ duration: 0.75, startFreq: 240, peakFreq: 3100, endFreq: 700, gain: 0.24 });
+  playNoise({ duration: 0.42, delay: 0.14, gain: 0.22, filterType: 'bandpass', startFreq: 2400, endFreq: 1400, q: 2.5 });
 }
 
-/** 9) กดเลือกเป่ายิ้งฉุบ: ร่ายผนึกอักขระ */
+/** 9) กดเลือกเป่ายิ้งฉุบ */
 export function playDuelChoiceLock() {
-  playArcaneWhoosh({ duration: 0.28, startFreq: 500, peakFreq: 2200, endFreq: 900, gain: 0.1 });
-  playMysticBell(783.99, { duration: 0.36, gain: 0.15 });
-  playMysticBell(1174.66, { delay: 0.05, duration: 0.42, gain: 0.12 });
+  playArcaneWhoosh({ duration: 0.25, startFreq: 550, peakFreq: 2400, endFreq: 950, gain: 0.11 });
+  playMysticBell(783.99, { duration: 0.32, gain: 0.15 });
+  playMysticBell(1174.66, { delay: 0.04, duration: 0.36, gain: 0.12 });
 }
 
-/** 10) ลำแสงปะทะกันแต่ละยก: เสียงปะทะพลังหวือหวาหนักแน่น */
+/** 10) ลำแสงปะทะกันแต่ละยก: เสียงจี่ไฟฟ้าพลังเวทซัดใส่กัน "จี๊ดดด-ซ่าาา!" */
 export function playBeamClash(outcome = 'draw') {
-  playArcaneWhoosh({ duration: 0.65, startFreq: 300, peakFreq: 2600, endFreq: 380, gain: 0.22 });
-  playTone({ freq: 140, endFreq: 68, type: 'sine', duration: 0.48, gain: 0.22, attack: 0.01 });
-  if (outcome === 'draw') {
-    playMysticBell(587.33, { duration: 0.55, gain: 0.14, pan: -0.35 });
-    playMysticBell(622.25, { duration: 0.55, gain: 0.14, pan: 0.35 });
-  } else {
-    playTone({ freq: 330, endFreq: 880, type: 'sawtooth', duration: 0.52, gain: 0.12, filterFreq: 1800 });
-    playMysticBell(783.99, { delay: 0.06, duration: 0.65, gain: 0.16 });
-    playMysticBell(1174.66, { delay: 0.14, duration: 0.72, gain: 0.14 });
+  // คลื่นจี่ไฟฟ้าแรงสูง + พลาสมาซัด
+  playTone({ freq: 290, endFreq: outcome === 'draw' ? 310 : 620, type: 'sawtooth', duration: 0.55, gain: 0.18, filterFreq: 2200, filterEndFreq: 3600, filterQ: 3 });
+  playTone({ freq: 145, endFreq: outcome === 'draw' ? 140 : 280, type: 'sawtooth', duration: 0.55, gain: 0.16, detune: 18, filterFreq: 1400 });
+  playNoise({ duration: 0.58, gain: 0.28, attack: 0.015, filterType: 'bandpass', startFreq: 3600, midFreq: 1900, endFreq: 900, q: 2.2 });
+
+  // เสียงสปาร์กจี่รัว 4 จังหวะ
+  [0.02, 0.11, 0.21, 0.33].forEach((d, idx) => {
+    playTone({
+      delay: d,
+      freq: 1480 + idx * 180,
+      endFreq: 680,
+      type: 'sawtooth',
+      duration: 0.075,
+      gain: 0.11,
+      attack: 0.003,
+      filterFreq: 3200,
+      pan: (idx % 2 === 0 ? -1 : 1) * 0.55
+    });
+  });
+
+  if (outcome !== 'draw') {
+    playMysticBell(987.77, { delay: 0.14, duration: 0.52, gain: 0.14 });
   }
 }
 
 /** 11) พลังเวทพุ่งระเบิดใส่คู่อริ */
 export function playDuelExplosion() {
-  playTone({ freq: 160, endFreq: 30, type: 'sine', duration: 0.95, gain: 0.38, attack: 0.008 });
-  playTone({ freq: 240, endFreq: 48, type: 'triangle', duration: 0.72, gain: 0.24, attack: 0.008 });
-  playNoise({ duration: 0.9, gain: 0.28, attack: 0.015, filterType: 'lowpass', startFreq: 2800, endFreq: 200, q: 0.9 });
-  playArcaneWhoosh({ delay: 0.1, duration: 0.9, startFreq: 1800, peakFreq: 650, endFreq: 180, gain: 0.18 });
+  stopDuelBeamLoop();
+  playTone({ freq: 160, endFreq: 30, type: 'sine', duration: 0.88, gain: 0.38, attack: 0.008 });
+  playTone({ freq: 240, endFreq: 48, type: 'triangle', duration: 0.68, gain: 0.24, attack: 0.008 });
+  playNoise({ duration: 0.82, gain: 0.28, attack: 0.015, filterType: 'lowpass', startFreq: 2800, endFreq: 200, q: 0.9 });
+  playArcaneWhoosh({ delay: 0.08, duration: 0.8, startFreq: 1800, peakFreq: 650, endFreq: 180, gain: 0.18 });
   [1046.5, 1318.5, 1568, 2093].forEach((f, idx) => {
     playMysticBell(jitter(f), {
-      delay: 0.14 + idx * 0.08,
-      duration: 0.62,
+      delay: 0.12 + idx * 0.07,
+      duration: 0.58,
       gain: 0.1,
       pan: (idx - 1.5) * 0.45
     });
@@ -442,31 +684,33 @@ export function playDuelExplosion() {
 
 /** 12) โล่แก้วป้องกันสำเร็จ */
 export function playShieldDeflect() {
-  playArcaneWhoosh({ duration: 0.55, startFreq: 800, peakFreq: 3200, endFreq: 1200, gain: 0.16 });
+  stopDuelBeamLoop();
+  playArcaneWhoosh({ duration: 0.52, startFreq: 800, peakFreq: 3200, endFreq: 1200, gain: 0.16 });
   [783.99, 987.77, 1174.66, 1567.98].forEach((f, idx) => {
-    playMysticBell(f, { delay: idx * 0.065, duration: 0.75, gain: 0.14 });
+    playMysticBell(f, { delay: idx * 0.06, duration: 0.7, gain: 0.14 });
   });
 }
 
-/** 13) สลับไพ่ข้ามโต๊ะแบบสเตอริโอหวือหวา */
+/** 13) สลับไพ่ข้ามโต๊ะ */
 export function playCardSwap() {
-  playArcaneWhoosh({ duration: 0.9, startFreq: 320, peakFreq: 2400, endFreq: 480, gain: 0.18, pan: -0.65 });
-  playArcaneWhoosh({ delay: 0.12, duration: 0.9, startFreq: 2400, peakFreq: 750, endFreq: 320, gain: 0.18, pan: 0.65 });
-  playMysticBell(659.25, { delay: 0.15, duration: 0.7, gain: 0.14, pan: -0.5 });
-  playMysticBell(987.77, { delay: 0.35, duration: 0.7, gain: 0.14, pan: 0.5 });
-  playMysticBell(1318.51, { delay: 0.72, duration: 0.85, gain: 0.16, pan: 0 });
+  playArcaneWhoosh({ duration: 0.82, startFreq: 320, peakFreq: 2400, endFreq: 480, gain: 0.18, pan: -0.65 });
+  playArcaneWhoosh({ delay: 0.1, duration: 0.82, startFreq: 2400, peakFreq: 750, endFreq: 320, gain: 0.18, pan: 0.65 });
+  playMysticBell(659.25, { delay: 0.14, duration: 0.65, gain: 0.14, pan: -0.5 });
+  playMysticBell(987.77, { delay: 0.3, duration: 0.65, gain: 0.14, pan: 0.5 });
+  playMysticBell(1318.51, { delay: 0.64, duration: 0.78, gain: 0.16, pan: 0 });
 }
 
-/** 14) เมโลดี้ฉลองประกาศน็อก 3 คู่: มหาเวทฮาร์ป + ระฆังวิหารขลัง */
+/** 14) เมโลดี้ฉลองประกาศน็อก 3 คู่ */
 export function playKnockFanfare() {
-  playArcaneWhoosh({ duration: 1.0, startFreq: 260, peakFreq: 3000, endFreq: 900, gain: 0.18 });
-  playTone({ freq: 130.81, type: 'sine', duration: 1.8, gain: 0.18, attack: 0.08 });
-  playTone({ freq: 196.0, type: 'sine', duration: 1.7, delay: 0.08, gain: 0.14, attack: 0.08 });
+  stopDuelBeamLoop();
+  playArcaneWhoosh({ duration: 0.95, startFreq: 260, peakFreq: 3000, endFreq: 900, gain: 0.18 });
+  playTone({ freq: 130.81, type: 'sine', duration: 1.7, gain: 0.18, attack: 0.08 });
+  playTone({ freq: 196.0, type: 'sine', duration: 1.6, delay: 0.08, gain: 0.14, attack: 0.08 });
   const melody = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98, 2093.0];
   melody.forEach((f, idx) => {
     playMysticBell(f, {
-      delay: 0.06 + idx * 0.1,
-      duration: 0.95,
+      delay: 0.06 + idx * 0.095,
+      duration: 0.9,
       gain: 0.15,
       pan: (idx % 2 === 0 ? -1 : 1) * 0.32
     });
@@ -474,88 +718,71 @@ export function playKnockFanfare() {
 }
 
 /**
- * 15) ไพ่เวทเพลิงสีรุ้งเผาการ์ด — เสียงไฟลุกโชนดัง "ฟุ่ม..!" เต็มพลัง + เสียงไฟปะทุ + คืนไพ่ใหม่
+ * 15) ไพ่เวทเพลิงสีรุ้งเผาการ์ด — เสียงไฟดัง "ฟุ่ม..!" + ระฆังสีรุ้งพราว + คืนไพ่ใหม่ (ซิงค์ 1.42s)
  */
 export function playRainbowBurn() {
-  // 1) "ฟุ่ม..!" — แรงอัดเบสจุดระเบิดเปลวไฟ + ลมไฟโหมลุกพรึ่บ (0.00s - 1.35s)
-  playTone({
-    freq: 125,
-    endFreq: 34,
-    type: 'sine',
-    duration: 0.78,
-    gain: 0.44,
-    attack: 0.015
-  });
-  playTone({
-    freq: 190,
-    endFreq: 48,
-    type: 'triangle',
-    duration: 0.62,
-    delay: 0.02,
-    gain: 0.26,
-    attack: 0.018
-  });
+  playTone({ freq: 128, endFreq: 34, type: 'sine', duration: 0.72, gain: 0.44, attack: 0.015 });
+  playTone({ freq: 195, endFreq: 50, type: 'triangle', duration: 0.58, delay: 0.02, gain: 0.25, attack: 0.016 });
 
-  // เสียง "ฟุ่มมมมม..." เปลวไฟพวยพุ่งหลัก (Low-mid bandpass noise swell)
+  // เสียง "ฟุ่มมม..." เปลวไฟพวยพุ่ง
   playNoise({
     delay: 0.0,
-    duration: 1.45,
+    duration: 1.22,
     gain: 0.42,
-    attack: 0.075,
+    attack: 0.07,
     filterType: 'bandpass',
-    startFreq: 180,
-    midFreq: 980,
-    endFreq: 190,
+    startFreq: 185,
+    midFreq: 1020,
+    endFreq: 210,
     q: 0.85
   });
-  // ชั้นเปลวไฟสูงฟู่แรงทับเพิ่มมิติไฟไหม้จริง
   playNoise({
-    delay: 0.05,
-    duration: 1.25,
-    gain: 0.24,
-    attack: 0.09,
+    delay: 0.04,
+    duration: 1.05,
+    gain: 0.23,
+    attack: 0.08,
     filterType: 'lowpass',
-    startFreq: 2600,
-    endFreq: 320,
+    startFreq: 2700,
+    endFreq: 340,
     q: 0.7
   });
 
-  // 2) เสียงไฟปะทุแตกเปรี๊ยะๆ บนหน้าไพ่ (0.25s - 1.35s)
-  [0.26, 0.42, 0.58, 0.76, 0.94, 1.12, 1.28].forEach((d, idx) => {
+  // เสียงไฟปะทุเปรี๊ยะๆ บนการ์ด
+  [0.22, 0.37, 0.52, 0.68, 0.84, 1.0].forEach((d, idx) => {
     playNoise({
       delay: d,
-      duration: 0.055,
-      gain: 0.16,
+      duration: 0.05,
+      gain: 0.15,
       attack: 0.004,
       filterType: 'highpass',
-      startFreq: 2400 + (idx % 3) * 700,
+      startFreq: 2500 + (idx % 3) * 650,
       endFreq: 1400,
       q: 1.4,
-      pan: ((idx % 2 === 0 ? -1 : 1) * 0.45)
+      pan: (idx % 2 === 0 ? -1 : 1) * 0.45
     });
   });
 
-  // 3) เสียงกังวานเวทสีรุ้งลึกลับคลอเปลวไฟ
-  [440, 554.37, 659.25, 880, 1108.73].forEach((f, idx) => {
+  // คอร์ดคริสตัลสีรุ้งพราวขึ้น
+  [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, idx) => {
     playMysticBell(f, {
-      delay: 0.14 + idx * 0.12,
-      duration: 0.85,
-      gain: 0.09,
-      pan: ((idx - 2) / 2) * 0.6
+      delay: 0.1 + idx * 0.09,
+      duration: 0.76,
+      gain: 0.1,
+      pan: ((idx - 2.5) / 2.5) * 0.65
     });
   });
 
-  // 4) เสียงหวือหวาดูดเถ้าไฟกลับเข้ากองจั่ว (1.28s) และแจกไพ่ใหม่ลงมือ (1.85s)
+  // ดูดเถ้าสีรุ้งคืนกอง (0.98s) + แจกไพ่ใหม่ลงมือ (1.40s)
   playArcaneWhoosh({
-    delay: 1.28,
-    duration: 0.75,
-    startFreq: 1600,
-    peakFreq: 420,
-    endFreq: 2200,
-    gain: 0.2
+    delay: 0.98,
+    duration: 0.58,
+    startFreq: 1650,
+    peakFreq: 480,
+    endFreq: 2300,
+    gain: 0.19
   });
 
-  playMysticBell(659.25, { delay: 1.85, duration: 0.7, gain: 0.17, pan: -0.3 });
-  playMysticBell(987.77, { delay: 1.94, duration: 0.75, gain: 0.17, pan: 0.3 });
-  playMysticBell(1318.51, { delay: 2.04, duration: 0.85, gain: 0.15, pan: 0 });
+  playMysticBell(659.25, { delay: 1.4, duration: 0.62, gain: 0.17, pan: -0.3 });
+  playMysticBell(987.77, { delay: 1.48, duration: 0.68, gain: 0.17, pan: 0.3 });
+  playMysticBell(1318.51, { delay: 1.56, duration: 0.76, gain: 0.15, pan: 0 });
 }

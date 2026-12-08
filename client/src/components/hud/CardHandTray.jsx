@@ -86,7 +86,7 @@ export default function CardHandTray({
 
     if (analysis.pairCount > prevPairCountRef.current) {
       const targetLevel = analysis.pairCount;
-      setTimeout(() => playPairSparkle(targetLevel), 920);
+      setTimeout(() => playPairSparkle(targetLevel), 500);
     }
     prevPairCountRef.current = analysis.pairCount;
   }, [analysis.pairCount, analysis.isCompleteKnock, snapshot?.status, snapshot?.roundNumber]);
@@ -371,7 +371,7 @@ export default function CardHandTray({
                     }}
                     transition={
                       isNewlyWarped
-                        ? { type: 'spring', stiffness: 250, damping: 22, delay: 0.86 }
+                        ? { type: 'spring', stiffness: 360, damping: 24, delay: 0.42 }
                         : { type: 'spring', stiffness: 320, damping: 26 }
                     }
                     drag={canDiscard && !busy && !isBurningThisCard ? 'y' : false}
@@ -407,56 +407,66 @@ export default function CardHandTray({
                     }`}
                     style={auraVars}
                   >
-                    {/* เอฟเฟกต์ไฟลุกโชนรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
+                    {/* เอฟเฟกต์ไฟสีรุ้งและแสงสีรุ้งสวยงามรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
                     {isBurningThisCard && (
                       <div className="absolute -inset-2.5 pointer-events-none z-30">
-                        <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#B52B1E] text-[#FFF7D1] text-[9px] sm:text-[10px] font-extrabold whitespace-nowrap shadow-lg border border-[#FFD24C]">
-                          🔥 กำลังเผาไหม้!
-                        </div>
-
-                        {/* รัศมีไฟเรืองร้อนรอบการ์ด */}
                         <div
-                          className="absolute inset-0 rounded-[22px] blur-md opacity-90"
+                          className="absolute -top-7 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-white text-[9px] sm:text-[10px] font-extrabold whitespace-nowrap shadow-lg border border-white/90"
                           style={{
                             background:
-                              'radial-gradient(circle, rgba(255,210,76,0.95) 0%, rgba(242,84,45,0.85) 55%, rgba(196,75,125,0.4) 100%)'
+                              'linear-gradient(120deg, #FF4D79, #FF9E3D, #4DE1B0, #4DA6FF, #A66CFF)'
+                          }}
+                        >
+                          🔥🌈 เปลวเพลิงสีรุ้ง!
+                        </div>
+
+                        {/* รัศมีแสงสีรุ้งเรืองรองรอบการ์ด */}
+                        <div
+                          className="absolute inset-0 rounded-[22px] blur-md opacity-95"
+                          style={{
+                            background:
+                              'conic-gradient(from 0deg, #FF4D79, #FF9E3D, #FFE45E, #4DE1B0, #4DA6FF, #A66CFF, #FF66C4, #FF4D79)'
                           }}
                         />
 
-                        {/* เปลวไฟ 5 ยอดพริ้วลุกท่วมด้านบนตัวการ์ด */}
+                        {/* เปลวไฟสีรุ้ง 5 ยอดพริ้วลุกท่วมด้านบนตัวการ์ด */}
                         <div
                           className="card-fire-tongue absolute -top-5 left-[8%] w-4 h-9 sm:w-5 sm:h-12"
-                          style={{ animationDelay: '0s' }}
+                          style={{ animationDelay: '0s, 0s' }}
                         />
                         <div
                           className="card-fire-tongue absolute -top-7 left-[28%] w-5 h-11 sm:w-6 sm:h-14"
-                          style={{ animationDelay: '0.14s' }}
+                          style={{ animationDelay: '0.12s, -0.35s' }}
                         />
                         <div
                           className="card-fire-tongue absolute -top-8 left-1/2 -translate-x-1/2 w-6 h-12 sm:w-8 sm:h-16"
-                          style={{ animationDelay: '0.07s' }}
+                          style={{ animationDelay: '0.06s, -0.7s' }}
                         />
                         <div
                           className="card-fire-tongue absolute -top-7 right-[28%] w-5 h-11 sm:w-6 sm:h-14"
-                          style={{ animationDelay: '0.22s' }}
+                          style={{ animationDelay: '0.18s, -1.05s' }}
                         />
                         <div
                           className="card-fire-tongue absolute -top-5 right-[8%] w-4 h-9 sm:w-5 sm:h-12"
-                          style={{ animationDelay: '0.31s' }}
+                          style={{ animationDelay: '0.26s, -1.4s' }}
                         />
 
-                        {/* สะเก็ดไฟสีทอง-ส้มลอยพวยพุ่ง */}
+                        {/* สะเก็ดดาวสีรุ้งลอยพวยพุ่ง */}
                         <span
-                          className="card-fire-ember-spark absolute top-2 left-[18%] w-2 h-2"
-                          style={{ '--spark-dx': '-10px', animationDelay: '0s' }}
+                          className="card-fire-ember-spark absolute top-2 left-[16%] w-2 h-2"
+                          style={{ '--spark-dx': '-12px', '--spark-color': '#FF66C4', animationDelay: '0s' }}
                         />
                         <span
-                          className="card-fire-ember-spark absolute top-1 left-[50%] w-2.5 h-2.5"
-                          style={{ '--spark-dx': '8px', animationDelay: '0.2s' }}
+                          className="card-fire-ember-spark absolute top-1 left-[42%] w-2.5 h-2.5"
+                          style={{ '--spark-dx': '6px', '--spark-color': '#4DE1B0', animationDelay: '0.18s' }}
                         />
                         <span
-                          className="card-fire-ember-spark absolute top-3 right-[18%] w-2 h-2"
-                          style={{ '--spark-dx': '12px', animationDelay: '0.38s' }}
+                          className="card-fire-ember-spark absolute top-2 left-[64%] w-2 h-2"
+                          style={{ '--spark-dx': '-6px', '--spark-color': '#FFE45E', animationDelay: '0.32s' }}
+                        />
+                        <span
+                          className="card-fire-ember-spark absolute top-3 right-[14%] w-2 h-2"
+                          style={{ '--spark-dx': '12px', '--spark-color': '#4DA6FF', animationDelay: '0.44s' }}
                         />
                       </div>
                     )}
@@ -519,7 +529,7 @@ export default function CardHandTray({
                                 : suit.borderColor
                         }`,
                         boxShadow: isBurningThisCard
-                          ? '0 0 28px rgba(242, 84, 45, 0.9), inset 0 0 18px rgba(255, 198, 66, 0.85)'
+                          ? '0 0 30px rgba(166, 108, 255, 0.85), 0 0 18px rgba(77, 225, 176, 0.8), inset 0 0 18px rgba(255, 255, 255, 0.85)'
                           : pairInfo
                             ? `0 2px 0 ${suit.shadowRim}, 0 6px 20px ${pairInfo.colorA}45`
                             : `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
@@ -535,7 +545,7 @@ export default function CardHandTray({
                         <div
                           className="card-warp-flash-overlay absolute inset-0 rounded-[14px] sm:rounded-[18px] pointer-events-none z-30"
                           style={{
-                            animationDelay: isReformingFromBurn ? '0s' : '0.86s',
+                            animationDelay: isReformingFromBurn ? '0s' : '0.42s',
                             background: `radial-gradient(circle, #FFFFFF 24%, ${suit.sparkColor} 68%, transparent 100%)`
                           }}
                         />
