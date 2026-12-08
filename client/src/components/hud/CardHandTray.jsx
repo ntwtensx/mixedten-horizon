@@ -64,13 +64,12 @@ export default function CardHandTray({
 
   if (rawCards.length === 0) {
     return (
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 cozy-glass rounded-full px-4 py-2 text-xs font-bold text-[#5B4D42]">
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 cozy-glass rounded-full px-5 py-2.5 text-sm font-bold text-[#5B4D42]">
         กำลังรับชมรอบที่ {snapshot.roundNumber} • ถึงตา {activeSeat?.avatar} {activeSeat?.name}
       </div>
     );
   }
 
-  // อ่านพิกัดหน้าจอจริงของไพ่ใบที่กำลังจะทิ้ง เพื่อเริ่มแอนิเมชันสลายตัวจากจุดนั้นพอดี
   const triggerDiscardWithRect = (card) => {
     const el = document.querySelector(`[data-card-id="${card.id}"]`);
     const rect = el ? el.getBoundingClientRect() : null;
@@ -89,111 +88,127 @@ export default function CardHandTray({
 
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-40 w-full max-w-[680px] px-2 sm:px-4 pointer-events-none flex flex-col items-center"
+      className="fixed left-1/2 -translate-x-1/2 z-40 w-full max-w-[700px] px-2 sm:px-4 pointer-events-none flex flex-col items-center"
       style={{ bottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
-      {/* แถบสถานะตาเล่น + ปุ่มจั่ว 2 ทาง / ปุ่มน็อก / ปุ่มทิ้งด่วน */}
-      <div className="pointer-events-auto mb-2.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
-        <div className="cozy-glass rounded-full px-3 py-1.5 flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#3B312B]">
-          {isMyTurn ? (
-            canDiscard ? (
-              <>
-                <ArrowUp className="w-3.5 h-3.5 text-[#D98A4E] animate-bounce" />
-                <span>
-                  {canKnock
-                    ? 'ครบ 3 คู่แล้ว! กดประกาศน็อกได้เลย'
-                    : 'ถือ 6 ใบ • ปัดไพ่ขึ้น หรือ แตะซ้ำเพื่อทิ้ง'}
-                </span>
-              </>
-            ) : (
-              <>
-                <Hand className="w-3.5 h-3.5 text-[#2A9D8F]" />
-                <span>ถึงตาคุณ! เลือกจั่วกองกลาง หรือ เก็บใบล่าสุด</span>
-              </>
-            )
+      {/* ===================================================================
+          ป้ายคำชี้แจงขนาดใหญ่ชัดเจนข้างบนไพ่ในมือ
+          - ตาจั่ว: [จั่วจากกองไพ่] [หยิบจากไพ่ทิ้ง]
+          - ตาทิ้ง: [เลือกทิ้งไพ่ในมือ] (+ ปุ่มประกาศน็อกถ้าครบ 3 คู่)
+         =================================================================== */}
+      <div className="pointer-events-auto mb-3 w-full flex flex-col items-center gap-2">
+        {isMyTurn ? (
+          canDrawDeck || canTakeDiscard ? (
+            <motion.div
+              key="phase-draw-banner"
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              className="cozy-glass rounded-[22px] p-1.5 sm:p-2 shadow-xl flex flex-wrap items-center justify-center gap-2"
+            >
+              {canDrawDeck && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onDrawDeck}
+                  className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-base font-extrabold text-white shadow-lg border border-white/60 flex items-center gap-2 hover:brightness-105 active:scale-95 transition-all disabled:opacity-50"
+                  style={{ background: 'linear-gradient(135deg, #D98A4E, #D49A2A)' }}
+                >
+                  <Layers className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                  <span>จั่วจากกองไพ่</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/25 text-xs font-black">
+                    {snapshot.deckCount}
+                  </span>
+                </button>
+              )}
+
+              {canTakeDiscard && discardTop && discardSuit && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onTakeDiscard}
+                  className={`px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-base font-extrabold text-white shadow-lg border border-white/60 flex items-center gap-2 hover:brightness-105 active:scale-95 transition-all disabled:opacity-50 ${
+                    discardHint?.canKnockWithIt ? 'ring-2 ring-[#FEF5D6] animate-pulse' : ''
+                  }`}
+                  style={{
+                    background: discardHint?.canKnockWithIt
+                      ? 'linear-gradient(135deg, #D49A2A, #D98A4E)'
+                      : discardSuit.buttonBg
+                  }}
+                >
+                  <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white/95 flex items-center justify-center shrink-0">
+                    <BerryIcon suit={discardTop.suit} size={16} />
+                  </span>
+                  <span>หยิบจากไพ่ทิ้ง</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/25 text-xs font-black">
+                    {discardTop.rank}
+                    {discardHint?.canKnockWithIt ? ' • น็อก!' : ''}
+                  </span>
+                </button>
+              )}
+            </motion.div>
           ) : (
-            <>
-              <Sparkles className="w-3.5 h-3.5 text-[#7D6C5E]" />
-              <span>
-                รอตา {activeSeat?.avatar} {activeSeat?.name} • ในมือมี {analysis.pairCount}/3 คู่
-              </span>
-            </>
-          )}
-        </div>
-
-        {/* ปุ่มลัดจั่ว 2 ที่ */}
-        {isMyTurn && (canDrawDeck || canTakeDiscard) && (
-          <div className="flex items-center gap-1.5">
-            {canDrawDeck && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onDrawDeck}
-                className="px-3.5 py-1.5 rounded-full text-xs font-extrabold text-white shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg, #D98A4E, #D49A2A)' }}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>จั่วกองกลาง ({snapshot.deckCount})</span>
-              </button>
-            )}
-
-            {canTakeDiscard && discardTop && discardSuit && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onTakeDiscard}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold text-white shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-50 ${
-                  discardHint?.canKnockWithIt ? 'ring-2 ring-[#FEF5D6] animate-pulse' : ''
-                }`}
-                style={{
-                  background: discardHint?.canKnockWithIt
-                    ? 'linear-gradient(135deg, #D49A2A, #D98A4E)'
-                    : discardSuit.buttonBg
-                }}
-              >
-                <span className="w-4 h-4 rounded-full bg-white/90 flex items-center justify-center">
-                  <BerryIcon suit={discardTop.suit} size={13} />
+            <motion.div
+              key="phase-discard-banner"
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              className="flex flex-wrap items-center justify-center gap-2"
+            >
+              {/* ป้ายใหญ่แจ้งให้เลือกทิ้งไพ่ในมือ */}
+              <div className="cozy-glass rounded-[22px] px-5 sm:px-7 py-2.5 sm:py-3 border-2 border-[#D98A4E]/75 shadow-xl flex items-center gap-2.5">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FDECD8] text-[#D98A4E] flex items-center justify-center shrink-0">
+                  <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 animate-bounce" />
                 </span>
-                <span>
-                  เก็บ {discardTop.rank} {discardSuit.shortName}
-                  {discardHint?.canKnockWithIt ? ' • น็อก!' : ''}
-                </span>
-              </button>
-            )}
+                <div className="text-left">
+                  <p className="text-sm sm:text-base font-extrabold text-[#3B312B] leading-tight">
+                    เลือกทิ้งไพ่ในมือ
+                  </p>
+                  <p className="text-[11px] sm:text-xs font-semibold text-[#7D6C5E] leading-tight mt-0.5">
+                    ปัดไพ่ขึ้น หรือ แตะไพ่ 2 ครั้งเพื่อส่งให้คนถัดไป
+                  </p>
+                </div>
+              </div>
+
+              {/* ปุ่มประกาศน็อกขนาดใหญ่ (เมื่อครบ 3 คู่) */}
+              {canKnock && (
+                <motion.button
+                  type="button"
+                  disabled={busy}
+                  onClick={onDeclareKnock}
+                  initial={{ scale: 0.92 }}
+                  animate={{ scale: [1, 1.05, 1] }}
+                  transition={{ repeat: Infinity, duration: 1.35 }}
+                  className="px-5 sm:px-6 py-3 rounded-[22px] text-sm sm:text-base font-extrabold text-white shadow-xl border-2 border-[#FEF5D6] flex items-center gap-2"
+                  style={{ background: 'linear-gradient(135deg, #D49A2A, #D98A4E)' }}
+                >
+                  <Crown className="w-5 h-5" />
+                  <span>ประกาศน็อก! (ครบ 3 คู่)</span>
+                </motion.button>
+              )}
+
+              {/* ปุ่มกดยืนยันทิ้งใบที่เลือกอยู่ */}
+              {canDiscard && selectedCardId && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const targetCard = displayCards.find((c) => c.id === selectedCardId);
+                    if (targetCard) triggerDiscardWithRect(targetCard);
+                  }}
+                  className="px-4 sm:px-5 py-3 rounded-[22px] text-sm font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-lg flex items-center gap-1.5 active:scale-95 transition-transform"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                  <span>ทิ้งใบที่เลือก</span>
+                </button>
+              )}
+            </motion.div>
+          )
+        ) : (
+          <div className="cozy-glass rounded-full px-4 sm:px-5 py-2 shadow-md flex items-center gap-2 text-xs sm:text-sm font-bold text-[#5B4D42]">
+            <Hand className="w-4 h-4 text-[#7D6C5E] shrink-0" />
+            <span>
+              รอตา {activeSeat?.avatar} {activeSeat?.name} • ในมือคุณจับคู่แล้ว {analysis.pairCount}/3 คู่
+            </span>
           </div>
-        )}
-
-        {/* ปุ่มประกาศน็อก */}
-        {canKnock && (
-          <motion.button
-            type="button"
-            disabled={busy}
-            onClick={onDeclareKnock}
-            initial={{ scale: 0.9 }}
-            animate={{ scale: [1, 1.05, 1] }}
-            transition={{ repeat: Infinity, duration: 1.4 }}
-            className="px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold text-white shadow-xl border-2 border-[#FEF5D6] flex items-center gap-1.5"
-            style={{ background: 'linear-gradient(135deg, #D49A2A, #D98A4E)' }}
-          >
-            <Crown className="w-4 h-4" />
-            <span>ประกาศน็อก! (ครบ 3 คู่)</span>
-          </motion.button>
-        )}
-
-        {/* ปุ่มยืนยันทิ้งใบที่เลือกอยู่ */}
-        {canDiscard && selectedCardId && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              const targetCard = displayCards.find((c) => c.id === selectedCardId);
-              if (targetCard) triggerDiscardWithRect(targetCard);
-            }}
-            className="px-3.5 py-1.5 rounded-full text-xs font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-md flex items-center gap-1 active:scale-95 transition-transform"
-          >
-            <ArrowUp className="w-3.5 h-3.5" />
-            <span>ทิ้งใบที่เลือก</span>
-          </button>
         )}
       </div>
 
@@ -276,7 +291,7 @@ export default function CardHandTray({
                     layout
                     initial={
                       isNewlyWarped
-                        ? { opacity: 0, y: -38, scale: 0.42, filter: 'brightness(2)' }
+                        ? { opacity: 0, y: 0, scale: 0.86, filter: 'brightness(2.4)' }
                         : { opacity: 0, y: 34, scale: 0.85 }
                     }
                     animate={{
@@ -288,14 +303,14 @@ export default function CardHandTray({
                     }}
                     exit={{
                       opacity: 0,
-                      scale: 0.65,
-                      y: -24,
-                      filter: 'brightness(1.8) blur(4px)',
-                      transition: { duration: 0.22 }
+                      scale: 1.15,
+                      y: -14,
+                      filter: 'brightness(2.5) blur(6px)',
+                      transition: { duration: 0.16 }
                     }}
                     transition={
                       isNewlyWarped
-                        ? { type: 'spring', stiffness: 290, damping: 20, delay: 0.28 }
+                        ? { type: 'spring', stiffness: 320, damping: 22, delay: 0.4 }
                         : { type: 'spring', stiffness: 380, damping: 26 }
                     }
                     drag={canDiscard && !busy ? 'y' : false}
@@ -322,10 +337,8 @@ export default function CardHandTray({
                     {/* ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองไพ่ที่คู่กัน */}
                     {pairInfo && (
                       <div className="absolute -inset-1.5 sm:-inset-2 pointer-events-none">
-                        {/* รัศมีเพลิงเวทด้านหลังการ์ด */}
                         <div className="magic-flame-halo absolute inset-0 rounded-[20px] sm:rounded-[24px]" />
 
-                        {/* เปลวเวทมนตร์พลิ้วไหว 3 ยอดเหนือขอบบนไพ่ */}
                         <div
                           className="magic-flame-wisp absolute -top-3 left-[16%] w-4 h-7 sm:w-5 sm:h-9"
                           style={{ animationDelay: '0s' }}
@@ -339,7 +352,6 @@ export default function CardHandTray({
                           style={{ animationDelay: '0.9s' }}
                         />
 
-                        {/* ละอองประกายเวทลอยขึ้นช้าๆ */}
                         <span
                           className="magic-mote absolute top-1 left-[22%] w-1.5 h-1.5"
                           style={{ animationDelay: '0.1s' }}
@@ -353,7 +365,6 @@ export default function CardHandTray({
                           style={{ animationDelay: '1.35s' }}
                         />
 
-                        {/* ขอบเวทมนตร์เรืองแสงไล่เฉดสองสี */}
                         <div className="magic-flame-rim absolute inset-[3px] sm:inset-[4px] rounded-[17px] sm:rounded-[22px] opacity-90" />
                       </div>
                     )}
@@ -381,30 +392,28 @@ export default function CardHandTray({
                           : `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
                       }}
                     >
-                      {/* แฟลชแสงสว่างเมื่อไพ่เพิ่งวาร์ปจากกองกลางเข้ามือ */}
+                      {/* แสงวาบบนหน้าไพ่ตอนวาร์ปลงช่องเสร็จพอดี */}
                       {isNewlyWarped && (
                         <div
                           className="card-warp-flash-overlay absolute inset-0 rounded-[14px] sm:rounded-[18px] pointer-events-none z-30"
                           style={{
-                            background: `radial-gradient(circle, #FFFDF9 15%, ${suit.sparkColor} 65%, transparent 100%)`
+                            animationDelay: '0.4s',
+                            background: `radial-gradient(circle, #FFFFFF 22%, ${suit.sparkColor} 68%, transparent 100%)`
                           }}
                         />
                       )}
 
-                      {/* ป้ายลอยเมื่อกำลังปัดขึ้นหรือแตะเลือก */}
                       {(isDragging || isSelected) && canDiscard && (
                         <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FFFDF9] text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40">
                           {isDragging ? 'ปล่อยเพื่อสลายทิ้ง ↑' : 'ปัดขึ้น / แตะทิ้ง'}
                         </div>
                       )}
 
-                      {/* กรอบตกแต่งด้านในบางๆ */}
                       <div
                         className="absolute inset-1 rounded-[11px] sm:rounded-[14px] border pointer-events-none opacity-65"
                         style={{ borderColor: suit.borderColor }}
                       />
 
-                      {/* แถวบน: ตัวเลข + ไอคอนเบอร์รี่มุมขวา */}
                       <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
                         <span
                           className="text-sm sm:text-lg font-black tracking-tight"
@@ -419,7 +428,6 @@ export default function CardHandTray({
                         />
                       </div>
 
-                      {/* ตรงกลาง: ไอคอนผลไม้น่ารัก + ป้ายคู่ไล่เฉดสองสี */}
                       <div className="relative z-10 flex flex-col items-center justify-center my-auto">
                         <div
                           className="w-9 h-9 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
@@ -451,7 +459,6 @@ export default function CardHandTray({
                         )}
                       </div>
 
-                      {/* แถวล่าง: ชื่อผลไม้ย่อ + ตัวเลขมุมขวาล่าง */}
                       <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
                         <span
                           className="hidden sm:inline text-[9px] font-bold opacity-80"

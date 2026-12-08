@@ -60,10 +60,9 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // ล้างสถานะแฟลชไพ่ใบใหม่หลังวาร์ปเสร็จ
   useEffect(() => {
     if (!newlyDrawnCardId) return;
-    const t = setTimeout(() => setNewlyDrawnCardId(null), 950);
+    const t = setTimeout(() => setNewlyDrawnCardId(null), 1150);
     return () => clearTimeout(t);
   }, [newlyDrawnCardId]);
 
@@ -203,21 +202,18 @@ export default function App() {
     if (!action?.at || action.at === lastActionAtRef.current) return;
     lastActionAtRef.current = action.at;
 
-    // ของตัวเองถูกยิงเอฟเฟกต์จากจุดการ์ดจริงไปแล้ว
     if (action.seatIndex === mySeatIndex) return;
 
     if (action.type === 'draw_deck') {
       const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.45, window.innerHeight * 0.45);
-      const to = getAnchorCenter(
-        `[data-seat-index="${action.seatIndex}"]`,
-        window.innerWidth * 0.5,
-        window.innerHeight * 0.25
-      );
+      const seatSel = `[data-seat-index="${action.seatIndex}"]`;
+      const to = getAnchorCenter(seatSel, window.innerWidth * 0.5, window.innerHeight * 0.25);
       vfxRef.current?.triggerDeckWarp({
         fromX: from.x,
         fromY: from.y,
         toX: to.x,
         toY: to.y,
+        targetSelector: seatSel,
         colorA: '#D98A4E',
         colorB: '#FEF5D6'
       });
@@ -234,6 +230,7 @@ export default function App() {
         fromY: from.y,
         toX: to.x,
         toY: to.y,
+        targetSelector: '[data-vfx-anchor="discard"]',
         color: suit.color,
         sparkColor: suit.sparkColor
       });
@@ -279,58 +276,93 @@ export default function App() {
     setPaletteOpen(false);
   };
 
-  // จั่วจากกองกลาง -> ระเบิดแสงแล้ววาร์ปเข้ามือ
+  // จั่วจากกองไพ่ -> วาบแสงทันทีที่กองกลาง แล้ววาร์ปไปรวมตัวตรงตำแหน่งไพ่ใบใหม่ในมือ + วาบแสงอีกครั้ง
   const handleDrawDeck = () => {
     if (snapshot?.status !== 'playing') {
       showToast('กดพร้อมครบทุกคน (อย่างน้อย 2 คน) เพื่อเริ่มแจกไพ่');
       return;
     }
 
+    const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.44, window.innerHeight * 0.44);
+    if (privateHand?.canDrawDeck) {
+      vfxRef.current?.triggerInstantFlash({
+        x: from.x,
+        y: from.y,
+        maxRadius: 100,
+        colorA: '#D98A4E',
+        colorB: '#FEF5D6'
+      });
+    }
+
     emitGameAction('game:draw_deck', {}, (res) => {
       const drawn = res.card;
       const suit = drawn ? SUIT_META[drawn.suit] || SUIT_META.hearts : null;
-      const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.44, window.innerHeight * 0.44);
-      const to = getAnchorCenter('[data-vfx-anchor="hand"]', window.innerWidth * 0.5, window.innerHeight * 0.84);
+      const fallbackHand = getAnchorCenter('[data-vfx-anchor="hand"]', window.innerWidth * 0.5, window.innerHeight * 0.84);
+      const cardSelector = drawn?.id ? `[data-card-id="${drawn.id}"]` : '[data-vfx-anchor="hand"]';
 
       if (drawn?.id) setNewlyDrawnCardId(drawn.id);
 
-      vfxRef.current?.triggerDeckWarp({
-        fromX: from.x,
-        fromY: from.y,
-        toX: to.x,
-        toY: to.y,
-        colorA: suit?.color || '#D98A4E',
-        colorB: suit?.sparkColor || '#FEF5D6'
+      // รอ 1 เฟรมให้ DOM ของไพ่ใบใหม่เข้าที่ แล้วส่งลำแสงล็อกเป้าติดตามพิกัดการ์ดจริงทุกเฟรม
+      requestAnimationFrame(() => {
+        const target = getAnchorCenter(cardSelector, fallbackHand.x, fallbackHand.y);
+        vfxRef.current?.triggerDeckWarp({
+          fromX: from.x,
+          fromY: from.y,
+          toX: target.x,
+          toY: target.y,
+          targetSelector: cardSelector,
+          skipOriginFlash: true,
+          colorA: suit?.color || '#D98A4E',
+          colorB: suit?.sparkColor || '#FEF5D6'
+        });
       });
     });
   };
 
+  // หยิบจากไพ่ทิ้ง -> วาบแสงที่กองทิ้งแล้ววาร์ปลงตำแหน่งไพ่ใบใหม่ในมือ
   const handleTakeDiscard = () => {
     if (snapshot?.status !== 'playing') {
       showToast('กองไพ่ทิ้ง — เมื่อเริ่มเกมสามารถเก็บใบล่าสุดจากจุดนี้ได้');
       return;
     }
 
+    const from = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
+    const topSuit = snapshot?.discardTop ? SUIT_META[snapshot.discardTop.suit] : null;
+    if (privateHand?.canTakeDiscard) {
+      vfxRef.current?.triggerInstantFlash({
+        x: from.x,
+        y: from.y,
+        maxRadius: 94,
+        colorA: topSuit?.color || '#2A9D8F',
+        colorB: topSuit?.sparkColor || '#DCF5F0'
+      });
+    }
+
     emitGameAction('game:take_discard', {}, (res) => {
       const taken = res.card;
       const suit = taken ? SUIT_META[taken.suit] || SUIT_META.hearts : null;
-      const from = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
-      const to = getAnchorCenter('[data-vfx-anchor="hand"]', window.innerWidth * 0.5, window.innerHeight * 0.84);
+      const fallbackHand = getAnchorCenter('[data-vfx-anchor="hand"]', window.innerWidth * 0.5, window.innerHeight * 0.84);
+      const cardSelector = taken?.id ? `[data-card-id="${taken.id}"]` : '[data-vfx-anchor="hand"]';
 
       if (taken?.id) setNewlyDrawnCardId(taken.id);
 
-      vfxRef.current?.triggerDeckWarp({
-        fromX: from.x,
-        fromY: from.y,
-        toX: to.x,
-        toY: to.y,
-        colorA: suit?.color || '#2A9D8F',
-        colorB: suit?.sparkColor || '#DCF5F0'
+      requestAnimationFrame(() => {
+        const target = getAnchorCenter(cardSelector, fallbackHand.x, fallbackHand.y);
+        vfxRef.current?.triggerDeckWarp({
+          fromX: from.x,
+          fromY: from.y,
+          toX: target.x,
+          toY: target.y,
+          targetSelector: cardSelector,
+          skipOriginFlash: true,
+          colorA: suit?.color || '#2A9D8F',
+          colorB: suit?.sparkColor || '#DCF5F0'
+        });
       });
     });
   };
 
-  // ทิ้งไพ่ -> สลายเป็นละอองแสงแล้วลอยไปรวมตัวเป็นไพ่ที่กองทิ้ง
+  // ทิ้งไพ่ -> แสงกะพริบวาบ + ระเบิดสลายฟุ้งที่มือ แล้วลอยไปรวมตัวที่กองไพ่ทิ้ง 3D
   const handleDiscardCard = (card, sourceRect) => {
     if (!card?.id) return;
     const suit = SUIT_META[card.suit] || SUIT_META.hearts;
@@ -342,6 +374,7 @@ export default function App() {
       fromY: window.innerHeight * 0.84,
       toX: to.x,
       toY: to.y,
+      targetSelector: '[data-vfx-anchor="discard"]',
       color: suit.color,
       sparkColor: suit.sparkColor
     });
@@ -420,7 +453,7 @@ export default function App() {
 
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* เลเยอร์ Canvas เวทมนตร์: ระเบิดแสงวาร์ป + ไพ่สลายลอยรวมตัว */}
+      {/* เลเยอร์ Canvas เวทมนตร์: แสงวาบ 2 จังหวะ + วาร์ปล็อกเป้า + สลายฟุ้งรวมตัว */}
       <CardMagicVfxLayer ref={vfxRef} />
 
       {/* กึ่งกลางด้านบน: Animated Toast Banner */}
@@ -483,7 +516,7 @@ export default function App() {
         />
       )}
 
-      {/* ถาดไพ่ 5-6 ใบ */}
+      {/* ถาดไพ่ 5-6 ใบ + ป้ายคำชี้แจงใหญ่ชัดเจน */}
       <CardHandTray
         snapshot={snapshot}
         privateHand={privateHand}
