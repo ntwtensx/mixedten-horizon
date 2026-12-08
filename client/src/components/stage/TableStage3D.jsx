@@ -1,20 +1,13 @@
 import React, { useMemo } from 'react';
-import { Sparkles, Layers } from 'lucide-react';
+import { Sparkles, Layers, CheckCircle2, Clock } from 'lucide-react';
 import Css3DPrism from './Css3DPrism';
 import { buildGradientCss } from '../utils/theme';
 
-/**
- * พิกัด 4 ตำแหน่งรอบโต๊ะทรงกลมหลังหมุน rotateZ(45deg) + rotateX(48deg):
- * - relativeIndex 0 (77.6%, 77.6%) -> กลางล่างหน้าจอเสมอ (ตำแหน่งของตัวผู้เล่นเอง)
- * - relativeIndex 1 (22.4%, 77.6%) -> กลางซ้าย
- * - relativeIndex 2 (22.4%, 22.4%) -> กลางบน (ฝั่งตรงข้าม)
- * - relativeIndex 3 (77.6%, 22.4%) -> กลางขวา
- */
 const RELATIVE_SEAT_SLOTS = [
-  { key: 'bottom-center', left: '78.2%', top: '78.2%', label: 'หน้าจอคุณ' },
-  { key: 'left-center', left: '21.8%', top: '78.2%', label: 'ซ้าย' },
-  { key: 'top-center', left: '21.8%', top: '21.8%', label: 'ตรงข้าม' },
-  { key: 'right-center', left: '78.2%', top: '21.8%', label: 'ขวา' }
+  { key: 'bottom-center', left: '78.2%', top: '78.2%' },
+  { key: 'left-center', left: '21.8%', top: '78.2%' },
+  { key: 'top-center', left: '21.8%', top: '21.8%' },
+  { key: 'right-center', left: '78.2%', top: '21.8%' }
 ];
 
 export default function TableStage3D({
@@ -39,8 +32,10 @@ export default function TableStage3D({
   const deckCount = snapshot?.deckCount ?? 52;
   const deckPrismHeight = Math.max(10, Math.round((deckCount / 52) * 34));
   const seats = snapshot?.seats || [];
+  const status = snapshot?.status || 'waiting';
+  const countdownSec = snapshot?.countdownSec;
 
-  // หาที่นั่งของผู้เล่นปัจจุบัน เพื่อหมุนโต๊ะให้ตัวเราอยู่กลางล่าง (relativeIndex = 0) เสมอ
+  // หมุนโต๊ะให้ที่นั่งของผู้เล่นปัจจุบันอยู่กลางล่างหน้าจอเสมอ
   const mySeatIndex = useMemo(() => {
     if (!myPlayerId) return 0;
     const found = seats.find((s) => s.occupied && s.playerId === myPlayerId);
@@ -55,6 +50,7 @@ export default function TableStage3D({
             seatIndex: idx,
             occupied: false,
             online: false,
+            ready: false,
             name: `ที่นั่งว่าง #${idx + 1}`,
             avatar: '🪑',
             cardCount: 0,
@@ -81,9 +77,8 @@ export default function TableStage3D({
         {/* เงาเบลอทรงกลมใต้โต๊ะระดับ translateZ(-48px) */}
         <div className="board-ambient-shadow-round absolute -inset-8 pointer-events-none" />
 
-        {/* แผ่นโต๊ะเซรามิกทรงกลม (Round Warm Ceramic Tabletop) */}
+        {/* แผ่นโต๊ะเซรามิกทรงกลม */}
         <div className="ceramic-slab-round relative w-full h-full preserve-3d">
-          {/* วงแหวนขอบไม้/ผ้าสักหลาดชั้นนอก */}
           <div
             className="absolute inset-6 rounded-full border border-[#EFE7DB] pointer-events-none"
             style={{
@@ -93,10 +88,35 @@ export default function TableStage3D({
             }}
           />
 
-          {/* วงแหวนเส้นประตกแต่งตรงกลางโต๊ะ */}
-          <div className="absolute inset-[24%] rounded-full border border-dashed border-[#DFD2BE]/80 pointer-events-none" />
+          {/* วงแหวนประตกแต่งกลางโต๊ะ (เปลี่ยนสีเขียวมิ้นต์เมื่อกำลังเล่น) */}
+          <div
+            className={`absolute inset-[24%] rounded-full border border-dashed pointer-events-none transition-colors duration-500 ${
+              status === 'playing'
+                ? 'border-[#2A9D8F]/60'
+                : status === 'starting'
+                  ? 'border-[#D98A4E]/80'
+                  : 'border-[#DFD2BE]/80'
+            }`}
+          />
 
-          {/* กองจั่ว 3D Prism (จัดวางฝั่งซ้ายของกึ่งกลางหน้าจอ) */}
+          {/* ป้ายนับถอยหลัง 3-2-1 ลอยเหนือกลางโต๊ะแบบ Upright Billboarding */}
+          {status === 'starting' && countdownSec && (
+            <div
+              className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d z-20"
+              style={{ transform: 'translate(-50%, -50%) translateZ(92px)' }}
+            >
+              <div className="billboard-upright flex flex-col items-center">
+                <div className="w-20 h-20 rounded-full bg-[#FFFDF9]/95 border-4 border-[#D98A4E] shadow-2xl flex flex-col items-center justify-center animate-bounce">
+                  <span className="text-[10px] font-bold text-[#7D6C5E] leading-none">เริ่มใน</span>
+                  <span className="text-3xl font-extrabold text-[#D98A4E] leading-none mt-0.5">
+                    {countdownSec}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* กองจั่ว 3D Prism */}
           <div
             className="absolute preserve-3d"
             style={{
@@ -113,7 +133,7 @@ export default function TableStage3D({
               sideColor="#E6D7C3"
               borderRadius={14}
               onClick={onInspectDeck}
-              title="กองจั่วกลาง (52 ใบ)"
+              title="กองจั่วกลาง"
             >
               <div className="w-[58px] h-[84px] rounded-[10px] border border-white/60 bg-white/15 flex flex-col items-center justify-center text-white">
                 <Layers className="w-5 h-5 mb-1 drop-shadow-sm" />
@@ -132,7 +152,7 @@ export default function TableStage3D({
             </div>
           </div>
 
-          {/* แท่นไพ่ทิ้งล่าสุด 3D Prism (จัดวางฝั่งขวาของกึ่งกลางหน้าจอ) */}
+          {/* แท่นไพ่ทิ้งล่าสุด 3D Prism */}
           <div
             className="absolute preserve-3d"
             style={{
@@ -174,10 +194,10 @@ export default function TableStage3D({
             </div>
           </div>
 
-          {/* 4 ที่นั่งผู้เล่นรอบขอบโต๊ะกลม — ตำแหน่ง relIdx 0 คือผู้เล่นคนปัจจุบันอยู่กลางล่างเสมอ */}
+          {/* 4 ที่นั่งรอบโต๊ะกลม */}
           {orderedSeats.map(({ relIdx, slot, seat }) => {
             const isMe = Boolean(myPlayerId && seat.occupied && seat.playerId === myPlayerId);
-            const isActiveTurn = snapshot?.status === 'playing' && snapshot?.activeSeatIndex === seat.seatIndex;
+            const isActiveTurn = status === 'playing' && snapshot?.activeSeatIndex === seat.seatIndex;
             const gradient = buildGradientCss(seat.theme);
 
             return (
@@ -191,21 +211,32 @@ export default function TableStage3D({
                   transform: 'translate(-50%, -50%) translateZ(8px)'
                 }}
               >
-                {/* แสงออร่าวงแหวนใต้ที่นั่งของตัวเรา */}
-                {isMe && (
+                {/* แสงออร่าใต้ที่นั่ง (สีผู้เล่น หรือเขียวมิ้นต์ตอนถึงตา) */}
+                {(isMe || isActiveTurn || (seat.occupied && seat.ready && status !== 'playing')) && (
                   <div
-                    className="absolute -inset-2.5 rounded-full opacity-45 blur-md pointer-events-none"
-                    style={{ background: gradient }}
+                    className={`absolute -inset-2.5 rounded-full blur-md pointer-events-none transition-opacity duration-300 ${
+                      isActiveTurn ? 'opacity-70 animate-pulse' : 'opacity-45'
+                    }`}
+                    style={{
+                      background: isActiveTurn
+                        ? 'linear-gradient(135deg, #2A9D8F, #5A9A6E)'
+                        : gradient
+                    }}
                   />
                 )}
 
-                {/* แท่นรองนั่งเซรามิกทรงกลม */}
+                {/* แท่นเซรามิกทรงกลม */}
                 <div
                   className={`ceramic-seat-disc relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
                     isMe ? 'w-[86px] h-[86px]' : 'w-[74px] h-[74px]'
-                  } ${isActiveTurn ? 'ring-2 ring-[#2A9D8F]' : ''}`}
+                  } ${
+                    isActiveTurn
+                      ? 'ring-4 ring-[#2A9D8F]'
+                      : seat.occupied && seat.ready && status !== 'playing'
+                        ? 'ring-2 ring-[#5A9A6E]'
+                        : ''
+                  }`}
                 >
-                  {/* โทเท็มสีไล่เฉดประจำตัวผู้เล่นบนระนาบ 3D */}
                   <div
                     className={`${
                       isMe ? 'w-12 h-12' : 'w-10 h-10'
@@ -217,15 +248,15 @@ export default function TableStage3D({
                   />
                 </div>
 
-                {/* ป้ายตัวละคร & ชื่อแบบ Upright Billboarding ตั้งตรงหาผู้เล่นตลอดเวลา */}
+                {/* ป้าย Upright Billboarding */}
                 <div
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 54 : 46}px)` }}
+                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 58 : 50}px)` }}
                 >
                   <div className="billboard-upright flex flex-col items-center">
                     <div
                       className={`relative rounded-2xl border-2 border-white shadow-lg flex items-center justify-center transition-all duration-500 ${
-                        isMe ? 'w-13 h-13 px-2.5 py-2 text-2xl' : 'w-11 h-11 text-xl'
+                        isMe ? 'w-12 h-12 text-2xl' : 'w-11 h-11 text-xl'
                       }`}
                       style={{
                         background: seat.occupied ? gradient : '#FFFDF9'
@@ -251,6 +282,42 @@ export default function TableStage3D({
                       {isMe && <span className="text-[#FDECD8]">★ คุณ:</span>}
                       <span>{seat.name}</span>
                     </div>
+
+                    {/* แท็กสถานะ: กดพร้อม / จำนวนไพ่ในรอบ */}
+                    {seat.occupied && status !== 'playing' && (
+                      <div
+                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[10px] font-bold flex items-center gap-1 ${
+                          seat.ready
+                            ? 'bg-[#DCF5F0] text-[#2A9D8F]'
+                            : 'bg-[#F7F1E8]/95 text-[#7D6C5E]'
+                        }`}
+                      >
+                        {seat.ready ? (
+                          <>
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>พร้อมแล้ว</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="w-3 h-3" />
+                            <span>รอกดพร้อม</span>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {seat.occupied && status === 'playing' && (
+                      <div
+                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[10px] font-bold flex items-center gap-1 ${
+                          isActiveTurn
+                            ? 'bg-[#2A9D8F] text-white'
+                            : 'bg-[#FEF5D6] text-[#B07A16]'
+                        }`}
+                      >
+                        <span>🃏 {seat.cardCount} ใบ</span>
+                        {isActiveTurn && <span>• ถึงตา!</span>}
+                      </div>
+                    )}
 
                     {relIdx === 0 && !seat.occupied && (
                       <span className="mt-0.5 text-[10px] font-medium text-[#7D6C5E] bg-[#FFFDF9]/85 px-2 py-0.5 rounded-full">

@@ -7,6 +7,7 @@ export function createEmptySeat(seatIndex) {
     seatIndex,
     occupied: false,
     online: false,
+    ready: false,
     playerId: null,
     name: `ที่นั่งว่าง #${seatIndex + 1}`,
     avatar: '🪑',
@@ -23,8 +24,10 @@ export const memoryStore = {
     roomId: GAME_CONFIG.ROOM_ID_DEFAULT,
     atmosphere: 'warm-cream',
     roundNumber: 1,
-    status: 'waiting',
+    status: 'waiting', // 'waiting' | 'starting' | 'playing' | 'round_over'
+    countdownSec: null,
     activeSeatIndex: 0,
+    firstPlayerSeatIndex: null,
     seats: [0, 1, 2, 3].map((idx) => createEmptySeat(idx)),
     deckCount: 52,
     discardPile: []
@@ -35,7 +38,7 @@ export const memoryStore = {
       type: 'system',
       actorName: 'โต๊ะจับคู่ผสมสิบ',
       actorAvatar: '🎴',
-      message: 'เปิดโต๊ะกลมจับคู่ผสมสิบแล้ว เข้าระบบเพื่อรับที่นั่งอัตโนมัติได้เลย',
+      message: 'เปิดโต๊ะกลมจับคู่ผสมสิบแล้ว เข้าระบบและกดพร้อมเพื่อเริ่มรอบได้เลย',
       accent: '#D98A4E',
       createdAt: new Date().toISOString()
     }
@@ -56,7 +59,13 @@ export function isMongoConnected() {
   return dbStatus.connected && mongoose.connection.readyState === 1;
 }
 
-export async function pushActivityLog({ type = 'system', actorName = 'โต๊ะจับคู่ผสมสิบ', actorAvatar = '✨', message, accent = '#D98A4E' }) {
+export async function pushActivityLog({
+  type = 'system',
+  actorName = 'โต๊ะจับคู่ผสมสิบ',
+  actorAvatar = '✨',
+  message,
+  accent = '#D98A4E'
+}) {
   const entry = {
     id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     type,

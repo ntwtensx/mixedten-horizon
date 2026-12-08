@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
@@ -9,6 +9,7 @@ import ProfileHud from './components/hud/ProfileHud';
 import LeaderboardHud from './components/hud/LeaderboardHud';
 import ActivityLogHud from './components/hud/ActivityLogHud';
 import AmbienceControlHud from './components/hud/AmbienceControlHud';
+import RoundControlBar from './components/hud/RoundControlBar';
 import AuthModal from './components/modals/AuthModal';
 import ThemePickerModal from './components/modals/ThemePickerModal';
 
@@ -21,15 +22,15 @@ export default function App() {
   const [atmosphere, setAtmosphere] = useState('warm-cream');
   const [vfxEnabled, setVfxEnabled] = useState(true);
   const [toast, setToast] = useState(null);
+  const [actionBusy, setActionBusy] = useState(false);
 
-  // Auth & Session State
   const [player, setPlayer] = useState(null);
   const [mySeatIndex, setMySeatIndex] = useState(-1);
   const [authReady, setAuthReady] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const showToast = useCallback((text) => {
-    setToast({ id: Date.now(), text });
+    setToast({ id: Date.now() + Math.random(), text });
   }, []);
 
   useEffect(() => {
@@ -38,7 +39,6 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // ฟังก์ชันส่งคำสั่งจัดที่นั่งอัตโนมัติผ่าน Socket
   const joinTableAsPlayer = useCallback(
     (targetPlayer) => {
       const socket = socketRef.current;
@@ -51,7 +51,7 @@ export default function App() {
           if (res.spectator) {
             showToast('โต๊ะเต็ม 4 ที่นั่งแล้ว — เข้าสู่โหมดรับชมข้างโต๊ะ');
           } else {
-            showToast(`จัดคุณเข้าที่นั่ง #${res.seatIndex + 1} (ตำแหน่งกลางหน้าจอของคุณ) เรียบร้อย`);
+            showToast(`จัดคุณเข้าที่นั่ง #${res.seatIndex + 1} (กลางล่างหน้าจอของคุณ) เรียบร้อย`);
           }
         }
       });
@@ -59,7 +59,6 @@ export default function App() {
     [showToast]
   );
 
-  // 1) เชื่อมต่อ Socket.io
   useEffect(() => {
     const socket = io('/', { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
@@ -113,7 +112,6 @@ export default function App() {
     return () => socket.disconnect();
   }, [showToast]);
 
-  // 2) กู้คืนเซสชันอัตโนมัติจาก localStorage
   useEffect(() => {
     const restoreSession = async () => {
       const savedId = localStorage.getItem(STORAGE_KEY);
@@ -145,12 +143,14 @@ export default function App() {
     restoreSession();
   }, [joinTableAsPlayer]);
 
-  // อัปเดต mySeatIndex เมื่อ snapshot เปลี่ยน
-  useEffect(() => {
-    if (!player || !snapshot?.seats) return;
-    const found = snapshot.seats.find((s) => s.occupied && s.playerId === player.playerId);
-    setMySeatIndex(found ? found.seatIndex : -1);
+  const mySeat = useMemo(() => {
+    if (!player || !snapshot?.seats) return null;
+    return snapshot.seats.find((s) => s.occupied && s.playerId === player.playerId) || null;
   }, [player, snapshot]);
+
+  useEffect(() => {
+    setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
+  }, [mySeat]);
 
   const handleAuthenticated = (loggedPlayer) => {
     localStorage.setItem(STORAGE_KEY, loggedPlayer.playerId);
@@ -166,6 +166,33 @@ export default function App() {
     setPlayer(null);
     setMySeatIndex(-1);
     setPaletteOpen(false);
+  };
+
+  const handleToggleReady = () => {
+    if (!player || !socketRef.current?.connected) return;
+    setActionBusy(true);
+    socketRef.current.emit('player:toggle_ready', { playerId: player.playerId }, (res) => {
+      setActionBusy(false);
+      if (res && !res.ok && res.error) showToast(res.error);
+    });
+  };
+
+  const handleStartRound = () => {
+    if (!player || !socketRef.current?.connected) return;
+    setActionBusy(true);
+    socketRef.current.emit('game:start_round', { playerId: player.playerId }, (res) => {
+      setActionBusy(false);
+      if (res && !res.ok && res.error) showToast(res.error);
+    });
+  };
+
+  const handleResetLobby = () => {
+    if (!player || !socketRef.current?.connected) return;
+    setActionBusy(true);
+    socketRef.current.emit('game:reset_lobby', { playerId: player.playerId }, (res) => {
+      setActionBusy(false);
+      if (res && !res.ok && res.error) showToast(res.error);
+    });
   };
 
   const handleSaveTheme = async ({ theme, avatar }) => {
@@ -201,27 +228,36 @@ export default function App() {
         atmosphere === 'warm-cream' ? 'ambient-warm-cream' : 'ambient-misty-sage'
       }`}
     >
-      {/* ละอองแสงชั้นหลัง */}
       <AtmosphereCanvas layer="back" atmosphere={atmosphere} enabled={vfxEnabled} />
 
-      {/* โต๊ะกลม 3D Isometric (หมุนมุมมองให้ที่นั่งผู้เล่นอยู่กลางล่างเสมอ) */}
       <TableStage3D
         snapshot={snapshot}
         myPlayerId={player?.playerId}
-        onInspectDeck={() => showToast('กองจั่วกลาง (52 ใบ) — พร้อมเชื่อมต่อการแจกไพ่ 6/5 ใบใน Phase 3')}
+        onInspectDeck={() =>
+          showToast(
+            snapshot?.status === 'playing'
+              ? `กองจั่วกลางเหลือ ${snapshot.deckCount} ใบ — พร้อมเชื่อมต่อการจั่วไพ่จริงใน Phase 3`
+              : 'กองจั่วกลาง (52 ใบ) — กดพร้อมครบทุกคนเพื่อเริ่มแจกไพ่'
+          )
+        }
         onInspectDiscard={() => showToast('กองไพ่ทิ้ง — เก็บได้เฉพาะใบล่าสุดที่คนก่อนหน้าเพิ่งทิ้ง')}
         onInspectSeat={(seat, isMe) => {
           if (isMe) {
             setPaletteOpen(true);
           } else if (seat.occupied) {
-            showToast(`${seat.name} • ชนะ ${seat.wins} รอบ • ${seat.coins} เหรียญ`);
+            const statusText =
+              snapshot?.status === 'playing'
+                ? `ถือไพ่ ${seat.cardCount} ใบ`
+                : seat.ready
+                  ? 'พร้อมแล้ว ✓'
+                  : 'รอกดพร้อม';
+            showToast(`${seat.name} (${statusText}) • ชนะ ${seat.wins} รอบ`);
           } else {
             showToast('ที่นั่งว่าง — เมื่อผู้เล่นใหม่เข้าระบบจะถูกจัดเข้ามานั่งอัตโนมัติ');
           }
         }}
       />
 
-      {/* ละอองแสงชั้นหน้า */}
       <AtmosphereCanvas layer="front" atmosphere={atmosphere} enabled={vfxEnabled} />
 
       {/* กึ่งกลางด้านบน: Animated Toast Banner */}
@@ -269,10 +305,19 @@ export default function App() {
         onToggleVfx={() => setVfxEnabled((v) => !v)}
       />
 
-      {/* หน้าต่างเข้าสู่ระบบ / สร้างบัญชี (PIN 4 หลัก) */}
+      {/* แถบกดพร้อม (Ready) & เริ่มรอบเกมตรงกลางล่าง */}
+      <RoundControlBar
+        snapshot={snapshot}
+        player={player}
+        mySeat={mySeat}
+        onToggleReady={handleToggleReady}
+        onStartRound={handleStartRound}
+        onResetLobby={handleResetLobby}
+        busy={actionBusy}
+      />
+
       <AuthModal open={authReady && !player} onAuthenticated={handleAuthenticated} />
 
-      {/* หน้าต่างปรับเฉดสีประจำตัวแบบ Real-time */}
       <ThemePickerModal
         open={paletteOpen}
         player={player}
