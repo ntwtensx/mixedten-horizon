@@ -756,7 +756,7 @@ export default function App() {
 
   return (
     <div className="ambient-cozy-fancy relative w-screen h-[100dvh] overflow-hidden">
-      <AtmosphereCanvas layer="back" enabled={vfxEnabled} />
+      <AtmosphereCanvas layer="back" enabled={vfxEnabled} paused={hasActiveDuel} />
 
       {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
       <AnimatePresence>
@@ -803,7 +803,7 @@ export default function App() {
         }}
       />
 
-      <AtmosphereCanvas layer="front" enabled={vfxEnabled} />
+      <AtmosphereCanvas layer="front" enabled={vfxEnabled} paused={hasActiveDuel} />
 
       <CardMagicVfxLayer ref={vfxRef} />
 

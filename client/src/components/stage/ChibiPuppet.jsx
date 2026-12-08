@@ -55,13 +55,14 @@ export default function ChibiPuppet({
       className="relative select-none pointer-events-none flex items-center justify-center"
       style={{ width: size, height: Math.round(size * 1.18) }}
     >
-      <div
-        className={`relative w-full h-full transition-transform duration-300 ${puppetAnimClass}`}
-        style={{
-          transform: `scaleX(${isLeft ? -1 : 1}) rotate(${bodyLeanDeg}deg)`,
-          transformOrigin: '50% 88%'
-        }}
-      >
+      <div className={`relative w-full h-full ${puppetAnimClass}`}>
+        <div
+          className="relative w-full h-full transition-transform duration-300"
+          style={{
+            transform: `scaleX(${isLeft ? -1 : 1}) rotate(${bodyLeanDeg}deg)`,
+            transformOrigin: '50% 88%'
+          }}
+        >
         <svg
           viewBox="0 0 112 132"
           className="w-full h-full overflow-visible drop-shadow-[0_8px_12px_rgba(59,49,43,0.22)]"
@@ -454,6 +455,7 @@ export default function ChibiPuppet({
             />
           </div>
         )}
+        </div>
       </div>
     </div>
   );

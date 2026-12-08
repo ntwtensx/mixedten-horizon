@@ -1,4 +1,11 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import {
+  drawGlowSprite,
+  drawMistSprite,
+  drawStarSprite,
+  getAdaptiveDpr,
+  isMobileViewport
+} from './vfxSprites';
 
 const RAINBOW_SPECTRUM = [
   '#FF4D79',
@@ -34,59 +41,14 @@ function quadBezier(p0, p1, p2, t) {
   return u * u * p0 + 2 * u * t * p1 + t * t * p2;
 }
 
-function resolveAnchorCenter(selector, fallbackX, fallbackY) {
-  if (!selector) return { x: fallbackX, y: fallbackY };
-  const el = document.querySelector(selector);
-  if (!el) return { x: fallbackX, y: fallbackY };
-  const rect = el.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) return { x: fallbackX, y: fallbackY };
-  return {
-    x: rect.left + rect.width / 2,
-    y: rect.top + rect.height / 2,
-    width: rect.width,
-    height: rect.height
-  };
-}
-
-function drawFourPointStar(ctx, x, y, outerR, innerR, color, alpha, rotation = 0) {
-  if (alpha <= 0.01 || outerR <= 0.5) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rotation);
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let i = 0; i < 8; i += 1) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const angle = (i * Math.PI) / 4;
-    const px = Math.cos(angle) * r;
-    const py = Math.sin(angle) * r;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawCrispFlashBlink(ctx, x, y, p, maxRadius, colorA, colorB) {
   if (p < 0 || p > 1) return;
   const intensity = p < 0.2 ? p / 0.2 : Math.pow(1 - (p - 0.2) / 0.8, 1.45);
   const eased = easeOutQuart(p);
   const r = 18 + eased * maxRadius;
 
-  const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
-  grad.addColorStop(0, '#FFFFFF');
-  grad.addColorStop(0.24, '#FFFDF9');
-  grad.addColorStop(0.52, colorB);
-  grad.addColorStop(0.8, colorA);
-  grad.addColorStop(1, 'rgba(255, 253, 249, 0)');
-
-  ctx.globalAlpha = intensity * 0.96;
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
+  drawGlowSprite(ctx, x, y, r, colorA, intensity * 0.72, colorB);
+  drawGlowSprite(ctx, x, y, r * 0.72, colorB, intensity * 0.92, '#FFFFFF');
 
   const flareLen = (26 + eased * maxRadius * 0.92) * intensity;
   ctx.globalAlpha = intensity * 0.9;
@@ -105,15 +67,9 @@ function drawCrispFlashBlink(ctx, x, y, p, maxRadius, colorA, colorB) {
   ctx.arc(x, y, 10 + eased * maxRadius * 0.88, 0, Math.PI * 2);
   ctx.stroke();
 
-  drawFourPointStar(ctx, x, y, 38 * intensity, 7.5 * intensity, '#FFFFFF', intensity, p * 0.9);
+  drawStarSprite(ctx, x, y, 36 * intensity, '#FFFFFF', intensity, p * 0.9);
 }
 
-/**
- * แอนิเมชันลำแสงประกอบตัวเป็นการ์ดอย่างรวดเร็ว (ใช้ทั้งตอนจั่วเข้ามือและตอนวางลงกองทิ้ง)
- * - 0..0.48: เส้นลำแสง 4 มุมวิ่งตีกรอบรูปไพ่อย่างรวดเร็ว
- * - 0.35..0.85: แถบลำแสงสแกนสว่างวาบเติมเต็มหน้าไพ่จากบนลงล่าง
- * - 0.72..1.0: เฟดแสงกรอบออกเผยหน้าไพ่จริงคมชัด
- */
 function drawCardLightAssembly(ctx, x, y, w, h, p, colorA, colorB) {
   if (p < 0 || p > 1) return;
   const cardW = Math.max(48, Math.min(92, w || 72));
@@ -126,111 +82,84 @@ function drawCardLightAssembly(ctx, x, y, w, h, p, colorA, colorB) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
-  // เฟส 1: ลำแสงวาดขอบ 4 ด้านเข้าหากันอย่างรวดเร็ว (0..0.52)
   const edgeP = easeOutCubic(Math.min(1, p / 0.52));
   const fadeAlpha = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 1;
 
-  // เงารูปการ์ดโปร่งแสงค่อยๆ ก่อตัวขึ้น
-  const fillGrad = ctx.createLinearGradient(left, top, right, bottom);
-  fillGrad.addColorStop(0, colorA);
-  fillGrad.addColorStop(0.5, '#FFFFFF');
-  fillGrad.addColorStop(1, colorB);
-
-  ctx.globalAlpha = fadeAlpha * edgeP * 0.42;
-  ctx.fillStyle = fillGrad;
+  ctx.globalAlpha = fadeAlpha * edgeP * 0.36;
+  ctx.fillStyle = colorB;
   ctx.beginPath();
   ctx.roundRect(left, top, cardW, cardH, 14);
   ctx.fill();
 
-  // เส้นลำแสงวิ่งประกอบกรอบไพ่ทั้ง 4 ด้าน
   ctx.lineCap = 'round';
   ctx.lineWidth = 3.2;
   ctx.strokeStyle = '#FFFFFF';
   ctx.globalAlpha = fadeAlpha * 0.96;
 
-  // ขอบบน + ล่าง (วิ่งออกจากกึ่งกลางไปสองฝั่ง)
   ctx.beginPath();
   ctx.moveTo(x - (cardW / 2) * edgeP, top);
   ctx.lineTo(x + (cardW / 2) * edgeP, top);
   ctx.moveTo(x - (cardW / 2) * edgeP, bottom);
   ctx.lineTo(x + (cardW / 2) * edgeP, bottom);
-  // ขอบซ้าย + ขวา
   ctx.moveTo(left, y - (cardH / 2) * edgeP);
   ctx.lineTo(left, y + (cardH / 2) * edgeP);
   ctx.moveTo(right, y - (cardH / 2) * edgeP);
   ctx.lineTo(right, y + (cardH / 2) * edgeP);
   ctx.stroke();
 
-  // เส้นเรืองสีด้านนอก
-  ctx.lineWidth = 6.5;
-  ctx.strokeStyle = colorB;
-  ctx.globalAlpha = fadeAlpha * 0.55;
+  ctx.lineWidth = 6.2;
+  ctx.strokeStyle = colorA;
+  ctx.globalAlpha = fadeAlpha * 0.52;
   ctx.beginPath();
   ctx.roundRect(left, top, cardW, cardH, 14);
   ctx.stroke();
 
-  // เฟส 2: แถบลำแสงสแกนประกอบเนื้อการ์ดอย่างรวดเร็วจากบนลงล่าง (0.28..0.88)
   if (p >= 0.25 && p <= 0.92) {
     const scanP = (p - 0.25) / 0.67;
     const scanY = top + cardH * easeInOutCubic(scanP);
-    const barGrad = ctx.createLinearGradient(left, scanY - 14, left, scanY + 14);
-    barGrad.addColorStop(0, 'rgba(255,255,255,0)');
-    barGrad.addColorStop(0.5, '#FFFFFF');
-    barGrad.addColorStop(1, 'rgba(255,255,255,0)');
-
-    ctx.globalAlpha = Math.sin(scanP * Math.PI) * 0.95;
-    ctx.fillStyle = barGrad;
-    ctx.fillRect(left - 4, scanY - 12, cardW + 8, 24);
+    ctx.globalAlpha = Math.sin(scanP * Math.PI) * 0.88;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(left - 2, scanY - 4, cardW + 4, 8);
+    ctx.globalAlpha = Math.sin(scanP * Math.PI) * 0.45;
+    ctx.fillStyle = colorB;
+    ctx.fillRect(left - 4, scanY - 10, cardW + 8, 20);
   }
 
-  // ประกายดาวตรง 4 มุมการ์ดตอนประกอบครบ
   if (edgeP > 0.82 && fadeAlpha > 0.1) {
-    const corners = [
-      [left, top],
-      [right, top],
-      [left, bottom],
-      [right, bottom]
-    ];
-    for (const [cx, cy] of corners) {
-      drawFourPointStar(ctx, cx, cy, 11 * fadeAlpha, 2.5 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
-    }
+    drawStarSprite(ctx, left, top, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
+    drawStarSprite(ctx, right, top, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
+    drawStarSprite(ctx, left, bottom, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
+    drawStarSprite(ctx, right, bottom, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
   }
 
   ctx.restore();
 }
 
-/**
- * วาดสายฟ้าแตกแขนงและสะเก็ดไฟฟ้าพุ่งออกจากจุดปะทะลำแสงดวลเวท
- */
-function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now) {
+function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now, isMobile) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
-  // 6 สายฟ้าแตกแขนงแบบหยัก (Jagged Lightning Bolts)
-  const boltCount = 6;
+  const boltCount = isMobile ? 5 : 6;
   for (let b = 0; b < boltCount; b += 1) {
     const baseAngle =
-      (b * Math.PI * 2) / boltCount +
-      Math.sin(now * 0.019 + b * 2.3) * 0.55;
-    const boltLen = 44 + ((Math.sin(now * 0.043 + b * 5.1) + 1) * 0.5) * 58;
-    const segments = 5;
+      (b * Math.PI * 2) / boltCount + Math.sin(now * 0.019 + b * 2.3) * 0.55;
+    const boltLen = 44 + ((Math.sin(now * 0.043 + b * 5.1) + 1) * 0.5) * 56;
+    const segments = 4;
 
     let px = clashX;
     let py = clashY;
     const pts = [[px, py]];
 
     for (let s = 1; s <= segments; s += 1) {
-      const frac = s / segments;
       const jitterAng = (Math.random() - 0.5) * 0.95;
       const stepDist = (boltLen / segments) * (0.8 + Math.random() * 0.45);
       px += Math.cos(baseAngle + jitterAng) * stepDist;
       py += Math.sin(baseAngle + jitterAng) * stepDist;
       pts.push([px, py]);
 
-      // กิ่งสายฟ้าย่อยแตกแขนง
-      if (s === 2 || s === 3) {
+      if (s === 2) {
         const branchAng = baseAngle + (Math.random() < 0.5 ? -0.75 : 0.75);
-        const branchLen = stepDist * 1.15;
+        const branchLen = stepDist * 1.1;
         const bx = px + Math.cos(branchAng) * branchLen;
         const by = py + Math.sin(branchAng) * branchLen;
 
@@ -250,10 +179,8 @@ function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now) {
         ctx.lineTo(bx, by);
         ctx.stroke();
       }
-      if (frac > 1) break;
     }
 
-    // เส้นเรืองแสงสีรอบสายฟ้า
     ctx.strokeStyle = b % 2 === 0 ? colorA : colorB;
     ctx.lineWidth = 4.6;
     ctx.lineCap = 'round';
@@ -266,7 +193,6 @@ function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now) {
     });
     ctx.stroke();
 
-    // แกนสายฟ้าสีขาวคมชัด
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 1.7;
     ctx.globalAlpha = 0.98;
@@ -278,11 +204,11 @@ function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now) {
     ctx.stroke();
   }
 
-  // สะเก็ดไฟฟ้าเส้นสั้นความเร็วสูงวิ่งพุ่งแตกออกรอบทิศ
-  for (let i = 0; i < 14; i += 1) {
-    const phase = (now * 0.0055 + i * 0.071) % 1;
-    const ang = i * 0.45 + Math.floor(now / 120) * 0.35;
-    const r1 = 14 + easeOutCubic(phase) * 95;
+  const sparkCount = isMobile ? 10 : 14;
+  for (let i = 0; i < sparkCount; i += 1) {
+    const phase = (now * 0.0055 + i * (1 / sparkCount)) % 1;
+    const ang = i * 0.55 + Math.floor(now / 120) * 0.35;
+    const r1 = 14 + easeOutCubic(phase) * 92;
     const r2 = r1 + (1 - phase) * 18;
     const x1 = clashX + Math.cos(ang) * r1;
     const y1 = clashY + Math.sin(ang) * r1;
@@ -311,14 +237,12 @@ function drawRainbowFireTongue(ctx, x, y, width, height, sway, alpha, colorOffse
   const c1 = RAINBOW_SPECTRUM[colorOffset % len];
   const c2 = RAINBOW_SPECTRUM[(colorOffset + 2) % len];
   const c3 = RAINBOW_SPECTRUM[(colorOffset + 4) % len];
-  const c4 = RAINBOW_SPECTRUM[(colorOffset + 5) % len];
 
   const grad = ctx.createLinearGradient(0, height * 0.25, sway, -height);
   grad.addColorStop(0, '#FFFFFF');
-  grad.addColorStop(0.2, c1);
-  grad.addColorStop(0.46, c2);
-  grad.addColorStop(0.72, c3);
-  grad.addColorStop(0.9, c4);
+  grad.addColorStop(0.24, c1);
+  grad.addColorStop(0.56, c2);
+  grad.addColorStop(0.84, c3);
   grad.addColorStop(1, 'rgba(166, 108, 255, 0)');
 
   ctx.fillStyle = grad;
@@ -329,11 +253,11 @@ function drawRainbowFireTongue(ctx, x, y, width, height, sway, alpha, colorOffse
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
   ctx.beginPath();
   ctx.moveTo(0, height * 0.16);
-  ctx.bezierCurveTo(-width * 0.42, 0, -width * 0.3 + sway * 0.25, -height * 0.28, sway * 0.45, -height * 0.48);
-  ctx.bezierCurveTo(width * 0.3 + sway * 0.25, -height * 0.28, width * 0.42, 0, 0, height * 0.16);
+  ctx.bezierCurveTo(-width * 0.4, 0, -width * 0.28 + sway * 0.25, -height * 0.28, sway * 0.42, -height * 0.46);
+  ctx.bezierCurveTo(width * 0.28 + sway * 0.25, -height * 0.28, width * 0.4, 0, 0, height * 0.16);
   ctx.closePath();
   ctx.fill();
 
@@ -355,8 +279,8 @@ function drawEnergyBeam(ctx, x1, y1, x2, y2, colorA, colorB, width, now) {
   outerGrad.addColorStop(1, '#FFFFFF');
 
   ctx.strokeStyle = outerGrad;
-  ctx.lineWidth = width * 2.4;
-  ctx.globalAlpha = 0.42;
+  ctx.lineWidth = width * 2.3;
+  ctx.globalAlpha = 0.4;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(x1, y1);
@@ -382,13 +306,13 @@ function drawEnergyBeam(ctx, x1, y1, x2, y2, colorA, colorB, width, now) {
   ctx.lineWidth = 1.9;
   ctx.globalAlpha = 0.86;
   ctx.beginPath();
-  const segs = 14;
+  const segs = 12;
   for (let i = 0; i <= segs; i += 1) {
     const t = i / segs;
     const wave =
       i === 0 || i === segs
         ? 0
-        : Math.sin(t * 14 - now * 0.02) * (width * 0.86) + (Math.random() - 0.5) * 5;
+        : Math.sin(t * 14 - now * 0.02) * (width * 0.85) + (Math.random() - 0.5) * 4.5;
     const px = x1 + dx * t + nx * wave;
     const py = y1 + dy * t + ny * wave;
     if (i === 0) ctx.moveTo(px, py);
@@ -403,17 +327,53 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   const duelBeamRef = useRef(null);
   const smoothBalanceRef = useRef(0);
   const rafRef = useRef(null);
+  const anchorCacheRef = useRef(new Map());
+  const mobileRef = useRef(false);
+
+  const clearAnchorCache = () => {
+    anchorCacheRef.current.clear();
+  };
+
+  /**
+   * แคชพิกัด DOM (TTL 110ms) ลดการเรียก getBoundingClientRect ซ้ำทุกเฟรม
+   */
+  const resolveCachedAnchor = (selector, fallbackX, fallbackY, now) => {
+    if (!selector) return { x: fallbackX, y: fallbackY, width: 72, height: 106 };
+
+    const cached = anchorCacheRef.current.get(selector);
+    if (cached && now - cached.at < 110) {
+      return cached.val;
+    }
+
+    const el = document.querySelector(selector);
+    if (!el) return cached?.val || { x: fallbackX, y: fallbackY, width: 72, height: 106 };
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      return cached?.val || { x: fallbackX, y: fallbackY, width: 72, height: 106 };
+    }
+
+    const val = {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      width: rect.width,
+      height: rect.height
+    };
+    anchorCacheRef.current.set(selector, { val, at: now });
+    return val;
+  };
 
   const resizeCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    mobileRef.current = isMobileViewport();
+    const dpr = getAdaptiveDpr('vfx');
     canvas.width = Math.floor(window.innerWidth * dpr);
     canvas.height = Math.floor(window.innerHeight * dpr);
     canvas.style.width = `${window.innerWidth}px`;
     canvas.style.height = `${window.innerHeight}px`;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    clearAnchorCache();
   };
 
   useEffect(() => {
@@ -451,11 +411,11 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         if (fx.kind === 'instant_flash') {
           renderInstantFlash(ctx, fx, elapsed);
         } else if (fx.kind === 'deck_warp') {
-          renderDeckWarp(ctx, fx, elapsed);
+          renderDeckWarp(ctx, fx, elapsed, now);
         } else if (fx.kind === 'discard_dissolve') {
-          renderDiscardDissolve(ctx, fx, elapsed);
+          renderDiscardDissolve(ctx, fx, elapsed, now);
         } else if (fx.kind === 'duel_explosion') {
-          renderDuelExplosion(ctx, fx, elapsed);
+          renderDuelExplosion(ctx, fx, elapsed, now);
         } else if (fx.kind === 'rainbow_burn') {
           renderRainbowBurn(ctx, fx, elapsed, now);
         } else if (fx.kind === 'berry_storm') {
@@ -466,6 +426,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       }
 
       effectsRef.current = active;
+      ctx.globalAlpha = 1;
 
       if (active.length > 0 || duelBeamRef.current) {
         rafRef.current = requestAnimationFrame(tick);
@@ -479,15 +440,15 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   };
 
   const drawStaffChargeAura = (ctx, tipX, tipY, colorA, colorB, chargeP, now, seedOffset = 0) => {
-    // 1) อนูเวทมนตร์ 26 เม็ดรวบรวมหมุนวนพุ่งดูดเข้าที่ปลายไม้คทา
-    for (let i = 0; i < 26; i += 1) {
+    const moteCount = mobileRef.current ? 18 : 26;
+    for (let i = 0; i < moteCount; i += 1) {
       const speed = 0.0014 + (i % 4) * 0.00035 + chargeP * 0.0009;
-      const cycle = ((now * speed + i * 0.077 + seedOffset) % 1);
-      const inv = 1 - easeInOutCubic(cycle); // 1 (ไกล) -> 0 (ดูดเข้าปลายไม้)
+      const cycle = (now * speed + i * (1 / moteCount) + seedOffset) % 1;
+      const inv = 1 - easeInOutCubic(cycle);
       const prevInv = 1 - easeInOutCubic(Math.max(0, cycle - 0.14));
 
-      const baseAng = (i * Math.PI * 2) / 26 + seedOffset;
-      const maxR = 68 + (i % 5) * 16;
+      const baseAng = (i * Math.PI * 2) / moteCount + seedOffset;
+      const maxR = 66 + (i % 5) * 15;
       const r = inv * maxR;
       const prevR = prevInv * maxR;
       const swirl = (1 - inv) * 2.6;
@@ -510,18 +471,9 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       ctx.lineTo(x, y);
       ctx.stroke();
 
-      const mg = ctx.createRadialGradient(x, y, 0, x, y, 6);
-      mg.addColorStop(0, '#FFFFFF');
-      mg.addColorStop(0.5, col);
-      mg.addColorStop(1, 'rgba(255,253,249,0)');
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = mg;
-      ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
-      ctx.fill();
+      drawGlowSprite(ctx, x, y, 6.5, col, alpha);
     }
 
-    // 2) วงแหวนพลังเวท 2 ชั้นหดบีบเข้าหาปลายไม้คทา
     for (let ring = 0; ring < 2; ring += 1) {
       const rp = (now * (0.002 + chargeP * 0.0014) + ring * 0.5 + seedOffset) % 1;
       const ringR = (1 - easeOutCubic(rp)) * (56 + chargeP * 24) + 5;
@@ -533,29 +485,34 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       ctx.stroke();
     }
 
-    // 3) แสงวุบวาบกะพริบที่ปลายไม้คทา (ถี่และสว่างขึ้นเรื่อยๆ ก่อนยิง)
     const flickerWave =
       0.55 +
-      0.45 * Math.sin(now * (0.028 + chargeP * 0.032) + seedOffset * 7) *
-      Math.cos(now * 0.017 + seedOffset * 3);
-    const blinkSpike = Math.sin(now * 0.048 + seedOffset * 11) > 0.72 ? 1.42 : 1.0;
-    const coreR = (14 + chargeP * 26) * (0.82 + flickerWave * 0.35) * blinkSpike;
+      0.45 *
+        Math.sin(now * (0.028 + chargeP * 0.032) + seedOffset * 7) *
+        Math.cos(now * 0.017 + seedOffset * 3);
+    const blinkSpike = Math.sin(now * 0.048 + seedOffset * 11) > 0.72 ? 1.4 : 1.0;
+    const coreR = (14 + chargeP * 25) * (0.82 + flickerWave * 0.35) * blinkSpike;
 
-    const orbGrad = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, coreR * 1.9);
-    orbGrad.addColorStop(0, '#FFFFFF');
-    orbGrad.addColorStop(0.28, '#FFFDF5');
-    orbGrad.addColorStop(0.58, colorB);
-    orbGrad.addColorStop(0.84, colorA);
-    orbGrad.addColorStop(1, 'rgba(255, 253, 249, 0)');
+    drawGlowSprite(
+      ctx,
+      tipX,
+      tipY,
+      coreR * 1.9,
+      colorA,
+      Math.min(1, (0.52 + chargeP * 0.42) * flickerWave * blinkSpike),
+      colorB
+    );
+    drawGlowSprite(
+      ctx,
+      tipX,
+      tipY,
+      coreR * 1.15,
+      colorB,
+      Math.min(1, (0.68 + chargeP * 0.32) * flickerWave * blinkSpike),
+      '#FFFFFF'
+    );
 
-    ctx.globalAlpha = Math.min(1, (0.58 + chargeP * 0.42) * flickerWave * blinkSpike);
-    ctx.fillStyle = orbGrad;
-    ctx.beginPath();
-    ctx.arc(tipX, tipY, coreR * 1.9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // เส้นแฟลร์วุบวาบแนวนอน-แนวตั้ง + ดาวหมุนที่ปลายคทา
-    const flare = coreR * 1.65;
+    const flare = coreR * 1.6;
     ctx.globalAlpha = Math.min(1, flickerWave * 0.92);
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
@@ -565,18 +522,16 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.ellipse(tipX, tipY, 2.2 + chargeP * 1.8, flare * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    drawFourPointStar(
+    drawStarSprite(
       ctx,
       tipX,
       tipY,
-      (18 + chargeP * 24) * blinkSpike,
-      4.5 + chargeP * 3,
+      (18 + chargeP * 22) * blinkSpike,
       '#FFFFFF',
       Math.min(1, flickerWave * 0.96),
       now * 0.008 + seedOffset
     );
 
-    // 4) ประจุไฟฟ้าเล็กๆ เต้นเปรี๊ยะรอบปลายไม้ช่วงครึ่งหลังของการชาร์จ
     if (chargeP > 0.35) {
       for (let b = 0; b < 3; b += 1) {
         const ang = (b * Math.PI * 2) / 3 + now * 0.02 + seedOffset;
@@ -599,30 +554,31 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   };
 
   const renderContinuousDuelBeam = (ctx, beam, now) => {
-    const cSeatFallback = resolveAnchorCenter(
+    const cSeatFallback = resolveCachedAnchor(
       `[data-seat-index="${beam.challengerSeatIndex}"]`,
       window.innerWidth * 0.5,
-      window.innerHeight * 0.72
+      window.innerHeight * 0.72,
+      now
     );
-    const dSeatFallback = resolveAnchorCenter(
+    const dSeatFallback = resolveCachedAnchor(
       `[data-seat-index="${beam.defenderSeatIndex}"]`,
       window.innerWidth * 0.5,
-      window.innerHeight * 0.25
+      window.innerHeight * 0.25,
+      now
     );
-    const cPos = resolveAnchorCenter(
+    const cPos = resolveCachedAnchor(
       `[data-staff-tip="${beam.challengerSeatIndex}"]`,
       cSeatFallback.x,
-      cSeatFallback.y - 24
+      cSeatFallback.y - 24,
+      now
     );
-    const dPos = resolveAnchorCenter(
+    const dPos = resolveCachedAnchor(
       `[data-staff-tip="${beam.defenderSeatIndex}"]`,
       dSeatFallback.x,
-      dSeatFallback.y - 24
+      dSeatFallback.y - 24,
+      now
     );
 
-    // =================================================================
-    // เฟส 1: ชาร์จพลัง — อนูเวทรวบรวมเข้าปลายคทา + แสงวุบวาบ (ยังไม่ยิง)
-    // =================================================================
     if (beam.mode === 'charging') {
       const chargeElapsed = Math.max(0, now - (beam.chargeStartTime || now));
       const chargeP = Math.min(1, chargeElapsed / 1320);
@@ -635,12 +591,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       return;
     }
 
-    // =================================================================
-    // เฟส 2: ยิงลำแสงพุ่งออกจากปลายคทาวิ่งเข้าชนกัน (0-280ms) -> ดวลไฟฟ้าต่อเนื่อง
-    // =================================================================
     const fireElapsed = Math.max(0, now - (beam.fireStartTime || now));
-    const launchDuration = 280;
-    const launchP = Math.min(1, fireElapsed / launchDuration);
+    const launchP = Math.min(1, fireElapsed / 280);
     const launchEased = easeOutQuart(launchP);
 
     smoothBalanceRef.current += (beam.targetBalance - smoothBalanceRef.current) * 0.09;
@@ -651,7 +603,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     const clashX = cPos.x + (dPos.x - cPos.x) * t + jitterX;
     const clashY = cPos.y + (dPos.y - cPos.y) * t + jitterY;
 
-    // ปลายลำแสงที่กำลังพุ่งออกไป (ช่วง 0-280ms จะวิ่งจากปลายไม้คทาไปชนกันตรง clashX, clashY)
     const cTipX = cPos.x + (clashX - cPos.x) * launchEased;
     const cTipY = cPos.y + (clashY - cPos.y) * launchEased;
     const dTipX = dPos.x + (clashX - dPos.x) * launchEased;
@@ -662,11 +613,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // แฟลชปล่อยพลังออกจากปลายคทาทั้งสองข้างตอนเริ่มยิง (0 - 340ms)
     if (fireElapsed < 340) {
       const mp = fireElapsed / 340;
-      drawCrispFlashBlink(ctx, cPos.x, cPos.y, mp, 96, beam.challengerColorA, beam.challengerColorB);
-      drawCrispFlashBlink(ctx, dPos.x, dPos.y, mp, 96, beam.defenderColorA, beam.defenderColorB);
+      drawCrispFlashBlink(ctx, cPos.x, cPos.y, mp, 92, beam.challengerColorA, beam.challengerColorB);
+      drawCrispFlashBlink(ctx, dPos.x, dPos.y, mp, 92, beam.defenderColorA, beam.defenderColorB);
     }
 
     drawEnergyBeam(
@@ -693,36 +643,24 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       now
     );
 
-    // ระหว่างที่ลำแสงกำลังวิ่งเข้าหากัน แสดงหัวหอกแสงนำทางทั้งสองสาย
     if (launchP < 1) {
-      drawFourPointStar(ctx, cTipX, cTipY, 26, 6, '#FFFFFF', 0.98, now * 0.015);
-      drawFourPointStar(ctx, dTipX, dTipY, 26, 6, '#FFFFFF', 0.98, -now * 0.015);
+      drawStarSprite(ctx, cTipX, cTipY, 26, '#FFFFFF', 0.98, now * 0.015);
+      drawStarSprite(ctx, dTipX, dTipY, 26, '#FFFFFF', 0.98, -now * 0.015);
       ctx.restore();
       return;
     }
 
-    // จังหวะชนกันเปรี้ยงตรงกลาง! (260ms - 660ms)
     if (fireElapsed < 660) {
       const impactP = Math.max(0, (fireElapsed - 250) / 410);
-      drawCrispFlashBlink(ctx, clashX, clashY, impactP, 148, beam.challengerColorA, beam.defenderColorB);
+      drawCrispFlashBlink(ctx, clashX, clashY, impactP, 144, beam.challengerColorA, beam.defenderColorB);
     }
 
-    // ลูกบอลพลังงานกลางจุดปะทะ
     const orbR = 42 * pulse;
-    const orbGrad = ctx.createRadialGradient(clashX, clashY, 0, clashX, clashY, orbR * 2.1);
-    orbGrad.addColorStop(0, '#FFFFFF');
-    orbGrad.addColorStop(0.32, '#FFF5D6');
-    orbGrad.addColorStop(0.62, beam.challengerColorA);
-    orbGrad.addColorStop(1, 'rgba(255, 253, 249, 0)');
+    drawGlowSprite(ctx, clashX, clashY, orbR * 2.1, beam.challengerColorA, 0.85, '#FFF5D6');
+    drawGlowSprite(ctx, clashX, clashY, orbR * 1.25, beam.defenderColorB, 0.96, '#FFFFFF');
 
-    ctx.globalAlpha = 0.96;
-    ctx.fillStyle = orbGrad;
-    ctx.beginPath();
-    ctx.arc(clashX, clashY, orbR * 2.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    drawFourPointStar(ctx, clashX, clashY, 40 * pulse, 8 * pulse, '#FFFFFF', 0.98, now * 0.007);
-    drawFourPointStar(ctx, clashX, clashY, 28 * pulse, 6 * pulse, beam.defenderColorB, 0.9, -now * 0.009);
+    drawStarSprite(ctx, clashX, clashY, 40 * pulse, '#FFFFFF', 0.98, now * 0.007);
+    drawStarSprite(ctx, clashX, clashY, 28 * pulse, beam.defenderColorB, 0.9, -now * 0.009);
 
     ctx.restore();
 
@@ -732,28 +670,29 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       clashY,
       beam.challengerColorB,
       beam.defenderColorB,
-      now
+      now,
+      mobileRef.current
     );
   };
 
-  /** พายุเบอร์รี่ (Berry Storm): พายุหมุนสีประจำผลไม้ดูดไพ่ใบบนสุดจากกองทิ้งลงก้นกองจั่ว */
   const renderBerryStorm = (ctx, fx, elapsed, now) => {
-    const discardPos = resolveAnchorCenter(
+    const discardPos = resolveCachedAnchor(
       '[data-vfx-anchor="discard"]',
       window.innerWidth * 0.56,
-      window.innerHeight * 0.42
+      window.innerHeight * 0.42,
+      now
     );
-    const deckPos = resolveAnchorCenter(
+    const deckPos = resolveCachedAnchor(
       '[data-vfx-anchor="deck"]',
       window.innerWidth * 0.44,
-      window.innerHeight * 0.45
+      window.innerHeight * 0.45,
+      now
     );
     const { colorA, colorB, petals } = fx;
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // 1) พายุหมุนเหนือแท่นไพ่ทิ้ง (0 - 650ms)
     if (elapsed < 650) {
       const p = elapsed / 650;
       const intensity = Math.sin(p * Math.PI);
@@ -770,7 +709,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       drawCrispFlashBlink(ctx, discardPos.x, discardPos.y, p, 95, colorA, colorB);
     }
 
-    // 2) สายพายุหมุนดูดไพ่จากกองทิ้งพุ่งโค้งลงสู่ก้นกองจั่ว (180 - 1020ms)
     const ctrlX = (discardPos.x + deckPos.x) / 2;
     const ctrlY = Math.min(discardPos.y, deckPos.y) - 82;
 
@@ -787,18 +725,9 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const x = baseX + Math.cos(ang) * spiralR;
       const y = baseY + Math.sin(ang) * spiralR * 0.65;
 
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, pt.size * 2.8);
-      glow.addColorStop(0, '#FFFFFF');
-      glow.addColorStop(0.45, pt.color);
-      glow.addColorStop(1, 'rgba(255,253,249,0)');
-      ctx.globalAlpha = Math.sin(lp * Math.PI) * 0.95;
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(x, y, pt.size * 2.8, 0, Math.PI * 2);
-      ctx.fill();
+      drawGlowSprite(ctx, x, y, pt.size * 2.8, pt.color, Math.sin(lp * Math.PI) * 0.95);
     }
 
-    // 3) แสงวาบกลืนเข้ากองจั่ว (720 - 1150ms)
     if (elapsed >= 720 && elapsed <= 1150) {
       drawCrispFlashBlink(ctx, deckPos.x, deckPos.y, (elapsed - 720) / 430, 88, colorA, colorB);
     }
@@ -806,16 +735,18 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.restore();
   };
 
-  const renderDuelExplosion = (ctx, fx, elapsed) => {
-    const winnerPos = resolveAnchorCenter(
+  const renderDuelExplosion = (ctx, fx, elapsed, now) => {
+    const winnerPos = resolveCachedAnchor(
       `[data-seat-index="${fx.winnerSeatIndex}"]`,
       window.innerWidth * 0.5,
-      window.innerHeight * 0.72
+      window.innerHeight * 0.72,
+      now
     );
-    const loserPos = resolveAnchorCenter(
+    const loserPos = resolveCachedAnchor(
       `[data-seat-index="${fx.loserSeatIndex}"]`,
       window.innerWidth * 0.5,
-      window.innerHeight * 0.25
+      window.innerHeight * 0.25,
+      now
     );
 
     ctx.save();
@@ -846,11 +777,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         const se = easeOutCubic(sp);
         const sx = loserPos.x + sh.dx * se;
         const sy = loserPos.y + sh.dy * se;
-        ctx.globalAlpha = (1 - sp) * 0.95;
-        ctx.fillStyle = sh.color;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sh.size * (1 - sp * 0.45), 0, Math.PI * 2);
-        ctx.fill();
+        drawGlowSprite(ctx, sx, sy, sh.size * (2.2 - sp * 0.8), sh.color, (1 - sp) * 0.95);
       }
     }
 
@@ -866,27 +793,12 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const xB = quadBezier(winnerPos.x, midX + 105, loserPos.x, eased);
       const yB = quadBezier(winnerPos.y, midY + 28, loserPos.y, eased);
 
-      const glowA = ctx.createRadialGradient(xA, yA, 0, xA, yA, 34);
-      glowA.addColorStop(0, '#FFFFFF');
-      glowA.addColorStop(0.45, fx.winColorB);
-      glowA.addColorStop(1, 'rgba(255,253,249,0)');
-      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.96;
-      ctx.fillStyle = glowA;
-      ctx.beginPath();
-      ctx.arc(xA, yA, 34, 0, Math.PI * 2);
-      ctx.fill();
-      drawFourPointStar(ctx, xA, yA, 22, 5.5, '#FFFFFF', Math.sin(p * Math.PI), p * 5);
+      const alpha = Math.sin(p * Math.PI);
+      drawGlowSprite(ctx, xA, yA, 34, fx.winColorB, alpha * 0.96);
+      drawStarSprite(ctx, xA, yA, 22, '#FFFFFF', alpha, p * 5);
 
-      const glowB = ctx.createRadialGradient(xB, yB, 0, xB, yB, 34);
-      glowB.addColorStop(0, '#FFFFFF');
-      glowB.addColorStop(0.45, fx.loseColorB);
-      glowB.addColorStop(1, 'rgba(255,253,249,0)');
-      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.96;
-      ctx.fillStyle = glowB;
-      ctx.beginPath();
-      ctx.arc(xB, yB, 34, 0, Math.PI * 2);
-      ctx.fill();
-      drawFourPointStar(ctx, xB, yB, 22, 5.5, '#FFFFFF', Math.sin(p * Math.PI), -p * 5);
+      drawGlowSprite(ctx, xB, yB, 34, fx.loseColorB, alpha * 0.96);
+      drawStarSprite(ctx, xB, yB, 22, '#FFFFFF', alpha, -p * 5);
     }
 
     ctx.restore();
@@ -894,10 +806,11 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
 
   const renderRainbowBurn = (ctx, fx, elapsed, now) => {
     const { deckSelector, targets, embers, palette } = fx;
-    const deckPos = resolveAnchorCenter(
+    const deckPos = resolveCachedAnchor(
       deckSelector,
       window.innerWidth * 0.45,
-      window.innerHeight * 0.44
+      window.innerHeight * 0.44,
+      now
     );
     const hueTick = Math.floor(now * 0.012);
 
@@ -909,15 +822,16 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const eased = easeOutQuart(p);
       drawCrispFlashBlink(ctx, deckPos.x, deckPos.y, Math.min(1, p * 1.25), 145, '#FF66C4', '#4DA6FF');
 
-      for (let i = 0; i < 7; i += 1) {
-        const ox = (i - 3) * 13;
+      const tongueN = mobileRef.current ? 5 : 7;
+      for (let i = 0; i < tongueN; i += 1) {
+        const ox = (i - (tongueN - 1) / 2) * 14;
         const sway = Math.sin(now * 0.022 + i) * 11;
         drawRainbowFireTongue(
           ctx,
           deckPos.x + ox,
           deckPos.y + 14,
           15 * (1 - p * 0.3),
-          (62 + (i % 2) * 24) * Math.sin(p * Math.PI),
+          (60 + (i % 2) * 24) * Math.sin(p * Math.PI),
           sway,
           (1 - p) * 0.95,
           i + hueTick
@@ -941,7 +855,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const tailT = easeInOutCubic(Math.max(0, p - 0.42));
 
       targets.forEach((tgt, idx) => {
-        const pos = resolveAnchorCenter(tgt.selector, tgt.fallbackX, tgt.fallbackY);
+        const pos = resolveCachedAnchor(tgt.selector, tgt.fallbackX, tgt.fallbackY, now);
         const ctrlX = (deckPos.x + pos.x) / 2 + (idx % 2 === 0 ? 64 : -64);
         const ctrlY = (deckPos.y + pos.y) / 2 - 52;
 
@@ -953,10 +867,9 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         const grad = ctx.createLinearGradient(tx, ty, hx, hy);
         grad.addColorStop(0, 'rgba(255,253,249,0)');
         grad.addColorStop(0.2, '#FF4D79');
-        grad.addColorStop(0.4, '#FFE45E');
-        grad.addColorStop(0.6, '#4DE1B0');
-        grad.addColorStop(0.8, '#4DA6FF');
-        grad.addColorStop(0.92, '#A66CFF');
+        grad.addColorStop(0.45, '#FFE45E');
+        grad.addColorStop(0.7, '#4DE1B0');
+        grad.addColorStop(0.9, '#A66CFF');
         grad.addColorStop(1, '#FFFFFF');
 
         ctx.globalAlpha = Math.sin(Math.min(1, p) * Math.PI) * 0.96;
@@ -964,8 +877,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         ctx.lineWidth = 10;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        for (let s = 0; s <= 16; s += 1) {
-          const st = tailT + ((headT - tailT) * s) / 16;
+        for (let s = 0; s <= 14; s += 1) {
+          const st = tailT + ((headT - tailT) * s) / 14;
           const px = quadBezier(deckPos.x, ctrlX, pos.x, st);
           const py = quadBezier(deckPos.y, ctrlY, pos.y, st);
           if (s === 0) ctx.moveTo(px, py);
@@ -974,7 +887,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         ctx.stroke();
 
         drawRainbowFireTongue(ctx, hx, hy + 8, 15, 36, Math.sin(now * 0.03) * 9, 0.95, idx + hueTick);
-        drawFourPointStar(ctx, hx, hy, 22, 5, '#FFFFFF', 0.94, p * 4.5);
+        drawStarSprite(ctx, hx, hy, 22, '#FFFFFF', 0.94, p * 4.5);
       });
     }
 
@@ -983,7 +896,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const fireIntensity = p < 0.16 ? p / 0.16 : p > 0.78 ? (1 - p) / 0.22 : 1;
 
       targets.forEach((tgt, idx) => {
-        const pos = resolveAnchorCenter(tgt.selector, tgt.fallbackX, tgt.fallbackY);
+        const pos = resolveCachedAnchor(tgt.selector, tgt.fallbackX, tgt.fallbackY, now);
 
         if (p < 0.26) {
           drawCrispFlashBlink(
@@ -998,25 +911,15 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         }
 
         const haloColor1 = palette[(idx + hueTick) % palette.length];
-        const haloColor2 = palette[(idx + 2 + hueTick) % palette.length];
-        const haloColor3 = palette[(idx + 4 + hueTick) % palette.length];
-        const rainbowHalo = ctx.createRadialGradient(pos.x, pos.y, 4, pos.x, pos.y, 82 * fireIntensity);
-        rainbowHalo.addColorStop(0, '#FFFFFF');
-        rainbowHalo.addColorStop(0.28, haloColor1);
-        rainbowHalo.addColorStop(0.58, haloColor2);
-        rainbowHalo.addColorStop(0.82, haloColor3);
-        rainbowHalo.addColorStop(1, 'rgba(166, 108, 255, 0)');
-        ctx.globalAlpha = fireIntensity * 0.84;
-        ctx.fillStyle = rainbowHalo;
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, 82 * fireIntensity, 0, Math.PI * 2);
-        ctx.fill();
+        const haloColor2 = palette[(idx + 3 + hueTick) % palette.length];
+        drawGlowSprite(ctx, pos.x, pos.y, 80 * fireIntensity, haloColor1, fireIntensity * 0.78, haloColor2);
 
-        for (let f = 0; f < 7; f += 1) {
-          const ox = (f - 3) * (tgt.isMe ? 12 : 9);
+        const flameN = mobileRef.current ? 5 : 7;
+        for (let f = 0; f < flameN; f += 1) {
+          const ox = (f - (flameN - 1) / 2) * (tgt.isMe ? 13 : 10);
           const oy = 20 + Math.sin(f * 1.7 + now * 0.028) * 6;
           const sway = Math.sin(now * 0.026 + f * 1.4) * 11;
-          const h = (tgt.isMe ? 68 : 48) + Math.sin(now * 0.032 + f * 2.1) * 18;
+          const h = (tgt.isMe ? 66 : 46) + Math.sin(now * 0.032 + f * 2.1) * 16;
           drawRainbowFireTongue(
             ctx,
             pos.x + ox,
@@ -1029,16 +932,13 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           );
         }
 
-        for (let s = 0; s < 10; s += 1) {
-          const sp = (elapsed * 0.0021 + s * 0.1) % 1;
+        const spN = mobileRef.current ? 7 : 10;
+        for (let s = 0; s < spN; s += 1) {
+          const sp = (elapsed * 0.0021 + s * (1 / spN)) % 1;
           const sx = pos.x + Math.sin(s * 2.5 + sp * 6) * 32;
-          const sy = pos.y + 18 - sp * 96;
+          const sy = pos.y + 18 - sp * 94;
           const col = palette[(s + hueTick) % palette.length];
-          ctx.globalAlpha = (1 - sp) * fireIntensity * 0.96;
-          ctx.fillStyle = s % 3 === 0 ? '#FFFFFF' : col;
-          ctx.beginPath();
-          ctx.arc(sx, sy, (1 - sp) * 3.6 + 1, 0, Math.PI * 2);
-          ctx.fill();
+          drawGlowSprite(ctx, sx, sy, (1 - sp) * 6 + 2, col, (1 - sp) * fireIntensity * 0.95);
         }
       });
     }
@@ -1048,7 +948,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const eased = easeInOutCubic(Math.min(1, p));
 
       targets.forEach((tgt, idx) => {
-        const pos = resolveAnchorCenter(tgt.selector, tgt.fallbackX, tgt.fallbackY);
+        const pos = resolveCachedAnchor(tgt.selector, tgt.fallbackX, tgt.fallbackY, now);
         const ctrlX = (pos.x + deckPos.x) / 2 + (idx % 2 === 0 ? -72 : 72);
         const ctrlY = (pos.y + deckPos.y) / 2 - 46;
 
@@ -1057,16 +957,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           const bx = quadBezier(pos.x, ctrlX + (k - 2) * 15, deckPos.x, kt);
           const by = quadBezier(pos.y, ctrlY + (k - 2) * 11, deckPos.y, kt);
           const col = palette[(idx + k + hueTick) % palette.length];
-
-          const glow = ctx.createRadialGradient(bx, by, 0, bx, by, 24 - k * 2.5);
-          glow.addColorStop(0, '#FFFFFF');
-          glow.addColorStop(0.5, col);
-          glow.addColorStop(1, 'rgba(255,253,249,0)');
-          ctx.globalAlpha = Math.sin(Math.min(1, p) * Math.PI) * 0.92;
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(bx, by, 24 - k * 2.5, 0, Math.PI * 2);
-          ctx.fill();
+          drawGlowSprite(ctx, bx, by, 22 - k * 2.4, col, Math.sin(Math.min(1, p) * Math.PI) * 0.92);
         }
       });
     }
@@ -1081,7 +972,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       }
 
       targets.forEach((tgt, idx) => {
-        const pos = resolveAnchorCenter(tgt.selector, tgt.fallbackX, tgt.fallbackY);
+        const pos = resolveCachedAnchor(tgt.selector, tgt.fallbackX, tgt.fallbackY, now);
         const ctrlX = (deckPos.x + pos.x) / 2 + (idx % 2 === 0 ? 52 : -52);
         const ctrlY = (deckPos.y + pos.y) / 2 - 40;
         const rx = quadBezier(deckPos.x, ctrlX, pos.x, eased);
@@ -1089,16 +980,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         const col = palette[(idx + 4 + hueTick) % palette.length];
 
         if (travelP < 1) {
-          const orb = ctx.createRadialGradient(rx, ry, 0, rx, ry, 28);
-          orb.addColorStop(0, '#FFFFFF');
-          orb.addColorStop(0.45, col);
-          orb.addColorStop(1, 'rgba(255,253,249,0)');
-          ctx.globalAlpha = 0.96;
-          ctx.fillStyle = orb;
-          ctx.beginPath();
-          ctx.arc(rx, ry, 28, 0, Math.PI * 2);
-          ctx.fill();
-          drawFourPointStar(ctx, rx, ry, 20, 5, '#FFFFFF', 0.95, p * 6);
+          drawGlowSprite(ctx, rx, ry, 28, col, 0.96);
+          drawStarSprite(ctx, rx, ry, 20, '#FFFFFF', 0.95, p * 6);
         }
 
         if (p >= 0.44) {
@@ -1113,11 +996,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       if (lp >= 1) continue;
       const ex = deckPos.x + em.dx * easeOutCubic(lp);
       const ey = deckPos.y + em.dy * easeOutCubic(lp) - lp * 44;
-      ctx.globalAlpha = (1 - lp) * 0.92;
-      ctx.fillStyle = em.color;
-      ctx.beginPath();
-      ctx.arc(ex, ey, em.size * (1 - lp * 0.35), 0, Math.PI * 2);
-      ctx.fill();
+      drawGlowSprite(ctx, ex, ey, em.size * (2.4 - lp * 0.8), em.color, (1 - lp) * 0.92);
     }
 
     ctx.restore();
@@ -1131,13 +1010,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.restore();
   };
 
-  /**
-   * จั่วไพ่ (860ms): ลำแสงวิ่งเร็ว -> รวมตัวประกอบกรอบลำแสงเป็นการ์ดอย่างรวดเร็วตรงช่องจริง
-   */
-  const renderDeckWarp = (ctx, fx, elapsed) => {
+  const renderDeckWarp = (ctx, fx, elapsed, now) => {
     const { fromX, fromY, targetSelector, colorA, colorB, sparks } = fx;
 
-    const liveTarget = resolveAnchorCenter(targetSelector, fx.lastToX, fx.lastToY);
+    const liveTarget = resolveCachedAnchor(targetSelector, fx.lastToX, fx.lastToY, now);
     fx.lastToX = liveTarget.x;
     fx.lastToY = liveTarget.y;
 
@@ -1174,7 +1050,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       ctx.lineWidth = 8.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      const steps = 16;
+      const steps = 14;
       for (let s = 0; s <= steps; s += 1) {
         const st = tailT + ((headT - tailT) * s) / steps;
         const px = quadBezier(fromX, ctrlX, toX, st);
@@ -1184,17 +1060,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       }
       ctx.stroke();
 
-      const headGlow = ctx.createRadialGradient(hx, hy, 0, hx, hy, 32);
-      headGlow.addColorStop(0, '#FFFFFF');
-      headGlow.addColorStop(0.45, colorB);
-      headGlow.addColorStop(1, 'rgba(255, 253, 249, 0)');
-      ctx.globalAlpha = 0.96;
-      ctx.fillStyle = headGlow;
-      ctx.beginPath();
-      ctx.arc(hx, hy, 32, 0, Math.PI * 2);
-      ctx.fill();
-
-      drawFourPointStar(ctx, hx, hy, 22, 5.5, '#FFFFFF', 0.96, p * 4.5);
+      drawGlowSprite(ctx, hx, hy, 32, colorB, 0.96);
+      drawStarSprite(ctx, hx, hy, 22, '#FFFFFF', 0.96, p * 4.5);
     }
 
     for (const sp of sparks) {
@@ -1227,19 +1094,9 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       }
 
       const r = sp.size * (1 - localP * 0.22);
-      const pg = ctx.createRadialGradient(x, y, 0, x, y, r * 2.9);
-      pg.addColorStop(0, '#FFFFFF');
-      pg.addColorStop(0.45, sp.color);
-      pg.addColorStop(1, 'rgba(255, 253, 249, 0)');
-
-      ctx.globalAlpha = alpha * 0.95;
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 2.9, 0, Math.PI * 2);
-      ctx.fill();
+      drawGlowSprite(ctx, x, y, r * 2.8, sp.color, alpha * 0.95);
     }
 
-    // ประกอบตัวเป็นรูปไพ่ด้วยลำแสงอย่างรวดเร็วตรงช่องการ์ดจริง (340 - 760ms)
     if (elapsed >= 340 && elapsed <= 760) {
       drawCardLightAssembly(
         ctx,
@@ -1253,7 +1110,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       );
     }
 
-    // แสงวาบปิดท้ายตอนไพ่เข้ามือ (410 - 820ms)
     if (elapsed >= 410 && elapsed <= 820) {
       drawCrispFlashBlink(ctx, toX, toY, (elapsed - 410) / 410, 96, colorA, colorB);
     }
@@ -1261,16 +1117,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.restore();
   };
 
-  /**
-   * ทิ้งไพ่ (1.06 วิ):
-   * 1) ระเบิดฟุ้งเฉพาะบริเวณบนมือเท่านั้น (0 - 300ms)
-   * 2) รวมกลุ่มละอองแสงเป็นสายเกลียวหางยาว (Long-Tailed Swirling Stream) พุ่งวนเข้ากองทิ้ง (220 - 760ms)
-   * 3) ลำแสงประกอบตัวเป็นการ์ดอย่างรวดเร็วบนแท่นกองทิ้ง (580 - 1020ms)
-   */
-  const renderDiscardDissolve = (ctx, fx, elapsed) => {
+  const renderDiscardDissolve = (ctx, fx, elapsed, now) => {
     const { cx, cy, targetSelector, color, sparkColor, mistPuffs, particles, spiralSign } = fx;
 
-    const liveTarget = resolveAnchorCenter(targetSelector, fx.lastToX, fx.lastToY);
+    const liveTarget = resolveCachedAnchor(targetSelector, fx.lastToX, fx.lastToY, now);
     fx.lastToX = liveTarget.x;
     fx.lastToY = liveTarget.y;
     const toX = liveTarget.x;
@@ -1279,11 +1129,9 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     const ctrlX = (cx + toX) / 2 + spiralSign * 85;
     const ctrlY = Math.min(cy, toY) - 72;
 
-    // ฟังก์ชันหาพิกัดบนสายเกลียวหางยาวที่พุ่งจากบริเวณมือเข้าสู่กองทิ้ง
     const getSpiralPoint = (pt, progress) => {
       const baseX = quadBezier(pt.gatherX, ctrlX, toX + pt.targetOx, progress);
       const baseY = quadBezier(pt.gatherY, ctrlY, toY + pt.targetOy, progress);
-      // วงเกลียวกว้างช่วงกลางแล้วบีบแคบเข้าสู่จุดวางการ์ด
       const env = Math.sin(progress * Math.PI);
       const radius = pt.helixRadius * env;
       const angle = pt.helixPhase + spiralSign * progress * pt.helixTurns * Math.PI * 2;
@@ -1296,12 +1144,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // 1) แสงกะพริบวาบเฉพาะตรงไพ่บนมือ (0 - 250ms)
     if (elapsed < 250) {
       drawCrispFlashBlink(ctx, cx, cy, elapsed / 250, 98, color, sparkColor);
     }
 
-    // 2) หมอกแสงฟุ้งเฉพาะบริเวณบนมือ (ไม่กระจายออกนอกมือ) (0 - 420ms)
     if (elapsed < 420) {
       for (const puff of mistPuffs) {
         const p = Math.min(1, elapsed / puff.life);
@@ -1310,28 +1156,16 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         const px = cx + puff.dx * eased;
         const py = cy + puff.dy * eased - eased * 14;
         const r = puff.startR + (puff.endR - puff.startR) * eased;
-        const alpha = (1 - p) * (1 - p) * 0.56;
-
-        const mGrad = ctx.createRadialGradient(px, py, 0, px, py, r);
-        mGrad.addColorStop(0, '#FFFDF9');
-        mGrad.addColorStop(0.42, puff.color);
-        mGrad.addColorStop(1, 'rgba(255, 253, 249, 0)');
-
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = mGrad;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fill();
+        drawMistSprite(ctx, px, py, r, puff.color, (1 - p) * (1 - p) * 0.56);
       }
     }
 
-    // 3) สายลำแสงเกลียวหลักหางยาว (Core Swirling Ribbon) พุ่งเข้ากองทิ้ง (180 - 700ms)
     if (elapsed >= 180 && elapsed <= 700) {
       const p = (elapsed - 180) / 520;
       const headT = easeInOutCubic(Math.min(1, p));
-      const tailT = easeInOutCubic(Math.max(0, p - 0.55)); // หางยาวชัดเจน
+      const tailT = easeInOutCubic(Math.max(0, p - 0.55));
 
-      const steps = 22;
+      const steps = 18;
       const headPt = getSpiralPoint(fx.ribbonGuide, headT);
       const tailPt = getSpiralPoint(fx.ribbonGuide, tailT);
       const ribbonGrad = ctx.createLinearGradient(tailPt.x, tailPt.y, headPt.x, headPt.y);
@@ -1353,10 +1187,9 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       }
       ctx.stroke();
 
-      drawFourPointStar(ctx, headPt.x, headPt.y, 18, 4.5, '#FFFFFF', 0.95, p * 6);
+      drawStarSprite(ctx, headPt.x, headPt.y, 18, '#FFFFFF', 0.95, p * 6);
     }
 
-    // 4) ละอองแสงฟุ้งสั้นๆ รอบมือ แล้วรวมกลุ่มพุ่งเป็นเกลียวหางยาวเข้ากองทิ้ง
     for (const pt of particles) {
       if (elapsed < pt.delay) continue;
       const localP = Math.min(1, (elapsed - pt.delay) / pt.totalDuration);
@@ -1364,26 +1197,14 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
 
       const split = 0.28;
       if (localP < split) {
-        // ฟุ้งกระจายสั้นๆ แถวบริเวณมือ
         const bp = easeOutCubic(localP / split);
         const x = pt.sx + (pt.gatherX - pt.sx) * bp;
         const y = pt.sy + (pt.gatherY - pt.sy) * bp;
-
-        const glow = ctx.createRadialGradient(x, y, 0, x, y, pt.size * 2.5);
-        glow.addColorStop(0, '#FFFFFF');
-        glow.addColorStop(0.5, pt.color);
-        glow.addColorStop(1, 'rgba(255, 253, 249, 0)');
-        ctx.globalAlpha = 0.92;
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(x, y, pt.size * 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        drawGlowSprite(ctx, x, y, pt.size * 2.4, pt.color, 0.92);
       } else {
-        // รวมกลุ่มลอยวนเป็นเกลียวหางยาวพุ่งเข้ากองทิ้ง
         const sp = easeInOutCubic((localP - split) / (1 - split));
         const head = getSpiralPoint(pt, sp);
-        const tailSpan = 0.22; // หางยาวชัดเจน
-        const tailStart = Math.max(0, sp - tailSpan);
+        const tailStart = Math.max(0, sp - 0.22);
         const fade = sp > 0.88 ? (1 - sp) / 0.12 : 0.95;
 
         ctx.globalAlpha = fade * 0.62;
@@ -1391,7 +1212,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         ctx.lineWidth = Math.max(1.3, pt.size * 0.88);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        const segs = 6;
+        const segs = 5;
         for (let k = 0; k <= segs; k += 1) {
           const kt = tailStart + ((sp - tailStart) * k) / segs;
           const pos = getSpiralPoint(pt, kt);
@@ -1400,19 +1221,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         }
         ctx.stroke();
 
-        const glow = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, pt.size * 2.4);
-        glow.addColorStop(0, '#FFFFFF');
-        glow.addColorStop(0.45, pt.color);
-        glow.addColorStop(1, 'rgba(255, 253, 249, 0)');
-        ctx.globalAlpha = fade * 0.96;
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(head.x, head.y, pt.size * 2.4, 0, Math.PI * 2);
-        ctx.fill();
+        drawGlowSprite(ctx, head.x, head.y, pt.size * 2.4, pt.color, fade * 0.96);
       }
     }
 
-    // 5) ลำแสงประกอบตัวเป็นการ์ดอย่างรวดเร็วบนแท่นกองทิ้ง (560 - 980ms)
     if (elapsed >= 560 && elapsed <= 980) {
       drawCardLightAssembly(
         ctx,
@@ -1426,7 +1238,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       );
     }
 
-    // แฟลชผนึกบนกองทิ้ง (640 - 1040ms)
     if (elapsed >= 640 && elapsed <= 1040) {
       drawCrispFlashBlink(ctx, toX, toY, (elapsed - 640) / 400, 82, color, sparkColor);
     }
@@ -1436,6 +1247,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
 
   useImperativeHandle(ref, () => ({
     setDuelBeamState(config) {
+      clearAnchorCache();
       if (!config) {
         duelBeamRef.current = null;
         smoothBalanceRef.current = 0;
@@ -1472,12 +1284,14 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     },
 
     triggerBerryStorm({ suit = 'hearts' } = {}) {
+      clearAnchorCache();
       const palette = FRUIT_STORM_COLORS[suit] || FRUIT_STORM_COLORS.hearts;
-      const petals = Array.from({ length: 34 }, (_, i) => ({
+      const count = mobileRef.current ? 24 : 34;
+      const petals = Array.from({ length: count }, (_, i) => ({
         delay: Math.random() * 190,
         life: 620 + Math.random() * 240,
         orbitR: 22 + Math.random() * 42,
-        startAng: (Math.PI * 2 * i) / 34,
+        startAng: (Math.PI * 2 * i) / count,
         size: 2.4 + Math.random() * 2.8,
         color: i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? palette.a : palette.b
       }));
@@ -1494,18 +1308,20 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     },
 
     triggerDuelExplosion({ winnerSeatIndex, loserSeatIndex, winnerTheme, loserTheme }) {
+      clearAnchorCache();
       const winColorA = winnerTheme?.start || '#D49A2A';
       const winColorB = winnerTheme?.end || '#FEF5D6';
       const loseColorB = loserTheme?.end || '#7FD1FF';
+      const count = mobileRef.current ? 32 : 48;
 
-      const shards = Array.from({ length: 48 }, (_, i) => {
-        const ang = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.25;
+      const shards = Array.from({ length: count }, (_, i) => {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
         const dist = 65 + Math.random() * 170;
         return {
           dx: Math.cos(ang) * dist,
           dy: Math.sin(ang) * dist,
           life: 680 + Math.random() * 440,
-          size: 3.2 + Math.random() * 4.5,
+          size: 3.2 + Math.random() * 4.2,
           color: i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? winColorA : winColorB
         };
       });
@@ -1525,6 +1341,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     },
 
     triggerRainbowBurn({ affectedSeatIndices = [], mySeatIndex = -1, myCardSelector = null }) {
+      clearAnchorCache();
       const targets = affectedSeatIndices.map((sIdx) => {
         const isMe = sIdx === mySeatIndex;
         return {
@@ -1538,15 +1355,16 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         };
       });
 
-      const embers = Array.from({ length: 64 }, (_, i) => {
-        const ang = (Math.PI * 2 * i) / 64 + (Math.random() - 0.5) * 0.28;
-        const dist = 60 + Math.random() * 230;
+      const emberCount = mobileRef.current ? 40 : 62;
+      const embers = Array.from({ length: emberCount }, (_, i) => {
+        const ang = (Math.PI * 2 * i) / emberCount + (Math.random() - 0.5) * 0.28;
+        const dist = 60 + Math.random() * 220;
         return {
           delay: Math.random() * 200,
           life: 820 + Math.random() * 900,
           dx: Math.cos(ang) * dist,
           dy: Math.sin(ang) * dist,
-          size: 2.5 + Math.random() * 4,
+          size: 2.5 + Math.random() * 3.8,
           color: i % 4 === 0 ? '#FFFFFF' : RAINBOW_SPECTRUM[i % RAINBOW_SPECTRUM.length]
         };
       });
@@ -1587,10 +1405,12 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       colorA = '#D98A4E',
       colorB = '#FEF5D6'
     }) {
+      clearAnchorCache();
       const curveDir = fromX > toX ? -1 : 1;
+      const count = mobileRef.current ? 26 : 38;
 
-      const sparks = Array.from({ length: 38 }, (_, i) => {
-        const angle = (Math.PI * 2 * i) / 38 + (Math.random() - 0.5) * 0.25;
+      const sparks = Array.from({ length: count }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
         const burstDist = 26 + Math.random() * 62;
         return {
           delay: Math.random() * 45,
@@ -1635,6 +1455,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       color = '#D98A4E',
       sparkColor = '#FDECD8'
     }) {
+      clearAnchorCache();
       const hasRect = Boolean(rect && rect.width > 10 && rect.height > 10);
       const baseW = hasRect ? rect.width : 64;
       const baseH = hasRect ? rect.height : 94;
@@ -1644,9 +1465,9 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const cy = originTop + baseH / 2;
       const spiralSign = cx <= toX ? 1 : -1;
 
-      // หมอกแสงระเบิดฟุ้งเฉพาะบริเวณรอบมือเท่านั้น (รัศมีแคบ 24-58px)
-      const mistPuffs = Array.from({ length: 14 }, (_, i) => {
-        const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.4;
+      const mistCount = mobileRef.current ? 10 : 14;
+      const mistPuffs = Array.from({ length: mistCount }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / mistCount + (Math.random() - 0.5) * 0.4;
         const dist = 20 + Math.random() * 44;
         return {
           dx: Math.cos(angle) * dist,
@@ -1668,9 +1489,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         helixTurns: 1.55
       };
 
-      // ละอองแสงฟุ้งสั้นๆ แถวบนมือ แล้วรวมกลุ่มลอยวนเป็นเกลียวหางยาวเข้ากองทิ้ง
-      const cols = 6;
-      const rows = 8;
+      const cols = mobileRef.current ? 5 : 6;
+      const rows = mobileRef.current ? 6 : 8;
       const particles = [];
 
       for (let r = 0; r < rows; r += 1) {
@@ -1680,7 +1500,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           const sx = originLeft + u * baseW;
           const sy = originTop + v * baseH;
 
-          // ฟุ้งเฉพาะบริเวณรอบมือ (รัศมี 18-52px เหนือการ์ดเล็กน้อย)
           const burstAng = Math.atan2(sy - cy, sx - cx) + (Math.random() - 0.5) * 0.65;
           const burstDist = 18 + Math.random() * 34;
 

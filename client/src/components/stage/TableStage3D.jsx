@@ -83,16 +83,15 @@ function PersistentTabletopMagicRing({ tableRing }) {
               <stop offset="50%" stopColor="#FFFDF9" />
               <stop offset="100%" stopColor={tableRing.colorB} />
             </linearGradient>
-            <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="4.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
           </defs>
 
-          <g filter={`url(#${glowId})`} fill="none">
+          {/* Dual-Stroke Halo (แทน feGaussianBlur เพื่อความลื่น 60 FPS บนมือถือ) */}
+          <g fill="none" strokeOpacity="0.28">
+            <circle cx="210" cy="210" r="202" stroke={tableRing.colorA} strokeWidth="9" />
+            <circle cx="210" cy="210" r="181" stroke={tableRing.colorB} strokeWidth="7" />
+          </g>
+
+          <g fill="none">
             {/* ขอบนอกคู่เรืองแสง */}
             <circle cx="210" cy="210" r="202" stroke={`url(#${gradOuterId})`} strokeWidth="2.8" strokeOpacity="0.9" />
             <circle
