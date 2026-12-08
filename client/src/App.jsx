@@ -28,6 +28,7 @@ import {
   playDealFan,
   playDrawWarp,
   playDiscardDissolve,
+  playDuelCharge,
   playDuelStart,
   playBeamClash,
   startDuelBeamLoop,
@@ -66,6 +67,8 @@ export default function App() {
 
   const lastCountdownSecRef = useRef(null);
   const lastDuelIdRef = useRef(null);
+  const lastDuelFireIdRef = useRef(null);
+  const beamLoopDelayRef = useRef(null);
   const lastDuelRevealKeyRef = useRef(null);
   const lastShieldDeflectIdRef = useRef(null);
 
@@ -166,9 +169,25 @@ export default function App() {
     const duel = snapshot?.duel;
 
     if (duel) {
-      if (lastDuelIdRef.current !== duel.id) {
+      // จังหวะที่ 1: ชาร์จพลังรวบรวมอนูเวทที่ปลายคทา
+      if (duel.phase === 'charging' && lastDuelIdRef.current !== duel.id) {
+        lastDuelIdRef.current = duel.id;
+        playDuelCharge();
+      }
+
+      // จังหวะที่ 2: ยิงลำแสงพุ่งออกจากปลายคทาแล้วชนกันกลางโต๊ะ
+      if (
+        (duel.phase === 'choosing' || duel.phase === 'round_reveal') &&
+        lastDuelFireIdRef.current !== duel.id
+      ) {
+        lastDuelFireIdRef.current = duel.id;
         lastDuelIdRef.current = duel.id;
         playDuelStart();
+        if (beamLoopDelayRef.current) clearTimeout(beamLoopDelayRef.current);
+        beamLoopDelayRef.current = setTimeout(() => {
+          beamLoopDelayRef.current = null;
+          startDuelBeamLoop(duel.beamBalance || 0);
+        }, 250);
       }
 
       if (duel.phase === 'round_reveal' && duel.lastReveal) {
@@ -187,12 +206,31 @@ export default function App() {
       }
     } else {
       lastDuelIdRef.current = null;
+      lastDuelFireIdRef.current = null;
     }
 
-    if (duel && (duel.phase === 'choosing' || duel.phase === 'round_reveal')) {
-      startDuelBeamLoop(duel.beamBalance || 0);
+    if (duel && duel.phase === 'charging') {
+      if (beamLoopDelayRef.current) {
+        clearTimeout(beamLoopDelayRef.current);
+        beamLoopDelayRef.current = null;
+      }
+      stopDuelBeamLoop();
+      vfxRef.current?.setDuelBeamState({
+        duelId: duel.id,
+        mode: 'charging',
+        challengerSeatIndex: duel.challenger.seatIndex,
+        defenderSeatIndex: duel.defender.seatIndex,
+        challengerColorA: duel.challenger.theme?.start || '#D98A4E',
+        challengerColorB: duel.challenger.theme?.end || '#FEF5D6',
+        defenderColorA: duel.defender.theme?.start || '#3B9AB2',
+        defenderColorB: duel.defender.theme?.end || '#DCF3F8',
+        targetBalance: 0
+      });
+    } else if (duel && (duel.phase === 'choosing' || duel.phase === 'round_reveal')) {
       updateDuelBeamLoop(duel.beamBalance || 0);
       vfxRef.current?.setDuelBeamState({
+        duelId: duel.id,
+        mode: 'clashing',
         challengerSeatIndex: duel.challenger.seatIndex,
         defenderSeatIndex: duel.defender.seatIndex,
         challengerColorA: duel.challenger.theme?.start || '#D98A4E',
@@ -202,6 +240,10 @@ export default function App() {
         targetBalance: duel.beamBalance || 0
       });
     } else {
+      if (beamLoopDelayRef.current) {
+        clearTimeout(beamLoopDelayRef.current);
+        beamLoopDelayRef.current = null;
+      }
       stopDuelBeamLoop();
       vfxRef.current?.setDuelBeamState(null);
     }

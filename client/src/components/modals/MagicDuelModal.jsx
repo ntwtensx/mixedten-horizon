@@ -97,7 +97,8 @@ export default function MagicDuelModal({
             <div className="flex items-center gap-2 min-w-0">
               <Zap className="w-4 h-4 fill-current animate-pulse shrink-0" />
               <span className="text-xs sm:text-sm font-extrabold tracking-tight truncate">
-                {duel.phase === 'picking_swap'
+                {duel.phase === 'charging'
+                  ? ✨ หน้า  ชนกัน! กำลังชาร์จพลังเวทที่ปลายคทา...`n                  : duel.phase === 'picking_swap'
                   ? `💥 ${duel.winnerName} ชนะดวล! เลือกไพ่สลับกับคู่อริ`
                   : duel.phase === 'finished'
                     ? duel.challengerFailed
@@ -120,6 +121,53 @@ export default function MagicDuelModal({
           </div>
 
           <div className="p-4 space-y-3.5">
+            {/* ===============================================================
+                PHASE 0: CHARGING (รวบรวมอนูเวทเข้าปลายคทา + แสงวุบวาบก่อนยิง)
+               =============================================================== */}
+            {duel.phase === 'charging' && (
+              <div className="space-y-3 py-1 text-center">
+                <div className="flex items-center justify-center gap-3 bg-[#F7F1E8] rounded-2xl p-2.5 border border-[#EFE7DB]">
+                  <div className="flex items-center gap-2">
+                    <AvatarBadge
+                      avatar={duel.challenger.avatar}
+                      avatarImage={duel.challenger.avatarImage}
+                      theme={duel.challenger.theme}
+                      className="w-9 h-9 rounded-xl text-lg"
+                    />
+                    <MiniBerryCard card={duel.newCard} />
+                  </div>
+
+                  <div className="flex flex-col items-center px-1">
+                    <Sparkles className="w-5 h-5 text-[#8A6BC1] animate-spin" />
+                    <span className="text-[10px] font-black text-[#6D4EA8] mt-0.5">ชาร์จพลัง!</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <MiniBerryCard card={duel.prevCard} />
+                    <AvatarBadge
+                      avatar={duel.defender.avatar}
+                      avatarImage={duel.defender.avatarImage}
+                      theme={duel.defender.theme}
+                      className="w-9 h-9 rounded-xl text-lg"
+                    />
+                  </div>
+                </div>
+
+                {/* แถบชาร์จพลังวิ่งเต็ม 1.3 วิ */}
+                <div className="h-2.5 rounded-full bg-[#EFE7DB] overflow-hidden border border-white shadow-inner">
+                  <motion.div
+                    initial={{ width: '4%' }}
+                    animate={{ width: '100%' }}
+                    transition={{ duration: 1.3, ease: 'easeIn' }}
+                    className="h-full rounded-full"
+                    style={{
+                      background: `linear-gradient(90deg, ${duel.challenger?.theme?.start || '#D98A4E'}, #FFFFFF, ${duel.defender?.theme?.start || '#3B9AB2'})`
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
             {/* ===============================================================
                 PHASE 1 & 2: CHOOSING / ROUND_REVEAL (ดันลำแสง เป่ายิ้งฉุบ 2/3)
                =============================================================== */}

@@ -623,12 +623,70 @@ export function playPairSparkle(pairCount = 1) {
   });
 }
 
-/** 8) เปิดศึกดวลพลังเวท: ร่ายเปิดลำแสง + จี่แรงปะทะ */
+
+/** 8a) ชาร์จพลังก่อนดวลเวท (1.35 วิ): ดูดอนูเวทเข้าปลายคทา + เสียงวุบวาบเร่งจังหวะก่อนยิง */
+export function playDuelCharge() {
+  // เสียงฮัมเวทมนตร์ไต่ระดับขึ้นเรื่อยๆ ตลอด 1.3 วิ
+  playTone({
+    freq: 110,
+    endFreq: 420,
+    type: 'sine',
+    duration: 1.32,
+    gain: 0.2,
+    attack: 0.14
+  });
+  playTone({
+    freq: 165,
+    endFreq: 660,
+    type: 'triangle',
+    duration: 1.28,
+    delay: 0.04,
+    gain: 0.14,
+    attack: 0.16,
+    filterFreq: 480,
+    filterEndFreq: 2800
+  });
+
+  // ลมเวทดูดอนูแสงเข้าปลายคทา
+  playArcaneWhoosh({
+    delay: 0.05,
+    duration: 1.22,
+    startFreq: 220,
+    peakFreq: 1900,
+    endFreq: 3200,
+    gain: 0.2
+  });
+
+  // เสียงแสงวุบวาบ + ประกายไฟฟ้ารอบปลายไม้ที่ถี่ขึ้นเรื่อยๆ ก่อนยิง
+  [0.14, 0.36, 0.56, 0.74, 0.9, 1.04, 1.15, 1.24].forEach((d, idx) => {
+    const pitch = 680 + idx * 145;
+    playMysticBell(pitch, {
+      delay: d,
+      duration: 0.24,
+      gain: 0.08 + idx * 0.01,
+      pan: (idx % 2 === 0 ? -1 : 1) * 0.42
+    });
+    playNoise({
+      delay: d,
+      duration: 0.045,
+      gain: 0.08 + idx * 0.012,
+      attack: 0.003,
+      filterType: 'bandpass',
+      startFreq: 1800 + idx * 240,
+      endFreq: 950,
+      q: 3.2
+    });
+  });
+}
+/** 8b) ยิงลำแสงออกจากปลายคทาแล้วพุ่งชนกันตรงกลาง! */
 export function playDuelStart() {
-  playTone({ freq: 110, endFreq: 260, type: 'sawtooth', duration: 0.72, gain: 0.16, attack: 0.04, filterFreq: 520, filterEndFreq: 2200 });
-  playTone({ freq: 220, endFreq: 520, type: 'sawtooth', duration: 0.68, delay: 0.04, gain: 0.14, filterFreq: 1200, filterEndFreq: 2900 });
-  playArcaneWhoosh({ duration: 0.75, startFreq: 240, peakFreq: 3100, endFreq: 700, gain: 0.24 });
-  playNoise({ duration: 0.42, delay: 0.14, gain: 0.22, filterType: 'bandpass', startFreq: 2400, endFreq: 1400, q: 2.5 });
+  // ยิงลำแสงพุ่งออกจากปลายคทาทั้งสองข้าง (0.00s - 0.26s)
+  playArcaneWhoosh({ duration: 0.34, startFreq: 360, peakFreq: 3400, endFreq: 1200, gain: 0.26 });
+  playTone({ freq: 260, endFreq: 880, type: 'sawtooth', duration: 0.26, gain: 0.16, attack: 0.01, filterFreq: 1400, filterEndFreq: 3200 });
+  // ชนกันเปรี้ยงกลางโต๊ะ (0.25s)!
+  playTone({ freq: 155, endFreq: 42, type: 'sine', duration: 0.48, delay: 0.25, gain: 0.34, attack: 0.006 });
+  playNoise({ duration: 0.44, delay: 0.25, gain: 0.28, attack: 0.01, filterType: 'bandpass', startFreq: 3200, midFreq: 1500, endFreq: 680, q: 1.8 });
+  playMysticBell(1046.5, { delay: 0.26, duration: 0.55, gain: 0.15 });
 }
 
 /** 9) กดเลือกเป่ายิ้งฉุบ */

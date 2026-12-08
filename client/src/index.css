@@ -757,3 +757,47 @@ body,
   );
   animation: duelFloorGlowPulse 1.5s ease-in-out infinite;
 }
+
+@keyframes chibiChargeTremble {
+  0%, 100% {
+    margin-top: 0px;
+  }
+  25% {
+    margin-top: -3px;
+  }
+  50% {
+    margin-top: -1px;
+  }
+  75% {
+    margin-top: -4px;
+  }
+}
+
+@keyframes staffTipFlicker {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.38);
+  }
+  52% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  78% {
+    opacity: 0.96;
+    transform: scale(1.28);
+  }
+}
+
+.chibi-charge-tremble {
+  animation: chibiChargeTremble 0.28s ease-in-out infinite;
+}
+
+.staff-tip-charge-flicker {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: staffTipFlicker 0.24s ease-in-out infinite;
+}

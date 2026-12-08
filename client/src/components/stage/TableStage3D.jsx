@@ -904,6 +904,7 @@ export default function TableStage3D({
                             facing={facingDir}
                             size={isMe ? 94 : 84}
                             isActiveTurn={isActiveTurn}
+                            isCharging={isDuelingSeat && duel?.phase === 'charging'}
                             isDueling={isDuelingSeat && (duel?.phase === 'choosing' || duel?.phase === 'round_reveal')}
                             duelAdvantage={duelAdv}
                             duelOutcome={duelOut}

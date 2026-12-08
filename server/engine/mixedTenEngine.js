@@ -1108,7 +1108,7 @@ export async function performDiscardCard(playerId, cardId) {
     const duelId = makeActionId('duel');
     room.duel = {
       id: duelId,
-      phase: 'choosing',
+      phase: 'charging',
       triggerRank: discarded.rank,
       prevCard: { id: prevTop.id, rank: prevTop.rank, suit: prevTop.suit },
       newCard: { id: discarded.id, rank: discarded.rank, suit: discarded.suit },
@@ -1140,7 +1140,18 @@ export async function performDiscardCard(playerId, cardId) {
       updatedAt: Date.now()
     };
 
-    armDuelChoiceTimeout(duelId, 1);
+    // ชาร์จพลังรวบรวมอนูเวทที่ปลายคทา 1.35 วินาที แล้วจึงยิงลำแสงออกไปชนกันและเริ่มนับเวลาเลือกเป่ายิ้งฉุบ
+    scheduleDuelPhaseTimer(1350, 'duel:finish_charge', async () => {
+      const curr = memoryStore.room.duel;
+      if (!curr || curr.id !== duelId || curr.phase !== 'charging') return;
+      curr.phase = 'choosing';
+      curr.updatedAt = Date.now();
+      armDuelChoiceTimeout(curr.id, 1);
+      duelAsyncNotifier?.({
+        toast: null,
+        syncHands: true
+      });
+    });
 
     room.lastAction = {
       id: actionId,
