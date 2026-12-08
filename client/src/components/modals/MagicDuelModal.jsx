@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, ShieldCheck, Crown, Sparkles, ArrowLeftRight, Clock } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import AvatarBadge from '../utils/AvatarBadge';
 import { SUIT_META } from '../utils/cardHelpers';
 import { buildGradientCss } from '../utils/theme';
 import { playDuelChoiceLock, playCeramicTap } from '../utils/soundEngine';
@@ -127,12 +128,12 @@ export default function MagicDuelModal({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-extrabold">
                     <div className="flex items-center gap-2">
-                      <div
-                        className="w-8 h-8 rounded-xl border-2 border-white shadow-sm flex items-center justify-center text-base"
-                        style={{ background: cTheme }}
-                      >
-                        {duel.challenger.avatar}
-                      </div>
+                      <AvatarBadge
+                        avatar={duel.challenger.avatar}
+                        avatarImage={duel.challenger.avatarImage}
+                        theme={duel.challenger.theme}
+                        className="w-8 h-8 rounded-xl text-base"
+                      />
                       <div>
                         <p className="text-[#3B312B] leading-tight">
                           {duel.challenger.name}
@@ -173,12 +174,12 @@ export default function MagicDuelModal({
                           ))}
                         </div>
                       </div>
-                      <div
-                        className="w-8 h-8 rounded-xl border-2 border-white shadow-sm flex items-center justify-center text-base"
-                        style={{ background: dTheme }}
-                      >
-                        {duel.defender.avatar}
-                      </div>
+                      <AvatarBadge
+                        avatar={duel.defender.avatar}
+                        avatarImage={duel.defender.avatarImage}
+                        theme={duel.defender.theme}
+                        className="w-8 h-8 rounded-xl text-base"
+                      />
                     </div>
                   </div>
 

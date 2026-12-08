@@ -55,7 +55,7 @@ const io = new SocketIOServer(server, {
 });
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
 
 app.use('/', healthRoutes);
 app.use('/', authRoutes);
@@ -395,10 +395,10 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('player:update_theme', async ({ playerId, theme, avatar } = {}, ack) => {
+  socket.on('player:update_theme', async ({ playerId, theme, avatar, avatarImage, outfit, staff } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('player:update_theme', async () => {
-        return syncPlayerTheme({ playerId, theme, avatar });
+        return syncPlayerTheme({ playerId, theme, avatar, avatarImage, outfit, staff });
       });
 
       broadcastTableState(

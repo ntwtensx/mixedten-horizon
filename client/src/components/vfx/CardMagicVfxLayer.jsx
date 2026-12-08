@@ -479,15 +479,25 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   };
 
   const renderContinuousDuelBeam = (ctx, beam, now) => {
-    const cPos = resolveAnchorCenter(
+    const cSeatFallback = resolveAnchorCenter(
       `[data-seat-index="${beam.challengerSeatIndex}"]`,
       window.innerWidth * 0.5,
       window.innerHeight * 0.72
     );
-    const dPos = resolveAnchorCenter(
+    const dSeatFallback = resolveAnchorCenter(
       `[data-seat-index="${beam.defenderSeatIndex}"]`,
       window.innerWidth * 0.5,
       window.innerHeight * 0.25
+    );
+    const cPos = resolveAnchorCenter(
+      `[data-staff-tip="${beam.challengerSeatIndex}"]`,
+      cSeatFallback.x,
+      cSeatFallback.y - 24
+    );
+    const dPos = resolveAnchorCenter(
+      `[data-staff-tip="${beam.defenderSeatIndex}"]`,
+      dSeatFallback.x,
+      dSeatFallback.y - 24
     );
 
     smoothBalanceRef.current += (beam.targetBalance - smoothBalanceRef.current) * 0.09;

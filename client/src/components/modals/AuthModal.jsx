@@ -1,22 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { KeyRound, UserPlus, Users, Lock, Sparkles, ArrowRight, RefreshCw } from 'lucide-react';
+import { KeyRound, UserPlus, Users, Lock, Sparkles, ArrowRight, RefreshCw, Upload, Trash2 } from 'lucide-react';
 import GradientControls from './GradientControls';
+import ChibiPuppet from '../stage/ChibiPuppet';
+import AvatarBadge from '../utils/AvatarBadge';
 import { AVATAR_EMOJIS, WARM_GRADIENT_PRESETS, buildGradientCss } from '../utils/theme';
+import { OUTFIT_OPTIONS, STAFF_OPTIONS, compressProfileImage } from '../utils/avatarTools';
 
 export default function AuthModal({ open, onAuthenticated }) {
-  const [tab, setTab] = useState('login'); // 'login' | 'register'
+  const fileInputRef = useRef(null);
+  const [tab, setTab] = useState('login');
   const [accounts, setAccounts] = useState([]);
   const [loadingAccounts, setLoadingAccounts] = useState(false);
 
-  // Login State
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [loginPin, setLoginPin] = useState('');
 
-  // Register State
   const [regName, setRegName] = useState('');
   const [regPin, setRegPin] = useState('');
   const [regAvatar, setRegAvatar] = useState('🦊');
+  const [regAvatarImage, setRegAvatarImage] = useState('');
+  const [regOutfit, setRegOutfit] = useState('mage-robe');
+  const [regStaff, setRegStaff] = useState('crystal-orb');
   const [regTheme, setRegTheme] = useState(WARM_GRADIENT_PRESETS[0]);
 
   const [submitting, setSubmitting] = useState(false);
@@ -47,6 +52,19 @@ export default function AuthModal({ open, onAuthenticated }) {
       setLoginPin('');
     }
   }, [open]);
+
+  const handleUploadImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    try {
+      const compressed = await compressProfileImage(file);
+      setRegAvatarImage(compressed);
+    } catch (err) {
+      setError(err.message || 'อัปโหลดรูปไม่สำเร็จ');
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -92,6 +110,9 @@ export default function AuthModal({ open, onAuthenticated }) {
           name: regName,
           pin: regPin,
           avatar: regAvatar,
+          avatarImage: regAvatarImage,
+          outfit: regOutfit,
+          staff: regStaff,
           theme: regTheme
         })
       });
@@ -126,7 +147,7 @@ export default function AuthModal({ open, onAuthenticated }) {
           >
             {/* Header */}
             <div
-              className="px-6 py-5 text-white flex items-center justify-between"
+              className="px-6 py-4 text-white flex items-center justify-between"
               style={{
                 background:
                   tab === 'register'
@@ -142,11 +163,14 @@ export default function AuthModal({ open, onAuthenticated }) {
                   <span>Cozy 3D Tabletop</span>
                 </div>
                 <h2 className="text-xl font-extrabold tracking-tight">จับคู่ผสมสิบ</h2>
-                <p className="text-xs text-white/90">เข้าสู่ระบบแล้วจัดเข้าโต๊ะกลมให้อัตโนมัติทันที</p>
+                <p className="text-xs text-white/90">ปั้นตัวละครจิ๋วหัวโปรไฟล์แล้วเข้าสู่โต๊ะกลมทันที</p>
               </div>
-              <div className="w-14 h-14 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center text-3xl shadow-inner">
-                {tab === 'register' ? regAvatar : selectedAccount?.avatar || '🎴'}
-              </div>
+              <AvatarBadge
+                avatar={tab === 'register' ? regAvatar : selectedAccount?.avatar || '🎴'}
+                avatarImage={tab === 'register' ? regAvatarImage : selectedAccount?.avatarImage || ''}
+                theme={tab === 'register' ? regTheme : selectedAccount?.theme}
+                className="w-14 h-14 rounded-2xl text-3xl shadow-inner"
+              />
             </div>
 
             {/* Tabs */}
@@ -230,12 +254,12 @@ export default function AuthModal({ open, onAuthenticated }) {
                                 : 'bg-[#F7F1E8]/80 border-[#EFE7DB] hover:bg-[#FFFDF9]'
                             }`}
                           >
-                            <div
-                              className="w-9 h-9 rounded-xl flex items-center justify-center text-lg border border-white shadow-sm shrink-0"
-                              style={{ background: buildGradientCss(acc.theme) }}
-                            >
-                              {acc.avatar}
-                            </div>
+                            <AvatarBadge
+                              avatar={acc.avatar}
+                              avatarImage={acc.avatarImage}
+                              theme={acc.theme}
+                              className="w-9 h-9 rounded-xl text-lg"
+                            />
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-[#3B312B] truncate">{acc.name}</p>
                               <p className="text-[10px] text-[#7D6C5E]">ชนะ {acc.wins} • {acc.coins}🪙</p>
@@ -281,6 +305,53 @@ export default function AuthModal({ open, onAuthenticated }) {
                 </form>
               ) : (
                 <form onSubmit={handleRegister} className="space-y-4">
+                  {/* พรีวิวโมเดล Chibi + ปุ่มอัปโหลดรูปโปรไฟล์ */}
+                  <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-3 flex items-center gap-3.5">
+                    <div className="w-24 h-28 rounded-xl bg-[#FFFDF9] border border-white flex items-center justify-center shrink-0">
+                      <ChibiPuppet
+                        avatar={regAvatar}
+                        avatarImage={regAvatarImage}
+                        theme={regTheme}
+                        outfit={regOutfit}
+                        staff={regStaff}
+                        size={78}
+                        enableTipAnchor={false}
+                      />
+                    </div>
+                    <div className="flex-1 space-y-2">
+                      <p className="text-xs font-extrabold text-[#3B312B]">รูปโปรไฟล์บนหัวโมเดล</p>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleUploadImage}
+                        className="hidden"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-3 py-1.5 rounded-xl text-xs font-extrabold text-white shadow-sm flex items-center gap-1"
+                          style={{ background: buildGradientCss(regTheme) }}
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{regAvatarImage ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}</span>
+                        </button>
+                        {regAvatarImage && (
+                          <button
+                            type="button"
+                            onClick={() => setRegAvatarImage('')}
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FCE8E4] text-[#C95B49] flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>ลบ</span>
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-[#7D6C5E]">หรือเลือกอีโมจิ/ชุด/คทาด้านล่าง (ปรับแก้ทีหลังได้)</p>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-[#5B4D42] mb-1">ชื่อเล่นผู้เล่น</label>
@@ -313,28 +384,71 @@ export default function AuthModal({ open, onAuthenticated }) {
                     </div>
                   </div>
 
-                  {/* เลือกอวตาร */}
-                  <div>
-                    <label className="block text-xs font-bold text-[#5B4D42] mb-1.5">เลือกอวตารประจำตัว</label>
-                    <div className="grid grid-cols-6 gap-1.5">
-                      {AVATAR_EMOJIS.map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={() => setRegAvatar(emoji)}
-                          className={`py-2 rounded-xl text-xl border transition-all ${
-                            regAvatar === emoji
-                              ? 'bg-[#FDECD8] border-[#D98A4E] scale-105 shadow-sm'
-                              : 'bg-[#F7F1E8] border-[#EFE7DB] hover:bg-[#FFFDF9]'
-                          }`}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
+                  {/* เลือกชุด + คทา */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-xs font-bold text-[#5B4D42] mb-1">ชุดโมเดล</label>
+                      <div className="grid grid-cols-2 gap-1">
+                        {OUTFIT_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setRegOutfit(opt.id)}
+                            className={`py-1.5 px-1.5 rounded-xl text-[10px] font-bold border transition-all ${
+                              regOutfit === opt.id
+                                ? 'bg-[#FDECD8] border-[#D98A4E] text-[#3B312B]'
+                                : 'bg-[#F7F1E8] border-[#EFE7DB] text-[#7D6C5E]'
+                            }`}
+                          >
+                            {opt.badge} {opt.name.slice(0, 8)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#5B4D42] mb-1">ทรงคทา</label>
+                      <div className="grid grid-cols-2 gap-1">
+                        {STAFF_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setRegStaff(opt.id)}
+                            className={`py-1.5 px-1.5 rounded-xl text-[10px] font-bold border transition-all ${
+                              regStaff === opt.id
+                                ? 'bg-[#EDE6FA] border-[#8A6BC1] text-[#3B312B]'
+                                : 'bg-[#F7F1E8] border-[#EFE7DB] text-[#7D6C5E]'
+                            }`}
+                          >
+                            {opt.badge} {opt.name.replace('คทา', '')}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
-                  {/* เลือกเฉดไล่สีอิสระ */}
+                  {!regAvatarImage && (
+                    <div>
+                      <label className="block text-xs font-bold text-[#5B4D42] mb-1.5">เลือกอีโมจิประจำตัว</label>
+                      <div className="grid grid-cols-6 gap-1.5">
+                        {AVATAR_EMOJIS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => setRegAvatar(emoji)}
+                            className={`py-2 rounded-xl text-xl border transition-all ${
+                              regAvatar === emoji
+                                ? 'bg-[#FDECD8] border-[#D98A4E] scale-105 shadow-sm'
+                                : 'bg-[#F7F1E8] border-[#EFE7DB] hover:bg-[#FFFDF9]'
+                            }`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <GradientControls theme={regTheme} onChange={setRegTheme} avatar={regAvatar} />
 
                   <button

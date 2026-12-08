@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Crown, Sparkles, Coins, RotateCcw, X } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import AvatarBadge from '../utils/AvatarBadge';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META, PAIR_BADGE_THEMES } from '../utils/cardHelpers';
 
@@ -31,9 +32,12 @@ export default function KnockStoryModal({ result, onClose, onPrepareNextRound, b
               style={{ background: gradient }}
             >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-white/25 border-2 border-white/80 flex items-center justify-center text-2xl shadow-inner">
-                  {winner?.avatar || '👑'}
-                </div>
+                <AvatarBadge
+                  avatar={winner?.avatar || '👑'}
+                  avatarImage={winner?.avatarImage || ''}
+                  theme={winner?.theme}
+                  className="w-12 h-12 rounded-2xl text-2xl shadow-inner"
+                />
                 <div>
                   <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">
                     <Crown className="w-3 h-3" />

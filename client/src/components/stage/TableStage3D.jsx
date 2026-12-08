@@ -2,6 +2,7 @@ import React, { useMemo, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Layers, CheckCircle2, Clock, Hand } from 'lucide-react';
 import Css3DPrism from './Css3DPrism';
+import ChibiPuppet from './ChibiPuppet';
 import BerryIcon from '../utils/BerryIcon';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
@@ -853,28 +854,67 @@ export default function TableStage3D({
 
                 <div
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 62 : 76}px)` }}
+                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 68 : 78}px)` }}
                 >
                   <div className="billboard-upright flex flex-col items-center">
                     {(isActiveTurn || isDuelingSeat) && <ActiveTurnHeadMotes theme={seat.theme} />}
 
-                    <div
-                      className={`relative rounded-2xl border-2 border-white shadow-lg flex items-center justify-center transition-all duration-500 ${
-                        isMe ? 'w-12 h-12 text-2xl' : 'w-11 h-11 text-xl'
-                      }`}
-                      style={{
-                        background: seat.occupied ? gradient : '#FFFDF9'
-                      }}
-                    >
-                      <span>{seat.avatar}</span>
-                      {seat.occupied && (
-                        <span
-                          className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${
-                            seat.online ? 'bg-[#5A9A6E]' : 'bg-[#D49A2A]'
-                          }`}
-                        />
-                      )}
-                    </div>
+                    {seat.occupied ? (() => {
+                      // คำนวณทิศทางการหันหน้าหุ่นเข้าหาคู่ดวล (หรือหันเข้าหากลางโต๊ะ)
+                      const screenRad = ((slot.angleDeg + 45) * Math.PI) / 180;
+                      const myScreenX = Math.cos(screenRad);
+                      let facingDir = myScreenX > 0.2 ? 'left' : 'right';
+
+                      let duelAdv = 0;
+                      let duelOut = null;
+                      if (isDuelingSeat && duel) {
+                        const isChal = duel.challenger?.seatIndex === seat.seatIndex;
+                        const oppSeatIdx = isChal ? duel.defender?.seatIndex : duel.challenger?.seatIndex;
+                        const oppNode = symmetricalNodes.find((n) => n.seat.seatIndex === oppSeatIdx);
+                        if (oppNode) {
+                          const oppRad = ((oppNode.slot.angleDeg + 45) * Math.PI) / 180;
+                          const dx = Math.cos(oppRad) - myScreenX;
+                          if (Math.abs(dx) > 0.15) {
+                            facingDir = dx >= 0 ? 'right' : 'left';
+                          } else {
+                            facingDir = relIdx === 0 ? 'right' : 'left';
+                          }
+                        }
+                        duelAdv = isChal ? duel.beamBalance || 0 : -(duel.beamBalance || 0);
+                        if (duel.phase === 'finished' || duel.phase === 'picking_swap') {
+                          if (duel.winnerId === seat.playerId) duelOut = 'won';
+                          else if (duel.loserId === seat.playerId) duelOut = 'lost';
+                        }
+                      }
+
+                      return (
+                        <div className="relative -mb-2">
+                          <ChibiPuppet
+                            avatar={seat.avatar}
+                            avatarImage={seat.avatarImage}
+                            theme={seat.theme}
+                            outfit={seat.outfit}
+                            staff={seat.staff}
+                            seatIndex={seat.seatIndex}
+                            facing={facingDir}
+                            size={isMe ? 94 : 84}
+                            isActiveTurn={isActiveTurn}
+                            isDueling={isDuelingSeat && (duel?.phase === 'choosing' || duel?.phase === 'round_reveal')}
+                            duelAdvantage={duelAdv}
+                            duelOutcome={duelOut}
+                          />
+                          <span
+                            className={`absolute top-3 right-3 w-3 h-3 rounded-full border-2 border-white shadow-sm ${
+                              seat.online ? 'bg-[#5A9A6E]' : 'bg-[#D49A2A]'
+                            }`}
+                          />
+                        </div>
+                      );
+                    })() : (
+                      <div className="relative w-11 h-11 rounded-2xl border-2 border-white bg-[#FFFDF9] shadow-lg flex items-center justify-center text-xl">
+                        <span>{seat.avatar}</span>
+                      </div>
+                    )}
 
                     <div
                       className={`mt-1 px-2.5 py-0.5 rounded-full border shadow-sm whitespace-nowrap text-xs font-semibold flex items-center gap-1 ${

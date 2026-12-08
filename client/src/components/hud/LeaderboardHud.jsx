@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Trophy, ChevronDown, ChevronUp } from 'lucide-react';
-import { buildGradientCss } from '../utils/theme';
+import AvatarBadge from '../utils/AvatarBadge';
 
 export default function LeaderboardHud({ leaderboard = [], seats = [], myPlayerId }) {
   // พับไว้เป็นค่าเริ่มต้นเฉพาะบนหน้าจอมือถือ (< 640px) เพื่อไม่ให้ชนกับ ProfileHud
@@ -63,11 +63,13 @@ export default function LeaderboardHud({ leaderboard = [], seats = [], myPlayerI
                   <span className="w-4 text-center text-[11px] font-extrabold text-[#7D6C5E]">
                     {i + 1}
                   </span>
-                  <div
-                    className="relative w-7 h-7 rounded-lg border border-white shadow-sm flex items-center justify-center text-sm shrink-0"
-                    style={{ background: buildGradientCss(p.theme) }}
-                  >
-                    {p.avatar}
+                  <div className="relative shrink-0">
+                    <AvatarBadge
+                      avatar={p.avatar}
+                      avatarImage={p.avatarImage}
+                      theme={p.theme}
+                      className="w-7 h-7 rounded-lg text-sm"
+                    />
                     {p.online && (
                       <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#5A9A6E] border border-white" />
                     )}

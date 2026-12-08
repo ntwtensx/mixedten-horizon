@@ -247,6 +247,7 @@ export function getPublicDuelState() {
       seatIndex: d.challengerSeatIndex,
       name: d.challengerName,
       avatar: d.challengerAvatar,
+      avatarImage: d.challengerAvatarImage || '',
       theme: d.challengerTheme
     },
     defender: {
@@ -254,6 +255,7 @@ export function getPublicDuelState() {
       seatIndex: d.defenderSeatIndex,
       name: d.defenderName,
       avatar: d.defenderAvatar,
+      avatarImage: d.defenderAvatarImage || '',
       theme: d.defenderTheme
     },
     round: d.round,
@@ -1114,11 +1116,13 @@ export async function performDiscardCard(playerId, cardId) {
       challengerSeatIndex: seat.seatIndex,
       challengerName: seat.name,
       challengerAvatar: seat.avatar,
+      challengerAvatarImage: seat.avatarImage || '',
       challengerTheme: seat.theme,
       defenderId: defenderSeat.playerId,
       defenderSeatIndex: defenderSeat.seatIndex,
       defenderName: defenderSeat.name,
       defenderAvatar: defenderSeat.avatar,
+      defenderAvatarImage: defenderSeat.avatarImage || '',
       defenderTheme: defenderSeat.theme,
       pendingNextSeatIndex: nextSeatIdx,
       round: 1,
@@ -1315,6 +1319,7 @@ export async function performDeclareKnock(playerId) {
       playerId: seat.playerId,
       name: seat.name,
       avatar: seat.avatar,
+      avatarImage: seat.avatarImage || '',
       theme: seat.theme,
       coins: seat.coins,
       wins: seat.wins

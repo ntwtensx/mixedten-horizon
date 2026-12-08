@@ -4,6 +4,9 @@ import { memoryStore, isMongoConnected } from '../models/db.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
 
 const PIN_SALT = process.env.PIN_SALT || 'phasomsib-cozy-ceramic-salt-v1';
+const MAX_AVATAR_IMAGE_CHARS = 75_000;
+const VALID_OUTFITS = GAME_CONFIG.OUTFITS || ['mage-robe', 'cozy-scarf', 'berry-knight', 'alchemist'];
+const VALID_STAFFS = GAME_CONFIG.STAFFS || ['crystal-orb', 'crescent-moon', 'berry-wand', 'star-scepter'];
 
 export function hashPin(pin) {
   return crypto.createHash('sha256').update(`${PIN_SALT}:${String(pin)}`).digest('hex');
@@ -18,12 +21,36 @@ export function sanitizeTheme(theme) {
   return { start, end, angle };
 }
 
+export function sanitizeAvatarImage(value) {
+  if (!value || typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (trimmed.length > MAX_AVATAR_IMAGE_CHARS) {
+    throw new Error('ขนาดรูปโปรไฟล์ใหญ่เกินไป กรุณาเลือกรูปอื่น');
+  }
+  if (!/^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    throw new Error('รองรับเฉพาะไฟล์รูปภาพ PNG, JPG หรือ WebP เท่านั้น');
+  }
+  return trimmed;
+}
+
+export function sanitizeOutfit(outfit) {
+  return VALID_OUTFITS.includes(outfit) ? outfit : 'mage-robe';
+}
+
+export function sanitizeStaff(staff) {
+  return VALID_STAFFS.includes(staff) ? staff : 'crystal-orb';
+}
+
 export function toPublicPlayer(doc) {
   if (!doc) return null;
   return {
     playerId: doc.playerId,
     name: doc.name,
     avatar: doc.avatar || '🦊',
+    avatarImage: typeof doc.avatarImage === 'string' ? doc.avatarImage : '',
+    outfit: sanitizeOutfit(doc.outfit),
+    staff: sanitizeStaff(doc.staff),
     theme: sanitizeTheme(doc.theme),
     coins: Number.isFinite(doc.coins) ? doc.coins : GAME_CONFIG.SCORING.STARTING_COINS,
     wins: Number.isFinite(doc.wins) ? doc.wins : 0,
@@ -68,7 +95,7 @@ export async function getPlayerById(playerId) {
   return found ? toPublicPlayer(found) : null;
 }
 
-export async function registerAccount({ name, pin, avatar, theme }) {
+export async function registerAccount({ name, pin, avatar, avatarImage, outfit, staff, theme }) {
   const cleanName = String(name || '').trim().slice(0, 24);
   if (cleanName.length < 2) {
     throw new Error('กรุณาตั้งชื่ออย่างน้อย 2 ตัวอักษร');
@@ -78,6 +105,9 @@ export async function registerAccount({ name, pin, avatar, theme }) {
   }
 
   const cleanAvatar = String(avatar || '🦊').trim().slice(0, 4) || '🦊';
+  const cleanAvatarImage = sanitizeAvatarImage(avatarImage);
+  const cleanOutfit = sanitizeOutfit(outfit);
+  const cleanStaff = sanitizeStaff(staff);
   const cleanTheme = sanitizeTheme(theme);
   const pinHash = hashPin(pin);
   const playerId = `pl_${crypto.randomBytes(6).toString('hex')}`;
@@ -95,6 +125,9 @@ export async function registerAccount({ name, pin, avatar, theme }) {
       name: cleanName,
       pinHash,
       avatar: cleanAvatar,
+      avatarImage: cleanAvatarImage,
+      outfit: cleanOutfit,
+      staff: cleanStaff,
       theme: cleanTheme,
       coins: GAME_CONFIG.SCORING.STARTING_COINS,
       wins: 0,
@@ -116,6 +149,9 @@ export async function registerAccount({ name, pin, avatar, theme }) {
     name: cleanName,
     pinHash,
     avatar: cleanAvatar,
+    avatarImage: cleanAvatarImage,
+    outfit: cleanOutfit,
+    staff: cleanStaff,
     theme: cleanTheme,
     coins: GAME_CONFIG.SCORING.STARTING_COINS,
     wins: 0,
@@ -153,14 +189,21 @@ export async function loginWithPin({ playerId, pin }) {
   return toPublicPlayer(record);
 }
 
-export async function updatePlayerAppearance({ playerId, theme, avatar }) {
+export async function updatePlayerAppearance({ playerId, theme, avatar, avatarImage, outfit, staff }) {
   if (!playerId) throw new Error('ไม่พบรหัสผู้เล่น');
   const cleanTheme = sanitizeTheme(theme);
   const cleanAvatar = avatar ? String(avatar).trim().slice(0, 4) : null;
+  const hasAvatarImageField = avatarImage !== undefined;
+  const cleanAvatarImage = hasAvatarImageField ? sanitizeAvatarImage(avatarImage) : undefined;
+  const cleanOutfit = outfit !== undefined ? sanitizeOutfit(outfit) : undefined;
+  const cleanStaff = staff !== undefined ? sanitizeStaff(staff) : undefined;
 
   if (isMongoConnected()) {
     const update = { theme: cleanTheme, lastSeenAt: new Date() };
     if (cleanAvatar) update.avatar = cleanAvatar;
+    if (hasAvatarImageField) update.avatarImage = cleanAvatarImage;
+    if (cleanOutfit) update.outfit = cleanOutfit;
+    if (cleanStaff) update.staff = cleanStaff;
 
     const updated = await PlayerModel.findOneAndUpdate(
       { playerId },
@@ -176,6 +219,9 @@ export async function updatePlayerAppearance({ playerId, theme, avatar }) {
   if (!record) throw new Error('ไม่พบบัญชีผู้เล่น');
   record.theme = cleanTheme;
   if (cleanAvatar) record.avatar = cleanAvatar;
+  if (hasAvatarImageField) record.avatarImage = cleanAvatarImage;
+  if (cleanOutfit) record.outfit = cleanOutfit;
+  if (cleanStaff) record.staff = cleanStaff;
   record.lastSeenAt = new Date().toISOString();
   return toPublicPlayer(record);
 }

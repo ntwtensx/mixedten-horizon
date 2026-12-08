@@ -331,6 +331,9 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
     seat.online = true;
     seat.name = player.name;
     seat.avatar = player.avatar;
+    seat.avatarImage = player.avatarImage || '';
+    seat.outfit = player.outfit || 'mage-robe';
+    seat.staff = player.staff || 'crystal-orb';
     seat.theme = player.theme;
     seat.coins = player.coins;
     seat.wins = player.wins;
@@ -346,6 +349,9 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
       seat.playerId = player.playerId;
       seat.name = player.name;
       seat.avatar = player.avatar;
+      seat.avatarImage = player.avatarImage || '';
+      seat.outfit = player.outfit || 'mage-robe';
+      seat.staff = player.staff || 'crystal-orb';
       seat.theme = player.theme;
       seat.coins = player.coins;
       seat.wins = player.wins;
@@ -500,13 +506,16 @@ export function handleSocketDisconnect(socketId, onVacateSeat) {
   };
 }
 
-export async function syncPlayerTheme({ playerId, theme, avatar }) {
-  const updated = await updatePlayerAppearance({ playerId, theme, avatar });
+export async function syncPlayerTheme({ playerId, theme, avatar, avatarImage, outfit, staff }) {
+  const updated = await updatePlayerAppearance({ playerId, theme, avatar, avatarImage, outfit, staff });
 
   const seat = findPlayerSeat(playerId);
   if (seat) {
     seat.theme = updated.theme;
     seat.avatar = updated.avatar;
+    seat.avatarImage = updated.avatarImage || '';
+    seat.outfit = updated.outfit || 'mage-robe';
+    seat.staff = updated.staff || 'crystal-orb';
   }
 
   const log = await pushActivityLog({

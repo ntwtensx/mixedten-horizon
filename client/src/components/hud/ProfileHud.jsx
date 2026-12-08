@@ -1,6 +1,7 @@
 import React from 'react';
 import { Palette, LogOut, Wifi, Database, Coins, Trophy } from 'lucide-react';
 import { buildGradientCss } from '../utils/theme';
+import AvatarBadge from '../utils/AvatarBadge';
 
 export default function ProfileHud({
   player,
@@ -25,12 +26,12 @@ export default function ProfileHud({
       />
 
       <div className="flex items-center gap-2 sm:gap-3">
-        <div
-          className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border-2 border-white shadow-md flex items-center justify-center text-lg sm:text-2xl shrink-0 transition-all duration-500"
-          style={{ background: gradient }}
-        >
-          {player?.avatar || '🎴'}
-        </div>
+        <AvatarBadge
+          avatar={player?.avatar || '🎴'}
+          avatarImage={player?.avatarImage || ''}
+          theme={player?.theme}
+          className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl text-lg sm:text-2xl shadow-md"
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">

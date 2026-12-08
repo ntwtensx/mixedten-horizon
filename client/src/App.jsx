@@ -690,14 +690,14 @@ export default function App() {
     emitGameAction('game:reset_lobby');
   };
 
-  const handleSaveTheme = async ({ theme, avatar }) => {
+  const handleSaveTheme = async ({ theme, avatar, avatarImage, outfit, staff }) => {
     if (!player) return;
     playReadyToggle(true);
     return new Promise((resolve) => {
       if (socketRef.current?.connected) {
         socketRef.current.emit(
           'player:update_theme',
-          { playerId: player.playerId, theme, avatar },
+          { playerId: player.playerId, theme, avatar, avatarImage, outfit, staff },
           (res) => {
             if (res?.ok && res.player) setPlayer(res.player);
             resolve();

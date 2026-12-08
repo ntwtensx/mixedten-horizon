@@ -66,7 +66,10 @@ export const GAME_CONFIG = {
     { id: 'twilight-sky', name: 'Twilight Sky', start: '#3B9AB2', end: '#7E6BC4', angle: 145 }
   ],
 
-  AVATAR_EMOJIS: ['🦊', '🐱', '🐻', '🐰', '🦉', '🦝', '🦌', '🐸', '☕', '🍵', '🥐', '🌿']
+  AVATAR_EMOJIS: ['🦊', '🐱', '🐻', '🐰', '🦉', '🦝', '🦌', '🐸', '☕', '🍵', '🥐', '🌿'],
+
+  OUTFITS: ['mage-robe', 'cozy-scarf', 'berry-knight', 'alchemist'],
+  STAFFS: ['crystal-orb', 'crescent-moon', 'berry-wand', 'star-scepter']
 };
 
 // 52 ใบผลไม้ปกติ + 1 ไพ่เบอร์รี่ทองคำ (Wild) + 4 ไพ่เวทเพลิงสีรุ้ง = 57 ใบ

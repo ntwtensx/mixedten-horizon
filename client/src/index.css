@@ -666,3 +666,79 @@ body,
 .golden-wild-glow {
   animation: goldenWildShimmer 1.8s ease-in-out infinite;
 }
+
+/* =====================================================================
+ * แอนิเมชันท่าทางโมเดลดินปั้น Chibi 2.5D (Idle / Turn / Duel / Hit / Win)
+ * ===================================================================== */
+@keyframes chibiIdleBreathe {
+  0%, 100% {
+    margin-top: 0px;
+  }
+  50% {
+    margin-top: -3px;
+  }
+}
+
+@keyframes chibiTurnReady {
+  0%, 100% {
+    margin-top: -1px;
+  }
+  50% {
+    margin-top: -6px;
+  }
+}
+
+@keyframes chibiDuelCast {
+  0%, 100% {
+    margin-top: 0px;
+    filter: brightness(1.06);
+  }
+  50% {
+    margin-top: -2px;
+    filter: brightness(1.18) drop-shadow(0 0 10px rgba(255, 240, 190, 0.75));
+  }
+}
+
+@keyframes chibiVictoryHop {
+  0%, 100% {
+    margin-top: 0px;
+  }
+  45% {
+    margin-top: -14px;
+  }
+}
+
+@keyframes chibiHitRecoil {
+  0%, 100% {
+    margin-top: 0px;
+    filter: brightness(1);
+  }
+  25% {
+    margin-top: 4px;
+    filter: brightness(1.45);
+  }
+  60% {
+    margin-top: 2px;
+    filter: brightness(0.95);
+  }
+}
+
+.chibi-idle-breathe {
+  animation: chibiIdleBreathe 2.8s ease-in-out infinite;
+}
+
+.chibi-turn-ready {
+  animation: chibiTurnReady 1.8s ease-in-out infinite;
+}
+
+.chibi-duel-cast {
+  animation: chibiDuelCast 0.36s ease-in-out infinite;
+}
+
+.chibi-victory-hop {
+  animation: chibiVictoryHop 0.65s ease-in-out infinite;
+}
+
+.chibi-hit-recoil {
+  animation: chibiHitRecoil 0.5s ease-in-out 2;
+}
