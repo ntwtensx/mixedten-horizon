@@ -1,0 +1,21 @@
+import mongoose from 'mongoose';
+import { GAME_CONFIG } from '../config/gameConfig.js';
+
+const eventLogSchema = new mongoose.Schema(
+  {
+    roomId: { type: String, default: GAME_CONFIG.ROOM_ID_DEFAULT, index: true },
+    type: {
+      type: String,
+      enum: ['system', 'join', 'draw', 'take', 'discard', 'knock', 'theme', 'atmosphere'],
+      default: 'system'
+    },
+    actorName: { type: String, default: 'Horizon Table' },
+    actorAvatar: { type: String, default: '✨' },
+    message: { type: String, required: true },
+    accent: { type: String, default: '#D98A4E' },
+    createdAt: { type: Date, default: Date.now }
+  },
+  { timestamps: false }
+);
+
+export const EventLogModel = mongoose.models.EventLog || mongoose.model('EventLog', eventLogSchema);

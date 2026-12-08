@@ -1,0 +1,16 @@
+{
+  "name": "mixedten-horizon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MixedTen-Horizon — Real-time Multiplayer Cozy 3D Tabletop Card Game (Phasom Sib)",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "build": "npm install --prefix server && npm install --prefix client && npm run build --prefix client",
+    "start": "node server/index.js",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
