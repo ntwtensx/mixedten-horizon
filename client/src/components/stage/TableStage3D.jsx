@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Layers, CheckCircle2, Clock, Hand } from 'lucide-react';
 import Css3DPrism from './Css3DPrism';
 import BerryIcon from '../utils/BerryIcon';
@@ -160,7 +161,11 @@ export default function TableStage3D({
               title={canDrawDeck ? 'กดเพื่อจั่วไพ่ 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
               className={canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''}
             >
-              <div className="w-[62px] h-[88px] rounded-[10px] border border-white/65 bg-white/15 flex flex-col items-center justify-center text-white">
+              {/* Anchor สำหรับยิงลำแสงระเบิดออกจากหน้ากองจั่วพอดี */}
+              <div
+                data-vfx-anchor="deck"
+                className="w-[62px] h-[88px] rounded-[10px] border border-white/65 bg-white/15 flex flex-col items-center justify-center text-white"
+              >
                 <Layers className="w-5 h-5 mb-1 drop-shadow-sm" />
                 <span className="text-[10px] font-bold tracking-wider">กองจั่ว</span>
                 <span className="text-xl font-extrabold leading-none mt-0.5">{deckCount}</span>
@@ -190,7 +195,7 @@ export default function TableStage3D({
             </div>
           </div>
 
-          {/* จุดจั่วที่ 2: แท่นไพ่ทิ้งล่าสุด 3D Prism (แสดงไพ่เบอร์รี่สีสดใส) */}
+          {/* จุดจั่วที่ 2: แท่นไพ่ทิ้งล่าสุด 3D Prism */}
           <div
             className="absolute preserve-3d"
             style={{
@@ -232,40 +237,57 @@ export default function TableStage3D({
                   : ''
               }
             >
-              {discardTop && discardSuit ? (
-                <div
-                  className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
-                  style={{ borderColor: discardSuit.borderColor }}
-                >
-                  <div className="flex items-center justify-between leading-none">
-                    <span className="font-black text-base" style={{ color: discardSuit.color }}>
-                      {discardTop.rank}
-                    </span>
-                    <BerryIcon suit={discardTop.suit} size={15} />
-                  </div>
-
-                  <div className="flex flex-col items-center justify-center my-auto">
-                    <BerryIcon suit={discardTop.suit} size={32} className="drop-shadow-sm" />
-                  </div>
-
-                  <div className="flex items-center justify-between leading-none">
-                    <span
-                      className="text-[9px] font-bold opacity-85"
-                      style={{ color: discardSuit.darkColor }}
+              {/* Anchor สำหรับรับอนุภาคที่ลอยมารวมตัวเป็นไพ่ทิ้ง */}
+              <div data-vfx-anchor="discard" className="relative w-full h-full">
+                <AnimatePresence mode="wait">
+                  {discardTop && discardSuit ? (
+                    <motion.div
+                      key={`${discardTop.id}-${discardCount}`}
+                      initial={{ opacity: 0, scale: 0.68, filter: 'brightness(2.1) blur(3px)' }}
+                      animate={{ opacity: 1, scale: 1, filter: 'brightness(1) blur(0px)' }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.36, delay: 0.42, ease: 'easeOut' }}
+                      className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
+                      style={{ borderColor: discardSuit.borderColor }}
                     >
-                      {discardSuit.shortName}
-                    </span>
-                    <span className="font-black text-xs" style={{ color: discardSuit.color }}>
-                      {discardTop.rank}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="w-[62px] h-[88px] rounded-[10px] border-2 border-dashed border-[#DFD2BE] flex flex-col items-center justify-center text-[#8C7A6B]">
-                  <Sparkles className="w-4 h-4 mb-1 text-[#2A9D8F]" />
-                  <span className="text-[10px] font-semibold">รอไพ่ทิ้ง</span>
-                </div>
-              )}
+                      <div className="flex items-center justify-between leading-none">
+                        <span className="font-black text-base" style={{ color: discardSuit.color }}>
+                          {discardTop.rank}
+                        </span>
+                        <BerryIcon suit={discardTop.suit} size={15} />
+                      </div>
+
+                      <div className="flex flex-col items-center justify-center my-auto">
+                        <BerryIcon suit={discardTop.suit} size={32} className="drop-shadow-sm" />
+                      </div>
+
+                      <div className="flex items-center justify-between leading-none">
+                        <span
+                          className="text-[9px] font-bold opacity-85"
+                          style={{ color: discardSuit.darkColor }}
+                        >
+                          {discardSuit.shortName}
+                        </span>
+                        <span className="font-black text-xs" style={{ color: discardSuit.color }}>
+                          {discardTop.rank}
+                        </span>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="empty-discard"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="w-full h-full flex items-center justify-center"
+                    >
+                      <div className="w-[62px] h-[88px] rounded-[10px] border-2 border-dashed border-[#DFD2BE] flex flex-col items-center justify-center text-[#8C7A6B]">
+                        <Sparkles className="w-4 h-4 mb-1 text-[#2A9D8F]" />
+                        <span className="text-[10px] font-semibold">รอไพ่ทิ้ง</span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </Css3DPrism>
 
             <div
@@ -315,6 +337,7 @@ export default function TableStage3D({
             return (
               <div
                 key={seat.seatIndex}
+                data-seat-index={seat.seatIndex}
                 onClick={() => onInspectSeat?.(seat, isMe)}
                 className="absolute preserve-3d cursor-pointer group"
                 style={{

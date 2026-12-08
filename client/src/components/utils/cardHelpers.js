@@ -5,6 +5,7 @@ export const SUIT_META = {
     shortName: 'สตรอฯ',
     emoji: '🍓',
     color: '#D94B5A',
+    sparkColor: '#FF9AA8',
     darkColor: '#A82E3C',
     softBg: '#FDECEE',
     cardBg: 'linear-gradient(160deg, #FFFDFD 0%, #FFF2F4 62%, #FDE4E8 100%)',
@@ -18,6 +19,7 @@ export const SUIT_META = {
     shortName: 'ราสฯ',
     emoji: '🩷',
     color: '#C44B7D',
+    sparkColor: '#FF94C6',
     darkColor: '#962E5A',
     softBg: '#FCEBF2',
     cardBg: 'linear-gradient(160deg, #FFFDFD 0%, #FFF2F8 62%, #FBE2EE 100%)',
@@ -31,6 +33,7 @@ export const SUIT_META = {
     shortName: 'บลูฯ',
     emoji: '🫐',
     color: '#3B7FB8',
+    sparkColor: '#7FD1FF',
     darkColor: '#255A88',
     softBg: '#E8F3FC',
     cardBg: 'linear-gradient(160deg, #FCFEFF 0%, #EFF7FE 62%, #DFEEFB 100%)',
@@ -44,6 +47,7 @@ export const SUIT_META = {
     shortName: 'แบล็กฯ',
     emoji: '🍇',
     color: '#6A4FA3',
+    sparkColor: '#C5A6FF',
     darkColor: '#4A337A',
     softBg: '#F1ECFA',
     cardBg: 'linear-gradient(160deg, #FDFCFF 0%, #F5F0FC 62%, #EAE1F8 100%)',
@@ -113,10 +117,36 @@ export function analyzeHandPairs(cards = []) {
   search(cards, []);
 
   const cardPairMap = {};
+  const cardPairDetails = {};
+
   bestPairs.forEach((pair, pairIdx) => {
-    pair.forEach((c) => {
-      cardPairMap[c.id] = pairIdx;
-    });
+    const [cardA, cardB] = pair;
+    const suitA = SUIT_META[cardA.suit] || SUIT_META.hearts;
+    const suitB = SUIT_META[cardB.suit] || SUIT_META.hearts;
+    const sameSuit = cardA.suit === cardB.suit;
+
+    // ไล่เฉดสีจากผลไม้ทั้งสองใบที่คู่กัน (หากผลไม้ชนิดเดียวกัน ใช้สีหลักไล่สีประกายสว่าง)
+    const auraA = suitA.color;
+    const auraB = sameSuit ? suitA.sparkColor : suitB.color;
+    const auraSpark = sameSuit ? '#FFF3D1' : suitB.sparkColor;
+
+    cardPairMap[cardA.id] = pairIdx;
+    cardPairMap[cardB.id] = pairIdx;
+
+    cardPairDetails[cardA.id] = {
+      pairIdx,
+      partnerId: cardB.id,
+      colorA: auraA,
+      colorB: auraB,
+      sparkColor: auraSpark
+    };
+    cardPairDetails[cardB.id] = {
+      pairIdx,
+      partnerId: cardA.id,
+      colorA: auraB,
+      colorB: auraA,
+      sparkColor: auraSpark
+    };
   });
 
   const unpaired = cards.filter((c) => cardPairMap[c.id] === undefined);
@@ -125,6 +155,7 @@ export function analyzeHandPairs(cards = []) {
     pairs: bestPairs,
     pairCount: bestPairs.length,
     cardPairMap,
+    cardPairDetails,
     unpaired,
     isCompleteKnock: cards.length === 6 && bestPairs.length === 3
   };

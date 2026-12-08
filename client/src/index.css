@@ -11,7 +11,6 @@
   --board-shift-y: 0px;
 }
 
-/* ย่อสัดส่วนโต๊ะ 3D บนจอมือถือแนวตั้ง */
 @media (max-width: 639px) {
   :root {
     --board-scale: 0.72;
@@ -157,16 +156,6 @@ body,
   box-shadow: 0 10px 28px rgba(59, 49, 43, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-/* ไพ่เซรามิกบนมือผู้เล่น */
-.ceramic-card {
-  background: linear-gradient(160deg, #FFFDF9 0%, #F9F4EC 100%);
-  border: 2px solid #FFFFFF;
-  box-shadow:
-    0 2px 0 #DFD2BE,
-    0 4px 0 #CEBEA6,
-    0 10px 22px rgba(59, 49, 43, 0.16);
-}
-
 .prism-face-top {
   filter: brightness(1);
 }
@@ -175,6 +164,93 @@ body,
 }
 .prism-face-front {
   filter: brightness(0.78);
+}
+
+/* =====================================================================
+ * ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองไพ่ที่คู่กัน (--aura-a -> --aura-b)
+ * ===================================================================== */
+@keyframes magicFlameHalo {
+  0%, 100% {
+    transform: translateY(0px) scaleX(1) scaleY(1);
+    opacity: 0.72;
+  }
+  33% {
+    transform: translateY(-3px) scaleX(1.04) scaleY(1.06);
+    opacity: 0.92;
+  }
+  66% {
+    transform: translateY(-1px) scaleX(0.98) scaleY(1.03);
+    opacity: 0.78;
+  }
+}
+
+@keyframes magicFlameWisp {
+  0%, 100% {
+    transform: translateY(0px) scaleY(0.92) skewX(-5deg);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(-9px) scaleY(1.22) skewX(6deg);
+    opacity: 0.95;
+  }
+}
+
+@keyframes magicMoteFloat {
+  0% {
+    transform: translateY(10px) scale(0.4);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-28px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes cardWarpArrivalFlash {
+  0% {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+.magic-flame-halo {
+  background: linear-gradient(155deg, var(--aura-a) 0%, var(--aura-b) 55%, var(--aura-a) 100%);
+  filter: blur(8px);
+  animation: magicFlameHalo 2.3s ease-in-out infinite;
+}
+
+.magic-flame-rim {
+  background: linear-gradient(135deg, var(--aura-a), var(--aura-b), var(--aura-spark), var(--aura-a));
+  background-size: 220% 220%;
+  animation: magicFlameHalo 2.8s ease-in-out infinite;
+}
+
+.magic-flame-wisp {
+  border-radius: 50% 50% 42% 42% / 72% 72% 28% 28%;
+  background: linear-gradient(to top, var(--aura-a) 0%, var(--aura-b) 62%, rgba(255, 253, 249, 0) 100%);
+  filter: blur(3.5px);
+  animation: magicFlameWisp 1.9s ease-in-out infinite;
+}
+
+.magic-mote {
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FFFDF9 0%, var(--aura-b) 55%, transparent 100%);
+  animation: magicMoteFloat 2s ease-out infinite;
+}
+
+.card-warp-flash-overlay {
+  animation: cardWarpArrivalFlash 0.65s ease-out forwards;
 }
 
 .cozy-scroll::-webkit-scrollbar {
