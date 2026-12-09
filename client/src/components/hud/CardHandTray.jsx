@@ -106,6 +106,42 @@ export default function CardHandTray({
     prevPairCountRef.current = analysis.pairCount;
   }, [analysis.pairCount, analysis.isCompleteKnock, snapshot?.status, snapshot?.roundNumber]);
 
+
+  const [witchRevealedCount, setWitchRevealedCount] = useState(0);
+
+  const witchAffectedIdsInOrder = useMemo(() => {
+    if (!activeWitchVisual?.cardIds?.length) return [];
+    const set = new Set(activeWitchVisual.cardIds);
+    const ordered = [];
+    for (const c of displayCards || []) {
+      if (c && set.has(c.id)) ordered.push(c.id);
+    }
+    return ordered;
+  }, [activeWitchVisual, displayCards]);
+
+  useEffect(() => {
+    if (!activeWitchVisual) {
+      setWitchRevealedCount(0);
+      return undefined;
+    }
+    if (activeWitchVisual.phase !== 'burst') {
+      setWitchRevealedCount(0);
+      return undefined;
+    }
+    const count = witchAffectedIdsInOrder.length;
+    if (count === 0) return undefined;
+
+    const staggerMs = count > 1 ? Math.min(200, Math.floor(720 / (count - 1))) : 0;
+    const timers = [];
+    for (let i = 0; i < count; i += 1) {
+      const t = setTimeout(() => {
+        setWitchRevealedCount((prev) => Math.max(prev, i + 1));
+      }, i * staggerMs);
+      timers.push(t);
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [activeWitchVisual?.id, activeWitchVisual?.phase, witchAffectedIdsInOrder.length]);
+
   if (snapshot?.status !== 'playing') return null;
 
   if (rawCards.length === 0) {
@@ -150,40 +186,6 @@ export default function CardHandTray({
       ? '-space-x-2.5 min-[390px]:-space-x-2 sm:space-x-2'
       : '-space-x-1.5 sm:space-x-2.5';
 
-  const [witchRevealedCount, setWitchRevealedCount] = useState(0);
-
-  const witchAffectedIdsInOrder = useMemo(() => {
-    if (!activeWitchVisual?.cardIds?.length) return [];
-    const set = new Set(activeWitchVisual.cardIds);
-    const ordered = [];
-    for (const c of displayCards || []) {
-      if (c && set.has(c.id)) ordered.push(c.id);
-    }
-    return ordered;
-  }, [activeWitchVisual, displayCards]);
-
-  useEffect(() => {
-    if (!activeWitchVisual) {
-      setWitchRevealedCount(0);
-      return undefined;
-    }
-    if (activeWitchVisual.phase !== 'burst') {
-      setWitchRevealedCount(0);
-      return undefined;
-    }
-    const count = witchAffectedIdsInOrder.length;
-    if (count === 0) return undefined;
-
-    const staggerMs = count > 1 ? Math.min(200, Math.floor(720 / (count - 1))) : 0;
-    const timers = [];
-    for (let i = 0; i < count; i += 1) {
-      const t = setTimeout(() => {
-        setWitchRevealedCount((prev) => Math.max(prev, i + 1));
-      }, i * staggerMs);
-      timers.push(t);
-    }
-    return () => timers.forEach(clearTimeout);
-  }, [activeWitchVisual?.id, activeWitchVisual?.phase, witchAffectedIdsInOrder.length]);
 
   return (
     <div
