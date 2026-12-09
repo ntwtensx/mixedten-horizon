@@ -190,6 +190,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
   const stolenFromSeats = [];
   let pulledFromDeck = 0;
   let pulledFromDiscard = 0;
+  let finalTransformedIndices = [];
 
   if (needCount > 0) {
     const targetPool = [];
@@ -252,6 +253,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
 
     const shuffledTargets = shuffleLocal(targetPool);
     const swapCount = Math.min(needCount, shuffledTargets.length);
+    finalTransformedIndices = replaceIndices.slice(0, swapCount).sort((a, b) => a - b);
 
     for (let i = 0; i < swapCount; i += 1) {
       const handIdx = replaceIndices[i];
@@ -330,15 +332,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
     count: s.stolenCards.length
   }));
 
-  let toastText = '';
-  if (needCount === 0) {
-    toastText = `${meta.name} ปรากฏกาย! มือของ ${casterSeat.name} มี${meta.fruitName}ครบทุกใบอยู่แล้ว • จั่วไพ่ต่อได้เลย!`;
-  } else if (stolenTotal > 0) {
-    const victimNames = publicVictims.map((v) => `${v.name} (${v.count})`).join(', ');
-    toastText = `${meta.name} เสกมือ ${casterSeat.name} เป็น${meta.fruitName}ทั้ง 5 ใบ! (ดูดจาก ${victimNames} และคืนไพ่ใหม่ให้แล้ว)`;
-  } else {
-    toastText = `${meta.name} เสกไพ่ ${oldCasterCards.length} ใบในมือ ${casterSeat.name} ให้กลายเป็น${meta.fruitName}ทั้งหมด! • จั่วไพ่ต่อได้เลย`;
-  }
+  let toastText = `${meta.name} ปรากฏกายร่ายเวท${meta.fruitName}!`;
 
   const log = await pushActivityLog({
     type: 'system',
@@ -361,6 +355,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
     casterName: casterSeat.name,
     casterAvatar: casterSeat.avatar,
     transformedCount: oldCasterCards.length,
+    transformedIndices: finalTransformedIndices,
     pulledFromDeck,
     pulledFromDiscard,
     stolenTotal,
@@ -383,6 +378,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
       casterAvatar: casterSeat.avatar,
       oldCards: oldCasterCards,
       newCards: newCasterCards,
+      transformedIndices: finalTransformedIndices,
       pulledFromDeck,
       pulledFromDiscard,
       victims: publicVictims

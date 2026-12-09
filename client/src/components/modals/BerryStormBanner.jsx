@@ -53,8 +53,8 @@ export default function BerryStormBanner({ stormInfo }) {
               <div
                 className={`rounded-[22px] backdrop-blur-xl px-4 py-3 text-center space-y-2 transition-colors duration-500 ${
                   isRevealed
-                    ? 'bg-[#FFFDF9]/95 text-[#3B312B]'
-                    : 'bg-[#1D2233]/90 text-[#F5F7FF]'
+                    ? 'liquid-glass-event bg-white/45 text-[#3B312B]'
+                    : 'liquid-glass-event bg-[#18122E]/52 text-[#F5F7FF]'
                 }`}
               >
                 <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold">

@@ -7,10 +7,37 @@ import { SUIT_META } from '../utils/cardHelpers';
 import { playCeramicTap } from '../utils/soundEngine';
 
 const BLESSING_BADGES = {
-  hearts: { icon: Gift, text: 'รับรูนอักขระฟรี 1 ชิ้นทันที' },
-  clubs: { icon: Eye, text: 'ใบที่ไม่ได้เลือกวางบนสุดกองจั่ว (รู้คนเดียว)' },
-  diamonds: { icon: Repeat, text: 'เลือก 1 ใบ หรือกดแลกคู่หยิบ 2 ใบคืนมือ 1 ใบ' },
-  spades: { icon: Shield, text: 'ไพ่ที่เลือกติดเกราะม่านเงา 1 รอบเทิร์น' }
+  hearts: { icon: Gift, text: 'แถมรูนอักขระฟรี 1 ชิ้นทันที' },
+  clubs: { icon: Eye, text: 'ใบที่เหลือวางบนสุดกองจั่ว (รู้คนเดียว)' },
+  diamonds: { icon: Repeat, text: 'เลือก 1 ใบ หรือแลกคู่หยิบ 2 คืน 1' },
+  spades: { icon: Shield, text: 'ไพ่ที่เลือกติดเกราะม่านเงา 1 รอบ' }
+};
+
+const FAIRY_GLASS_THEMES = {
+  hearts: {
+    glassBg:
+      'linear-gradient(145deg, rgba(255, 241, 244, 0.68) 0%, rgba(254, 205, 211, 0.44) 55%, rgba(255, 250, 251, 0.62) 100%)',
+    border: 'rgba(255, 255, 255, 0.85)',
+    glow: '0 12px 34px rgba(244, 63, 94, 0.24), inset 0 1px 1.5px rgba(255, 255, 255, 0.92)'
+  },
+  clubs: {
+    glassBg:
+      'linear-gradient(145deg, rgba(240, 249, 255, 0.68) 0%, rgba(186, 230, 253, 0.44) 55%, rgba(248, 252, 255, 0.64) 100%)',
+    border: 'rgba(255, 255, 255, 0.86)',
+    glow: '0 12px 34px rgba(14, 165, 233, 0.24), inset 0 1px 1.5px rgba(255, 255, 255, 0.92)'
+  },
+  diamonds: {
+    glassBg:
+      'linear-gradient(145deg, rgba(253, 242, 248, 0.68) 0%, rgba(251, 207, 232, 0.44) 55%, rgba(255, 249, 252, 0.64) 100%)',
+    border: 'rgba(255, 255, 255, 0.85)',
+    glow: '0 12px 34px rgba(236, 72, 153, 0.24), inset 0 1px 1.5px rgba(255, 255, 255, 0.92)'
+  },
+  spades: {
+    glassBg:
+      'linear-gradient(145deg, rgba(245, 243, 255, 0.68) 0%, rgba(221, 214, 254, 0.44) 55%, rgba(250, 248, 255, 0.64) 100%)',
+    border: 'rgba(255, 255, 255, 0.85)',
+    glow: '0 12px 34px rgba(139, 92, 246, 0.24), inset 0 1px 1.5px rgba(255, 255, 255, 0.92)'
+  }
 };
 
 function isSpecialOrWildCard(card) {
@@ -28,33 +55,33 @@ function FairyChoiceCard({ card, accentColor, disabled, onClick }) {
     <motion.button
       type="button"
       disabled={disabled}
-      whileHover={disabled ? undefined : { y: -8, scale: 1.04 }}
-      whileTap={disabled ? undefined : { scale: 0.96 }}
+      whileHover={disabled ? undefined : { y: -6, scale: 1.05 }}
+      whileTap={disabled ? undefined : { scale: 0.95 }}
       onClick={onClick}
-      className="group relative w-[112px] h-[156px] sm:w-[132px] sm:h-[184px] rounded-[22px] border-[3px] shadow-xl flex flex-col items-center justify-between p-3 transition-shadow disabled:opacity-60 cursor-pointer"
+      className="group relative w-[86px] h-[120px] sm:w-[98px] sm:h-[136px] rounded-[18px] border-2 shadow-lg flex flex-col items-center justify-between p-2 transition-shadow disabled:opacity-60 cursor-pointer"
       style={{
         background: suitMeta.cardBg,
         borderColor: suitMeta.borderColor,
         color: suitMeta.color,
-        boxShadow: `0 12px 26px ${accentColor}38`
+        boxShadow: `0 8px 20px ${accentColor}30`
       }}
     >
       <div className="w-full flex items-center justify-between leading-none">
-        <span className="text-lg sm:text-xl font-black">
+        <span className="text-base sm:text-lg font-black">
           {card?.rank === 'WILD' ? '★' : card?.rank}
         </span>
-        <BerryIcon suit={card?.suit} size={18} />
+        <BerryIcon suit={card?.suit} size={15} />
       </div>
 
-      <div className="flex flex-col items-center gap-1">
-        <BerryIcon suit={card?.suit} size={46} className="sm:w-14 sm:h-14 drop-shadow-sm" />
-        <span className="text-[10px] font-extrabold opacity-80">
+      <div className="flex flex-col items-center gap-0.5">
+        <BerryIcon suit={card?.suit} size={34} className="sm:w-10 sm:h-10 drop-shadow-sm" />
+        <span className="text-[9px] font-extrabold opacity-85 leading-none">
           {suitMeta.name}
         </span>
       </div>
 
       <span
-        className="w-full py-1 rounded-full text-white text-[10px] sm:text-xs font-extrabold shadow-sm"
+        className="w-full py-0.5 rounded-full text-white text-[9.5px] sm:text-[10.5px] font-extrabold shadow-sm"
         style={{ backgroundColor: accentColor }}
       >
         เลือกใบนี้
@@ -100,231 +127,218 @@ export default function BerryFairyPickModal({
   const suit = pickState?.suit || 'hearts';
   const colorA = pickState?.colorA || '#EC4899';
   const colorB = pickState?.colorB || '#F9A8D4';
+  const glassTheme = FAIRY_GLASS_THEMES[suit] || FAIRY_GLASS_THEMES.hearts;
   const badge = BLESSING_BADGES[suit] || BLESSING_BADGES.hearts;
   const BadgeIcon = badge.icon;
 
   const exchangeableHand = (pickState?.handCards || []).filter((c) => !isSpecialOrWildCard(c));
 
   const foresightCard = foresightInfo?.foresightTopCard || null;
-  const foresightSuitMeta = foresightCard ? SUIT_META[foresightCard.suit] || SUIT_META.clubs : SUIT_META.clubs;
+  const foresightSuitMeta = foresightCard
+    ? SUIT_META[foresightCard.suit] || SUIT_META.clubs
+    : SUIT_META.clubs;
 
   return (
     <>
-      {/* หน้าต่างลับเลือกพร 1 จาก 2 ใบ (เฉพาะผู้จั่วพบนางฟ้า) */}
-      <AnimatePresence>
-        {pickState && (
-          <motion.div
-            key={pickState.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[75] flex items-center justify-center p-3 bg-[#1A1026]/55 backdrop-blur-sm"
-          >
+      {/* หน้าต่างลับเลือกพรนางฟ้าแบบ Liquid Glass ย่อกะทัดรัด วางต่ำ ไม่มีฉากมืดบังนางฟ้า */}
+      <div className="fixed inset-x-0 bottom-[114px] sm:bottom-[146px] z-[72] px-3 flex justify-center pointer-events-none">
+        <AnimatePresence>
+          {pickState && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.88, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 12 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-              className="w-full max-w-[440px] p-[3px] rounded-[28px] shadow-2xl"
+              key={pickState.id}
+              initial={{ opacity: 0, y: 22, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.92 }}
+              transition={{ type: 'spring', stiffness: 330, damping: 25 }}
+              className="pointer-events-auto w-full max-w-[348px] sm:max-w-[384px] rounded-[24px] px-3.5 py-2.5 sm:px-4 sm:py-3 text-center text-[#2F241F] space-y-2"
               style={{
-                background: `linear-gradient(135deg, ${colorA}, #FFFDF5, ${colorB}, ${colorA})`
+                background: glassTheme.glassBg,
+                backdropFilter: 'blur(20px) saturate(185%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(185%)',
+                border: `1.5px solid ${glassTheme.border}`,
+                boxShadow: glassTheme.glow
               }}
             >
-              <div className="rounded-[25px] bg-[#FFFDF9]/98 px-4 sm:px-5 py-4 text-center text-[#3B312B] space-y-3">
-                {/* หัวข้อ + เวลาถอยหลัง */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-left">
-                    <FairyIcon suit={suit} size={38} className="shrink-0 drop-shadow" />
-                    <div>
-                      <div className="flex items-center gap-1 text-sm sm:text-base font-black">
-                        <span>{pickState.fairyName}</span>
-                        <Sparkles className="w-4 h-4 shrink-0" style={{ color: colorA }} />
-                      </div>
-                      <p className="text-[11px] font-bold" style={{ color: colorA }}>
-                        {pickState.blessingName}
-                      </p>
+              {/* หัวข้อกะทัดรัด + นับเวลาถอยหลัง */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-left min-w-0">
+                  <FairyIcon suit={suit} size={30} className="shrink-0 drop-shadow" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1 text-xs sm:text-sm font-black leading-tight">
+                      <span className="truncate">{pickState.fairyName}</span>
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: colorA }} />
                     </div>
-                  </div>
-
-                  <div
-                    className="px-2.5 py-1 rounded-full text-xs font-black tabular-nums border shrink-0"
-                    style={{
-                      color: remainMs < 2500 ? '#DC2626' : colorA,
-                      borderColor: remainMs < 2500 ? '#FCA5A5' : colorB,
-                      backgroundColor: '#FFFDF9'
-                    }}
-                  >
-                    {remainSec} วิ
+                    <p
+                      className="text-[10px] font-extrabold leading-tight truncate flex items-center gap-1"
+                      style={{ color: colorA }}
+                    >
+                      <BadgeIcon className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{badge.text}</span>
+                    </p>
                   </div>
                 </div>
 
-                {/* แถบเวลาถอยหลัง */}
-                <div className="w-full h-1.5 rounded-full bg-[#EFE7DB] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-[width] duration-100 ease-linear"
-                    style={{
-                      width: `${progressPct}%`,
-                      background: `linear-gradient(90deg, ${colorA}, ${colorB})`
-                    }}
-                  />
-                </div>
-
-                {/* ป้ายคำอธิบายพรเฉพาะองค์ */}
                 <div
-                  className="rounded-2xl px-3 py-1.5 text-[11px] font-bold flex items-center justify-center gap-1.5 border"
+                  className="px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums border shrink-0 bg-white/70"
                   style={{
-                    backgroundColor: `${colorB}28`,
-                    borderColor: `${colorB}88`,
-                    color: '#4B3E36'
+                    color: remainMs < 2500 ? '#DC2626' : colorA,
+                    borderColor: remainMs < 2500 ? '#FCA5A5' : 'rgba(255,255,255,0.85)'
                   }}
                 >
-                  <BadgeIcon className="w-3.5 h-3.5 shrink-0" style={{ color: colorA }} />
-                  <span>{badge.text}</span>
+                  {remainSec}s
                 </div>
+              </div>
 
-                {/* โหมดปกติ: เลือก 1 จาก 2 ใบ */}
-                {!twinMode ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-center gap-4 py-1">
-                      {(pickState.options || []).map((card, idx) => (
-                        <FairyChoiceCard
-                          key={card.id || idx}
-                          card={card}
-                          accentColor={colorA}
-                          disabled={submitting}
-                          onClick={() => {
-                            playCeramicTap();
-                            onResolve?.({ choiceIndex: idx });
-                          }}
-                        />
-                      ))}
-                    </div>
+              {/* แถบเวลาถอยหลังบางเฉียบ */}
+              <div className="w-full h-1 rounded-full bg-white/50 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-[width] duration-100 ease-linear"
+                  style={{
+                    width: `${progressPct}%`,
+                    background: `linear-gradient(90deg, ${colorA}, ${colorB})`
+                  }}
+                />
+              </div>
 
-                    {pickState.canTwinExchange && exchangeableHand.length > 0 && (
-                      <button
-                        type="button"
+              {/* โหมดปกติ: เลือก 1 จาก 2 ใบ */}
+              {!twinMode ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-center gap-3.5 py-0.5">
+                    {(pickState.options || []).map((card, idx) => (
+                      <FairyChoiceCard
+                        key={card.id || idx}
+                        card={card}
+                        accentColor={colorA}
                         disabled={submitting}
                         onClick={() => {
                           playCeramicTap();
-                          setTwinMode(true);
+                          onResolve?.({ choiceIndex: idx });
                         }}
-                        className="w-full py-2 px-3 rounded-2xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50"
-                        style={{
-                          borderColor: colorA,
-                          color: colorA,
-                          backgroundColor: '#FDF2F8'
-                        }}
-                      >
-                        <Repeat className="w-3.5 h-3.5" />
-                        <span>ใช้พรแลกเปลี่ยน: หยิบทั้ง 2 ใบ แล้วคืนไพ่ในมือ 1 ใบ</span>
-                      </button>
-                    )}
+                      />
+                    ))}
                   </div>
-                ) : (
-                  /* โหมดพิเศษนางฟ้าราสป์เบอร์รี: หยิบทั้ง 2 ใบแล้วเลือกไพ่ในมือคืน 1 ใบ */
-                  <div className="space-y-2.5">
-                    <div className="rounded-2xl bg-[#FDF2F8] border border-[#FBCFE8] p-2.5 space-y-2">
-                      <p className="text-xs font-extrabold text-[#9D174D]">
-                        เลือกไพ่ในมือ 1 ใบที่จะส่งกลับเข้ากองจั่ว (เพื่อรับไพ่นางฟ้าทั้ง 2 ใบ):
-                      </p>
 
-                      <div className="flex items-center justify-center gap-2 flex-wrap">
-                        {exchangeableHand.map((hCard) => {
-                          const hm = SUIT_META[hCard.suit] || SUIT_META.hearts;
-                          return (
-                            <motion.button
-                              key={hCard.id}
-                              type="button"
-                              disabled={submitting}
-                              whileHover={{ y: -4, scale: 1.05 }}
-                              whileTap={{ scale: 0.94 }}
-                              onClick={() => {
-                                playCeramicTap();
-                                onResolve?.({ exchangeHandCardId: hCard.id });
-                              }}
-                              className="w-12 h-16 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none cursor-pointer"
-                              style={{
-                                background: hm.cardBg,
-                                borderColor: hm.borderColor,
-                                color: hm.color
-                              }}
-                            >
-                              <span className="text-xs font-black">{hCard.rank}</span>
-                              <BerryIcon suit={hCard.suit} size={18} />
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
+                  {pickState.canTwinExchange && exchangeableHand.length > 0 && (
                     <button
                       type="button"
                       disabled={submitting}
                       onClick={() => {
                         playCeramicTap();
-                        setTwinMode(false);
+                        setTwinMode(true);
                       }}
-                      className="text-[11px] font-bold text-[#7A6A5E] underline underline-offset-2"
+                      className="w-full py-1.5 px-2.5 rounded-xl border text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-white/65 hover:bg-white/85 transition-transform active:scale-[0.98] disabled:opacity-50"
+                      style={{
+                        borderColor: `${colorA}88`,
+                        color: colorA
+                      }}
                     >
-                      กลับไปเลือกไพ่ 1 ใบตามปกติ
+                      <Repeat className="w-3 h-3 shrink-0" />
+                      <span>แลกคู่: หยิบ 2 ใบ แล้วคืนไพ่ในมือ 1 ใบ</span>
                     </button>
+                  )}
+                </div>
+              ) : (
+                /* โหมดพิเศษนางฟ้าราสป์เบอร์รี: หยิบทั้ง 2 ใบแล้วเลือกไพ่ในมือคืน 1 ใบ */
+                <div className="space-y-2">
+                  <div className="rounded-2xl bg-white/55 border border-white/80 p-2 space-y-1.5">
+                    <p className="text-[11px] font-extrabold text-[#9D174D]">
+                      เลือกไพ่ในมือ 1 ใบเพื่อส่งคืนกองจั่ว (รับ 2 ใบเข้ามือ):
+                    </p>
+
+                    <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                      {exchangeableHand.map((hCard) => {
+                        const hm = SUIT_META[hCard.suit] || SUIT_META.hearts;
+                        return (
+                          <motion.button
+                            key={hCard.id}
+                            type="button"
+                            disabled={submitting}
+                            whileHover={{ y: -3, scale: 1.05 }}
+                            whileTap={{ scale: 0.94 }}
+                            onClick={() => {
+                              playCeramicTap();
+                              onResolve?.({ exchangeHandCardId: hCard.id });
+                            }}
+                            className="w-11 h-14 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none cursor-pointer"
+                            style={{
+                              background: hm.cardBg,
+                              borderColor: hm.borderColor,
+                              color: hm.color
+                            }}
+                          >
+                            <span className="text-[11px] font-black">{hCard.rank}</span>
+                            <BerryIcon suit={hCard.suit} size={15} />
+                          </motion.button>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
 
-                <p className="text-[10px] font-semibold text-[#8A796B]">
-                  หน้าต่างนี้เห็นเฉพาะคุณคนเดียว • หากหมดเวลาระบบจะเลือกใบแรกให้อัตโนมัติ
-                </p>
-              </div>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => {
+                      playCeramicTap();
+                      setTwinMode(false);
+                    }}
+                    className="text-[10.5px] font-bold text-[#6E5C50] underline underline-offset-2"
+                  >
+                    กลับไปเลือกไพ่ 1 ใบตามปกติ
+                  </button>
+                </div>
+              )}
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
+      </div>
 
-      {/* ป้ายนิมิตลับของนางฟ้าบลูเบอร์รี: แจ้งเฉพาะเจ้าตัวว่าใบบนสุดกองจั่วคือใบไหน */}
-      <div className="fixed inset-x-0 top-[146px] sm:top-[116px] z-50 px-3 flex justify-center pointer-events-none">
+      {/* ป้ายนิมิตลับของนางฟ้าบลูเบอร์รีแบบ Liquid Glass */}
+      <div className="fixed inset-x-0 top-[118px] sm:top-[64px] z-[52] px-3 flex justify-center pointer-events-none">
         <AnimatePresence>
           {foresightCard && !pickState && (
             <motion.div
               key={`foresight-${foresightInfo.id}`}
-              initial={{ opacity: 0, y: -16, scale: 0.92 }}
+              initial={{ opacity: 0, y: -14, scale: 0.92 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.94 }}
-              className="pointer-events-auto p-[2px] rounded-2xl shadow-xl bg-gradient-to-r from-[#0EA5E9] via-[#E0F2FE] to-[#38BDF8]"
+              exit={{ opacity: 0, y: -10, scale: 0.94 }}
+              className="pointer-events-auto liquid-glass-event rounded-2xl px-3.5 py-2 text-white flex items-center gap-2.5"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(12, 74, 110, 0.62) 0%, rgba(14, 165, 233, 0.36) 55%, rgba(30, 58, 138, 0.58) 100%)'
+              }}
             >
-              <div className="rounded-[14px] bg-[#0C4A6E]/95 backdrop-blur-md px-3.5 py-2 text-white flex items-center gap-3">
-                <FairyIcon suit="clubs" size={28} className="shrink-0" />
-                <div className="text-left leading-tight">
-                  <div className="flex items-center gap-1 text-[11px] font-black text-[#BAE6FD]">
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>นิมิตใส (รู้เฉพาะคุณ)</span>
-                  </div>
-                  <p className="text-xs font-bold">
-                    ใบบนสุดกองจั่วใบถัดไปคือ{' '}
-                    <span className="text-[#FEF08A] font-black">
-                      {foresightCard.rank} {foresightSuitMeta.name}
-                    </span>
-                  </p>
+              <FairyIcon suit="clubs" size={26} className="shrink-0 drop-shadow" />
+              <div className="text-left leading-tight">
+                <div className="flex items-center gap-1 text-[10.5px] font-black text-[#BAE6FD]">
+                  <Eye className="w-3 h-3" />
+                  <span>นิมิตใส (รู้เฉพาะคุณ)</span>
                 </div>
-                <div
-                  className="w-8 h-11 rounded-lg border-2 flex flex-col items-center justify-center leading-none shrink-0"
-                  style={{
-                    background: foresightSuitMeta.cardBg,
-                    borderColor: foresightSuitMeta.borderColor,
-                    color: foresightSuitMeta.color
-                  }}
-                >
-                  <span className="text-[11px] font-black">{foresightCard.rank}</span>
-                  <BerryIcon suit={foresightCard.suit} size={13} />
-                </div>
-                <button
-                  type="button"
-                  onClick={onDismissForesight}
-                  className="p-1 rounded-full hover:bg-white/15 text-white/80"
-                  aria-label="ปิดนิมิตใส"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                <p className="text-xs font-bold drop-shadow-sm">
+                  ใบบนสุดกองจั่วคือ{' '}
+                  <span className="text-[#FEF08A] font-black">
+                    {foresightCard.rank} {foresightSuitMeta.name}
+                  </span>
+                </p>
               </div>
+              <div
+                className="w-7 h-10 rounded-lg border-2 flex flex-col items-center justify-center leading-none shrink-0 shadow"
+                style={{
+                  background: foresightSuitMeta.cardBg,
+                  borderColor: foresightSuitMeta.borderColor,
+                  color: foresightSuitMeta.color
+                }}
+              >
+                <span className="text-[10px] font-black">{foresightCard.rank}</span>
+                <BerryIcon suit={foresightCard.suit} size={12} />
+              </div>
+              <button
+                type="button"
+                onClick={onDismissForesight}
+                className="p-1 rounded-full hover:bg-white/20 text-white/85"
+                aria-label="ปิดนิมิตใส"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </motion.div>
           )}
         </AnimatePresence>

@@ -40,6 +40,8 @@ import {
   armPlayerRune,
   submitRuneCardPick,
   selectAstralPeekTarget
+,
+  cancelArmedRune
 } from './engine/runeEngine.js';
 import {
   registerFairyNotifier,
@@ -506,6 +508,31 @@ io.on('connection', async (socket) => {
 
       if (typeof ack === 'function') {
         ack({ ok: true, resolution: result.privateResolution });
+      }
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('rune:cancel_arm', async ({ playerId, runeId } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('rune:cancel_arm', async () => {
+        return cancelArmedRune(playerId, runeId);
+      });
+
+      if (result.isTier3OrbUpdate) {
+        const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+        broadcastTableState(getPublicTableSnapshot(), leaderboard, null, false);
+      }
+      syncAllPrivateRunes();
+
+      if (typeof ack === 'function') {
+        ack({
+          ok: true,
+          cancelledRune: result.cancelledRune,
+          toastText: result.toastText,
+          privateRuneState: result.privateRuneState
+        });
       }
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });

@@ -1153,3 +1153,23 @@ export function playBerryFairyPick() {
     });
   });
 }
+
+export function playWitchCardPop(index = 0) {
+  // เสียงปุ้ม! เปลี่ยนหน้าไพ่สำเร็จทีละใบจากซ้ายไปขวา (ไล่โน้ตสดใสขึ้นทีละขั้น)
+  const scale = [587.33, 659.25, 783.99, 987.77, 1174.66, 1318.51];
+  const baseFreq = scale[index % scale.length];
+  const pan = Math.max(-0.65, Math.min(0.65, -0.45 + index * 0.22));
+
+  playMysticBell(jitter(baseFreq, 0.012), {
+    delay: 0,
+    duration: 0.36,
+    gain: 0.15,
+    pan
+  });
+  playMysticBell(jitter(baseFreq * 1.5, 0.01), {
+    delay: 0.035,
+    duration: 0.28,
+    gain: 0.1,
+    pan
+  });
+}

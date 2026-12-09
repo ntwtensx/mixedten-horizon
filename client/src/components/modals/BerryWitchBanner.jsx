@@ -1,145 +1,67 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import WitchIcon from '../utils/WitchIcon';
-import BerryIcon from '../utils/BerryIcon';
-import { SUIT_META } from '../utils/cardHelpers';
 
-function MiniWitchSwapCard({ card }) {
-  if (!card) return null;
-  const suit = SUIT_META[card.suit] || SUIT_META.hearts;
-  return (
-    <div
-      className="w-9 h-12 sm:w-10 sm:h-13 rounded-lg sm:rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none shrink-0 py-0.5"
-      style={{
-        background: suit.cardBg,
-        borderColor: suit.borderColor,
-        color: suit.color
-      }}
-    >
-      <span className="text-[11px] sm:text-xs font-black">
-        {card.rank === 'WILD' ? '★' : card.rank}
-      </span>
-      <BerryIcon suit={card.suit} size={14} />
-    </div>
-  );
-}
+const WITCH_GLASS_THEMES = {
+  hearts: {
+    name: 'แม่มดสตรอว์เบอร์รี',
+    fruit: 'สตรอว์เบอร์รี',
+    bg: 'linear-gradient(135deg, rgba(159, 18, 57, 0.56) 0%, rgba(225, 29, 72, 0.42) 55%, rgba(88, 28, 135, 0.52) 100%)',
+    subColor: '#FFE4E6'
+  },
+  clubs: {
+    name: 'แม่มดบลูเบอร์รี',
+    fruit: 'บลูเบอร์รี',
+    bg: 'linear-gradient(135deg, rgba(12, 74, 110, 0.58) 0%, rgba(2, 132, 199, 0.44) 55%, rgba(49, 46, 129, 0.54) 100%)',
+    subColor: '#E0F2FE'
+  },
+  diamonds: {
+    name: 'แม่มดราสป์เบอร์รี',
+    fruit: 'ราสป์เบอร์รี',
+    bg: 'linear-gradient(135deg, rgba(131, 24, 67, 0.56) 0%, rgba(219, 39, 119, 0.42) 55%, rgba(107, 33, 168, 0.52) 100%)',
+    subColor: '#FCE7F3'
+  },
+  spades: {
+    name: 'แม่มดแบล็กเบอร์รี',
+    fruit: 'แบล็กเบอร์รี',
+    bg: 'linear-gradient(135deg, rgba(46, 16, 101, 0.62) 0%, rgba(109, 40, 217, 0.46) 55%, rgba(30, 27, 75, 0.60) 100%)',
+    subColor: '#EDE9FE'
+  }
+};
 
 export default function BerryWitchBanner({ witchInfo }) {
-  const suitMeta = witchInfo?.suit ? SUIT_META[witchInfo.suit] || SUIT_META.hearts : SUIT_META.hearts;
-  const role = witchInfo?.role || 'public';
-  const isCaster = role === 'caster';
-  const isVictim = role === 'victim';
-  const hasCardSwap = Boolean(witchInfo?.oldCards?.length && witchInfo?.newCards?.length);
+  const suit = witchInfo?.suit || 'hearts';
+  const theme = WITCH_GLASS_THEMES[suit] || WITCH_GLASS_THEMES.hearts;
+  const title = witchInfo?.witchName || witchInfo?.name || theme.name;
+  const fruit = witchInfo?.fruitName || theme.fruit;
 
   return (
-    <div className="fixed inset-x-0 top-[146px] sm:top-[116px] z-50 px-3 flex justify-center pointer-events-none">
+    <div className="fixed inset-x-0 top-[118px] sm:top-[64px] z-[46] px-3 flex justify-center pointer-events-none">
       <AnimatePresence>
         {witchInfo && (
           <motion.div
-            key={witchInfo.id}
-            initial={{ opacity: 0, y: -20, scale: 0.92 }}
+            key={witchInfo.id || 'berry-witch-banner'}
+            initial={{ opacity: 0, y: -16, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -14, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-            className="w-full max-w-[440px]"
+            exit={{ opacity: 0, y: -12, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 310, damping: 24 }}
+            className="liquid-glass-event rounded-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2.5 text-white max-w-[360px] sm:max-w-[420px]"
+            style={{ background: theme.bg }}
           >
-            <div
-              className="p-[2.5px] rounded-[24px] shadow-2xl"
-              style={{
-                background: `linear-gradient(125deg, ${suitMeta.color}, #FFFFFF, ${suitMeta.sparkColor}, ${suitMeta.color})`
-              }}
-            >
-              <div className="rounded-[22px] bg-[#FFFDF9]/95 backdrop-blur-xl px-4 py-3 text-center space-y-2 text-[#3B312B]">
-                <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold">
-                  <WitchIcon suit={witchInfo.suit} size={26} className="shrink-0" />
-                  <span>{witchInfo.witchName}</span>
-                  <BerryIcon suit={witchInfo.suit} size={17} className="shrink-0" />
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: suitMeta.color }} />
-                </div>
+            <WitchIcon suit={suit} size={32} className="shrink-0 drop-shadow-md" />
 
-                {isCaster ? (
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-semibold text-[#5B4D42] leading-snug">
-                      {hasCardSwap
-                        ? `เสกไพ่ ${witchInfo.oldCards.length} ใบในมือคุณให้กลายเป็น${witchInfo.fruitName}ทั้ง 5 ใบแล้ว! (จั่วไพ่ต่อได้เลย)`
-                        : `มือคุณมี${witchInfo.fruitName}ครบทั้ง 5 ใบอยู่แล้ว! (จั่วไพ่ต่อได้เลย)`}
-                    </p>
-
-                    {hasCardSwap && (
-                      <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-2 flex items-center justify-center gap-2.5 flex-wrap">
-                        <div className="flex flex-col items-center gap-1">
-                          <span className="px-2 py-0.5 rounded-full bg-[#FCE8E4] text-[#C95B49] text-[9px] font-extrabold">
-                            ไพ่เดิม ({witchInfo.oldCards.length})
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {witchInfo.oldCards.map((c) => (
-                              <MiniWitchSwapCard key={`w-old-${c.id}`} card={c} />
-                            ))}
-                          </div>
-                        </div>
-
-                        <ArrowRight
-                          className="w-4 h-4 animate-pulse shrink-0 mt-3"
-                          style={{ color: suitMeta.color }}
-                        />
-
-                        <div className="flex flex-col items-center gap-1">
-                          <span className="px-2 py-0.5 rounded-full bg-[#DCF5F0] text-[#1F7F73] text-[9px] font-extrabold">
-                            เสกใหม่ ({witchInfo.newCards.length})
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {witchInfo.newCards.map((c) => (
-                              <MiniWitchSwapCard key={`w-new-${c.id}`} card={c} />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : isVictim ? (
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-semibold text-[#5B4D42] leading-snug">
-                      {witchInfo.casterAvatar} {witchInfo.casterName} ปลุก{witchInfo.witchName} ดูดไพ่{witchInfo.fruitName}ของคุณไป {witchInfo.oldCards?.length || 0} ใบ และคืนไพ่ใหม่ให้ครบ 5 ใบแล้ว!
-                    </p>
-
-                    {hasCardSwap && (
-                      <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-2 flex items-center justify-center gap-2.5 flex-wrap">
-                        <div className="flex flex-col items-center gap-1">
-                          <span className="px-2 py-0.5 rounded-full bg-[#FCE8E4] text-[#C95B49] text-[9px] font-extrabold">
-                            ถูกดูดไป ({witchInfo.oldCards.length})
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {witchInfo.oldCards.map((c) => (
-                              <MiniWitchSwapCard key={`wv-old-${c.id}`} card={c} />
-                            ))}
-                          </div>
-                        </div>
-
-                        <ArrowRight
-                          className="w-4 h-4 animate-pulse shrink-0 mt-3"
-                          style={{ color: suitMeta.color }}
-                        />
-
-                        <div className="flex flex-col items-center gap-1">
-                          <span className="px-2 py-0.5 rounded-full bg-[#DCF5F0] text-[#1F7F73] text-[9px] font-extrabold">
-                            ได้รับคืน ({witchInfo.newCards.length})
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {witchInfo.newCards.map((c) => (
-                              <MiniWitchSwapCard key={`wv-new-${c.id}`} card={c} />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-[11px] font-semibold text-[#5B4D42] leading-snug">
-                    {witchInfo.casterAvatar} {witchInfo.casterName} จั่วพบ{witchInfo.witchName}! เสกไพ่ {witchInfo.transformedCount || 0} ใบเป็น{witchInfo.fruitName}ทั้งหมด และนำการ์ดแม่มดไปวางแยก Banish ข้างกระดานแล้ว
-                  </p>
-                )}
+            <div className="text-left leading-tight min-w-0">
+              <div className="flex items-center gap-1 text-xs sm:text-sm font-black tracking-tight drop-shadow-sm">
+                <span className="truncate">{title}</span>
+                <Sparkles className="w-3.5 h-3.5 text-[#FEF08A] shrink-0" />
               </div>
+              <p
+                className="text-[10.5px] sm:text-xs font-semibold truncate"
+                style={{ color: theme.subColor }}
+              >
+                กำลังร่ายมนตร์เปลี่ยนไพ่ด้วยพลัง{fruit}...
+              </p>
             </div>
           </motion.div>
         )}

@@ -31,10 +31,15 @@ export default function CardHandTray({
   newlyDrawnCardId,
   activeBurnVisual,
   activeStormVisual,
+  activeWitchVisual,
   runeState,
   recentRuneId,
   secretRuneCardReveal,
+  runeOrb,
+  activeBossEvent,
+  tier3OrbLocked,
   onArmRune,
+  onCancelArmRune,
   soundEnabled,
   onToggleSound,
   busy,
@@ -144,6 +149,41 @@ export default function CardHandTray({
     displayCards.length >= 6
       ? '-space-x-2.5 min-[390px]:-space-x-2 sm:space-x-2'
       : '-space-x-1.5 sm:space-x-2.5';
+
+  const [witchRevealedCount, setWitchRevealedCount] = useState(0);
+
+  const witchAffectedIdsInOrder = useMemo(() => {
+    if (!activeWitchVisual?.cardIds?.length) return [];
+    const set = new Set(activeWitchVisual.cardIds);
+    const ordered = [];
+    for (const c of displayCards || []) {
+      if (c && set.has(c.id)) ordered.push(c.id);
+    }
+    return ordered;
+  }, [activeWitchVisual, displayCards]);
+
+  useEffect(() => {
+    if (!activeWitchVisual) {
+      setWitchRevealedCount(0);
+      return undefined;
+    }
+    if (activeWitchVisual.phase !== 'burst') {
+      setWitchRevealedCount(0);
+      return undefined;
+    }
+    const count = witchAffectedIdsInOrder.length;
+    if (count === 0) return undefined;
+
+    const staggerMs = count > 1 ? Math.min(200, Math.floor(720 / (count - 1))) : 0;
+    const timers = [];
+    for (let i = 0; i < count; i += 1) {
+      const t = setTimeout(() => {
+        setWitchRevealedCount((prev) => Math.max(prev, i + 1));
+      }, i * staggerMs);
+      timers.push(t);
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [activeWitchVisual?.id, activeWitchVisual?.phase, witchAffectedIdsInOrder.length]);
 
   return (
     <div
@@ -337,6 +377,24 @@ export default function CardHandTray({
           <div className={`flex items-end justify-center ${cardOverlapClass} pt-2.5 sm:pt-3 pb-1 px-0.5 sm:px-1`}>
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
+                const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
+                const isWitchTargetCard = witchOrderIdx >= 0;
+                const witchPhase = isWitchTargetCard ? activeWitchVisual?.phase : null;
+                const isWitchGlimmer = witchPhase === 'glimmer';
+                const isWitchFlipping =
+                  witchPhase === 'flip' ||
+                  (witchPhase === 'burst' && witchOrderIdx >= witchRevealedCount);
+                const isWitchJustPopped =
+                  witchPhase === 'burst' && witchOrderIdx < witchRevealedCount;
+                const witchOldCard =
+                  isWitchGlimmer && activeWitchVisual?.oldCardByNewId
+                    ? activeWitchVisual.oldCardByNewId[card.id] || null
+                    : null;
+                const witchOldSuitMeta = witchOldCard
+                  ? SUIT_META[witchOldCard.suit] || SUIT_META.hearts
+                  : null;
+                const witchColorA = activeWitchVisual?.colorA || '#A855F7';
+                const witchColorB = activeWitchVisual?.colorB || '#FEF08A';
                 // เช็กสถานะพายุหมุนเบอร์รี่สำหรับช่องการ์ดนี้
                 const stormOldCard = activeStormVisual?.oldCardByNewId?.[card.id] || null;
                 const isStormLifting =
@@ -460,7 +518,8 @@ export default function CardHandTray({
                       if (isStormLifting || isStormOrbiting || isBurningThisCard) return;
                       handleCardTap(card);
                     }}
-                    className={`${card?.veilProtected ? 'fairy-veil-card ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    style={{ '--witch-color-a': witchColorA, '--witch-color-b': witchColorB }}
+                    className={`${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'
@@ -475,6 +534,55 @@ export default function CardHandTray({
                     }`}
                     style={auraVars}
                   >
+                    {isWitchGlimmer && witchOldCard && witchOldSuitMeta && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px] border-2 p-1.5 sm:p-2 flex flex-col justify-between shadow-lg"
+                        style={{
+                          background: witchOldSuitMeta.cardBg,
+                          borderColor: witchColorB,
+                          boxShadow: `inset 0 0 18px ${witchColorA}88`
+                        }}
+                      >
+                        <div className="flex items-center justify-between leading-none">
+                          <span className="text-xs sm:text-base font-black" style={{ color: witchOldSuitMeta.color }}>
+                            {witchOldCard.rank}
+                          </span>
+                          <BerryIcon suit={witchOldCard.suit} size={14} />
+                        </div>
+                        <div className="my-auto flex justify-center">
+                          <BerryIcon suit={witchOldCard.suit} size={26} className="sm:w-9 sm:h-9" />
+                        </div>
+                        <div className="flex items-center justify-end leading-none">
+                          <span className="text-[10px] sm:text-xs font-black" style={{ color: witchOldSuitMeta.color }}>
+                            {witchOldCard.rank}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {isWitchFlipping && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px] border-2 border-[#FEF08A] flex items-center justify-center shadow-xl"
+                        style={{
+                          background: `linear-gradient(145deg, ${witchColorA}, #241242, ${witchColorB})`
+                        }}
+                      >
+                        <span className="text-xl sm:text-2xl font-black text-[#FFFDF5] drop-shadow-[0_0_10px_rgba(255,244,180,0.95)]">
+                          ✦
+                        </span>
+                      </div>
+                    )}
+
+                    {isWitchJustPopped && (
+                      <span
+                        aria-hidden="true"
+                        className="witch-pop-shock-ring pointer-events-none absolute -inset-1 z-30 rounded-[18px] sm:rounded-[24px] border-[3px]"
+                        style={{ borderColor: witchColorB, boxShadow: `0 0 18px ${witchColorA}` }}
+                      />
+                    )}
+
                     {card?.veilProtected && (
                       <span
                         title="เกราะม่านเงา (นางฟ้าแบล็กเบอร์รี) กันถูกดูด/สลับ/ส่อง 1 รอบเทิร์น"
@@ -771,9 +879,13 @@ export default function CardHandTray({
         {/* กระเป๋าเก็บรูน 3 ช่องแนวตั้งข้างๆ ไพ่ (กดใช้รอจบเทิร์นได้ทันที) */}
         <RuneSlotBar
           runeState={runeState}
+          runeOrb={runeOrb}
+          activeBossEvent={activeBossEvent}
+          tier3OrbLocked={tier3OrbLocked}
           recentRuneId={recentRuneId}
           disabled={busy}
           onArmRune={onArmRune}
+          onCancelArmRune={onCancelArmRune}
         />
       </div>
     </div>

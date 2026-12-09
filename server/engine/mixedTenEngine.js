@@ -68,7 +68,7 @@ function scheduleRainbowBurnUnlock(durationMs = 1750) {
   });
 }
 
-function scheduleBerryWitchUnlock(witchEventId, durationMs = 2650) {
+function scheduleBerryWitchUnlock(witchEventId, durationMs = 3800) {
   scheduleTier1ABerryWitchLock(witchEventId, durationMs, async () => {
     const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
     duelAsyncNotifier?.({
@@ -806,7 +806,7 @@ export async function performDrawFromDeck(playerId) {
       at: Date.now()
     };
 
-    scheduleBerryWitchUnlock(witchRes.witchEventPayload.id, 2650);
+    scheduleBerryWitchUnlock(witchRes.witchEventPayload.id, 3800);
 
     return {
       isRainbowBurn: false,

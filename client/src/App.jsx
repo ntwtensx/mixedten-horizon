@@ -56,6 +56,7 @@ import {
   playAstralPeekOpen,
   playAstralPeekReveal,
   playBerryWitchAppear,
+  playWitchCardPop,
   playBerryFairyAppear,
   playBerryFairyPick
 } from './components/utils/soundEngine';
@@ -122,6 +123,7 @@ export default function App() {
   const [astralPresence, setAstralPresence] = useState(null);
   const [witchBannerInfo, setWitchBannerInfo] = useState(null);
   const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
+  const [activeWitchVisual, setActiveWitchVisual] = useState(null);
   const [privateFairyPick, setPrivateFairyPick] = useState(null);
   const [fairyPicking, setFairyPicking] = useState(false);
   const [recentBanishedFairyId, setRecentBanishedFairyId] = useState(null);
@@ -165,6 +167,7 @@ export default function App() {
   const clearWitchVisualTimers = useCallback(() => {
     for (const t of witchTimersRef.current) clearTimeout(t);
     witchTimersRef.current = [];
+    setActiveWitchVisual(null);
   }, []);
 
   const clearFairyVisualTimers = useCallback(() => {
@@ -247,7 +250,7 @@ export default function App() {
 
   useEffect(() => {
     if (!witchBannerInfo) return;
-    const t = setTimeout(() => setWitchBannerInfo(null), 4800);
+    const t = setTimeout(() => setWitchBannerInfo(null), 3950);
     return () => clearTimeout(t);
   }, [witchBannerInfo]);
 
@@ -556,52 +559,101 @@ export default function App() {
     socket.on('witch:triggered_private', (payload) => {
       if (!payload) return;
       latestWitchPrivateRef.current = payload;
-      setRainbowBurnInfo(null);
-      setBerryStormBannerInfo(null);
-      setWitchBannerInfo(null);
-      setWitchBannerInfo(payload);
+
+      const newCards = Array.isArray(payload.newCards) ? payload.newCards : [];
+      const oldCards = Array.isArray(payload.oldCards) ? payload.oldCards : [];
+      const cardIds = newCards.map((c) => c?.id).filter(Boolean);
+      const oldCardByNewId = {};
+      newCards.forEach((nc, idx) => {
+        if (nc?.id && oldCards[idx]) oldCardByNewId[nc.id] = oldCards[idx];
+      });
+
+      setActiveWitchVisual((curr) => {
+        if (curr && curr.id === payload.id) {
+          return { ...curr, cardIds, oldCardByNewId };
+        }
+        return curr;
+      });
     });
 
     socket.on('witch:triggered', (payload) => {
       if (!payload) return;
+      clearWitchVisualTimers();
       playBerryWitchAppear();
 
-      const priv = latestWitchPrivateRef.current;
-      const isMatchingPriv = Boolean(priv && priv.id === payload.id);
-      const myNewCardIds =
-        isMatchingPriv && Array.isArray(priv.newCards)
-          ? priv.newCards.map((c) => c.id)
-          : [];
+      const priv =
+        latestWitchPrivateRef.current?.id === payload.id
+          ? latestWitchPrivateRef.current
+          : null;
+      const newCards = Array.isArray(priv?.newCards) ? priv.newCards : [];
+      const oldCards = Array.isArray(priv?.oldCards) ? priv.oldCards : [];
+      const cardIds = newCards.map((c) => c?.id).filter(Boolean);
+      const oldCardByNewId = {};
+      newCards.forEach((nc, idx) => {
+        if (nc?.id && oldCards[idx]) oldCardByNewId[nc.id] = oldCards[idx];
+      });
 
-      if (!isMatchingPriv) {
-        setRainbowBurnInfo(null);
-        setBerryStormBannerInfo(null);
-      setWitchBannerInfo(null);
-        setWitchBannerInfo({ ...payload, role: 'public' });
+      const count = Math.max(
+        1,
+        Number(payload.transformedCount) || cardIds.length || 3
+      );
+
+      // ป้าย Liquid Glass แสดงเฉพาะชื่อแม่มด (ไม่เฉลยรายละเอียดไพ่) นาน 3.9 วิ
+      setWitchBannerInfo({
+        id: payload.id,
+        suit: payload.suit || 'hearts',
+        witchName: payload.witchName,
+        fruitName: payload.fruitName
+      });
+
+      // ลำดับแอนิเมชันไพ่ในมือสำหรับผู้ที่ถูกสาป: 0-1.0s เรืองแสง -> 1.0-2.2s พลิก 3D -> 2.2-3.8s ระเบิดปุ้มซ้ายไปขวา
+      if (cardIds.length > 0) {
+        setActiveWitchVisual({
+          id: payload.id,
+          suit: payload.suit || 'hearts',
+          colorA: payload.colorA || '#A855F7',
+          colorB: payload.colorB || '#FEF08A',
+          phase: 'glimmer',
+          cardIds,
+          oldCardByNewId
+        });
+
+        const tFlip = setTimeout(() => {
+          setActiveWitchVisual((curr) =>
+            curr && curr.id === payload.id ? { ...curr, phase: 'flip' } : curr
+          );
+        }, 1000);
+
+        const tBurst = setTimeout(() => {
+          setActiveWitchVisual((curr) =>
+            curr && curr.id === payload.id ? { ...curr, phase: 'burst' } : curr
+          );
+        }, 2200);
+
+        const tDone = setTimeout(() => {
+          setActiveWitchVisual((curr) => (curr && curr.id === payload.id ? null : curr));
+        }, 3820);
+
+        witchTimersRef.current.push(tFlip, tBurst, tDone);
       }
 
-      // เด้งไอคอนแม่มดในช่อง Banish ข้างกระดานตรงจังหวะที่แม่มดจิ๋วขี่ไม้กวาดบินลงจอด (~2.15 วิ)
-      if (payload.witchCardId) {
-        const tLand = setTimeout(() => {
-          setRecentBanishedWitchId(payload.witchCardId);
-          const tClearLand = setTimeout(() => {
-            setRecentBanishedWitchId((curr) => (curr === payload.witchCardId ? null : curr));
-          }, 900);
-          witchTimersRef.current.push(tClearLand);
-        }, 2150);
-        witchTimersRef.current.push(tLand);
+      // เสียง "ปุ้ม!" ไล่ซ้ายไปขวาให้ทุกคนได้ยินพร้อมกันในช่วง 2.2 - 3.0 วิ
+      const staggerMs = count > 1 ? Math.min(200, Math.floor(720 / (count - 1))) : 0;
+      for (let i = 0; i < count; i += 1) {
+        const tPop = setTimeout(() => {
+          playWitchCardPop(i);
+        }, 2200 + i * staggerMs);
+        witchTimersRef.current.push(tPop);
       }
 
+      // ยิง Canvas VFX แม่มดขี่ไม้กวาด 3.8 วิ
       requestAnimationFrame(() => {
         vfxRef.current?.triggerBerryWitch({
           suit: payload.suit || 'hearts',
           casterSeatIndex: payload.casterSeatIndex ?? -1,
           mySeatIndex: mySeatIndexRef.current,
-          transformedCount: payload.transformedCount || 0,
-          pulledFromDeck: payload.pulledFromDeck || 0,
-          pulledFromDiscard: payload.pulledFromDiscard || 0,
-          victims: payload.victims || [],
-          myNewCardIds
+          transformedCount: count,
+          transformedCardIds: cardIds
         });
       });
     });
@@ -1446,6 +1498,29 @@ export default function App() {
     [player?.playerId, runeBusy, showToast]
   );
 
+  const handleCancelArmRune = useCallback(
+    (rune) => {
+      if (!player?.playerId || !rune?.id || runeBusy) return;
+      setRuneBusy(true);
+      socketRef.current?.emit(
+        'rune:cancel_arm',
+        { playerId: player.playerId, runeId: rune.id },
+        (res) => {
+          setRuneBusy(false);
+          if (!res?.ok) {
+            showToast(res?.error || 'ไม่สามารถยกเลิกรูนได้', '#C95B49');
+            return;
+          }
+          if (res.privateRuneState) {
+            setRuneState(res.privateRuneState);
+          }
+          showToast(res.toastText || `ยกเลิกการใช้รูน [${rune.name || 'อักขระ'}] แล้ว`);
+        }
+      );
+    },
+    [player?.playerId, runeBusy, showToast]
+  );
+
   const handlePickRuneCard = useCallback(
     (cardId) => {
       if (!player?.playerId || !cardId || runeBusy) return;
@@ -1554,12 +1629,7 @@ export default function App() {
 
       {/* พื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะเมื่อมีคนเปิดเนตรคริสตัล (ไม่ระบุตัวตน) */}
       <AstralPresenceBg presence={!hasActiveDuel && !activeBerryStorm && activeRuneEvent?.type !== 'black_hole' && !roundResult ? astralPresence : null} />
-
-      <RuneOrbIndicator
-        isPlaying={snapshot?.status === 'playing'}
-        runeOrb={snapshot?.status === 'playing' ? runeOrb : null}
-        activeBossEvent={activeBossEvent}
-      />
+      {/* ย้ายดาวสี่แฉกแจ้งเตือนอีเวนต์ไปไว้เหนือสล็อตรูนแล้ว */}
 
       {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
       <AnimatePresence>
@@ -1587,6 +1657,9 @@ export default function App() {
         discardHint={discardHint}
         activeBerryStorm={activeBerryStorm}
         activeRuneEvent={activeRuneEvent}
+        peekSession={!hasActiveDuel && !activeRuneEvent && !activeBerryStorm && !roundResult ? peekSession : null}
+        runeBusy={runeBusy}
+        onSelectPeekTarget={handleSelectPeekTarget}
         onDrawDeck={handleDrawDeck}
         onTakeDiscard={handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
@@ -1622,7 +1695,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-              className="cozy-glass px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full flex items-center gap-2 text-[11px] sm:text-sm font-semibold text-[#3B312B]"
+              className="liquid-glass-pill px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full flex items-center gap-2 text-[11px] sm:text-sm font-semibold text-[#3B312B]"
             >
               <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] shrink-0" />
               <span className="truncate sm:whitespace-normal">{toast.text}</span>
@@ -1648,22 +1721,6 @@ export default function App() {
         onResolve={handleResolveFairyPick}
         onDismissForesight={() => setFairyForesightInfo(null)}
       />
-
-      {/* แท่นวางการ์ดแม่มดทั้ง 4 เบอร์รีที่ถูก Banish ออกจากเกมไว้ข้างกระดาน */}
-      {snapshot?.status === 'playing' && (
-        <BanishedWitchesTray
-          banishedWitches={snapshot?.banishedWitches || []}
-          recentBanishedId={recentBanishedWitchId}
-        />
-      )}
-
-      {/* แท่นวางการ์ดนางฟ้าทั้ง 4 เบอร์รีที่ถูก Banish ข้างกระดานฝั่งขวา */}
-      {snapshot?.status === 'playing' && (
-        <BanishedFairiesTray
-          banishedFairies={snapshot?.banishedFairies || []}
-          recentBanishedId={recentBanishedFairyId}
-        />
-      )}
 
       {/* หน้าต่างเลือกไพ่ 8 วิ & สรุปผลรูนอักขระ (วงเวียนสลับไพ่ / หลุมดำดูดไพ่) */}
       <RuneEventModal
@@ -1747,11 +1804,15 @@ export default function App() {
           newlyDrawnCardId={newlyDrawnCardId}
           activeBurnVisual={activeBurnVisual}
           activeStormVisual={activeStormVisual}
+          activeWitchVisual={activeWitchVisual}
           runeState={runeState}
           recentRuneId={recentRuneId}
           secretRuneCardReveal={secretRuneCardReveal}
+          runeOrb={snapshot?.status === 'playing' ? runeOrb : null}
+          activeBossEvent={activeBossEvent}
           tier3OrbLocked={tier3OrbLocked}
           onArmRune={handleArmRune}
+          onCancelArmRune={handleCancelArmRune}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
           busy={actionBusy}

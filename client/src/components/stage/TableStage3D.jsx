@@ -1,10 +1,12 @@
 import React, { useMemo, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Layers, CheckCircle2, Clock, Hand } from 'lucide-react';
+import { Sparkles, Layers, CheckCircle2, Clock, Hand, Eye } from 'lucide-react';
 import Css3DPrism from './Css3DPrism';
 import ChibiPuppet from './ChibiPuppet';
 import CardLightAssembly from '../vfx/CardLightAssembly';
 import BerryIcon from '../utils/BerryIcon';
+import RuneIcon from '../utils/RuneIcon';
+import { playCeramicTap } from '../utils/soundEngine';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
 
@@ -279,6 +281,12 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
   if (count === 0) return null;
 
   const gradient = buildGradientCss(seat.theme);
+            const isPeekTarget = Boolean(
+              peekSession?.stage === 'choosing_target' &&
+                seat.occupied &&
+                !isMe &&
+                (peekSession.targets || []).some((t) => t.seatIndex === seat.seatIndex)
+            );
   const accentColor = seat.theme?.start || '#D98A4E';
 
   return (
@@ -418,7 +426,10 @@ export default function TableStage3D({
   activeRuneEvent = null,
   onDrawDeck,
   onTakeDiscard,
-  onInspectSeat
+  onInspectSeat,
+  peekSession = null,
+  runeBusy = false,
+  onSelectPeekTarget
 }) {
   const handlePointerMove = (e) => {
     if (e.pointerType !== 'mouse') return;
@@ -836,7 +847,14 @@ export default function TableStage3D({
               <div
                 key={key}
                 data-seat-index={seat.occupied ? seat.seatIndex : undefined}
-                onClick={() => onInspectSeat?.(seat, isMe)}
+                onClick={() => {
+                  if (isPeekTarget && !runeBusy) {
+                    playCeramicTap();
+                    onSelectPeekTarget?.(seat.seatIndex);
+                    return;
+                  }
+                  onInspectSeat?.(seat, isMe);
+                }}
                 className="absolute preserve-3d cursor-pointer group transition-all duration-700 ease-out"
                 style={{
                   left: slot.left,
@@ -903,6 +921,24 @@ export default function TableStage3D({
                   style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 68 : 78}px)` }}
                 >
                   <div className="billboard-upright flex flex-col items-center">
+                    {isPeekTarget && (
+                      <button
+                        type="button"
+                        disabled={runeBusy}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playCeramicTap();
+                          onSelectPeekTarget?.(seat.seatIndex);
+                        }}
+                        title={`ส่องไพ่ในมือ ${seat.name} (2 ใบ นาน 5 วิ)`}
+                        className="peek-head-float pointer-events-auto mb-1.5 px-2.5 py-1 rounded-full liquid-glass-dark border border-[#7DD3FC] text-[#E0F2FE] shadow-[0_0_22px_rgba(56,189,248,0.75)] flex items-center gap-1 text-[10px] sm:text-xs font-extrabold cursor-pointer hover:scale-110 active:scale-95 transition-transform disabled:opacity-50"
+                      >
+                        <RuneIcon type="astral_peek" size={16} className="shrink-0" />
+                        <Eye className="w-3.5 h-3.5 text-[#7DD3FC] shrink-0" />
+                        <span className="whitespace-nowrap">ส่องมือ</span>
+                      </button>
+                    )}
+
                     {(isActiveTurn || isDuelingSeat) && <ActiveTurnHeadMotes theme={seat.theme} />}
 
                     {seat.occupied ? (() => {

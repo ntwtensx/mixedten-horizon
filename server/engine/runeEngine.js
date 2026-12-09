@@ -354,7 +354,12 @@ export function armPlayerRune(playerId, runeId) {
     }
   }
 
-  const [rune] = bag.splice(idx, 1);
+  if (targetRune.armed) {
+    throw new Error('รูนนี้กำลังรอทำงานอยู่แล้ว (กดซ้ำเพื่อยกเลิกได้)');
+  }
+  const rune = bag[idx];
+  rune.armed = true;
+  rune.armedAt = Date.now();
   room.runesByPlayer[playerId] = bag;
 
   const queued = {
@@ -402,6 +407,9 @@ export function activatePendingTier4Runes() {
   const activatedPeeks = [];
   const toRun = [...room.pendingTier4Runes];
   room.pendingTier4Runes = [];
+  for (const item of toRun) {
+    removeArmedRuneFromBag(item.playerId, item.id);
+  }
 
   for (const item of toRun) {
     if (item.type !== 'astral_peek') continue;
@@ -469,6 +477,7 @@ export async function processRunesAfterCleanDiscard() {
 
     // เผยหน้าแท่นวงกลมด้านบนทันทีเมื่อผู้เล่นวางไพ่ทิ้ง!
     consumeAndRevealTier3Orb(eventId, meta?.name || armedTier3.type);
+    removeArmedRuneFromBag(armedTier3.playerId, armedTier3.id);
 
     // ปิด session ส่องเนตรเก่าที่อาจค้างอยู่ไม่ให้บังหน้าต่างเลือกไพ่ 8 วิ
     room.privatePeekByPlayer = {};
@@ -826,4 +835,77 @@ export function selectAstralPeekTarget(playerId, targetSeatIndex) {
 
   room.privatePeekByPlayer[playerId] = updatedSession;
   return updatedSession;
+}
+
+function removeArmedRuneFromBag(playerId, runeId) {
+  const room = ensureRuneStore();
+  if (!playerId || !runeId) return;
+  const bag = room.runesByPlayer[playerId];
+  if (!Array.isArray(bag)) return;
+  const idx = bag.findIndex((r) => r && r.id === runeId);
+  if (idx >= 0) {
+    bag.splice(idx, 1);
+  }
+}
+
+export function cancelArmedRune(playerId, runeId) {
+  const room = ensureRuneStore();
+  if (room.status !== 'playing') {
+    throw new Error('ยกเลิกรูนได้เฉพาะตอนกำลังเล่นเท่านั้น');
+  }
+  if (!playerId) {
+    throw new Error('ไม่พบข้อมูลผู้เล่น');
+  }
+
+  const bag = room.runesByPlayer[playerId] || [];
+  let cancelledMeta = null;
+  let isTier3OrbUpdate = false;
+
+  // 1) ตรวจว่าเป็นรูน Tier 3 ที่กำลังรออยู่หรือไม่
+  const tier3Armed = getArmedTier3Rune();
+  if (
+    tier3Armed &&
+    tier3Armed.playerId === playerId &&
+    (!runeId || tier3Armed.id === runeId)
+  ) {
+    abortTier3OrbToIdle();
+    isTier3OrbUpdate = true;
+    const bagRune = bag.find((r) => r && r.id === tier3Armed.id);
+    if (bagRune) {
+      delete bagRune.armed;
+      delete bagRune.armedAt;
+      cancelledMeta = bagRune;
+    } else {
+      const cat = RUNE_CATALOG[tier3Armed.type] || {};
+      cancelledMeta = { id: tier3Armed.id, type: tier3Armed.type, name: cat.name || tier3Armed.type };
+    }
+  } else {
+    // 2) ตรวจว่าเป็นรูน Tier 4 (เนตรคริสตัล) ที่รอทำงานอยู่หรือไม่
+    const t4Idx = room.pendingTier4Runes.findIndex(
+      (r) => r && r.playerId === playerId && (!runeId || r.id === runeId)
+    );
+    if (t4Idx >= 0) {
+      const [removed] = room.pendingTier4Runes.splice(t4Idx, 1);
+      const bagRune = bag.find((r) => r && r.id === removed.id);
+      if (bagRune) {
+        delete bagRune.armed;
+        delete bagRune.armedAt;
+        cancelledMeta = bagRune;
+      } else {
+        const cat = RUNE_CATALOG[removed.type] || {};
+        cancelledMeta = { id: removed.id, type: removed.type, name: cat.name || removed.type };
+      }
+    }
+  }
+
+  if (!cancelledMeta) {
+    throw new Error('รูนนี้ไม่ได้อยู่ในสถานะรอทำงาน หรือเริ่มทำงานไปแล้ว');
+  }
+
+  return {
+    cancelledRune: cancelledMeta,
+    isTier3OrbUpdate,
+    toastText: `ยกเลิกการใช้รูน ${cancelledMeta.name || 'อักขระ'} คืนกลับสู่กระเป๋าแล้ว`,
+    privateRuneState: getPrivateRuneState(playerId)
+  };
 }

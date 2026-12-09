@@ -1,85 +1,44 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flame, ArrowRight, Sparkles } from 'lucide-react';
-import BerryIcon from '../utils/BerryIcon';
-import { SUIT_META } from '../utils/cardHelpers';
-
-function MiniCard({ card, badgeText, badgeClass }) {
-  if (!card) return null;
-  const suit = SUIT_META[card.suit] || SUIT_META.hearts;
-  return (
-    <div className="flex flex-col items-center gap-1">
-      <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${badgeClass}`}>
-        {badgeText}
-      </span>
-      <div
-        className="w-11 h-14 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none"
-        style={{
-          background: suit.cardBg,
-          borderColor: suit.borderColor,
-          color: suit.color
-        }}
-      >
-        <span className="text-sm font-black">{card.rank === 'WILD' ? '★' : card.rank}</span>
-        <BerryIcon suit={card.suit} size={18} />
-      </div>
-    </div>
-  );
-}
+import { Flame, Sparkles } from 'lucide-react';
 
 export default function RainbowBurnBanner({ burnInfo }) {
+  const casterName =
+    burnInfo?.casterName ||
+    burnInfo?.actorName ||
+    burnInfo?.triggeredByName ||
+    '';
+
   return (
-    <div className="fixed inset-x-0 top-[116px] sm:top-[68px] z-50 px-3 flex justify-center pointer-events-none">
+    <div className="fixed inset-x-0 top-[118px] sm:top-[64px] z-[46] px-3 flex justify-center pointer-events-none">
       <AnimatePresence>
         {burnInfo && (
           <motion.div
-            key={burnInfo.id}
-            initial={{ opacity: 0, y: -22, scale: 0.9 }}
+            key={burnInfo.id || 'rainbow-burn'}
+            initial={{ opacity: 0, y: -16, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -16, scale: 0.94 }}
+            exit={{ opacity: 0, y: -12, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-            className="w-full max-w-[400px]"
+            className="liquid-glass-event rounded-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2.5 text-white max-w-[360px] sm:max-w-[420px]"
+            style={{
+              background:
+                'linear-gradient(135deg, rgba(190, 24, 93, 0.52) 0%, rgba(217, 119, 6, 0.44) 35%, rgba(14, 165, 233, 0.46) 70%, rgba(126, 34, 206, 0.54) 100%)'
+            }}
           >
-            {/* กรอบสีรุ้งเรืองแสง */}
-            <div
-              className="p-[2.5px] rounded-[24px] shadow-2xl"
-              style={{
-                background:
-                  'linear-gradient(125deg, #E55362, #D98A4E, #D49A2A, #2A9D8F, #3B9AB2, #8A6BC1, #D9548B)'
-              }}
-            >
-              <div className="rounded-[22px] bg-[#FFFDF9]/95 backdrop-blur-xl px-4 py-3 text-center space-y-2.5">
-                <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#3B312B]">
-                  <Flame className="w-4 h-4 text-[#E55362] animate-bounce shrink-0" />
-                  <span>ไพ่เวทเพลิงสีรุ้งเผาการ์ดทำงาน!</span>
-                  <Sparkles className="w-4 h-4 text-[#8A6BC1] shrink-0" />
-                </div>
+            <div className="w-8 h-8 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0 shadow-inner">
+              <Flame className="w-4 h-4 text-[#FEF08A] drop-shadow" />
+            </div>
 
-                <p className="text-[11px] font-semibold text-[#5B4D42] leading-snug">
-                  {burnInfo.triggeredByAvatar} {burnInfo.triggeredByName} จั่วเจอเพลิงสีรุ้ง — สุ่มเผาไพ่ทุกคน 1 ใบคืนกองและเปลี่ยนใบใหม่ทันที
-                  {burnInfo.isDrawer && (
-                    <span className="block mt-0.5 text-[#8A6BC1] font-extrabold">
-                      ✨ ถึงตาคุณจั่วใหม่อีกรอบได้เลย!
-                    </span>
-                  )}
-                </p>
-
-                {burnInfo.burnedCard && burnInfo.replacementCard && (
-                  <div className="flex items-center justify-center gap-3 pt-0.5">
-                    <MiniCard
-                      card={burnInfo.burnedCard}
-                      badgeText="🔥 ถูกเผาคืนกอง"
-                      badgeClass="bg-[#FCE8E4] text-[#C95B49]"
-                    />
-                    <ArrowRight className="w-5 h-5 text-[#8A6BC1] animate-pulse mt-4" />
-                    <MiniCard
-                      card={burnInfo.replacementCard}
-                      badgeText="✨ ใบใหม่ที่ได้รับ"
-                      badgeClass="bg-[#DCF5F0] text-[#1F7F73]"
-                    />
-                  </div>
-                )}
+            <div className="text-left leading-tight min-w-0">
+              <div className="flex items-center gap-1 text-xs sm:text-sm font-black tracking-tight drop-shadow-sm">
+                <span>เปลวเพลิงสีรุ้งลุกโชน!</span>
+                <Sparkles className="w-3.5 h-3.5 text-[#FEF08A] shrink-0" />
               </div>
+              <p className="text-[10.5px] sm:text-xs font-semibold text-white/90 truncate">
+                {casterName
+                  ? `${casterName} ปลุกคลื่นเพลิงเวทสับเปลี่ยนไพ่บนโต๊ะ`
+                  : 'คลื่นเพลิงเวทกำลังเผาและสับเปลี่ยนไพ่บนโต๊ะ'}
+              </p>
             </div>
           </motion.div>
         )}

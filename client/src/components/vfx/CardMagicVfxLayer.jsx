@@ -1311,11 +1311,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       suit = 'hearts',
       casterSeatIndex = -1,
       mySeatIndex = -1,
-      transformedCount = 0,
-      pulledFromDeck = 0,
-      pulledFromDiscard = 0,
-      victims = [],
-      myNewCardIds = []
+      transformedCount = 3,
+      transformedCardIds = []
     } = {}) {
       clearAnchorCache();
       effectsRef.current.push(
@@ -1324,10 +1321,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           casterSeatIndex,
           mySeatIndex,
           transformedCount,
-          pulledFromDeck,
-          pulledFromDiscard,
-          victims,
-          myNewCardIds,
+          transformedCardIds,
           isMobile: mobileRef.current
         })
       );

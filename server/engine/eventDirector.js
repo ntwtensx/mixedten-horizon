@@ -296,7 +296,7 @@ export function scheduleTier1ARainbowBurnLock(durationMs = 1750, onUnlocked) {
 }
 
 
-export function scheduleTier1ABerryWitchLock(witchEventId, durationMs = 2650, onUnlocked) {
+export function scheduleTier1ABerryWitchLock(witchEventId, durationMs = 3800, onUnlocked) {
   const dir = ensureEventDirector();
   if (berryWitchTimer) clearTimeout(berryWitchTimer);
 
