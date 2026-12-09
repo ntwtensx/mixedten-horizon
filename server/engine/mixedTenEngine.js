@@ -2,6 +2,13 @@ import { GAME_CONFIG, FULL_DECK_SIZE, isValidMixedTenPair } from '../config/game
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { recordRoundOutcome } from './playerService.js';
 import { gameActionQueue } from './actionQueue.js';
+import {
+  resetAllRuneState,
+  clearPlayerRuneState,
+  hasBlockingRuneEvent,
+  maybeAttachSecretRuneOnDraw,
+  processPendingRunesAfterTurnEnd
+} from './runeEngine.js';
 
 const BERRY_LABEL = {
   hearts: 'สตรอเบอร์รี่',
@@ -276,7 +283,7 @@ export function getPrivateHandPayload(playerId) {
   const room = memoryStore.room;
   const cards = room.hands[playerId] ? [...room.hands[playerId]] : [];
   const mySeat = room.seats.find((s) => s.occupied && s.playerId === playerId) || null;
-  const duelActive = Boolean(room.duel);
+  const duelActive = Boolean(room.duel) || hasBlockingRuneEvent();
   const isMyTurn =
     room.status === 'playing' &&
     !duelActive &&
@@ -309,6 +316,7 @@ export function getPrivateHandPayload(playerId) {
 export function dealRoundHands(firstSeatIndex) {
   clearDuelTimers();
   clearRingTimer();
+  resetAllRuneState();
   const room = memoryStore.room;
   const deck = createShuffledDeck();
   const hands = {};
@@ -373,6 +381,9 @@ function assertMyTurn(playerId, expectedPhase) {
   }
   if (room.duel) {
     throw new Error('กำลังอยู่ในช่วงดวลพลังเวท กรุณาดำเนินการดวลให้จบก่อน');
+  }
+  if (hasBlockingRuneEvent()) {
+    throw new Error('กำลังอยู่ในช่วงเหตุการณ์รูนอักขระ กรุณารอให้อีเวนต์จบก่อน');
   }
 
   const seat = room.seats.find((s) => s.occupied && s.playerId === playerId);
@@ -725,11 +736,14 @@ export async function performDrawFromDeck(playerId) {
     accent: isWild ? '#D49A2A' : '#D98A4E'
   });
 
+  const secretRune = maybeAttachSecretRuneOnDraw(playerId, drawnCard);
+
   return {
     isRainbowBurn: false,
     actionId,
     seat,
     drawnCard,
+    secretRune,
     reshuffled,
     log,
     toastText: isWild
@@ -986,12 +1000,16 @@ async function resolveBothDuelChoices() {
         memoryStore.room.activeSeatIndex = nextIdx;
         memoryStore.room.turnPhase = 'draw';
 
+        const runeTrigger = await processPendingRunesAfterTurnEnd();
+
         duelAsyncNotifier?.({
-          toast: {
+          toast: runeTrigger.toast || {
             text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
             accent: '#2A9D8F'
           },
-          syncHands: true
+          syncHands: true,
+          syncRunes: true,
+          activatedPeeks: runeTrigger.activatedPeeks
         });
       });
     });
@@ -1309,6 +1327,9 @@ export async function performDiscardCard(playerId, cardId) {
     accent: '#3B9AB2'
   });
 
+  // ปลุกรูนอักขระที่ผู้เล่นตั้งรอไว้ทันทีหลังวางไพ่ทิ้งจบเทิร์น (ก่อนผู้เล่นคนถัดไปจั่ว)
+  const runeTrigger = await processPendingRunesAfterTurnEnd();
+
   return {
     actionId,
     seat,
@@ -1317,6 +1338,7 @@ export async function performDiscardCard(playerId, cardId) {
     triggeredDuel: false,
     berryStormEvent,
     privateBerryStormPayloads,
+    runeTrigger,
     log,
     toastText: berryStormEvent
       ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${berryStormEvent.fruitName}ทั้งมือและกองทิ้งรวม ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
@@ -1446,6 +1468,7 @@ export async function performDeclareKnock(playerId) {
 
   clearDuelTimers();
   clearRingTimer();
+  resetAllRuneState();
   room.status = 'round_over';
   room.duel = null;
   room.tableRing = null;
@@ -1478,6 +1501,7 @@ export async function performDeclareKnock(playerId) {
 
 export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
   const room = memoryStore.room;
+  clearPlayerRuneState(vacatedPlayerId);
   if (room.status !== 'playing') return { aborted: false };
 
   const leftCards = room.hands[vacatedPlayerId] || [];
@@ -1506,6 +1530,7 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
   if (activeRemaining.length < GAME_CONFIG.TABLE.MIN_PLAYERS) {
     clearDuelTimers();
     clearRingTimer();
+    resetAllRuneState();
     room.status = 'waiting';
     room.deck = [];
     room.deckCount = FULL_DECK_SIZE;

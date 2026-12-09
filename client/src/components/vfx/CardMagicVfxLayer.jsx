@@ -7,6 +7,12 @@ import {
   isMobileViewport
 } from './vfxSprites';
 import { createBerryStormEffect, renderBerryStormEffect } from './berryStormVfx';
+import {
+  createRuneCarouselEffect,
+  renderRuneCarouselEffect,
+  createRuneBlackHoleEffect,
+  renderRuneBlackHoleEffect
+} from './runeVfx';
 
 const RAINBOW_SPECTRUM = [
   '#FF4D79',
@@ -434,6 +440,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderRainbowBurn(ctx, fx, elapsed, now);
         } else if (fx.kind === 'berry_storm') {
           renderBerryStormEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+        } else if (fx.kind === 'rune_carousel') {
+          renderRuneCarouselEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+        } else if (fx.kind === 'rune_black_hole') {
+          renderRuneBlackHoleEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         }
 
         active.push(fx);
@@ -1271,6 +1281,42 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         chargeStartTime,
         fireStartTime
       };
+      ensureLoopRunning();
+    },
+
+    triggerRuneCarousel({
+      direction = 'cw',
+      transfers = [],
+      mySeatIndex = -1,
+      myReceivedCardId = null
+    } = {}) {
+      clearAnchorCache();
+      effectsRef.current.push(
+        createRuneCarouselEffect({
+          direction,
+          transfers,
+          mySeatIndex,
+          myReceivedCardId,
+          isMobile: mobileRef.current
+        })
+      );
+      ensureLoopRunning();
+    },
+
+    triggerRuneBlackHole({
+      seatIndices = [],
+      mySeatIndex = -1,
+      myReceivedCardId = null
+    } = {}) {
+      clearAnchorCache();
+      effectsRef.current.push(
+        createRuneBlackHoleEffect({
+          seatIndices,
+          mySeatIndex,
+          myReceivedCardId,
+          isMobile: mobileRef.current
+        })
+      );
       ensureLoopRunning();
     },
 

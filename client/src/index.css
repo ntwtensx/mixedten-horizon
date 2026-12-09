@@ -1103,3 +1103,262 @@ body,
   will-change: opacity;
   animation: stormSkyLightningFlash 4.6s linear infinite;
 }
+
+/* =====================================================================
+ * ระบบรูนอักขระ (Arcane Rune System) — 100% GPU Composited (60 FPS Mobile)
+ * ===================================================================== */
+
+/* 1) การ์ดแอบแนบรูน: ปรากฏเป็นหน้ารูนเรืองแสงก่อน แล้ววาบเปลี่ยนเป็นหน้าไพ่ปกติ */
+@keyframes runeCardMorphReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  76% {
+    opacity: 0.96;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes runeMorphFlashPulse {
+  0%, 54% {
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.96;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes runeSigilSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.card-rune-morph-face {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  will-change: transform, opacity;
+  animation: runeCardMorphReveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.card-rune-morph-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 50%, #FFFFFF 0%, var(--rune-b, #7FD1FF) 52%, transparent 100%);
+  pointer-events: none;
+  will-change: opacity;
+  animation: runeMorphFlashPulse 1.35s ease-out forwards;
+}
+
+.rune-morph-sigil {
+  will-change: transform;
+  animation: runeSigilSpin 4.2s linear infinite;
+}
+
+/* 2) กระเป๋ารูน 3 ช่องแนวตั้งข้างมือ */
+@keyframes runeSlotArmedPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(166, 108, 255, 0.45), 0 0 14px rgba(166, 108, 255, 0.55);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(166, 108, 255, 0), 0 0 22px rgba(72, 202, 228, 0.85);
+    transform: scale(1.04);
+  }
+}
+
+@keyframes runeSlotNewPop {
+  0% {
+    transform: scale(0.45) rotate(-14deg);
+    opacity: 0;
+  }
+  58% {
+    transform: scale(1.16) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.rune-slot-armed-pulse {
+  will-change: transform;
+  animation: runeSlotArmedPulse 1.6s ease-in-out infinite;
+}
+
+.rune-slot-new-pop {
+  will-change: transform, opacity;
+  animation: runeSlotNewPop 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 3) วงแสงบนพื้นโต๊ะสำหรับวงเวียนสลับไพ่ & หลุมดำดูดไพ่ */
+@keyframes runeCarouselFloorSpin {
+  0% {
+    transform: rotateZ(0deg) scale(0.96);
+    opacity: 0.58;
+  }
+  50% {
+    transform: rotateZ(180deg) scale(1.03);
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateZ(360deg) scale(0.96);
+    opacity: 0.58;
+  }
+}
+
+@keyframes runeBlackHoleFloorPulse {
+  0%, 100% {
+    transform: rotateZ(0deg) scale(0.92);
+    opacity: 0.72;
+  }
+  50% {
+    transform: rotateZ(-180deg) scale(1.05);
+    opacity: 0.98;
+  }
+}
+
+.rune-carousel-floor-ring {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(42, 157, 143, 0.12) 0%, rgba(212, 154, 42, 0.24) 58%, transparent 74%),
+    conic-gradient(from 0deg, rgba(212, 154, 42, 0.55), rgba(42, 157, 143, 0.45), rgba(255, 245, 214, 0.65), rgba(42, 157, 143, 0.45), rgba(212, 154, 42, 0.55));
+  border: 2px dashed rgba(212, 154, 42, 0.72);
+  will-change: transform, opacity;
+  animation: runeCarouselFloorSpin 2.4s linear infinite;
+}
+
+.rune-blackhole-floor-vortex {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(12, 6, 26, 0.92) 0%, rgba(62, 22, 128, 0.76) 36%, rgba(188, 66, 232, 0.34) 62%, transparent 78%),
+    conic-gradient(from 0deg, transparent 0deg, rgba(168, 85, 247, 0.48) 70deg, transparent 150deg, rgba(217, 70, 239, 0.46) 240deg, transparent 360deg);
+  will-change: transform, opacity;
+  animation: runeBlackHoleFloorPulse 1.6s linear infinite;
+}
+
+/* 4) มิติพิศวงเนตรคริสตัลส่องมือ (Astral Peek Dimension) */
+@keyframes astralRealmRaysSpin {
+  0% {
+    transform: rotate(0deg) scale(1.05);
+  }
+  100% {
+    transform: rotate(360deg) scale(1.05);
+  }
+}
+
+@keyframes astralEyeFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(var(--eye-scale, 1));
+  }
+  50% {
+    transform: translate3d(var(--eye-dx, 4px), var(--eye-dy, -8px), 0) scale(var(--eye-scale, 1));
+  }
+}
+
+@keyframes astralEyeBlink {
+  0%, 44%, 52%, 86%, 94%, 100% {
+    transform: scaleY(1);
+    opacity: var(--eye-opacity, 0.72);
+  }
+  48% {
+    transform: scaleY(0.06);
+    opacity: 0.25;
+  }
+  90% {
+    transform: scaleY(0.08);
+    opacity: 0.28;
+  }
+}
+
+@keyframes astralPupilWatch {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(3px, -1.5px, 0);
+  }
+  55% {
+    transform: translate3d(-3px, 1.5px, 0);
+  }
+  80% {
+    transform: translate3d(1.5px, 2px, 0);
+  }
+}
+
+@keyframes astralAuraPulse {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale(1.06);
+  }
+}
+
+.astral-realm-bg {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(44, 24, 88, 0.86) 0%, rgba(16, 12, 34, 0.94) 58%, rgba(7, 5, 18, 0.98) 100%);
+}
+
+.astral-beam-sweep {
+  background: conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg,
+    rgba(72, 202, 228, 0.13) 26deg,
+    transparent 62deg,
+    rgba(166, 108, 255, 0.16) 118deg,
+    transparent 165deg,
+    rgba(72, 202, 228, 0.12) 225deg,
+    transparent 278deg,
+    rgba(217, 70, 239, 0.14) 320deg,
+    transparent 360deg
+  );
+  will-change: transform;
+  animation: astralRealmRaysSpin 24s linear infinite;
+}
+
+.astral-eye-float {
+  will-change: transform;
+  animation: astralEyeFloat var(--eye-float-dur, 4.6s) ease-in-out var(--eye-delay, 0s) infinite;
+}
+
+.astral-eye-blink {
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: astralEyeBlink var(--eye-blink-dur, 5.4s) ease-in-out var(--eye-delay, 0s) infinite;
+}
+
+.astral-pupil-track {
+  will-change: transform;
+  animation: astralPupilWatch var(--eye-watch-dur, 3.8s) ease-in-out var(--eye-delay, 0s) infinite;
+}
+
+.astral-aura-pulse {
+  will-change: transform, opacity;
+  animation: astralAuraPulse 2.4s ease-in-out infinite;
+}

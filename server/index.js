@@ -34,6 +34,13 @@ import {
   submitDuelChoice,
   submitDuelSwapCard
 } from './engine/mixedTenEngine.js';
+import {
+  registerRuneNotifier,
+  getPrivateRuneState,
+  armPlayerRune,
+  submitRuneCardPick,
+  selectAstralPeekTarget
+} from './engine/runeEngine.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 
@@ -62,6 +69,41 @@ app.use('/', authRoutes);
 
 let onlineSockets = 0;
 
+function emitPrivateRuneState(playerId) {
+  if (!playerId) return;
+  const payload = getPrivateRuneState(playerId);
+  const sids = getSocketsForPlayer(playerId);
+  for (const sid of sids) {
+    io.to(sid).emit('rune:private_state', payload);
+  }
+}
+
+function syncAllPrivateRunes() {
+  for (const seat of memoryStore.room.seats) {
+    if (!seat.occupied || !seat.playerId) continue;
+    emitPrivateRuneState(seat.playerId);
+  }
+}
+
+function emitSecretRuneAttached(playerId, secretRune) {
+  if (!playerId || !secretRune) return;
+  const sids = getSocketsForPlayer(playerId);
+  for (const sid of sids) {
+    io.to(sid).emit('rune:secret_attached', secretRune);
+  }
+}
+
+function emitActivatedPeeks(activatedPeeks) {
+  if (!Array.isArray(activatedPeeks) || activatedPeeks.length === 0) return;
+  for (const item of activatedPeeks) {
+    const sids = getSocketsForPlayer(item.playerId);
+    for (const sid of sids) {
+      io.to(sid).emit('rune:peek_session', item.session);
+    }
+    emitPrivateRuneState(item.playerId);
+  }
+}
+
 function syncAllPrivateHands() {
   for (const seat of memoryStore.room.seats) {
     if (!seat.occupied || !seat.playerId) continue;
@@ -82,6 +124,7 @@ function broadcastTableState(snapshot, leaderboard, toast = null, syncHands = fa
   });
   if (syncHands) {
     syncAllPrivateHands();
+    syncAllPrivateRunes();
   }
   if (toast?.text) {
     io.emit('toast:announce', toast);
@@ -113,10 +156,21 @@ registerTableBroadcaster(({ snapshot, leaderboard, toast, syncHands }) => {
 });
 
 registerDuelNotifier(
-  async ({ toast, syncHands, duelExplosion, duelSwapArc, privateSwapPayloads } = {}) => {
+  async ({
+    toast,
+    syncHands,
+    syncRunes,
+    duelExplosion,
+    duelSwapArc,
+    privateSwapPayloads,
+    activatedPeeks
+  } = {}) => {
     const leaderboard = await getLeaderboard(getOnlinePlayerIds());
     broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
 
+    if (syncRunes && !syncHands) {
+      syncAllPrivateRunes();
+    }
     if (duelExplosion) {
       io.emit('duel:explosion', duelExplosion);
     }
@@ -124,6 +178,38 @@ registerDuelNotifier(
       io.emit('duel:swap_arc', duelSwapArc);
     }
     emitPrivateSwapPayloads(privateSwapPayloads);
+    emitActivatedPeeks(activatedPeeks);
+  }
+);
+
+registerRuneNotifier(
+  async ({
+    toast,
+    syncHands,
+    syncRunes,
+    runeVfx,
+    privateRuneEventPayloads,
+    activatedPeeks
+  } = {}) => {
+    if (Array.isArray(privateRuneEventPayloads)) {
+      for (const item of privateRuneEventPayloads) {
+        const sids = getSocketsForPlayer(item.playerId);
+        for (const sid of sids) {
+          io.to(sid).emit('rune:event_private', item);
+        }
+      }
+    }
+
+    const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+    broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
+
+    if (syncRunes && !syncHands) {
+      syncAllPrivateRunes();
+    }
+    if (runeVfx) {
+      io.emit('rune:vfx', runeVfx);
+    }
+    emitActivatedPeeks(activatedPeeks);
   }
 );
 
@@ -153,7 +239,9 @@ io.on('connection', async (socket) => {
         false
       );
 
+      const privateRuneState = getPrivateRuneState(playerId);
       socket.emit('hand:private', result.privateHand);
+      socket.emit('rune:private_state', privateRuneState);
 
       if (typeof ack === 'function') {
         ack({
@@ -162,7 +250,8 @@ io.on('connection', async (socket) => {
           seatIndex: result.seatIndex,
           waitingNextRound: result.waitingNextRound,
           spectator: result.spectator,
-          privateHand: result.privateHand
+          privateHand: result.privateHand,
+          privateRuneState
         });
       }
     } catch (err) {
@@ -215,6 +304,11 @@ io.on('connection', async (socket) => {
         return performDrawFromDeck(playerId);
       });
 
+      // แอบส่งสัญญาณรูนแนบการ์ดให้เฉพาะผู้จั่วก่อนซิงค์มือ เพื่อให้แสดงเป็นหน้ารูนก่อนแล้วค่อยเปลี่ยนเป็นหน้าไพ่ปกติ
+      if (result.secretRune) {
+        emitSecretRuneAttached(playerId, result.secretRune);
+      }
+
       const leaderboard = await getLeaderboard(getOnlinePlayerIds());
       broadcastTableState(
         getPublicTableSnapshot(),
@@ -238,6 +332,7 @@ io.on('connection', async (socket) => {
           ok: true,
           isRainbowBurn: Boolean(result.isRainbowBurn),
           card: result.drawnCard || null,
+          secretRune: result.secretRune || null,
           actionId: result.actionId
         });
       }
@@ -276,27 +371,25 @@ io.on('connection', async (socket) => {
 
       const leaderboard = await getLeaderboard(getOnlinePlayerIds());
 
-      // ส่งรายละเอียดยำสุ่มเบอร์รี่แบบส่วนตัวก่อนซิงค์มือใหม่ เพื่อให้ Client ล็อกภาพไพ่เดิมลอยขึ้นพายุได้เนียนไม่กระพริบ
       if (result.berryStormEvent) {
         emitPrivateBerryStormPayloads(result.privateBerryStormPayloads);
       }
 
-      broadcastTableState(
-        getPublicTableSnapshot(),
-        leaderboard,
-        {
-          text: result.toastText,
-          accent: result.triggeredDuel
-            ? '#8A6BC1'
-            : result.berryStormEvent
-              ? '#D94B5A'
-              : '#3B9AB2'
-        },
-        true
-      );
+      const primaryToast = result.berryStormEvent
+        ? { text: result.toastText, accent: '#D94B5A' }
+        : result.runeTrigger?.toast || {
+            text: result.toastText,
+            accent: result.triggeredDuel ? '#8A6BC1' : '#3B9AB2'
+          };
+
+      broadcastTableState(getPublicTableSnapshot(), leaderboard, primaryToast, true);
 
       if (result.berryStormEvent) {
         io.emit('berry:storm', result.berryStormEvent);
+      }
+
+      if (result.runeTrigger?.activatedPeeks?.length) {
+        emitActivatedPeeks(result.runeTrigger.activatedPeeks);
       }
 
       if (typeof ack === 'function') {
@@ -305,8 +398,71 @@ io.on('connection', async (socket) => {
           discarded: result.discarded,
           actionId: result.actionId,
           triggeredDuel: result.triggeredDuel,
-          triggeredBerryStorm: Boolean(result.berryStormEvent)
+          triggeredBerryStorm: Boolean(result.berryStormEvent),
+          triggeredRuneEvent: Boolean(result.runeTrigger?.startedBlockingEvent)
         });
+      }
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // Socket ระบบรูนอักขระ (กดใช้เงียบ / เลือกไพ่ / แอบส่องเนตรลับ)
+  // =========================================================================
+  socket.on('rune:arm', async ({ playerId, runeId } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('rune:arm', async () => {
+        return armPlayerRune(playerId, runeId);
+      });
+      // ส่งอัปเดตเฉพาะเจ้าตัวคนเดียว (ผู้เล่นอื่นจะไม่เห็นหรือได้ยินใดๆ ทั้งสิ้น)
+      emitPrivateRuneState(playerId);
+      if (typeof ack === 'function') {
+        ack({
+          ok: true,
+          armedRune: result.armedRune,
+          privateRuneState: result.privateRuneState
+        });
+      }
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('rune:pick_card', async ({ playerId, cardId } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('rune:pick_card', async () => {
+        return submitRuneCardPick(playerId, cardId);
+      });
+
+      if (!result.resolved) {
+        const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+        broadcastTableState(getPublicTableSnapshot(), leaderboard, null, false);
+        emitPrivateRuneState(playerId);
+      }
+
+      if (typeof ack === 'function') {
+        ack({ ok: true, resolved: Boolean(result.resolved) });
+      }
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('rune:peek_select', async ({ playerId, targetSeatIndex } = {}, ack) => {
+    try {
+      const session = await gameActionQueue.enqueue('rune:peek_select', async () => {
+        return selectAstralPeekTarget(playerId, targetSeatIndex);
+      });
+      // แอบเผยไพ่ 2 ใบเฉพาะผู้ร่ายคนเดียว (ไม่มีใครรู้ว่าใครโดนส่อง)
+      const sids = getSocketsForPlayer(playerId);
+      for (const sid of sids) {
+        io.to(sid).emit('rune:peek_session', session);
+      }
+      emitPrivateRuneState(playerId);
+
+      if (typeof ack === 'function') {
+        ack({ ok: true, session });
       }
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });

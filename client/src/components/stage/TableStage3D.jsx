@@ -415,6 +415,7 @@ export default function TableStage3D({
   privateHand,
   discardHint,
   activeBerryStorm = null,
+  activeRuneEvent = null,
   onDrawDeck,
   onTakeDiscard,
   onInspectSeat
@@ -558,6 +559,20 @@ export default function TableStage3D({
               />
             );
           })()}
+
+          {/* วงเวียนทอง-มรกต หรือ วังวนหลุมดำบนพื้นโต๊ะตอนรูนทำงาน (ไม่ยุบ 3D ของตัวละคร) */}
+          {activeRuneEvent?.type === 'carousel' && (
+            <div
+              aria-hidden="true"
+              className="rune-carousel-floor-ring absolute inset-4 rounded-full pointer-events-none"
+            />
+          )}
+          {activeRuneEvent?.type === 'black_hole' && (
+            <div
+              aria-hidden="true"
+              className="rune-blackhole-floor-vortex absolute inset-6 rounded-full pointer-events-none"
+            />
+          )}
 
           <div
             className={`absolute inset-[24%] rounded-full border border-dashed pointer-events-none transition-colors duration-500 ${

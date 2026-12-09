@@ -914,3 +914,121 @@ export function playBerryStorm() {
     });
   });
 }
+
+// =============================================================================
+// 17) เสียงระบบรูนอักขระ (Arcane Rune Audio)
+// =============================================================================
+
+/** ได้รับรูนลับแนบมากับไพ่ตอนจั่ว (ได้ยินเฉพาะเจ้าตัวแบบนุ่มลึกและลึกลับ) */
+export function playRuneSecretChime() {
+  playTone({ freq: 293.66, endFreq: 440, type: 'sine', duration: 0.52, gain: 0.11, attack: 0.04 });
+  playMysticBell(880, { delay: 0.06, duration: 0.58, gain: 0.13, pan: -0.28 });
+  playMysticBell(1318.51, { delay: 0.16, duration: 0.65, gain: 0.14, pan: 0.28 });
+  playMysticBell(1760, { delay: 0.28, duration: 0.72, gain: 0.1, pan: 0 });
+}
+
+/** กดตั้งรูนในกระเป๋า 3 ช่อง (เสียงผนึกเงียบคม รอทำงานตอนจบเทิร์น) */
+export function playRuneArm() {
+  playTone({ freq: 220, endFreq: 330, type: 'triangle', duration: 0.22, gain: 0.13, attack: 0.01, filterFreq: 1400 });
+  playMysticBell(1046.5, { delay: 0.03, duration: 0.34, gain: 0.13 });
+  playMysticBell(1567.98, { delay: 0.09, duration: 0.38, gain: 0.09 });
+}
+
+/** วงเวียนสลับไพ่ (Arcane Carousel): เสียงวงแหวนทอง-มรกตหมุนส่งไพ่ข้ามโต๊ะ */
+export function playRuneCarousel() {
+  playTone({ freq: 196, endFreq: 392, type: 'sine', duration: 1.85, gain: 0.15, attack: 0.12 });
+  [0.05, 0.45, 0.9, 1.35].forEach((d, idx) => {
+    playArcaneWhoosh({
+      delay: d,
+      duration: 0.52,
+      startFreq: 420 + idx * 120,
+      peakFreq: 2400 + idx * 180,
+      endFreq: 560,
+      gain: 0.15,
+      pan: idx % 2 === 0 ? -0.68 : 0.68
+    });
+  });
+
+  const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98];
+  notes.forEach((f, idx) => {
+    playMysticBell(jitter(f, 0.015), {
+      delay: 0.12 + idx * 0.18,
+      duration: 0.62,
+      gain: 0.12,
+      pan: Math.sin(idx * 1.1) * 0.65
+    });
+  });
+
+  playMysticBell(1046.5, { delay: 1.72, duration: 0.72, gain: 0.16, pan: -0.25 });
+  playMysticBell(1567.98, { delay: 1.78, duration: 0.78, gain: 0.14, pan: 0.25 });
+}
+
+/** หลุมดำดูดไพ่ (Arcane Black Hole): แรงดูดความถี่ต่ำ -> เงียบวูบ -> ระเบิดคายไพ่ใหม่คืนมือ */
+export function playRuneBlackHole() {
+  // 0.00 - 1.15s: แรงดูดสุญญากาศลงจุดศูนย์กลาง
+  playTone({ freq: 148, endFreq: 32, type: 'sine', duration: 1.18, gain: 0.34, attack: 0.08 });
+  playTone({
+    freq: 260,
+    endFreq: 58,
+    type: 'sawtooth',
+    duration: 1.12,
+    gain: 0.14,
+    attack: 0.1,
+    filterFreq: 1100,
+    filterEndFreq: 180,
+    filterQ: 3.4
+  });
+  playNoise({
+    delay: 0.02,
+    duration: 1.12,
+    gain: 0.24,
+    attack: 0.14,
+    filterType: 'bandpass',
+    startFreq: 2100,
+    midFreq: 680,
+    endFreq: 160,
+    q: 2.4
+  });
+
+  // 1.24s: ระเบิดคายไพ่ใหม่จากหลุมดำ
+  playTone({ delay: 1.24, freq: 180, endFreq: 42, type: 'sine', duration: 0.56, gain: 0.36, attack: 0.006 });
+  playArcaneWhoosh({
+    delay: 1.24,
+    duration: 0.65,
+    startFreq: 260,
+    peakFreq: 3100,
+    endFreq: 640,
+    gain: 0.22
+  });
+  [659.25, 880, 1174.66, 1567.98].forEach((f, idx) => {
+    playMysticBell(f, {
+      delay: 1.38 + idx * 0.09,
+      duration: 0.65,
+      gain: 0.13,
+      pan: ((idx - 1.5) / 1.5) * 0.55
+    });
+  });
+}
+
+/** เปิดมิติพิศวงเนตรคริสตัล (Astral Peek Open): ฉากเฟดมืดลึกลับและดวงตาจับจ้อง */
+export function playAstralPeekOpen() {
+  playTone({ freq: 98, endFreq: 110, type: 'sine', duration: 1.35, gain: 0.18, attack: 0.22 });
+  playTone({ freq: 146.83, endFreq: 138.59, type: 'triangle', duration: 1.25, delay: 0.05, gain: 0.1, attack: 0.25, filterFreq: 680 });
+  playArcaneWhoosh({
+    delay: 0.04,
+    duration: 0.82,
+    startFreq: 220,
+    peakFreq: 1650,
+    endFreq: 420,
+    gain: 0.14
+  });
+  playMysticBell(622.25, { delay: 0.12, duration: 0.85, gain: 0.11, pan: -0.55 });
+  playMysticBell(932.33, { delay: 0.28, duration: 0.9, gain: 0.11, pan: 0.55 });
+}
+
+/** เนตรคริสตัลส่องเห็นไพ่สุ่ม 2 ใบของเพื่อน */
+export function playAstralPeekReveal() {
+  playMysticBell(783.99, { delay: 0, duration: 0.62, gain: 0.14, pan: -0.35 });
+  playMysticBell(1174.66, { delay: 0.08, duration: 0.72, gain: 0.15, pan: 0.35 });
+  playMysticBell(1567.98, { delay: 0.16, duration: 0.8, gain: 0.12, pan: 0 });
+}

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
 import CardLightAssembly from '../vfx/CardLightAssembly';
+import RuneSlotBar from './RuneSlotBar';
 import {
   SUIT_META,
   PAIR_BADGE_THEMES,
@@ -29,6 +30,10 @@ export default function CardHandTray({
   newlyDrawnCardId,
   activeBurnVisual,
   activeStormVisual,
+  runeState,
+  recentRuneId,
+  secretRuneCardReveal,
+  onArmRune,
   soundEnabled,
   onToggleSound,
   busy,
@@ -99,11 +104,13 @@ export default function CardHandTray({
 
   if (rawCards.length === 0) {
     return (
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 cozy-glass rounded-full px-5 py-2.5 text-sm font-bold text-[#5B4D42]">
-        {privateHand?.waitingNextRound
-          ? 'คุณนั่งรอเข้าเล่นรอบถัดไป'
-          : `กำลังรับชมรอบที่ ${snapshot.roundNumber}`}{' '}
-        • ถึงตา {activeSeat?.avatar} {activeSeat?.name}
+      <div className="fixed inset-x-0 bottom-4 z-40 px-3 flex justify-center pointer-events-none">
+        <div className="pointer-events-auto cozy-glass rounded-full px-5 py-2.5 text-sm font-bold text-[#5B4D42]">
+          {privateHand?.waitingNextRound
+            ? 'คุณนั่งรอเข้าเล่นรอบถัดไป'
+            : `กำลังรับชมรอบที่ ${snapshot.roundNumber}`}{' '}
+          • ถึงตา {activeSeat?.avatar} {activeSeat?.name}
+        </div>
       </div>
     );
   }
@@ -131,13 +138,19 @@ export default function CardHandTray({
     }
   };
 
+  // ปรับระยะซ้อนไพ่บนมือถือแคบให้ 6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
+  const cardOverlapClass =
+    displayCards.length >= 6
+      ? '-space-x-2.5 min-[390px]:-space-x-2 sm:space-x-2'
+      : '-space-x-1.5 sm:space-x-2.5';
+
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-40 w-full max-w-[700px] px-2 sm:px-4 pointer-events-none flex flex-col items-center"
-      style={{ bottom: 'max(10px, env(safe-area-inset-bottom))' }}
+      className="fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
+      style={{ bottom: 'max(10px, env(safe-area-inset-bottom, 0px))' }}
     >
-      {/* ป้ายคำชี้แจงขนาดใหญ่ชัดเจนเหนือไพ่ในมือ */}
-      <div className="pointer-events-auto mb-3 w-full flex flex-col items-center gap-2">
+      {/* ป้ายคำชี้แจงเหนือไพ่ในมือ */}
+      <div className="pointer-events-auto mb-2.5 sm:mb-3 w-full max-w-[740px] flex flex-col items-center gap-2">
         {isMyTurn ? (
           canDrawDeck || canTakeDiscard ? (
             <motion.div
@@ -194,15 +207,15 @@ export default function CardHandTray({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               className="flex flex-wrap items-center justify-center gap-2"
             >
-              <div className="cozy-glass rounded-[22px] px-5 sm:px-7 py-2.5 sm:py-3 border-2 border-[#D98A4E]/75 shadow-xl flex items-center gap-2.5">
+              <div className="cozy-glass rounded-[22px] px-4 sm:px-7 py-2 sm:py-3 border-2 border-[#D98A4E]/75 shadow-xl flex items-center gap-2.5">
                 <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FDECD8] text-[#D98A4E] flex items-center justify-center shrink-0">
                   <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 animate-bounce" />
                 </span>
                 <div className="text-left">
-                  <p className="text-sm sm:text-base font-extrabold text-[#3B312B] leading-tight">
+                  <p className="text-xs sm:text-base font-extrabold text-[#3B312B] leading-tight">
                     เลือกทิ้งไพ่ในมือ
                   </p>
-                  <p className="text-[11px] sm:text-xs font-semibold text-[#7D6C5E] leading-tight mt-0.5">
+                  <p className="text-[10px] sm:text-xs font-semibold text-[#7D6C5E] leading-tight mt-0.5">
                     ปัดไพ่ขึ้น หรือ แตะไพ่ 2 ครั้งเพื่อส่งให้คนถัดไป
                   </p>
                 </div>
@@ -216,10 +229,10 @@ export default function CardHandTray({
                   initial={{ scale: 0.92 }}
                   animate={{ scale: [1, 1.05, 1] }}
                   transition={{ repeat: Infinity, duration: 1.5 }}
-                  className="px-5 sm:px-6 py-3 rounded-[22px] text-sm sm:text-base font-extrabold text-white shadow-xl border-2 border-[#FEF5D6] flex items-center gap-2"
+                  className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-base font-extrabold text-white shadow-xl border-2 border-[#FEF5D6] flex items-center gap-2"
                   style={{ background: 'linear-gradient(135deg, #D49A2A, #D98A4E)' }}
                 >
-                  <Crown className="w-5 h-5" />
+                  <Crown className="w-4 h-4 sm:w-5 sm:h-5" />
                   <span>ประกาศน็อก! (ครบ 3 คู่)</span>
                 </motion.button>
               )}
@@ -232,7 +245,7 @@ export default function CardHandTray({
                     const targetCard = displayCards.find((c) => c.id === selectedCardId);
                     if (targetCard) triggerDiscardWithRect(targetCard);
                   }}
-                  className="px-4 sm:px-5 py-3 rounded-[22px] text-sm font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-lg flex items-center gap-1.5 active:scale-95 transition-transform"
+                  className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-sm font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-lg flex items-center gap-1.5 active:scale-95 transition-transform"
                 >
                   <ArrowUp className="w-4 h-4" />
                   <span>ทิ้งใบที่เลือก</span>
@@ -241,8 +254,8 @@ export default function CardHandTray({
             </motion.div>
           )
         ) : (
-          <div className="cozy-glass rounded-full px-4 sm:px-5 py-2 shadow-md flex items-center gap-2 text-xs sm:text-sm font-bold text-[#5B4D42]">
-            <Hand className="w-4 h-4 text-[#7D6C5E] shrink-0" />
+          <div className="cozy-glass rounded-full px-4 sm:px-5 py-1.5 sm:py-2 shadow-md flex items-center gap-2 text-[11px] sm:text-sm font-bold text-[#5B4D42]">
+            <Hand className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#7D6C5E] shrink-0" />
             <span>
               รอตา {activeSeat?.avatar} {activeSeat?.name} • ในมือคุณจับคู่แล้ว {analysis.pairCount}/3 คู่
             </span>
@@ -250,15 +263,15 @@ export default function CardHandTray({
         )}
       </div>
 
-      {/* ถาดเรียงไพ่เบอร์รี่ 5-6 ใบ */}
-      <div className="pointer-events-auto relative w-full flex flex-col items-center">
+      {/* ถาดเรียงไพ่เบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
+      <div className="pointer-events-auto relative w-full max-w-[780px] flex items-end justify-center gap-1.5 sm:gap-2.5">
         <div
           data-vfx-anchor="hand"
-          className="cozy-glass rounded-[26px] px-2.5 pt-3.5 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3 shadow-2xl max-w-full"
+          className="cozy-glass rounded-[24px] sm:rounded-[26px] px-2 pt-3 pb-2 sm:px-5 sm:pt-4 sm:pb-3 shadow-2xl max-w-[calc(100vw-60px)] sm:max-w-full"
         >
           {/* หัวถาด */}
-          <div className="flex items-center justify-between gap-3 mb-2 px-1 text-[10px] sm:text-[11px] font-bold text-[#7D6C5E]">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 mb-1.5 sm:mb-2 px-1 text-[10px] sm:text-[11px] font-bold text-[#7D6C5E]">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <span className="px-2 py-0.5 rounded-full bg-[#F7F1E8] text-[#5B4D42]">
                 มือคุณ {displayCards.length} ใบ
               </span>
@@ -287,7 +300,9 @@ export default function CardHandTray({
                 }`}
               >
                 <ArrowUpDown className="w-3 h-3" />
-                <span>{autoSorted ? 'เรียงคู่แล้ว' : 'เรียงตามรับ'}</span>
+                <span className="hidden min-[380px]:inline">
+                  {autoSorted ? 'เรียงคู่แล้ว' : 'เรียงตามรับ'}
+                </span>
               </button>
 
               <button
@@ -318,7 +333,7 @@ export default function CardHandTray({
           </div>
 
           {/* แถวไพ่เบอร์รี่ 5-6 ใบ */}
-          <div className="flex items-end justify-center -space-x-1.5 sm:space-x-2.5 pt-3 pb-1 px-1">
+          <div className={`flex items-end justify-center ${cardOverlapClass} pt-2.5 sm:pt-3 pb-1 px-0.5 sm:px-1`}>
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
                 // เช็กสถานะพายุหมุนเบอร์รี่สำหรับช่องการ์ดนี้
@@ -340,6 +355,14 @@ export default function CardHandTray({
                   !stormOldCard &&
                   activeBurnVisual?.stage === 'reforming' &&
                   activeBurnVisual?.replacementCard?.id === card.id;
+
+                // เช็กรูนลับที่แอบแนบมากับการจั่วไพ่ใบนี้ (แสดงเป็นหน้ารูนก่อนแล้วเปลี่ยนเป็นหน้าไพ่ปกติ)
+                const isSecretRuneMorphing =
+                  !stormOldCard &&
+                  !isBurningThisCard &&
+                  secretRuneCardReveal?.cardId === card.id &&
+                  Boolean(secretRuneCardReveal?.rune);
+                const morphRune = isSecretRuneMorphing ? secretRuneCardReveal.rune : null;
 
                 const renderedCard = isStormLifting
                   ? stormOldCard
@@ -383,7 +406,6 @@ export default function CardHandTray({
                     }
                   : undefined;
 
-                // กำหนดลำแสงประกอบการ์ดตรงองศาจริง (ทั้งจั่วปกติ / รับใหม่จากไฟสีรุ้ง / รับใหม่จากพายุเบอร์รี่)
                 const showLightAssembly =
                   isNewlyWarped || isReformingFromBurn || isStormReforming;
                 const assemblyDelay = isNewlyWarped ? '0.28s' : '0s';
@@ -437,12 +459,12 @@ export default function CardHandTray({
                       if (isStormLifting || isStormOrbiting || isBurningThisCard) return;
                       handleCardTap(card);
                     }}
-                    className={`relative w-[54px] h-[88px] min-[390px]:w-[60px] min-[390px]:h-[96px] sm:w-[86px] sm:h-[130px] rounded-[15px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'
                     } ${
-                      isBurningThisCard || isStormLifting
+                      isBurningThisCard || isStormLifting || isSecretRuneMorphing
                         ? 'z-40'
                         : isSelected
                           ? 'z-30'
@@ -452,20 +474,46 @@ export default function CardHandTray({
                     }`}
                     style={auraVars}
                   >
-                    {/* ลำแสงประกอบการ์ดตรงองศาจริงของไพ่ใบนี้ (อยู่นอกตัวการ์ดเพื่อให้วิ่งก่อนหน้าไพ่เฟดขึ้น) */}
+                    {/* ลำแสงประกอบการ์ดตรงองศาจริงของไพ่ใบนี้ */}
                     {showLightAssembly && (
                       <CardLightAssembly
                         key={assemblyKey}
-                        colorA={suit.color}
-                        colorB={suit.sparkColor}
+                        colorA={morphRune ? morphRune.colorA : suit.color}
+                        colorB={morphRune ? morphRune.colorB : suit.sparkColor}
                         delay={assemblyDelay}
                       />
+                    )}
+
+                    {/* แอนิเมชันการ์ดแอบแนบรูน: ปรากฏเป็นหน้ารูนอักขระก่อน แล้ววาบเปลี่ยนเป็นหน้าไพ่ปกติ */}
+                    {morphRune && (
+                      <div
+                        key={`rune-morph-${morphRune.id}`}
+                        className="card-rune-morph-face flex flex-col items-center justify-center border-2 border-white/95 shadow-2xl"
+                        style={{
+                          '--rune-a': morphRune.colorA || '#6C3CE9',
+                          '--rune-b': morphRune.colorB || '#7DD3FC',
+                          animationDelay: isNewlyWarped ? '0.28s' : '0s',
+                          background: `linear-gradient(150deg, #1E1338 0%, ${morphRune.colorA || '#6C3CE9'} 56%, ${morphRune.colorB || '#38BDF8'} 100%)`
+                        }}
+                      >
+                        <div className="rune-morph-sigil absolute w-[86%] aspect-square rounded-full border-2 border-dashed border-white/55" />
+                        <span className="relative z-10 text-xl sm:text-3xl leading-none drop-shadow-[0_0_10px_rgba(255,255,255,0.85)]">
+                          {morphRune.icon}
+                        </span>
+                        <span className="relative z-10 mt-1 px-1.5 py-0.5 rounded-full bg-black/45 text-[#FFFDF9] text-[7px] sm:text-[9px] font-black tracking-wide whitespace-nowrap border border-white/30">
+                          รูนลับ!
+                        </span>
+                        <div
+                          className="card-rune-morph-flash"
+                          style={{ animationDelay: isNewlyWarped ? '0.28s' : '0s' }}
+                        />
+                      </div>
                     )}
 
                     {/* ช่องกรอบแสงประขณะไพ่ใบนี้กำลังลอยหมุนวนอยู่ในพายุเบอร์รี่รอบโต๊ะ */}
                     {isStormOrbiting ? (
                       <div
-                        className="card-storm-ghost relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] border-2 border-dashed flex flex-col items-center justify-center gap-1"
+                        className="card-storm-ghost relative z-10 w-full h-full rounded-[14px] sm:rounded-[20px] border-2 border-dashed flex flex-col items-center justify-center gap-1"
                         style={{
                           borderColor: stormSuitMeta.color,
                           background: `radial-gradient(circle, ${stormSuitMeta.softBg} 0%, rgba(255,253,249,0.55) 100%)`,
@@ -483,7 +531,7 @@ export default function CardHandTray({
                       </div>
                     ) : (
                       <>
-                        {/* เอฟเฟกต์ไฟสีรุ้งและแสงสีรุ้งสวยงามรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
+                        {/* เอฟเฟกต์ไฟสีรุ้งและแสงสีรุ้งรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
                         {isBurningThisCard && (
                           <div className="absolute -inset-2.5 pointer-events-none z-30">
                             <div
@@ -579,7 +627,7 @@ export default function CardHandTray({
                           </div>
                         )}
 
-                        {/* ตัวการ์ดเซรามิกด้านใน (เฟดขึ้นรับจังหวะลำแสงประกอบการ์ดเป๊ะ) */}
+                        {/* ตัวการ์ดเซรามิกด้านใน */}
                         <motion.div
                           initial={
                             isNewlyWarped
@@ -596,7 +644,7 @@ export default function CardHandTray({
                                 ? { duration: 0.22, delay: 0.1, ease: 'easeOut' }
                                 : { duration: 0.15 }
                           }
-                          className={`relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] p-1.5 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
+                          className={`relative z-10 w-full h-full rounded-[14px] sm:rounded-[20px] p-1 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
                             isStormLifting
                               ? 'card-storm-lifting ring-2 ring-white'
                               : isBurningThisCard
@@ -638,39 +686,39 @@ export default function CardHandTray({
                           )}
 
                           <div
-                            className="absolute inset-1 rounded-[11px] sm:rounded-[14px] border pointer-events-none opacity-65"
+                            className="absolute inset-1 rounded-[10px] sm:rounded-[14px] border pointer-events-none opacity-65"
                             style={{ borderColor: suit.borderColor }}
                           />
 
                           <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
                             <span
-                              className="text-sm sm:text-lg font-black tracking-tight"
+                              className="text-xs sm:text-lg font-black tracking-tight"
                               style={{ color: suit.color }}
                             >
                               {isGoldenWild ? '★' : renderedCard.rank}
                             </span>
                             <BerryIcon
                               suit={renderedCard.suit}
-                              size={15}
+                              size={14}
                               className="sm:w-[19px] sm:h-[19px] drop-shadow-sm"
                             />
                           </div>
 
                           <div className="relative z-10 flex flex-col items-center justify-center my-auto">
                             <div
-                              className="w-8 h-8 min-[390px]:w-9 min-[390px]:h-9 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
+                              className="w-7 h-7 min-[390px]:w-8 min-[390px]:h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
                               style={{ background: suit.softBg }}
                             >
                               <BerryIcon
                                 suit={renderedCard.suit}
-                                size={24}
-                                className="min-[390px]:w-[28px] min-[390px]:h-[28px] sm:w-[36px] sm:h-[36px] drop-shadow-sm"
+                                size={22}
+                                className="min-[390px]:w-[25px] min-[390px]:h-[25px] sm:w-[36px] sm:h-[36px] drop-shadow-sm"
                               />
                             </div>
 
                             {pairInfo && pairTheme ? (
                               <span
-                                className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-extrabold leading-none text-white shadow-sm border border-white/80"
+                                className="mt-1 px-1.5 py-0.5 rounded-full text-[7px] sm:text-[10px] font-extrabold leading-none text-white shadow-sm border border-white/80"
                                 style={{
                                   background: `linear-gradient(120deg, ${pairInfo.colorA}, ${pairInfo.colorB})`
                                 }}
@@ -679,7 +727,7 @@ export default function CardHandTray({
                               </span>
                             ) : (
                               <span
-                                className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-bold leading-none bg-white/80"
+                                className="mt-1 px-1.5 py-0.5 rounded-full text-[7px] sm:text-[9px] font-bold leading-none bg-white/80"
                                 style={{ color: suit.darkColor }}
                               >
                                 คู่ {needRank}
@@ -695,7 +743,7 @@ export default function CardHandTray({
                               {isGoldenWild ? 'ห้ามทิ้ง' : suit.shortName}
                             </span>
                             <span
-                              className="text-[11px] sm:text-xs font-black ml-auto opacity-85"
+                              className="text-[10px] sm:text-xs font-black ml-auto opacity-85"
                               style={{ color: suit.color }}
                             >
                               {isGoldenWild ? 'WILD' : renderedCard.rank}
@@ -710,6 +758,14 @@ export default function CardHandTray({
             </AnimatePresence>
           </div>
         </div>
+
+        {/* กระเป๋าเก็บรูน 3 ช่องแนวตั้งข้างๆ ไพ่ (กดใช้รอจบเทิร์นได้ทันที) */}
+        <RuneSlotBar
+          runeState={runeState}
+          recentRuneId={recentRuneId}
+          disabled={busy}
+          onArmRune={onArmRune}
+        />
       </div>
     </div>
   );

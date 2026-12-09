@@ -1,3 +1,4 @@
+import { getPublicRuneEventState, resetAllRuneState } from './runeEngine.js';
 import { memoryStore, createEmptySeat, pushActivityLog } from '../models/db.js';
 import { getPlayerById, updatePlayerAppearance, getLeaderboard } from './playerService.js';
 import {
@@ -62,6 +63,7 @@ export function getPublicTableSnapshot() {
     turnPhase: room.turnPhase,
     tableRing: room.tableRing ? { ...room.tableRing } : null,
     duel: getPublicDuelState(),
+    activeRuneEvent: getPublicRuneEventState(),
     berryStreak: room.berryStreak ? { ...room.berryStreak } : { suit: null, count: 0 },
     lastAction: room.lastAction,
     lastRoundResult: room.lastRoundResult,
@@ -120,6 +122,7 @@ async function emitFullSync(toastText = null, accent = '#D98A4E', syncHands = fa
 export async function startRoundNow({ triggeredByName = 'โต๊ะจับคู่ผสมสิบ' } = {}) {
   cancelRoundCountdown();
   clearDuelTimers();
+  resetAllRuneState();
   clearRingTimer();
 
   const summary = getReadySummary();
@@ -268,6 +271,7 @@ export async function togglePlayerReady({ playerId, ready }) {
 export async function resetRoundToLobby({ playerId } = {}) {
   cancelRoundCountdown();
   clearDuelTimers();
+  resetAllRuneState();
   clearRingTimer();
 
   const actor = playerId ? findPlayerSeat(playerId) : null;

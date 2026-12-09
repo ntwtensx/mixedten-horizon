@@ -43,6 +43,14 @@ export const GAME_CONFIG = {
     BERRY_STORM_STREAK: 3
   },
 
+  RUNES: {
+    MAX_SLOTS: 3,
+    DRAW_ATTACH_CHANCE: 0.38,
+    PICK_TIMEOUT_MS: 8_000,
+    PEEK_DURATION_MS: 5_000,
+    PEEK_CARD_COUNT: 2,
+    TYPES: ['carousel', 'astral_peek', 'black_hole']
+  },
   DUEL: {
     // สุ่มจริงทุกใบ ไม่ล็อกผล แต่เพิ่มน้ำหนักให้ไพ่ที่มีคู่ของคู่อริขึ้นเล็กน้อย
     SWAP_PAIRED_WEIGHT: 1.35,

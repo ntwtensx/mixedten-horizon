@@ -18,6 +18,8 @@ import KnockStoryModal from './components/modals/KnockStoryModal';
 import MagicDuelModal from './components/modals/MagicDuelModal';
 import RainbowBurnBanner from './components/modals/RainbowBurnBanner';
 import BerryStormBanner from './components/modals/BerryStormBanner';
+import RuneEventModal from './components/modals/RuneEventModal';
+import AstralPeekOverlay from './components/modals/AstralPeekOverlay';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
 import {
   initAudioUnlock,
@@ -40,7 +42,13 @@ import {
   playCardSwap,
   playKnockFanfare,
   playRainbowBurn,
-  playBerryStorm
+  playBerryStorm,
+  playRuneSecretChime,
+  playRuneArm,
+  playRuneCarousel,
+  playRuneBlackHole,
+  playAstralPeekOpen,
+  playAstralPeekReveal
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -67,6 +75,9 @@ export default function App() {
   const latestBurnCardSelectorRef = useRef(null);
   const stormTimersRef = useRef([]);
   const latestStormPrivateRef = useRef(null);
+  const runeTimersRef = useRef([]);
+  const latestRuneEventPrivateRef = useRef(null);
+  const dismissedPeekIdsRef = useRef(new Set());
 
   const lastCountdownSecRef = useRef(null);
   const lastDuelIdRef = useRef(null);
@@ -86,6 +97,18 @@ export default function App() {
   const [berryStormBannerInfo, setBerryStormBannerInfo] = useState(null);
   const [activeBerryStorm, setActiveBerryStorm] = useState(null);
   const [activeStormVisual, setActiveStormVisual] = useState(null);
+  const [runeState, setRuneState] = useState({
+    bag: [],
+    armed: [],
+    peekSession: null,
+    activePickCardId: null,
+    maxSlots: 3
+  });
+  const [recentRuneId, setRecentRuneId] = useState(null);
+  const [secretRuneCardReveal, setSecretRuneCardReveal] = useState(null);
+  const [peekSession, setPeekSession] = useState(null);
+  const [privateRuneResult, setPrivateRuneResult] = useState(null);
+  const [runeBusy, setRuneBusy] = useState(false);
 
   const [vfxEnabled, setVfxEnabled] = useState(true);
   const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled());
@@ -113,6 +136,11 @@ export default function App() {
   const clearStormVisualTimers = useCallback(() => {
     for (const t of stormTimersRef.current) clearTimeout(t);
     stormTimersRef.current = [];
+  }, []);
+
+  const clearRuneVisualTimers = useCallback(() => {
+    for (const t of runeTimersRef.current) clearTimeout(t);
+    runeTimersRef.current = [];
   }, []);
 
   const showToast = useCallback((text) => {
@@ -288,9 +316,21 @@ export default function App() {
         setRoundResult(null);
         clearBurnVisualTimers();
         clearStormVisualTimers();
+        clearRuneVisualTimers();
         setActiveBurnVisual(null);
         setActiveBerryStorm(null);
         setActiveStormVisual(null);
+        setSecretRuneCardReveal(null);
+        setRecentRuneId(null);
+        setPeekSession(null);
+        setPrivateRuneResult(null);
+        setRuneState({
+          bag: [],
+          armed: [],
+          peekSession: null,
+          activePickCardId: null,
+          maxSlots: 3
+        });
       }
     });
 
@@ -358,6 +398,110 @@ export default function App() {
       });
     });
 
+    // =========================================================================
+    // Socket Listeners ระบบรูนอักขระ (ลับเฉพาะเจ้าของ + VFX สาธารณะ)
+    // =========================================================================
+    socket.on('rune:private_state', (payload) => {
+      if (!payload) return;
+      setRuneState({
+        bag: payload.bag || [],
+        armed: payload.armed || [],
+        peekSession: payload.peekSession || null,
+        activePickCardId: payload.activePickCardId || null,
+        maxSlots: payload.maxSlots || 3
+      });
+
+      if (payload.peekSession && !dismissedPeekIdsRef.current.has(payload.peekSession.id)) {
+        setPeekSession((prev) =>
+          prev?.id === payload.peekSession.id && prev?.stage === payload.peekSession.stage
+            ? prev
+            : payload.peekSession
+        );
+      } else if (!payload.peekSession) {
+        setPeekSession(null);
+      }
+    });
+
+    // แอบได้รับรูนลับแนบมากับการจั่วการ์ด (เห็นและได้ยินเฉพาะคนจั่ว)
+    socket.on('rune:secret_attached', (payload) => {
+      if (!payload?.cardId || !payload?.rune) return;
+      playRuneSecretChime();
+      setSecretRuneCardReveal(payload);
+      setRecentRuneId(payload.rune.id);
+
+      showToast(
+        `✨ แอบได้รับรูนลับ [${payload.rune.icon} ${payload.rune.name}] เก็บลงกระเป๋าแล้ว!`,
+        payload.rune.colorA || '#6C3CE9'
+      );
+
+      const tMorph = setTimeout(() => {
+        setSecretRuneCardReveal((curr) =>
+          curr?.rune?.id === payload.rune.id ? null : curr
+        );
+      }, 1850);
+
+      const tPop = setTimeout(() => {
+        setRecentRuneId((curr) => (curr === payload.rune.id ? null : curr));
+      }, 1250);
+
+      runeTimersRef.current.push(tMorph, tPop);
+    });
+
+    // เปิดมิติพิศวงเนตรคริสตัลส่องมือ (ลับ 100% ไม่พักจั่ว ไม่มีใครรู้ว่าใครโดนส่อง)
+    socket.on('rune:peek_session', (session) => {
+      if (!session) {
+        setPeekSession(null);
+        return;
+      }
+      dismissedPeekIdsRef.current.delete(session.id);
+      if (session.stage === 'choosing_target') {
+        playAstralPeekOpen();
+      } else if (session.stage === 'peeking') {
+        playAstralPeekReveal();
+      }
+      setPeekSession(session);
+    });
+
+    // แจ้งผลส่วนตัวไพ่ที่ส่งออก -> ไพ่ใหม่ที่ได้รับจากวงเวียนสลับไพ่ / หลุมดำ
+    socket.on('rune:event_private', (payload) => {
+      if (!payload) return;
+      latestRuneEventPrivateRef.current = payload;
+      setPrivateRuneResult(payload);
+
+      const tRes = setTimeout(() => {
+        setPrivateRuneResult((curr) => (curr?.id === payload.id ? null : curr));
+      }, 2400);
+      runeTimersRef.current.push(tRes);
+    });
+
+    // ยิง Canvas VFX วงเวียนสลับไพ่ (ทอง-มรกต) หรือ หลุมดำดูดไพ่ (ม่วงดำ) กลางโต๊ะ
+    socket.on('rune:vfx', (payload) => {
+      if (!payload) return;
+      const priv = latestRuneEventPrivateRef.current;
+      const myReceivedCardId =
+        priv && priv.id === payload.id ? priv.receivedCard?.id || null : null;
+
+      if (payload.type === 'carousel') {
+        playRuneCarousel();
+        requestAnimationFrame(() => {
+          vfxRef.current?.triggerRuneCarousel({
+            direction: payload.direction || 'cw',
+            transfers: payload.transfers || [],
+            mySeatIndex: mySeatIndexRef.current,
+            myReceivedCardId
+          });
+        });
+      } else if (payload.type === 'black_hole') {
+        playRuneBlackHole();
+        requestAnimationFrame(() => {
+          vfxRef.current?.triggerRuneBlackHole({
+            seatIndices: payload.seatIndices || [],
+            mySeatIndex: mySeatIndexRef.current,
+            myReceivedCardId
+          });
+        });
+      }
+    });
     // อีเวนต์ส่วนตัวแจ้งไพ่เบอร์รี่เดิม -> ใหม่ของมือเรา (ล็อกไว้ตลอด 5 วิ แล้วค่อยสลับเปิดเฉลยตอนพายุจบ)
     socket.on('berry:storm_private', (payload) => {
       clearStormVisualTimers();
@@ -496,9 +640,10 @@ export default function App() {
       clearActionBusy();
       clearBurnVisualTimers();
       clearStormVisualTimers();
+      clearRuneVisualTimers();
       socket.disconnect();
     };
-  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers]);
+  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers, clearRuneVisualTimers]);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -696,11 +841,23 @@ export default function App() {
     setRoundResult(null);
     setPrivateSwapInfo(null);
     clearStormVisualTimers();
+    clearRuneVisualTimers();
     setRainbowBurnInfo(null);
     setActiveBurnVisual(null);
     setBerryStormBannerInfo(null);
     setActiveBerryStorm(null);
     setActiveStormVisual(null);
+    setSecretRuneCardReveal(null);
+    setRecentRuneId(null);
+    setPeekSession(null);
+    setPrivateRuneResult(null);
+    setRuneState({
+      bag: [],
+      armed: [],
+      peekSession: null,
+      activePickCardId: null,
+      maxSlots: 3
+    });
     setMySeatIndex(-1);
     setPaletteOpen(false);
   };
@@ -883,9 +1040,80 @@ export default function App() {
   const isPlaying = snapshot?.status === 'playing';
   const hasActiveDuel = Boolean(snapshot?.duel);
 
+  const activeRuneEvent = snapshot?.activeRuneEvent || null;
+
+  const handleArmRune = useCallback(
+    (rune) => {
+      if (!player?.playerId || !rune?.id || runeBusy) return;
+      setRuneBusy(true);
+      socketRef.current?.emit(
+        'rune:arm',
+        { playerId: player.playerId, runeId: rune.id },
+        (res) => {
+          setRuneBusy(false);
+          if (!res?.ok) {
+            showToast(res?.error || 'ไม่สามารถตั้งรูนอักขระได้', '#C95B49');
+            return;
+          }
+          if (res.privateRuneState) {
+            setRuneState(res.privateRuneState);
+          }
+          showToast(
+            `${rune.icon} ตั้งรูน [${rune.name}] แบบลับแล้ว! จะทำงานทันทีเมื่อจบเทิร์นนี้`,
+            rune.colorA || '#8A6BC1'
+          );
+        }
+      );
+    },
+    [player?.playerId, runeBusy, showToast]
+  );
+
+  const handlePickRuneCard = useCallback(
+    (cardId) => {
+      if (!player?.playerId || !cardId || runeBusy) return;
+      setRuneBusy(true);
+      socketRef.current?.emit(
+        'rune:pick_card',
+        { playerId: player.playerId, cardId },
+        (res) => {
+          setRuneBusy(false);
+          if (!res?.ok) {
+            showToast(res?.error || 'เลือกไพ่สำหรับรูนไม่สำเร็จ', '#C95B49');
+          }
+        }
+      );
+    },
+    [player?.playerId, runeBusy, showToast]
+  );
+
+  const handleSelectPeekTarget = useCallback(
+    (targetSeatIndex) => {
+      if (!player?.playerId || runeBusy) return;
+      setRuneBusy(true);
+      socketRef.current?.emit(
+        'rune:peek_select',
+        { playerId: player.playerId, targetSeatIndex },
+        (res) => {
+          setRuneBusy(false);
+          if (!res?.ok) {
+            showToast(res?.error || 'ไม่สามารถเปิดเนตรส่องเป้าหมายนี้ได้', '#C95B49');
+          }
+        }
+      );
+    },
+    [player?.playerId, runeBusy, showToast]
+  );
+
+  const handleClosePeekSession = useCallback(() => {
+    setPeekSession((curr) => {
+      if (curr?.id) dismissedPeekIdsRef.current.add(curr.id);
+      return null;
+    });
+  }, []);
+
   return (
     <div className="ambient-cozy-fancy relative w-screen h-[100dvh] overflow-hidden">
-      <AtmosphereCanvas layer="back" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm)} />
+      <AtmosphereCanvas layer="back" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
 
       {/* ฉากท้องฟ้าหม่น เมฆพายุ และแสงฟ้าแลบ (z-[3] หลังทอนาโด z-[5] และโต๊ะ 3D z-10) */}
       <AnimatePresence>
@@ -944,6 +1172,7 @@ export default function App() {
         privateHand={privateHand}
         discardHint={discardHint}
         activeBerryStorm={activeBerryStorm}
+        activeRuneEvent={activeRuneEvent}
         onDrawDeck={handleDrawDeck}
         onTakeDiscard={handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
@@ -965,7 +1194,7 @@ export default function App() {
         }}
       />
 
-      <AtmosphereCanvas layer="front" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm)} />
+      <AtmosphereCanvas layer="front" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
 
       <CardMagicVfxLayer ref={vfxRef} />
 
@@ -993,6 +1222,26 @@ export default function App() {
 
       {/* ป้ายแจ้งผลพายุหมุนเบอร์รี่ยำสุ่มครบ 3 เทิร์น */}
       <BerryStormBanner stormInfo={berryStormBannerInfo} />
+
+      {/* หน้าต่างเลือกไพ่ 8 วิ & สรุปผลรูนอักขระ (วงเวียนสลับไพ่ / หลุมดำดูดไพ่) */}
+      <RuneEventModal
+        runeEvent={activeRuneEvent}
+        myPlayerId={player?.playerId}
+        myCards={privateHand?.cards || []}
+        myPickedCardId={runeState?.activePickCardId || null}
+        privateRuneResult={privateRuneResult}
+        busy={runeBusy}
+        onPickCard={handlePickRuneCard}
+        onBlockedPick={(msg) => showToast(msg, '#D49A2A')}
+      />
+
+      {/* มิติพิศวงเนตรคริสตัลส่องมือ (ลับ 100% เห็นเฉพาะผู้ร่าย ไม่พักจั่ว) */}
+      <AstralPeekOverlay
+        peekSession={peekSession}
+        busy={runeBusy}
+        onSelectTarget={handleSelectPeekTarget}
+        onClose={handleClosePeekSession}
+      />
 
       {/* HUD มุมบน */}
       <ProfileHud
@@ -1048,7 +1297,7 @@ export default function App() {
       )}
 
       {/* ถาดไพ่ 5-6 ใบ */}
-      {!hasActiveDuel && (
+      {!hasActiveDuel && !activeRuneEvent && (
         <CardHandTray
           snapshot={snapshot}
           privateHand={privateHand}
@@ -1056,6 +1305,10 @@ export default function App() {
           newlyDrawnCardId={newlyDrawnCardId}
           activeBurnVisual={activeBurnVisual}
           activeStormVisual={activeStormVisual}
+          runeState={runeState}
+          recentRuneId={recentRuneId}
+          secretRuneCardReveal={secretRuneCardReveal}
+          onArmRune={handleArmRune}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
           busy={actionBusy}
