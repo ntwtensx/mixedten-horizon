@@ -1041,3 +1041,65 @@ body,
   background: #DFD2BE;
   border-radius: 9999px;
 }
+
+/* =====================================================================
+ * ท้องฟ้าหม่นเมฆพายุทอนาโด 5 วินาที (100% GPU — ไม่ยุบ 3D ของตัวละคร)
+ * ===================================================================== */
+@keyframes stormCloudsDrift {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1.06);
+  }
+  50% {
+    transform: translate3d(4%, 2%, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(1.06);
+  }
+}
+
+@keyframes stormSkyLightningFlash {
+  0%, 19%, 23%, 54%, 58%, 77%, 81%, 100% {
+    opacity: 0;
+  }
+  20.5% {
+    opacity: 0.34;
+  }
+  21.8% {
+    opacity: 0.14;
+  }
+  55.5% {
+    opacity: 0.42;
+  }
+  56.8% {
+    opacity: 0.16;
+  }
+  78.5% {
+    opacity: 0.3;
+  }
+}
+
+.storm-sky-overcast {
+  background:
+    radial-gradient(ellipse at 50% 10%, rgba(26, 30, 44, 0.88) 0%, rgba(36, 40, 56, 0.72) 48%, rgba(22, 24, 36, 0.82) 100%);
+}
+
+.storm-sky-clouds {
+  background:
+    radial-gradient(ellipse at 22% 18%, rgba(16, 20, 32, 0.78) 0%, transparent 56%),
+    radial-gradient(ellipse at 78% 14%, rgba(22, 24, 38, 0.82) 0%, transparent 54%),
+    radial-gradient(ellipse at 50% 42%, var(--storm-sky-tint, rgba(110, 62, 88, 0.32)) 0%, transparent 64%),
+    radial-gradient(ellipse at 50% 95%, rgba(18, 22, 34, 0.62) 0%, transparent 62%);
+  will-change: transform;
+  animation: stormCloudsDrift 4.8s ease-in-out infinite;
+}
+
+.storm-sky-lightning {
+  background: radial-gradient(
+    ellipse at 50% 18%,
+    rgba(245, 250, 255, 0.92) 0%,
+    var(--storm-sky-flash, rgba(190, 215, 255, 0.45)) 38%,
+    transparent 74%
+  );
+  will-change: opacity;
+  animation: stormSkyLightningFlash 4.6s linear infinite;
+}

@@ -161,7 +161,8 @@ export default function App() {
 
   useEffect(() => {
     if (!berryStormBannerInfo) return;
-    const t = setTimeout(() => setBerryStormBannerInfo(null), 5200);
+    const delayMs = berryStormBannerInfo.revealed ? 4400 : 9800;
+    const t = setTimeout(() => setBerryStormBannerInfo(null), delayMs);
     return () => clearTimeout(t);
   }, [berryStormBannerInfo]);
 
@@ -357,11 +358,12 @@ export default function App() {
       });
     });
 
-    // อีเวนต์ส่วนตัวแจ้งไพ่เบอร์รี่เดิม -> ใหม่ของมือเรา (มาก่อน hand:private เพื่อให้ไพ่เดิมลอยขึ้นพายุเนียน)
+    // อีเวนต์ส่วนตัวแจ้งไพ่เบอร์รี่เดิม -> ใหม่ของมือเรา (ล็อกไว้ตลอด 5 วิ แล้วค่อยสลับเปิดเฉลยตอนพายุจบ)
     socket.on('berry:storm_private', (payload) => {
       clearStormVisualTimers();
       latestStormPrivateRef.current = payload;
 
+      const stormId = payload?.id || `bs_${Date.now()}`;
       const oldCardByNewId = {};
       const oldList = payload?.oldCards || [];
       const newList = payload?.newCards || [];
@@ -371,39 +373,44 @@ export default function App() {
         }
       }
 
+      // แสดงป้ายสถานะพายุกำลังโหมกระหน่ำก่อน (ยังไม่เฉลยไพ่ใหม่จนกว่าพายุ 5 วิจะจบ)
       setBerryStormBannerInfo({
         ...payload,
-        id: payload?.id || `bs_${Date.now()}`
+        id: stormId,
+        revealed: false
       });
 
       if (newList.length > 0) {
         setActiveStormVisual({
-          id: payload?.id || `bs_${Date.now()}`,
+          id: stormId,
           suit: payload?.suit || 'hearts',
           stage: 'lifting',
           oldCardByNewId
         });
 
-        // 0.32s: ไพ่ลอยออกจากมือเข้าสู่วงพายุรอบโต๊ะ (คงกรอบแสงประที่มือ)
+        // 0.36s: ไพ่ลอยออกจากมือเข้าสู่พายุทอนาโด (แสดงช่องกรอบแสงประที่มือ)
         const t1 = setTimeout(() => {
           setActiveStormVisual((curr) => (curr ? { ...curr, stage: 'orbiting' } : null));
-        }, 320);
+        }, 360);
 
-        // 2.36s: อนูเวทพุ่งกลับลงมือ -> ประกอบตัวเป็นการ์ดใบใหม่ตรงองศา
+        // 4.82s: พายุสงบ อนูเวทพุ่งลงมือ -> ประกอบตัวเป็นการ์ดใบใหม่พร้อมเปิดเฉลยบนป้าย!
         const t2 = setTimeout(() => {
           setActiveStormVisual((curr) => (curr ? { ...curr, stage: 'reforming' } : null));
-        }, 2360);
+          setBerryStormBannerInfo((curr) =>
+            curr && curr.id === stormId ? { ...curr, revealed: true } : curr
+          );
+        }, 4820);
 
-        // 3.10s: จบแอนิเมชันพายุเบอร์รี่ในมือสมบูรณ์
+        // 5.60s: ปิดแอนิเมชันประกอบการ์ดในมือสมบูรณ์
         const t3 = setTimeout(() => {
           setActiveStormVisual(null);
-        }, 3100);
+        }, 5600);
 
         stormTimersRef.current = [t1, t2, t3];
       }
     });
 
-    // อีเวนต์สาธารณะพายุหมุนเบอร์รี่ทั้งโต๊ะ (1.5 วิ รอบโต๊ะ -> รวมเหนือโต๊ะ -> สลายเป็นอนูเวทคืนมือ)
+    // อีเวนต์สาธารณะพายุทอนาโดเบอร์รี่ทั้งโต๊ะ (5 วินาทีเต็ม: ท้องฟ้าหม่น + อ้อมหลังผู้เล่น -> รวมเหนือโต๊ะ -> คืนมือ)
     socket.on('berry:storm', (payload) => {
       playBerryStorm();
       const stormObj = {
@@ -419,7 +426,7 @@ export default function App() {
       setActiveBerryStorm(stormObj);
       const tFloor = setTimeout(() => {
         setActiveBerryStorm((curr) => (curr?.id === stormObj.id ? null : curr));
-      }, 2650);
+      }, 5150);
       stormTimersRef.current.push(tFloor);
 
       const priv = latestStormPrivateRef.current;
@@ -428,9 +435,15 @@ export default function App() {
         ? (priv.newCards || []).map((c) => c.id)
         : [];
 
-      // สำหรับคนที่ไม่มีไพ่เบอร์รี่ชนิดนี้ในมือ ให้แสดงป้ายแจ้งพายุสาธารณะ
+      // สำหรับคนที่ไม่มีไพ่เบอร์รี่ชนิดนี้ในมือ ให้แสดงป้ายพายุกำลังโหมกระหน่ำแล้วค่อยเปลี่ยนเป็นสงบตอน 4.82 วิ
       if (!isMatchingPriv) {
-        setBerryStormBannerInfo(stormObj);
+        setBerryStormBannerInfo({ ...stormObj, revealed: false });
+        const tRev = setTimeout(() => {
+          setBerryStormBannerInfo((curr) =>
+            curr && curr.id === stormObj.id ? { ...curr, revealed: true } : curr
+          );
+        }, 4820);
+        stormTimersRef.current.push(tRev);
       }
 
       requestAnimationFrame(() => {
@@ -870,7 +883,39 @@ export default function App() {
 
   return (
     <div className="ambient-cozy-fancy relative w-screen h-[100dvh] overflow-hidden">
-      <AtmosphereCanvas layer="back" enabled={vfxEnabled} paused={hasActiveDuel} />
+      <AtmosphereCanvas layer="back" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm)} />
+
+      {/* ฉากท้องฟ้าหม่น เมฆพายุ และแสงฟ้าแลบ (z-[3] หลังทอนาโด z-[5] และโต๊ะ 3D z-10) */}
+      <AnimatePresence>
+        {activeBerryStorm && (() => {
+          const skyMap = {
+            hearts: { tint: 'rgba(138, 42, 64, 0.36)', flash: 'rgba(255, 196, 210, 0.45)' },
+            diamonds: { tint: 'rgba(128, 38, 92, 0.36)', flash: 'rgba(255, 196, 232, 0.45)' },
+            clubs: { tint: 'rgba(34, 78, 126, 0.38)', flash: 'rgba(182, 224, 255, 0.48)' },
+            spades: { tint: 'rgba(72, 46, 128, 0.4)', flash: 'rgba(214, 196, 255, 0.48)' }
+          };
+          const sky = skyMap[activeBerryStorm.suit] || skyMap.hearts;
+          return (
+            <motion.div
+              key={`storm-sky-${activeBerryStorm.id}`}
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.65, ease: 'easeInOut' }}
+              className="fixed inset-0 z-[3] pointer-events-none overflow-hidden"
+              style={{
+                '--storm-sky-tint': sky.tint,
+                '--storm-sky-flash': sky.flash
+              }}
+            >
+              <div className="storm-sky-overcast absolute inset-0" />
+              <div className="storm-sky-clouds absolute -inset-[8%]" />
+              <div className="storm-sky-lightning absolute inset-0" />
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
 
       {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
       <AnimatePresence>
@@ -918,7 +963,7 @@ export default function App() {
         }}
       />
 
-      <AtmosphereCanvas layer="front" enabled={vfxEnabled} paused={hasActiveDuel} />
+      <AtmosphereCanvas layer="front" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm)} />
 
       <CardMagicVfxLayer ref={vfxRef} />
 

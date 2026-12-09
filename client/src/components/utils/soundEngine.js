@@ -806,108 +806,110 @@ export function playRainbowBurn() {
  * - 2.00s - 2.65s: อนูเวทพุ่งกลับเข้ามือทุกคนตามจำนวนเดิมและประกอบเป็นการ์ด
  */
 export function playBerryStorm() {
-  // จังหวะที่ 1: พายุลมหมุนวนรอบโต๊ะ 1.5 วิ (Sweeping Stereo Wind Gusts)
+  // 0.00s - 4.30s: เสียงพายุทอนาโดลูกยักษ์คำราม (Sub-Bass Rumble + ลมกรรโชกสเตอริโอซ้าย-ขวา)
+  playTone({
+    delay: 0,
+    duration: 4.35,
+    freq: 62,
+    endFreq: 96,
+    type: 'sine',
+    gain: 0.24,
+    attack: 0.35
+  });
   playNoise({
     delay: 0,
-    duration: 1.58,
-    gain: 0.28,
-    attack: 0.16,
-    filterType: 'bandpass',
-    startFreq: 260,
-    midFreq: 1550,
-    endFreq: 520,
-    q: 1.5,
-    pan: -0.45
-  });
-  playNoise({
-    delay: 0.18,
-    duration: 1.45,
-    gain: 0.24,
-    attack: 0.18,
-    filterType: 'bandpass',
-    startFreq: 420,
-    midFreq: 1900,
-    endFreq: 380,
-    q: 1.9,
-    pan: 0.45
+    duration: 4.35,
+    gain: 0.26,
+    attack: 0.32,
+    filterType: 'lowpass',
+    startFreq: 380,
+    midFreq: 860,
+    endFreq: 320,
+    q: 1.1
   });
 
-  // กระแสเสียงหมุนวนรอบศีรษะ
-  [0.05, 0.42, 0.82, 1.2].forEach((d, idx) => {
+  // กระแสลมทอนาโดพัดอ้อมซ้าย-ขวาต่อเนื่องตลอด ~4 วินาที
+  [0.08, 0.65, 1.22, 1.78, 2.34, 2.9, 3.45].forEach((d, idx) => {
+    const pan = idx % 2 === 0 ? -0.78 : 0.78;
     playArcaneWhoosh({
       delay: d,
-      duration: 0.46,
-      startFreq: 360 + idx * 90,
-      peakFreq: 2100 + idx * 180,
-      endFreq: 480,
-      gain: 0.15,
-      pan: idx % 2 === 0 ? -0.7 : 0.7
+      duration: 0.68,
+      startFreq: 280 + (idx % 3) * 110,
+      peakFreq: 2200 + (idx % 3) * 320,
+      endFreq: 420,
+      gain: 0.19,
+      pan
     });
   });
 
-  // ระฆังผลเบอร์รี่พริ้วไหวรอบโต๊ะ
-  [587.33, 739.99, 880, 1174.66, 987.77, 1318.51].forEach((f, idx) => {
+  // ฟ้าร้องครืนเบาๆ ในเมฆพายุหม่น
+  playTone({ delay: 1.15, duration: 0.9, freq: 105, endFreq: 36, type: 'triangle', gain: 0.22, attack: 0.03 });
+  playNoise({ delay: 1.15, duration: 0.95, gain: 0.18, attack: 0.02, filterType: 'lowpass', startFreq: 900, endFreq: 180, q: 0.8 });
+  playTone({ delay: 2.85, duration: 0.85, freq: 92, endFreq: 34, type: 'triangle', gain: 0.2, attack: 0.03 });
+
+  // เสียงผลเบอร์รี่และไพ่หมุนกังวานรอบโต๊ะ
+  [587.33, 739.99, 880, 1046.5, 1174.66, 987.77, 1318.51, 1174.66, 1567.98].forEach((f, idx) => {
     playMysticBell(jitter(f, 0.02), {
-      delay: 0.14 + idx * 0.2,
-      duration: 0.46,
-      gain: 0.1,
-      pan: ((idx % 2 === 0 ? -1 : 1) * 0.58)
+      delay: 0.25 + idx * 0.38,
+      duration: 0.45,
+      gain: 0.095,
+      pan: (idx % 2 === 0 ? -1 : 1) * 0.62
     });
   });
 
-  // จังหวะที่ 2: ดูดไพ่ขึ้นไปรวมกันเหนือโต๊ะ (1.48s - 1.95s) -> แตกสลายเป็นอนูเวท (1.92s)
+  // 3.70s - 4.30s: บีบกรวยพายุขึ้นเหนือโต๊ะแล้วระเบิดสลายการ์ดเป็นอนูเวท (4.28s)
   playTone({
-    delay: 1.45,
-    duration: 0.48,
-    freq: 220,
-    endFreq: 880,
+    delay: 3.68,
+    duration: 0.62,
+    freq: 210,
+    endFreq: 980,
     type: 'triangle',
-    gain: 0.18,
+    gain: 0.2,
     attack: 0.06,
-    filterFreq: 2400
+    filterFreq: 2600
   });
   playTone({
-    delay: 1.9,
-    duration: 0.36,
-    freq: 185,
-    endFreq: 52,
+    delay: 4.28,
+    duration: 0.45,
+    freq: 190,
+    endFreq: 44,
     type: 'sine',
-    gain: 0.26,
+    gain: 0.32,
     attack: 0.008
   });
   playNoise({
-    delay: 1.9,
-    duration: 0.34,
-    gain: 0.22,
+    delay: 4.28,
+    duration: 0.42,
+    gain: 0.25,
     attack: 0.01,
     filterType: 'highpass',
-    startFreq: 2600,
-    endFreq: 950,
+    startFreq: 2900,
+    endFreq: 900,
     q: 1.2
   });
   [1046.5, 1318.51, 1567.98].forEach((f, idx) => {
     playMysticBell(f, {
-      delay: 1.91 + idx * 0.035,
-      duration: 0.48,
-      gain: 0.13,
-      pan: (idx - 1) * 0.38
+      delay: 4.29 + idx * 0.04,
+      duration: 0.52,
+      gain: 0.14,
+      pan: (idx - 1) * 0.4
     });
   });
 
-  // จังหวะที่ 3: อนูเวทพุ่งกลับเข้ามือทุกคนและประกอบตัวเป็นการ์ด (2.05s - 2.65s)
+  // 4.45s - 5.20s: อนูเวทพุ่งกลับเข้ามือทุกคนและประกอบตัวเป็นการ์ดใบใหม่
   playArcaneWhoosh({
-    delay: 2.02,
-    duration: 0.52,
-    startFreq: 2200,
-    peakFreq: 920,
-    endFreq: 380,
-    gain: 0.18
+    delay: 4.44,
+    duration: 0.58,
+    startFreq: 2400,
+    peakFreq: 960,
+    endFreq: 360,
+    gain: 0.2
   });
   [659.25, 880, 1174.66, 1567.98].forEach((f, idx) => {
     playMysticBell(f, {
-      delay: 2.36 + idx * 0.055,
-      duration: 0.62,
-      gain: 0.14,
+      delay: 4.82 + idx * 0.055,
+      duration: 0.68,
+      gain: 0.15,
       pan: ((idx - 1.5) / 1.5) * 0.45
     });
   });

@@ -324,6 +324,7 @@ function drawEnergyBeam(ctx, x1, y1, x2, y2, colorA, colorB, width, now) {
 
 const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   const canvasRef = useRef(null);
+  const backCanvasRef = useRef(null);
   const effectsRef = useRef([]);
   const duelBeamRef = useRef(null);
   const smoothBalanceRef = useRef(0);
@@ -365,15 +366,22 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
 
   const resizeCanvas = () => {
     const canvas = canvasRef.current;
+    const backCanvas = backCanvasRef.current;
     if (!canvas) return;
     mobileRef.current = isMobileViewport();
     const dpr = getAdaptiveDpr('vfx');
-    canvas.width = Math.floor(window.innerWidth * dpr);
-    canvas.height = Math.floor(window.innerHeight * dpr);
-    canvas.style.width = `${window.innerWidth}px`;
-    canvas.style.height = `${window.innerHeight}px`;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    for (const c of [canvas, backCanvas]) {
+      if (!c) continue;
+      c.width = Math.floor(w * dpr);
+      c.height = Math.floor(h * dpr);
+      c.style.width = `${w}px`;
+      c.style.height = `${h}px`;
+      const cCtx = c.getContext('2d');
+      cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     clearAnchorCache();
   };
 
@@ -398,6 +406,11 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
 
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const backCanvas = backCanvasRef.current;
+      const backCtx = backCanvas ? backCanvas.getContext('2d') : null;
+      if (backCtx) {
+        backCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
 
       const duelBeam = duelBeamRef.current;
       if (duelBeam) {
@@ -420,7 +433,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         } else if (fx.kind === 'rainbow_burn') {
           renderRainbowBurn(ctx, fx, elapsed, now);
         } else if (fx.kind === 'berry_storm') {
-          renderBerryStormEffect(ctx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+          renderBerryStormEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         }
 
         active.push(fx);
@@ -433,6 +446,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         rafRef.current = requestAnimationFrame(tick);
       } else {
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        if (backCtx) backCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
         rafRef.current = null;
       }
     };
@@ -1515,11 +1529,18 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   }));
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="fixed inset-0 z-[45] pointer-events-none"
-    />
+    <>
+      <canvas
+        ref={backCanvasRef}
+        aria-hidden="true"
+        className="fixed inset-0 z-[5] pointer-events-none"
+      />
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="fixed inset-0 z-[45] pointer-events-none"
+      />
+    </>
   );
 });
 
