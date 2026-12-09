@@ -490,7 +490,7 @@ export default function App() {
 
       const tRes = setTimeout(() => {
         setPrivateRuneResult((curr) => (curr?.id === payload.id ? null : curr));
-      }, 2400);
+      }, payload.type === 'black_hole' ? 5600 : 2400);
       runeTimersRef.current.push(tRes);
     });
 
@@ -1175,14 +1175,17 @@ export default function App() {
             key={`bh-sky-${activeRuneEvent.id}`}
             aria-hidden="true"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: activeRuneEvent.phase === 'animating' ? 1 : 0.82 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.55, ease: 'easeInOut' }}
+            transition={{ duration: activeRuneEvent.phase === 'animating' ? 0.45 : 1.15, ease: 'easeInOut' }}
             className="fixed inset-0 z-[3] pointer-events-none overflow-hidden flex items-center justify-center"
           >
             <div className="blackhole-sky-void absolute inset-0" />
             <div className="blackhole-sky-swirl-outer absolute -inset-[35%]" />
             <div className="blackhole-sky-swirl-inner absolute -inset-[25%]" />
+            {activeRuneEvent.phase === 'animating' && (
+              <div className="blackhole-nebula-flash absolute inset-0" />
+            )}
             <div className="blackhole-sky-gravity-ring absolute w-[360px] h-[360px] sm:w-[580px] sm:h-[580px] rounded-full" />
             <div
               className="blackhole-sky-gravity-ring absolute w-[360px] h-[360px] sm:w-[580px] sm:h-[580px] rounded-full"

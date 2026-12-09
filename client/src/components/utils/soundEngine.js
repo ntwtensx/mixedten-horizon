@@ -965,47 +965,74 @@ export function playRuneCarousel() {
 
 /** หลุมดำดูดไพ่ (Arcane Black Hole): แรงดูดความถี่ต่ำ -> เงียบวูบ -> ระเบิดคายไพ่ใหม่คืนมือ */
 export function playRuneBlackHole() {
-  // 0.00 - 1.15s: แรงดูดสุญญากาศลงจุดศูนย์กลาง
-  playTone({ freq: 148, endFreq: 32, type: 'sine', duration: 1.18, gain: 0.34, attack: 0.08 });
+  // 0.00 - 4.15s: แรงดูดสุญญากาศยักษ์ความถี่ต่ำ + พายุพลาสมาหมุนรอบโต๊ะ
+  playTone({ freq: 132, endFreq: 28, type: 'sine', duration: 4.15, gain: 0.38, attack: 0.18 });
   playTone({
-    freq: 260,
-    endFreq: 58,
+    freq: 240,
+    endFreq: 48,
     type: 'sawtooth',
-    duration: 1.12,
-    gain: 0.14,
-    attack: 0.1,
-    filterFreq: 1100,
-    filterEndFreq: 180,
-    filterQ: 3.4
+    duration: 4.05,
+    gain: 0.15,
+    attack: 0.22,
+    filterFreq: 1300,
+    filterEndFreq: 160,
+    filterQ: 3.6
   });
   playNoise({
-    delay: 0.02,
-    duration: 1.12,
-    gain: 0.24,
-    attack: 0.14,
+    delay: 0.05,
+    duration: 4.05,
+    gain: 0.26,
+    attack: 0.24,
     filterType: 'bandpass',
-    startFreq: 2100,
-    midFreq: 680,
-    endFreq: 160,
-    q: 2.4
+    startFreq: 2200,
+    midFreq: 840,
+    endFreq: 150,
+    q: 2.2
   });
 
-  // 1.24s: ระเบิดคายไพ่ใหม่จากหลุมดำ
-  playTone({ delay: 1.24, freq: 180, endFreq: 42, type: 'sine', duration: 0.56, gain: 0.36, attack: 0.006 });
-  playArcaneWhoosh({
-    delay: 1.24,
-    duration: 0.65,
-    startFreq: 260,
-    peakFreq: 3100,
-    endFreq: 640,
-    gain: 0.22
+  // กระแสลมดูดสเตอริโอซ้าย-ขวา + สายฟ้าแรงโน้มถ่วงตลอด 4 วิ
+  [0.2, 0.85, 1.5, 2.15, 2.8, 3.45].forEach((d, idx) => {
+    playArcaneWhoosh({
+      delay: d,
+      duration: 0.62,
+      startFreq: 320 + idx * 90,
+      peakFreq: 2400 + idx * 140,
+      endFreq: 260,
+      gain: 0.18,
+      pan: idx % 2 === 0 ? -0.75 : 0.75
+    });
   });
-  [659.25, 880, 1174.66, 1567.98].forEach((f, idx) => {
+
+  [0.9, 1.8, 2.7, 3.55].forEach((d, idx) => {
+    playNoise({
+      delay: d,
+      duration: 0.12,
+      gain: 0.16,
+      attack: 0.005,
+      filterType: 'highpass',
+      startFreq: 2800 + idx * 300,
+      endFreq: 1200,
+      q: 1.5,
+      pan: (idx % 2 === 0 ? -1 : 1) * 0.5
+    });
+  });
+
+  // 4.15s: ระเบิดซูเปอร์โนวาคายไพ่ใหม่คืนมือ
+  playTone({ delay: 4.14, freq: 195, endFreq: 36, type: 'sine', duration: 0.72, gain: 0.42, attack: 0.006 });
+  playArcaneWhoosh({
+    delay: 4.14,
+    duration: 0.85,
+    startFreq: 240,
+    peakFreq: 3400,
+    endFreq: 560,
+    gain: 0.26
+  });
+  [659.25, 880, 1174.66, 1567.98, 2093].forEach((f, idx) => {
     playMysticBell(f, {
-      delay: 1.38 + idx * 0.09,
-      duration: 0.65,
-      gain: 0.13,
-      pan: ((idx - 1.5) / 1.5) * 0.55
+      delay: 4.35 + idx * 0.085,
+      duration: 0.72,
+      gain: 0.14,
+      pan: ((idx - 2) / 2) * 0.55
     });
   });
 }

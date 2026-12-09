@@ -626,7 +626,7 @@ async function resolveActiveRuneEvent() {
   });
 
   // รอจังหวะ VFX เล่นจบ (2.35 วิ) แล้วปลดล็อกให้ผู้เล่นที่ถึงเทิร์นจั่วต่อ (หรือรันรูนถัดไปในคิว)
-  scheduleRuneTimer(2350, 'rune:close_event', async () => {
+  scheduleRuneTimer(evType === 'black_hole' ? 5600 : 2350, 'rune:close_event', async () => {
     const curr = memoryStore.room.activeRuneEvent;
     if (!curr || curr.id !== evId) return;
 
