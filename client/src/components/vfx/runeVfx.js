@@ -38,9 +38,6 @@ function traceRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/**
- * Pre-bake การ์ดอักขระเรืองแสงบน Offscreen Canvas (64x92) สำหรับบินข้ามโต๊ะที่ 60 FPS
- */
 function getRuneCardSprite(variant = 'carousel') {
   const hit = runeCardSpriteCache.get(variant);
   if (hit) return hit;
@@ -55,9 +52,9 @@ function getRuneCardSprite(variant = 'carousel') {
   const isHole = variant === 'black_hole';
   const bg = ctx.createLinearGradient(0, 0, w, h);
   if (isHole) {
-    bg.addColorStop(0, '#261447');
-    bg.addColorStop(0.55, '#4A1F8A');
-    bg.addColorStop(1, '#140B29');
+    bg.addColorStop(0, '#220E44');
+    bg.addColorStop(0.55, '#4A188C');
+    bg.addColorStop(1, '#0F0622');
   } else {
     bg.addColorStop(0, '#FFFDF2');
     bg.addColorStop(0.5, '#EAFBF5');
@@ -68,16 +65,15 @@ function getRuneCardSprite(variant = 'carousel') {
   ctx.fillStyle = bg;
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = isHole ? '#D946EF' : '#D49A2A';
+  ctx.strokeStyle = isHole ? '#E879F9' : '#D49A2A';
   ctx.stroke();
 
   traceRoundedRect(ctx, 9, 9, w - 18, h - 18, 8);
   ctx.lineWidth = 1.4;
-  ctx.strokeStyle = isHole ? 'rgba(125, 211, 252, 0.85)' : 'rgba(42, 157, 143, 0.78)';
+  ctx.strokeStyle = isHole ? 'rgba(125, 211, 252, 0.88)' : 'rgba(42, 157, 143, 0.78)';
   ctx.stroke();
 
-  // วงแหวนอักขระตรงกลางการ์ด
-  ctx.strokeStyle = isHole ? '#E879F9' : '#2A9D8F';
+  ctx.strokeStyle = isHole ? '#F0ABFC' : '#2A9D8F';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(w / 2, h / 2, 15, 0, Math.PI * 2);
@@ -102,14 +98,14 @@ function getRuneCardSprite(variant = 'carousel') {
   return c;
 }
 
-function drawRuneCard(ctx, x, y, w, h, variant, alpha = 1, rotation = 0, scaleX = 1) {
+function drawRuneCard(ctx, x, y, w, h, variant, alpha = 1, rotation = 0, scaleX = 1, scaleY = 1) {
   if (alpha <= 0.01 || w <= 1 || h <= 1) return;
   const sprite = getRuneCardSprite(variant);
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   ctx.translate(x, y);
   if (rotation !== 0) ctx.rotate(rotation);
-  if (scaleX !== 1) ctx.scale(scaleX, 1);
+  if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
   ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
@@ -135,8 +131,7 @@ function resolveTableCenter(resolveAnchor, now) {
 }
 
 // =============================================================================
-// 1) 🌀 วงเวียนสลับไพ่ (Arcane Carousel — 2.28 วิ)
-//    วงแหวนทอง-มรกตหมุนควงกลางโต๊ะ ไพ่ทุกคนลอยเป็นวงกลมส่งข้ามโต๊ะพร้อมกัน
+// 1) วงเวียนสลับไพ่ (Arcane Carousel — 2.28 วิ)
 // =============================================================================
 export function createRuneCarouselEffect({
   direction = 'cw',
@@ -206,7 +201,6 @@ export function renderRuneCarouselEffect(
   const ringOut = elapsed > 1820 ? Math.max(0, 1 - (elapsed - 1820) / 460) : 1;
   const ringAlpha = ringIn * ringOut;
 
-  // 1) วงแหวนมหาเวทสีทอง-มรกตหมุนควงกลางโต๊ะ
   if (ringAlpha > 0.01) {
     bgCtx.save();
     bgCtx.globalCompositeOperation = 'lighter';
@@ -216,7 +210,6 @@ export function renderRuneCarouselEffect(
     frontCtx.save();
     frontCtx.globalCompositeOperation = 'lighter';
 
-    // วงนอกสีทอง
     frontCtx.strokeStyle = '#D49A2A';
     frontCtx.lineWidth = isMobile ? 3 : 4;
     frontCtx.globalAlpha = ringAlpha * 0.82;
@@ -224,7 +217,6 @@ export function renderRuneCarouselEffect(
     frontCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     frontCtx.stroke();
 
-    // วงในสีมรกตประหมุนตามทิศส่งไพ่
     frontCtx.strokeStyle = '#4DE1B0';
     frontCtx.lineWidth = 2.4;
     frontCtx.globalAlpha = ringAlpha * 0.72;
@@ -235,7 +227,6 @@ export function renderRuneCarouselEffect(
       frontCtx.stroke();
     }
 
-    // ละอองดาวสีทอง-มรกตหมุนวนรอบวงแหวน
     for (const m of motes) {
       const a = m.startAng + tSec * m.speed;
       const mx = cx + Math.cos(a) * rx * m.rScale;
@@ -246,7 +237,6 @@ export function renderRuneCarouselEffect(
     frontCtx.restore();
   }
 
-  // 2) ไพ่ของทุกคนลอยออกจากมือ -> หมุนเป็นวงกลมตามทิศสุ่ม -> พุ่งลงมือผู้รับ
   const cardW = isMobile ? 38 : 48;
   const cardH = isMobile ? 54 : 68;
 
@@ -257,7 +247,6 @@ export function renderRuneCarouselEffect(
     const startAng = Math.atan2((src.y - cy) / Math.max(1, ry), (src.x - cx) / Math.max(1, rx));
     const endAngRaw = Math.atan2((dst.y - cy) / Math.max(1, ry), (dst.x - cx) / Math.max(1, rx));
 
-    // คำนวณมุมกวาดให้หมุนวนไปในทิศทางที่สุ่มได้จริง (+1 รอบเต็มเพื่อความอลังการ)
     let deltaAng = endAngRaw - startAng;
     if (dirSign > 0) {
       while (deltaAng <= 0.15) deltaAng += Math.PI * 2;
@@ -280,14 +269,12 @@ export function renderRuneCarouselEffect(
       let rot = 0;
 
       if (elapsed < 340) {
-        // ลอยขึ้นจากมือเข้าสู่วงแหวน
         const lp = easeOutCubic(elapsed / 340);
         x = src.x + (orbStartX - src.x) * lp;
         y = src.y + (orbStartY - src.y) * lp - Math.sin(lp * Math.PI) * 32;
         scale = 0.78 + lp * 0.24;
         rot = dirSign * lp * 0.35;
       } else if (elapsed <= 1620) {
-        // บินหมุนเป็นวงกลมตามทิศทางวงแหวน
         const op = easeInOutCubic((elapsed - 340) / 1280);
         const curAng = startAng + deltaAng * op;
         x = cx + Math.cos(curAng) * rx;
@@ -295,7 +282,6 @@ export function renderRuneCarouselEffect(
         scale = 0.94 + Math.sin(op * Math.PI) * 0.16;
         rot = Math.cos(curAng) * 0.35;
 
-        // หางริบบิ้นแสงสีทอง-มรกตตามหลังการ์ด
         frontCtx.save();
         frontCtx.globalCompositeOperation = 'lighter';
         frontCtx.strokeStyle = item.idx % 2 === 0 ? '#D49A2A' : '#4DE1B0';
@@ -315,7 +301,6 @@ export function renderRuneCarouselEffect(
         frontCtx.stroke();
         frontCtx.restore();
       } else {
-        // พุ่งลงจากวงแหวนเข้ามือเพื่อนผู้รับ
         const dp = easeInOutCubic((elapsed - 1620) / 360);
         x = orbEndX + (dst.x - orbEndX) * dp;
         y = orbEndY + (dst.y - orbEndY) * dp - Math.sin(dp * Math.PI) * 28;
@@ -338,11 +323,11 @@ export function renderRuneCarouselEffect(
         'carousel',
         alpha,
         rot,
-        0.55 + 0.45 * Math.abs(Math.cos(tSec * 4 + item.idx))
+        0.55 + 0.45 * Math.abs(Math.cos(tSec * 4 + item.idx)),
+        1
       );
     }
 
-    // แสงวาบตอนไพ่ลงมือผู้รับ (1860 - 2260ms)
     if (elapsed >= 1860) {
       frontCtx.save();
       frontCtx.globalCompositeOperation = 'lighter';
@@ -361,8 +346,9 @@ export function renderRuneCarouselEffect(
 }
 
 // =============================================================================
-// 2) 🕳️ หลุมดำดูดไพ่ (Arcane Black Hole — 2.34 วิ)
-//    วังวนสีม่วงดำเปิดกลางโต๊ะ ดูดแสงและไพ่ทุกคนลงหลุม -> ระเบิดคายไพ่ใหม่คืนมือ
+// 2) หลุมดำดูดไพ่ (3D Spherical Gargantua Black Hole + Accretion Disk — 2.60 วิ)
+//    - ลูกหลุมดำสีดำสนิทกลางโต๊ะ + วงแหวนพลาสมาพาดหน้า/หลัง + โค้งเลนส์ความโน้มถ่วง
+//    - ดูดแสง สายฟ้า และยืดการ์ดทุกใบหายลงหลุม -> ระเบิดคลื่นกระแทกคายไพ่ใหม่คืนมือ
 // =============================================================================
 export function createRuneBlackHoleEffect({
   seatIndices = [],
@@ -370,25 +356,46 @@ export function createRuneBlackHoleEffect({
   myReceivedCardId = null,
   isMobile = false
 } = {}) {
-  const swirlCount = isMobile ? 28 : 44;
-  const swirlMotes = Array.from({ length: swirlCount }, (_, i) => ({
-    startAng: (Math.PI * 2 * i) / swirlCount + Math.random() * 0.3,
-    maxR: (isMobile ? 110 : 175) + Math.random() * (isMobile ? 85 : 135),
-    speed: 0.72 + (i % 4) * 0.22,
-    phaseOffset: Math.random(),
-    size: 3 + Math.random() * 4.2,
-    color: i % 4 === 0 ? '#FFFFFF' : i % 3 === 0 ? '#7DD3FC' : i % 2 === 0 ? '#D946EF' : '#6C3CE9'
+  // เศษแสงพลาสมาหมุนวนรอบวงแหวน Accretion Disk
+  const diskSparkCount = isMobile ? 42 : 68;
+  const diskSparks = Array.from({ length: diskSparkCount }, (_, i) => ({
+    startAng: (Math.PI * 2 * i) / diskSparkCount + Math.random() * 0.25,
+    orbitMul: 1.45 + Math.random() * 1.55,
+    speed: 3.4 + (i % 5) * 0.85,
+    size: 2.2 + Math.random() * 3.6,
+    color:
+      i % 5 === 0
+        ? '#FFFFFF'
+        : i % 4 === 0
+          ? '#FDE047'
+          : i % 3 === 0
+            ? '#7DD3FC'
+            : i % 2 === 0
+              ? '#E879F9'
+              : '#9333EA'
   }));
 
-  const burstCount = isMobile ? 30 : 46;
+  // สายละอองดาวที่ถูกแรงโน้มถ่วงดูดพุ่งจากขอบจอเข้าหลุมดำ
+  const inflowCount = isMobile ? 32 : 52;
+  const inflowStreams = Array.from({ length: inflowCount }, (_, i) => ({
+    startAng: (Math.PI * 2 * i) / inflowCount + Math.random() * 0.3,
+    maxR: (isMobile ? 165 : 270) + Math.random() * (isMobile ? 110 : 190),
+    speed: 0.78 + (i % 4) * 0.24,
+    phaseOffset: Math.random(),
+    size: 2.8 + Math.random() * 4.2,
+    color: i % 4 === 0 ? '#FFFFFF' : i % 3 === 0 ? '#38BDF8' : i % 2 === 0 ? '#D946EF' : '#7C3AED'
+  }));
+
+  // สะเก็ดระเบิดตอนคายไพ่ใหม่
+  const burstCount = isMobile ? 40 : 62;
   const burstSparks = Array.from({ length: burstCount }, (_, i) => {
-    const ang = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.25;
-    const dist = 52 + Math.random() * (isMobile ? 120 : 175);
+    const ang = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.22;
+    const dist = 64 + Math.random() * (isMobile ? 155 : 240);
     return {
       dx: Math.cos(ang) * dist,
       dy: Math.sin(ang) * dist,
-      size: 4 + Math.random() * 4.5,
-      color: i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? '#D946EF' : '#7DD3FC'
+      size: 4 + Math.random() * 5,
+      color: i % 4 === 0 ? '#FFFFFF' : i % 3 === 0 ? '#FDE047' : i % 2 === 0 ? '#E879F9' : '#38BDF8'
     };
   });
 
@@ -413,12 +420,65 @@ export function createRuneBlackHoleEffect({
   return {
     kind: 'rune_black_hole',
     startTime: performance.now(),
-    duration: 2340,
+    duration: 2560,
     actors,
-    swirlMotes,
+    diskSparks,
+    inflowStreams,
     burstSparks,
     isMobile
   };
+}
+
+/**
+ * วาดครึ่งวงแหวน Accretion Disk (isFront = false ด้านหลังลูกหลุมดำ, true ด้านหน้าลูกหลุมดำ)
+ */
+function drawAccretionHalfDisk(ctx, cx, cy, coreR, tiltRad, tSec, alpha, isFront, isMobile) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tiltRad);
+  ctx.globalCompositeOperation = 'lighter';
+
+  const layers = [
+    { rxMul: 2.95, ryMul: 0.72, width: isMobile ? 10 : 14, color: '#6D28D9', a: 0.34 },
+    { rxMul: 2.45, ryMul: 0.6, width: isMobile ? 8 : 11, color: '#C026D3', a: 0.52 },
+    { rxMul: 1.98, ryMul: 0.48, width: isMobile ? 5.5 : 8, color: '#F0ABFC', a: 0.76 },
+    { rxMul: 1.56, ryMul: 0.36, width: isMobile ? 3.2 : 4.6, color: '#FEF08A', a: 0.86 },
+    { rxMul: 1.38, ryMul: 0.31, width: isMobile ? 1.8 : 2.5, color: '#FFFFFF', a: 0.94 }
+  ];
+
+  // มุมครึ่งหลัง = PI..2PI (y < 0), มุมครึ่งหน้า = 0..PI (y > 0)
+  const startA = isFront ? 0.02 : Math.PI + 0.02;
+  const endA = isFront ? Math.PI - 0.02 : Math.PI * 2 - 0.02;
+
+  for (const ly of layers) {
+    ctx.strokeStyle = ly.color;
+    ctx.lineWidth = ly.width;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = alpha * ly.a * (isFront ? 1 : 0.72);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, Math.max(4, coreR * ly.rxMul), Math.max(2, coreR * ly.ryMul), 0, startA, endA);
+    ctx.stroke();
+  }
+
+  // ริ้วพลาสมาหมุนความเร็วสูงบนวงแหวน
+  const streakCount = isMobile ? 5 : 8;
+  for (let i = 0; i < streakCount; i += 1) {
+    const aRaw = (tSec * (4.4 + (i % 3) * 1.1) + i * 1.35) % (Math.PI * 2);
+    const inHalf = isFront ? aRaw < Math.PI : aRaw >= Math.PI;
+    if (!inHalf) continue;
+    const span = Math.min(0.75, (isFront ? Math.PI : Math.PI * 2) - aRaw);
+    if (span < 0.08) continue;
+
+    const rScale = 1.5 + (i % 4) * 0.36;
+    ctx.strokeStyle = i % 2 === 0 ? '#FFFFFF' : '#7DD3FC';
+    ctx.lineWidth = 2.2;
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, coreR * rScale, coreR * rScale * 0.24, 0, aRaw, aRaw + span);
+    ctx.stroke();
+  }
+
+  ctx.restore();
 }
 
 export function renderRuneBlackHoleEffect(
@@ -430,172 +490,292 @@ export function renderRuneBlackHoleEffect(
   resolveAnchor,
   drawCrispFlashBlink
 ) {
+  const bgCtx = backCtx || frontCtx;
   const { x: cx, y: cy, deckPos } = resolveTableCenter(resolveAnchor, now);
-  const { actors, swirlMotes, burstSparks, isMobile } = fx;
+  const { actors, diskSparks, inflowStreams, burstSparks, isMobile } = fx;
   const tSec = elapsed / 1000;
+  const tiltRad = -0.22;
 
   // =========================================================================
-  // เฟส 1: วังวนหลุมดำสีม่วงดำเปิดกลางโต๊ะ ดูดแสงและไพ่ลงหลุม (0 - 1260ms)
+  // เฟส 1: หลุมดำทรงกลม 3D Gargantua กลางโต๊ะ ดูดแสงและไพ่ลงหลุม (0 - 1420ms)
   // =========================================================================
-  if (elapsed <= 1300) {
-    const openP = easeOutCubic(Math.min(1, elapsed / 260));
-    const collapseP = elapsed > 1080 ? Math.min(1, (elapsed - 1080) / 220) : 0;
-    const coreR = (isMobile ? 42 : 56) * openP * (1 - collapseP * 0.82);
+  if (elapsed <= 1450) {
+    const openP = easeOutCubic(Math.min(1, elapsed / 300));
+    const collapseP = elapsed > 1200 ? Math.min(1, (elapsed - 1200) / 250) : 0;
+    const pulse = 1 + Math.sin(tSec * 16) * 0.035;
+    const baseRadius = isMobile ? 54 : 74;
+    const coreR = baseRadius * openP * pulse * (1 - collapseP * 0.84);
+    const holeAlpha = openP * (1 - collapseP * 0.92);
 
-    // 1.1 วงแหวนแสง Accretion Disk รอบหลุมดำ
+    // 1.0 รัศมีมืดและวงแหวนหมุนชั้นหลังโต๊ะ (backCtx) เพื่อเพิ่มมิติโอบลึก
+    bgCtx.save();
+    drawGlowSprite(bgCtx, cx, cy, coreR * 4.4, '#4C1D95', holeAlpha * 0.45, '#1E1B4B');
+    bgCtx.restore();
+
+    // 1.1 สายละอองดาวรอบจอถูกดูดหมุนเกลียวเข้าสู่หลุมดำ
     frontCtx.save();
     frontCtx.globalCompositeOperation = 'lighter';
-
-    drawGlowSprite(frontCtx, cx, cy, coreR * 3.1, '#6C3CE9', (1 - collapseP) * 0.72, '#D946EF');
-
-    for (let ring = 0; ring < 3; ring += 1) {
-      const rr = coreR * (1.35 + ring * 0.42);
-      const a0 = -tSec * (5.2 - ring * 0.9) + ring * 1.9;
-      frontCtx.strokeStyle = ring === 0 ? '#FFFFFF' : ring === 1 ? '#E879F9' : '#7DD3FC';
-      frontCtx.lineWidth = 4 - ring * 0.9;
-      frontCtx.globalAlpha = (1 - collapseP) * (0.85 - ring * 0.16);
-      frontCtx.beginPath();
-      frontCtx.ellipse(cx, cy, Math.max(4, rr * 1.2), Math.max(3, rr * 0.68), 0.16, a0, a0 + 3.4);
-      frontCtx.stroke();
-    }
-
-    // 1.2 ละอองแสงรอบโต๊ะถูกดูดหมุนเกลียวเข้าสู่หลุมดำ
-    for (const m of swirlMotes) {
-      const cyc = (tSec * m.speed + m.phaseOffset) % 1;
+    for (const s of inflowStreams) {
+      const cyc = (tSec * s.speed + s.phaseOffset) % 1;
       const inv = 1 - easeInCubic(cyc);
-      const ang = m.startAng - cyc * Math.PI * 3.2;
-      const r = inv * m.maxR * (1 - collapseP * 0.7);
-      const mx = cx + Math.cos(ang) * r;
-      const my = cy + Math.sin(ang) * r * 0.72;
-      const alpha = Math.sin(cyc * Math.PI) * (1 - collapseP) * 0.92;
-      drawGlowSprite(frontCtx, mx, my, m.size * (1.2 + inv), m.color, alpha);
+      const ang = s.startAng - cyc * Math.PI * 3.8;
+      const r = inv * s.maxR * (1 - collapseP * 0.65);
+      const sx = cx + Math.cos(ang) * r;
+      const sy = cy + Math.sin(ang) * r * 0.74;
+      const prevInv = Math.min(1, inv + 0.09);
+      const prevAng = ang + 0.24;
+      const px = cx + Math.cos(prevAng) * (prevInv * s.maxR * (1 - collapseP * 0.65));
+      const py = cy + Math.sin(prevAng) * (prevInv * s.maxR * 0.74 * (1 - collapseP * 0.65));
+      const a = Math.sin(cyc * Math.PI) * holeAlpha * 0.88;
+
+      frontCtx.strokeStyle = s.color;
+      frontCtx.lineWidth = Math.max(1.2, s.size * 0.55);
+      frontCtx.lineCap = 'round';
+      frontCtx.globalAlpha = a * 0.65;
+      frontCtx.beginPath();
+      frontCtx.moveTo(px, py);
+      frontCtx.lineTo(sx, sy);
+      frontCtx.stroke();
+
+      drawGlowSprite(frontCtx, sx, sy, s.size * (1.2 + inv), s.color, a);
     }
 
+    // 1.2 โค้งเลนส์ความโน้มถ่วง (Gravitational Lensing Arches) บน-ล่างของทรงกลม
+    if (coreR > 4) {
+      drawGlowSprite(frontCtx, cx, cy, coreR * 3.4, '#6D28D9', holeAlpha * 0.62, '#D946EF');
+
+      frontCtx.save();
+      frontCtx.translate(cx, cy);
+      frontCtx.rotate(tiltRad);
+
+      // แสงวงแหวนที่ถูกความโน้มถ่วงดัดโค้งขึ้นเหนือขั้วบนของทรงกลม
+      frontCtx.strokeStyle = '#F0ABFC';
+      frontCtx.lineWidth = isMobile ? 5.5 : 7.5;
+      frontCtx.globalAlpha = holeAlpha * 0.78;
+      frontCtx.beginPath();
+      frontCtx.arc(0, 0, coreR * 1.18, Math.PI * 1.06, Math.PI * 1.94);
+      frontCtx.stroke();
+
+      frontCtx.strokeStyle = '#FEF08A';
+      frontCtx.lineWidth = isMobile ? 2.4 : 3.2;
+      frontCtx.globalAlpha = holeAlpha * 0.9;
+      frontCtx.beginPath();
+      frontCtx.arc(0, 0, coreR * 1.14, Math.PI * 1.12, Math.PI * 1.88);
+      frontCtx.stroke();
+
+      // แสงเลนส์ความโน้มถ่วงโค้งใต้ขั้วล่าง
+      frontCtx.strokeStyle = '#A855F7';
+      frontCtx.lineWidth = isMobile ? 4 : 5.5;
+      frontCtx.globalAlpha = holeAlpha * 0.64;
+      frontCtx.beginPath();
+      frontCtx.arc(0, 0, coreR * 1.14, Math.PI * 0.14, Math.PI * 0.86);
+      frontCtx.stroke();
+
+      frontCtx.restore();
+    }
     frontCtx.restore();
 
-    // 1.3 แกนหลุมดำมืดสนิทตรงกลาง + ขอบม่วงเรือง
-    if (coreR > 3) {
+    // 1.3 ครึ่งหลังของวงแหวน Accretion Disk + เศษแสงด้านหลังลูกหลุมดำ
+    if (coreR > 4) {
+      drawAccretionHalfDisk(frontCtx, cx, cy, coreR, tiltRad, tSec, holeAlpha, false, isMobile);
+
       frontCtx.save();
-      const holeGrad = frontCtx.createRadialGradient(cx, cy, coreR * 0.25, cx, cy, coreR * 1.22);
-      holeGrad.addColorStop(0, '#05020C');
-      holeGrad.addColorStop(0.68, '#0D0620');
-      holeGrad.addColorStop(0.88, '#6C3CE9');
-      holeGrad.addColorStop(1, 'rgba(217, 70, 239, 0)');
-      frontCtx.fillStyle = holeGrad;
+      frontCtx.translate(cx, cy);
+      frontCtx.rotate(tiltRad);
+      frontCtx.globalCompositeOperation = 'lighter';
+      for (const sp of diskSparks) {
+        const a = (sp.startAng + tSec * sp.speed) % (Math.PI * 2);
+        if (Math.sin(a) >= 0) continue;
+        const sx = Math.cos(a) * coreR * sp.orbitMul;
+        const sy = Math.sin(a) * coreR * sp.orbitMul * 0.25;
+        drawGlowSprite(frontCtx, sx, sy, sp.size * 1.7, sp.color, holeAlpha * 0.75);
+      }
+      frontCtx.restore();
+
+      // 1.4 ทรงกลม Event Horizon สีดำมืดสนิทมีมิติทรงกลม 3 มิติ + ขอบ Photon Ring คมกริบ
+      frontCtx.save();
+      const sphereGrad = frontCtx.createRadialGradient(
+        cx - coreR * 0.22,
+        cy - coreR * 0.22,
+        coreR * 0.08,
+        cx,
+        cy,
+        coreR
+      );
+      sphereGrad.addColorStop(0, '#020006');
+      sphereGrad.addColorStop(0.76, '#05010E');
+      sphereGrad.addColorStop(0.92, '#1A0738');
+      sphereGrad.addColorStop(1, '#4C1D95');
+
+      frontCtx.fillStyle = sphereGrad;
       frontCtx.beginPath();
-      frontCtx.arc(cx, cy, coreR * 1.22, 0, Math.PI * 2);
+      frontCtx.arc(cx, cy, coreR, 0, Math.PI * 2);
       frontCtx.fill();
 
-      frontCtx.strokeStyle = '#F0ABFC';
-      frontCtx.lineWidth = 2.2;
-      frontCtx.globalAlpha = (1 - collapseP) * 0.9;
+      // ขอบ Photon Ring เรืองแสงรอบทรงกลม
+      frontCtx.globalCompositeOperation = 'lighter';
+      frontCtx.strokeStyle = '#FFFFFF';
+      frontCtx.lineWidth = isMobile ? 2.2 : 2.8;
+      frontCtx.globalAlpha = holeAlpha * 0.96;
       frontCtx.beginPath();
-      frontCtx.arc(cx, cy, coreR * 0.82, 0, Math.PI * 2);
+      frontCtx.arc(cx, cy, coreR * 1.01, 0, Math.PI * 2);
       frontCtx.stroke();
+
+      frontCtx.strokeStyle = '#E879F9';
+      frontCtx.lineWidth = isMobile ? 4.8 : 6.4;
+      frontCtx.globalAlpha = holeAlpha * 0.56;
+      frontCtx.beginPath();
+      frontCtx.arc(cx, cy, coreR * 1.05, 0, Math.PI * 2);
+      frontCtx.stroke();
+      frontCtx.restore();
+
+      // 1.5 ครึ่งหน้าของวงแหวน Accretion Disk พาดผ่านหน้าทรงกลมหลุมดำ!
+      drawAccretionHalfDisk(frontCtx, cx, cy, coreR, tiltRad, tSec, holeAlpha, true, isMobile);
+
+      // เศษแสงพลาสมาและสายฟ้าพาดผ่านหน้าทรงกลม
+      frontCtx.save();
+      frontCtx.translate(cx, cy);
+      frontCtx.rotate(tiltRad);
+      frontCtx.globalCompositeOperation = 'lighter';
+      for (const sp of diskSparks) {
+        const a = (sp.startAng + tSec * sp.speed) % (Math.PI * 2);
+        if (Math.sin(a) < 0) continue;
+        const sx = Math.cos(a) * coreR * sp.orbitMul;
+        const sy = Math.sin(a) * coreR * sp.orbitMul * 0.25;
+        drawGlowSprite(frontCtx, sx, sy, sp.size * 2.1, sp.color, holeAlpha * 0.95);
+      }
+
+      // สายฟ้าแรงโน้มถ่วงฟาดเข้าสู่ขอบหลุมดำ
+      if (elapsed > 220 && elapsed < 1260 && Math.sin(tSec * 29) > 0.2) {
+        const boltA = Math.floor(tSec * 14) * 1.7;
+        const bx0 = Math.cos(boltA) * coreR * 2.7;
+        const by0 = Math.sin(boltA) * coreR * 1.4;
+        const bx1 = Math.cos(boltA + 0.15) * coreR * 1.02;
+        const by1 = Math.sin(boltA + 0.15) * coreR * 1.02;
+        frontCtx.strokeStyle = '#E0F2FE';
+        frontCtx.lineWidth = 2;
+        frontCtx.globalAlpha = holeAlpha * 0.85;
+        frontCtx.beginPath();
+        frontCtx.moveTo(bx0, by0);
+        frontCtx.lineTo((bx0 + bx1) * 0.52 + 12, (by0 + by1) * 0.48 - 10);
+        frontCtx.lineTo(bx1, by1);
+        frontCtx.stroke();
+      }
       frontCtx.restore();
     }
   }
 
-  // 1.4 ไพ่ทุกคน + ไพ่จากกองจั่วพุ่งโค้งเกลียวถูกกลืนลงหลุมดำ (120 - 1180ms)
+  // 1.6 ไพ่ทุกคน + ไพ่จากกองจั่วถูกแรงโน้มถ่วงยืดบิด (Spaghettification) ดูดหายลงหลุมดำ
   const cardW = isMobile ? 38 : 48;
   const cardH = isMobile ? 54 : 68;
 
-  if (elapsed >= 100 && elapsed <= 1200) {
-    const p = Math.min(1, (elapsed - 100) / 1060);
+  if (elapsed >= 120 && elapsed <= 1340) {
+    const p = Math.min(1, (elapsed - 120) / 1180);
     const eased = easeInCubic(p);
 
     for (const act of actors) {
       const src = resolveAnchor(act.srcSelector, window.innerWidth * 0.5, act.fallbackY, now);
-      const ctrlX = (src.x + cx) / 2 + act.curveSign * (isMobile ? 76 : 115);
-      const ctrlY = (src.y + cy) / 2 - 48;
+      const ctrlX = (src.x + cx) / 2 + act.curveSign * (isMobile ? 84 : 130);
+      const ctrlY = (src.y + cy) / 2 - 52;
 
       const bx = quadBezier(src.x, ctrlX, cx, eased);
       const by = quadBezier(src.y, ctrlY, cy, eased);
-      const swirlR = Math.sin(p * Math.PI) * 32 * (1 - p);
-      const x = bx + Math.cos(p * 11 + act.idx) * swirlR;
-      const y = by + Math.sin(p * 11 + act.idx) * swirlR;
+      const swirlR = Math.sin(p * Math.PI) * 38 * (1 - p);
+      const x = bx + Math.cos(p * 12 + act.idx) * swirlR;
+      const y = by + Math.sin(p * 12 + act.idx) * swirlR;
 
-      const scale = Math.max(0.14, 1.02 - eased * 0.88);
+      const angleToCenter = Math.atan2(cy - y, cx - x);
+      const scale = Math.max(0.12, 1.04 - eased * 0.9);
+      const stretchX = 1 + eased * 1.35;
+      const squashY = Math.max(0.32, 1 - eased * 0.55);
       const alpha = p > 0.88 ? (1 - p) / 0.12 : 1;
 
       frontCtx.save();
       frontCtx.globalCompositeOperation = 'lighter';
-      drawGlowSprite(frontCtx, x, y, cardW * 0.88 * scale, '#D946EF', alpha * 0.68, '#FFFFFF');
+      drawGlowSprite(frontCtx, x, y, cardW * 0.95 * scale, '#D946EF', alpha * 0.72, '#FFFFFF');
       frontCtx.restore();
 
-      drawRuneCard(frontCtx, x, y, cardW * scale, cardH * scale, 'black_hole', alpha, p * 5.2, 1);
+      drawRuneCard(
+        frontCtx,
+        x,
+        y,
+        cardW * scale,
+        cardH * scale,
+        'black_hole',
+        alpha,
+        angleToCenter,
+        stretchX,
+        squashY
+      );
     }
 
-    // ไพ่จากกองจั่ว 2 ใบถูกดูดลงหลุมมายำรวมด้วย
     for (let d = 0; d < 2; d += 1) {
-      const dp = Math.max(0, Math.min(1, (elapsed - 240 - d * 120) / 760));
+      const dp = Math.max(0, Math.min(1, (elapsed - 260 - d * 130) / 860));
       if (dp <= 0 || dp >= 1) continue;
       const de = easeInCubic(dp);
-      const dx = quadBezier(deckPos.x, deckPos.x + (d === 0 ? -48 : 48), cx, de);
-      const dy = quadBezier(deckPos.y, deckPos.y - 46, cy, de);
-      const sc = Math.max(0.16, 0.86 - de * 0.7);
-      drawRuneCard(frontCtx, dx, dy, cardW * sc, cardH * sc, 'black_hole', 1 - de * 0.6, -dp * 4.5, 1);
+      const dx = quadBezier(deckPos.x, deckPos.x + (d === 0 ? -56 : 56), cx, de);
+      const dy = quadBezier(deckPos.y, deckPos.y - 52, cy, de);
+      const sc = Math.max(0.14, 0.88 - de * 0.72);
+      drawRuneCard(frontCtx, dx, dy, cardW * sc, cardH * sc, 'black_hole', 1 - de * 0.6, -dp * 5, 1 + de * 0.9, 1 - de * 0.4);
     }
   }
 
   // =========================================================================
-  // เฟส 2: ระเบิดแสงจากหลุมดำ (1220 - 1680ms)
+  // เฟส 2: ซูเปอร์โนวาระเบิดแสงจากใจกลางหลุมดำ (1360 - 1880ms)
   // =========================================================================
-  if (elapsed >= 1220 && elapsed <= 1680) {
-    const bp = (elapsed - 1220) / 460;
+  if (elapsed >= 1360 && elapsed <= 1880) {
+    const bp = (elapsed - 1360) / 520;
     const be = easeOutQuart(bp);
 
     frontCtx.save();
     frontCtx.globalCompositeOperation = 'lighter';
 
-    drawCrispFlashBlink(frontCtx, cx, cy, Math.min(1, bp * 1.15), 175, '#6C3CE9', '#E879F9');
+    drawCrispFlashBlink(frontCtx, cx, cy, Math.min(1, bp * 1.15), isMobile ? 190 : 250, '#7C3AED', '#F0ABFC');
 
-    // คลื่นกระแทก 2 ชั้น
-    frontCtx.strokeStyle = '#E879F9';
-    frontCtx.lineWidth = (1 - bp) * 7.5;
-    frontCtx.globalAlpha = (1 - bp) * 0.92;
+    frontCtx.strokeStyle = '#F0ABFC';
+    frontCtx.lineWidth = (1 - bp) * 9;
+    frontCtx.globalAlpha = (1 - bp) * 0.95;
     frontCtx.beginPath();
-    frontCtx.arc(cx, cy, 18 + be * (isMobile ? 165 : 230), 0, Math.PI * 2);
+    frontCtx.arc(cx, cy, 22 + be * (isMobile ? 210 : 300), 0, Math.PI * 2);
     frontCtx.stroke();
 
     frontCtx.strokeStyle = '#7DD3FC';
-    frontCtx.lineWidth = (1 - bp) * 4;
-    frontCtx.globalAlpha = (1 - bp) * 0.8;
+    frontCtx.lineWidth = (1 - bp) * 4.5;
+    frontCtx.globalAlpha = (1 - bp) * 0.85;
     frontCtx.beginPath();
-    frontCtx.arc(cx, cy, 10 + be * (isMobile ? 120 : 170), 0, Math.PI * 2);
+    frontCtx.arc(cx, cy, 12 + be * (isMobile ? 155 : 225), 0, Math.PI * 2);
     frontCtx.stroke();
 
     for (const sp of burstSparks) {
       const sx = cx + sp.dx * easeOutCubic(bp);
       const sy = cy + sp.dy * easeOutCubic(bp);
-      drawGlowSprite(frontCtx, sx, sy, sp.size * (1.8 - bp * 0.7), sp.color, (1 - bp) * 0.95);
+      drawGlowSprite(frontCtx, sx, sy, sp.size * (2 - bp * 0.8), sp.color, (1 - bp) * 0.96);
     }
 
     frontCtx.restore();
   }
 
   // =========================================================================
-  // เฟส 3: หลุมดำคายไพ่สุ่มใหม่พุ่งโค้งกลับเข้ามือทุกคน (1320 - 2320ms)
+  // เฟส 3: หลุมดำคายไพ่สุ่มใหม่พุ่งโค้งกลับเข้ามือทุกคน (1480 - 2540ms)
   // =========================================================================
-  if (elapsed >= 1320) {
+  if (elapsed >= 1480) {
     frontCtx.save();
     frontCtx.globalCompositeOperation = 'lighter';
 
     for (const act of actors) {
       const dst = resolveAnchor(act.dstSelector, window.innerWidth * 0.5, act.fallbackY, now);
-      const ctrlX = (cx + dst.x) / 2 - act.curveSign * (isMobile ? 64 : 102);
-      const ctrlY = (cy + dst.y) / 2 - 48;
+      const ctrlX = (cx + dst.x) / 2 - act.curveSign * (isMobile ? 68 : 110);
+      const ctrlY = (cy + dst.y) / 2 - 50;
 
-      if (elapsed <= 1940) {
-        const p = Math.min(1, (elapsed - 1320) / 620);
+      if (elapsed <= 2140) {
+        const p = Math.min(1, (elapsed - 1480) / 660);
         const headT = easeOutCubic(p);
         const tailT = easeOutCubic(Math.max(0, p - 0.42));
 
-        // ลำแสงม่วง-ฟ้าพุ่งนำไพ่ใหม่คืนมือ
-        frontCtx.strokeStyle = '#D946EF';
-        frontCtx.lineWidth = 6.5;
+        frontCtx.strokeStyle = '#E879F9';
+        frontCtx.lineWidth = 7;
         frontCtx.lineCap = 'round';
-        frontCtx.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+        frontCtx.globalAlpha = Math.sin(p * Math.PI) * 0.92;
         frontCtx.beginPath();
         const segs = 10;
         for (let s = 0; s <= segs; s += 1) {
@@ -611,23 +791,34 @@ export function renderRuneBlackHoleEffect(
         const hy = quadBezier(cy, ctrlY, dst.y, headT);
         const sc = 0.45 + headT * 0.55;
 
-        drawGlowSprite(frontCtx, hx, hy, 28 * sc, '#7DD3FC', 0.92, '#FFFFFF');
-        drawStarSprite(frontCtx, hx, hy, 22 * sc, '#FFFFFF', 0.96, p * 6);
+        drawGlowSprite(frontCtx, hx, hy, 30 * sc, '#7DD3FC', 0.94, '#FFFFFF');
+        drawStarSprite(frontCtx, hx, hy, 24 * sc, '#FFFFFF', 0.98, p * 6.5);
         frontCtx.restore();
 
-        drawRuneCard(frontCtx, hx, hy, cardW * sc, cardH * sc, 'black_hole', p > 0.86 ? (1 - p) / 0.14 : 0.95, (1 - p) * 2.2, 1);
+        drawRuneCard(
+          frontCtx,
+          hx,
+          hy,
+          cardW * sc,
+          cardH * sc,
+          'black_hole',
+          p > 0.86 ? (1 - p) / 0.14 : 0.96,
+          (1 - p) * 2.4,
+          1,
+          1
+        );
 
         frontCtx.save();
         frontCtx.globalCompositeOperation = 'lighter';
       }
 
-      if (elapsed >= 1860 && elapsed <= 2320) {
+      if (elapsed >= 2060 && elapsed <= 2540) {
         drawCrispFlashBlink(
           frontCtx,
           dst.x,
           dst.y,
-          (elapsed - 1860) / 460,
-          90,
+          (elapsed - 2060) / 480,
+          96,
           '#6C3CE9',
           '#7DD3FC'
         );

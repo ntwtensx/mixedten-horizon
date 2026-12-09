@@ -1362,3 +1362,96 @@ body,
   will-change: transform, opacity;
   animation: astralAuraPulse 2.4s ease-in-out infinite;
 }
+
+/* =====================================================================
+ * ฉากพื้นหลังหลุมดำมืดสนิทและหมุนวน (Black Hole Void Sky — GPU-Only 60 FPS)
+ * ===================================================================== */
+@keyframes blackHoleSkySwirlCW {
+  0% {
+    transform: rotate(0deg) scale(1.12);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.22);
+  }
+  100% {
+    transform: rotate(360deg) scale(1.12);
+  }
+}
+
+@keyframes blackHoleSkySwirlCCW {
+  0% {
+    transform: rotate(360deg) scale(1.06);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.18);
+  }
+  100% {
+    transform: rotate(0deg) scale(1.06);
+  }
+}
+
+@keyframes blackHoleGravityImplode {
+  0% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(0.18);
+    opacity: 0;
+  }
+}
+
+.blackhole-sky-void {
+  background:
+    radial-gradient(circle at 50% 44%, rgba(16, 4, 34, 0.88) 0%, rgba(10, 5, 22, 0.92) 44%, rgba(4, 2, 10, 0.97) 100%);
+}
+
+.blackhole-sky-swirl-outer {
+  background:
+    conic-gradient(
+      from 0deg at 50% 44%,
+      transparent 0deg,
+      rgba(108, 60, 233, 0.34) 36deg,
+      transparent 82deg,
+      rgba(217, 70, 239, 0.28) 136deg,
+      transparent 190deg,
+      rgba(56, 189, 248, 0.22) 238deg,
+      transparent 292deg,
+      rgba(126, 34, 206, 0.36) 334deg,
+      transparent 360deg
+    );
+  will-change: transform;
+  animation: blackHoleSkySwirlCW 6.2s linear infinite;
+}
+
+.blackhole-sky-swirl-inner {
+  background:
+    conic-gradient(
+      from 90deg at 50% 44%,
+      transparent 0deg,
+      rgba(240, 171, 252, 0.26) 44deg,
+      transparent 110deg,
+      rgba(99, 102, 241, 0.32) 185deg,
+      transparent 255deg,
+      rgba(192, 38, 211, 0.28) 318deg,
+      transparent 360deg
+    );
+  will-change: transform;
+  animation: blackHoleSkySwirlCCW 3.8s linear infinite;
+}
+
+.blackhole-sky-gravity-ring {
+  border: 2px solid rgba(217, 70, 239, 0.42);
+  box-shadow: 0 0 24px rgba(108, 60, 233, 0.45), inset 0 0 24px rgba(56, 189, 248, 0.24);
+  will-change: transform, opacity;
+  animation: blackHoleGravityImplode 2.2s cubic-bezier(0.55, 0.06, 0.68, 0.19) infinite;
+}
+
+/* ฉากพื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะ (ไม่ระบุตัวผู้ส่องหรือเป้าหมาย) */
+.astral-presence-veil {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(28, 16, 64, 0.32) 0%, rgba(12, 8, 28, 0.66) 66%, rgba(6, 4, 16, 0.84) 100%);
+}

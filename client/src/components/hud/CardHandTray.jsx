@@ -11,6 +11,7 @@ import {
   VolumeX
 } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import RuneIcon from '../utils/RuneIcon';
 import CardLightAssembly from '../vfx/CardLightAssembly';
 import RuneSlotBar from './RuneSlotBar';
 import {
@@ -498,7 +499,7 @@ export default function CardHandTray({
                       >
                         <div className="rune-morph-sigil absolute w-[86%] aspect-square rounded-full border-2 border-dashed border-white/55" />
                         <span className="relative z-10 text-xl sm:text-3xl leading-none drop-shadow-[0_0_10px_rgba(255,255,255,0.85)]">
-                          {morphRune.icon}
+                          <RuneIcon type={morphRune.type} size={32} className="w-6 h-6 sm:w-9 sm:h-9" />
                         </span>
                         <span className="relative z-10 mt-1 px-1.5 py-0.5 rounded-full bg-black/45 text-[#FFFDF9] text-[7px] sm:text-[9px] font-black tracking-wide whitespace-nowrap border border-white/30">
                           รูนลับ!
@@ -520,7 +521,7 @@ export default function CardHandTray({
                           boxShadow: `0 0 18px ${stormSuitMeta.sparkColor}75`
                         }}
                       >
-                        <span className="text-sm sm:text-base animate-spin leading-none">🌪️</span>
+                        <RuneIcon type="tornado" size={18} className="animate-spin" />
                         <BerryIcon suit={activeStormVisual.suit} size={18} className="opacity-70" />
                         <span
                           className="text-[8px] sm:text-[9px] font-extrabold leading-none"

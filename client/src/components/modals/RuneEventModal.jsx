@@ -10,6 +10,7 @@ import {
   Lock
 } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import RuneIcon from '../utils/RuneIcon';
 import { SUIT_META, isGoldenWildCard } from '../utils/cardHelpers';
 import { playCeramicTap } from '../utils/soundEngine';
 
@@ -109,7 +110,7 @@ export default function RuneEventModal({
                 >
                   <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <span className="text-base sm:text-lg leading-none shrink-0">
-                      {isCarousel ? '🌀' : '🕳️'}
+                      <RuneIcon type={activeType} size={22} className="shrink-0 drop-shadow-sm" />
                     </span>
                     <span className="text-[11px] sm:text-sm font-extrabold tracking-tight truncate">
                       {isCarousel
@@ -274,7 +275,7 @@ export default function RuneEventModal({
                 <div className="rounded-[20px] bg-[#FFFDF9]/95 backdrop-blur-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-xl leading-none shrink-0 animate-spin">
-                      {isCarousel ? '🌀' : '🕳️'}
+                      <RuneIcon type={activeType} size={22} className="shrink-0 drop-shadow-sm" />
                     </span>
                     <div className="text-left min-w-0">
                       <p className="text-xs sm:text-sm font-extrabold text-[#3B312B] truncate">

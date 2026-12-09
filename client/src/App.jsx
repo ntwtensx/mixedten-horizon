@@ -20,6 +20,7 @@ import RainbowBurnBanner from './components/modals/RainbowBurnBanner';
 import BerryStormBanner from './components/modals/BerryStormBanner';
 import RuneEventModal from './components/modals/RuneEventModal';
 import AstralPeekOverlay from './components/modals/AstralPeekOverlay';
+import AstralPresenceBg from './components/vfx/AstralPresenceBg';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
 import {
   initAudioUnlock,
@@ -107,6 +108,7 @@ export default function App() {
   const [recentRuneId, setRecentRuneId] = useState(null);
   const [secretRuneCardReveal, setSecretRuneCardReveal] = useState(null);
   const [peekSession, setPeekSession] = useState(null);
+  const [astralPresence, setAstralPresence] = useState(null);
   const [privateRuneResult, setPrivateRuneResult] = useState(null);
   const [runeBusy, setRuneBusy] = useState(false);
 
@@ -323,6 +325,7 @@ export default function App() {
         setSecretRuneCardReveal(null);
         setRecentRuneId(null);
         setPeekSession(null);
+        setAstralPresence(null);
         setPrivateRuneResult(null);
         setRuneState({
           bag: [],
@@ -419,6 +422,7 @@ export default function App() {
         );
       } else if (!payload.peekSession) {
         setPeekSession(null);
+        setAstralPresence(null);
       }
     });
 
@@ -447,10 +451,26 @@ export default function App() {
       runeTimersRef.current.push(tMorph, tPop);
     });
 
+    // พื้นหลังดวงตาพิศวงแบบไม่ระบุตัวตนสำหรับทุกคนบนโต๊ะ (ไม่รู้ว่าใครส่องหรือใครกำลังโดนดู)
+    socket.on('rune:astral_presence', (payload) => {
+      if (!payload) return;
+      const pid = payload.id || `ap_${Date.now()}`;
+      const durationMs = Math.max(3000, Number(payload.durationMs) || 6000);
+      setAstralPresence({
+        id: pid,
+        intensity: payload.intensity || 'watching'
+      });
+
+      const tAp = setTimeout(() => {
+        setAstralPresence((curr) => (curr?.id === pid ? null : curr));
+      }, durationMs);
+      runeTimersRef.current.push(tAp);
+    });
     // เปิดมิติพิศวงเนตรคริสตัลส่องมือ (ลับ 100% ไม่พักจั่ว ไม่มีใครรู้ว่าใครโดนส่อง)
     socket.on('rune:peek_session', (session) => {
       if (!session) {
         setPeekSession(null);
+        setAstralPresence(null);
         return;
       }
       dismissedPeekIdsRef.current.delete(session.id);
@@ -850,6 +870,7 @@ export default function App() {
     setSecretRuneCardReveal(null);
     setRecentRuneId(null);
     setPeekSession(null);
+        setAstralPresence(null);
     setPrivateRuneResult(null);
     setRuneState({
       bag: [],
@@ -1146,6 +1167,33 @@ export default function App() {
           );
         })()}
       </AnimatePresence>
+
+      {/* ฉากพื้นหลังหลุมดำมืดสนิทและหมุนวน (z-[3] หลังหลุมดำ 3D และโต๊ะ) */}
+      <AnimatePresence>
+        {activeRuneEvent?.type === 'black_hole' && (
+          <motion.div
+            key={`bh-sky-${activeRuneEvent.id}`}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.55, ease: 'easeInOut' }}
+            className="fixed inset-0 z-[3] pointer-events-none overflow-hidden flex items-center justify-center"
+          >
+            <div className="blackhole-sky-void absolute inset-0" />
+            <div className="blackhole-sky-swirl-outer absolute -inset-[35%]" />
+            <div className="blackhole-sky-swirl-inner absolute -inset-[25%]" />
+            <div className="blackhole-sky-gravity-ring absolute w-[360px] h-[360px] sm:w-[580px] sm:h-[580px] rounded-full" />
+            <div
+              className="blackhole-sky-gravity-ring absolute w-[360px] h-[360px] sm:w-[580px] sm:h-[580px] rounded-full"
+              style={{ animationDelay: '1.1s' }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* พื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะเมื่อมีคนเปิดเนตรคริสตัล (ไม่ระบุตัวตน) */}
+      <AstralPresenceBg presence={astralPresence} />
 
       {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
       <AnimatePresence>

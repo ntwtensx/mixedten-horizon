@@ -102,6 +102,12 @@ function emitActivatedPeeks(activatedPeeks) {
     }
     emitPrivateRuneState(item.playerId);
   }
+  // ส่งสัญญาณพื้นหลังดวงตาพิศวงให้ทุกคนบนโต๊ะโดยไม่เปิดเผยผู้ร่ายหรือเป้าหมายใดๆ
+  io.emit('rune:astral_presence', {
+    id: `ap_open_${Date.now()}`,
+    intensity: 'watching',
+    durationMs: 7500
+  });
 }
 
 function syncAllPrivateHands() {
@@ -460,6 +466,13 @@ io.on('connection', async (socket) => {
         io.to(sid).emit('rune:peek_session', session);
       }
       emitPrivateRuneState(playerId);
+
+      // กระตุ้นพื้นหลังดวงตาพิศวงให้เข้มข้นขึ้น 5.5 วิ ทุกคนเห็นแค่ดวงตา แต่ไม่รู้ว่าใครส่องใคร
+      io.emit('rune:astral_presence', {
+        id: `ap_peek_${Date.now()}`,
+        intensity: 'intense',
+        durationMs: 5600
+      });
 
       if (typeof ack === 'function') {
         ack({ ok: true, session });

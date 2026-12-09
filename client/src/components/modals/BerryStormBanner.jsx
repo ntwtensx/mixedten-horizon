@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Wind, ArrowRight, Sparkles } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import RuneIcon from '../utils/RuneIcon';
 import { SUIT_META } from '../utils/cardHelpers';
 
 function MiniStormCard({ card }) {
@@ -65,7 +66,7 @@ export default function BerryStormBanner({ stormInfo }) {
                   <span>
                     {isRevealed
                       ? `พายุสงบ! สลับไพ่${stormInfo.fruitName}เรียบร้อย`
-                      : `🌪️ พายุทอนาโด${stormInfo.fruitName}กำลังโหมกระหน่ำ!`}
+                      : `พายุทอนาโด${stormInfo.fruitName}กำลังโหมกระหน่ำ!`}
                   </span>
                   <Sparkles
                     className="w-3.5 h-3.5 shrink-0"
@@ -110,7 +111,7 @@ export default function BerryStormBanner({ stormInfo }) {
                       <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-2 flex items-center justify-center gap-2.5 flex-wrap">
                         <div className="flex flex-col items-center gap-1">
                           <span className="px-2 py-0.5 rounded-full bg-[#FCE8E4] text-[#C95B49] text-[9px] font-extrabold">
-                            🌪️ ลอยขึ้นพายุ ({stormInfo.oldCards.length})
+                            ลอยขึ้นพายุ ({stormInfo.oldCards.length})
                           </span>
                           <div className="flex items-center gap-1">
                             {stormInfo.oldCards.map((c) => (

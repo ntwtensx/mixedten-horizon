@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, Sparkles, Clock, X } from 'lucide-react';
 import AvatarBadge from '../utils/AvatarBadge';
 import BerryIcon from '../utils/BerryIcon';
+import RuneIcon from '../utils/RuneIcon';
 import { SUIT_META, getNeededRankLabel, isGoldenWildCard } from '../utils/cardHelpers';
 import { playCeramicTap } from '../utils/soundEngine';
 
@@ -225,7 +226,7 @@ export default function AstralPeekOverlay({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#38BDF8] to-[#7C3AED] flex items-center justify-center shadow-lg border border-white/30 shrink-0">
-                      <Eye className="w-5 h-5 text-white animate-pulse" />
+                      <RuneIcon type="astral_peek" size={26} className="animate-pulse drop-shadow-sm" />
                     </div>
                     <div className="text-left">
                       <h3 className="text-sm sm:text-base font-extrabold tracking-tight flex items-center gap-1.5">
