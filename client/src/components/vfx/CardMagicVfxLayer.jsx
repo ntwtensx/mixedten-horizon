@@ -1277,6 +1277,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     triggerBerryStorm({
       suit = 'hearts',
       participants = [],
+      discardCount = 0,
       mySeatIndex = -1,
       myNewCardIds = []
     } = {}) {
@@ -1285,6 +1286,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         createBerryStormEffect({
           suit,
           participants,
+          discardCount,
           mySeatIndex,
           myNewCardIds,
           isMobile: mobileRef.current

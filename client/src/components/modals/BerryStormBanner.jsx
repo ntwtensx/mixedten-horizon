@@ -76,7 +76,7 @@ export default function BerryStormBanner({ stormInfo }) {
                 {!isRevealed ? (
                   <div className="space-y-2">
                     <p className="text-[11px] font-semibold text-[#D6DDF2] leading-snug">
-                      {stormInfo.triggeredByAvatar} {stormInfo.triggeredByName} ปลุกพายุหมุนยักษ์! กำลังกวาดไพ่{stormInfo.fruitName}ทั้งโต๊ะ{' '}
+                      {stormInfo.triggeredByAvatar} {stormInfo.triggeredByName} ปลุกพายุหมุนยักษ์! กำลังกวาดไพ่{stormInfo.fruitName}ทั้งมือและกองทิ้งรวม{' '}
                       <span className="font-extrabold text-white">
                         {stormInfo.totalCardsScrambled || 0} ใบ
                       </span>{' '}
@@ -103,7 +103,7 @@ export default function BerryStormBanner({ stormInfo }) {
                     className="space-y-2"
                   >
                     <p className="text-[11px] font-semibold text-[#5B4D42] leading-snug">
-                      อนูเวทส่งไพ่{stormInfo.fruitName}ที่ยำสุ่มแล้ว ({stormInfo.totalCardsScrambled || 0} ใบ) กลับเข้ามือทุกคนตามจำนวนเดิมครบแล้ว!
+                      อนูเวทส่งไพ่{stormInfo.fruitName}ที่ยำสุ่มแล้ว ({stormInfo.totalCardsScrambled || 0} ใบ{stormInfo.discardScrambledCount ? ` • รวมกองทิ้ง ${stormInfo.discardScrambledCount} ใบ` : ''}) คืนเข้ามือและกองทิ้งตามจำนวนเดิมครบแล้ว!
                     </p>
 
                     {hasMyCards ? (

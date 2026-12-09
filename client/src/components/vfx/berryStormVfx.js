@@ -61,6 +61,7 @@ function quadBezier(p0, p1, p2, t) {
 export function createBerryStormEffect({
   suit = 'hearts',
   participants = [],
+  discardCount = 0,
   mySeatIndex = -1,
   myNewCardIds = [],
   isMobile = false
@@ -118,8 +119,10 @@ export function createBerryStormEffect({
     color: i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? theme.colorB : theme.colorA
   }));
 
-  // การ์ดเบอร์รี่ทุกใบของทุกคนตามจำนวนจริง
-  const totalCardCount = participants.reduce((s, x) => s + Math.max(0, Number(x.count) || 0), 0);
+  // การ์ดเบอร์รี่ทุกใบจากมือทุกคน + การ์ดเบอร์รี่จากกองทิ้ง
+  const visualDiscardTokens = Math.min(Math.max(0, Number(discardCount) || 0), isMobile ? 6 : 10);
+  const totalCardCount =
+    participants.reduce((s, x) => s + Math.max(0, Number(x.count) || 0), 0) + visualDiscardTokens;
   const cardTokens = [];
   let globalIdx = 0;
 
@@ -143,10 +146,30 @@ export function createBerryStormEffect({
         orbitHeight: -36 + (globalIdx % 4) * 24,
         orbitSpeed: 2.55 * Math.PI,
         curveSign: globalIdx % 2 === 0 ? 1 : -1,
-        returnDelay: Math.min(220, globalIdx * 34)
+        returnDelay: Math.min(220, globalIdx * 30)
       });
       globalIdx += 1;
     }
+  }
+
+  for (let d = 0; d < visualDiscardTokens; d += 1) {
+    cardTokens.push({
+      id: globalIdx,
+      seatIndex: -1,
+      isMe: false,
+      fromDiscard: true,
+      sourceSelector: '[data-vfx-anchor="discard"]',
+      returnSelector: '[data-vfx-anchor="discard"]',
+      fallbackX: window.innerWidth * 0.55,
+      fallbackY: window.innerHeight * 0.42,
+      orbitPhase: (globalIdx * Math.PI * 2) / Math.max(1, totalCardCount),
+      orbitRadiusScale: 0.62 + (d % 3) * 0.14,
+      orbitHeight: -28 + (d % 4) * 22,
+      orbitSpeed: 2.65 * Math.PI,
+      curveSign: globalIdx % 2 === 0 ? 1 : -1,
+      returnDelay: Math.min(220, globalIdx * 30)
+    });
+    globalIdx += 1;
   }
 
   // สะเก็ดอนูเวทตอนระเบิดสลายเหนือโต๊ะ

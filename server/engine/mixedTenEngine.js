@@ -426,8 +426,10 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
   );
 
   const records = [];
+  const discardSlots = [];
   const stormPool = [];
 
+  // 1) เก็บไพ่เบอร์รี่ชนิดนั้นทุกใบจากมือของผู้เล่นทุกคน
   for (const s of activeSeats) {
     const hand = room.hands[s.playerId] || [];
     const matchedIndices = [];
@@ -454,7 +456,19 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
     }
   }
 
-  // ยำสุ่มไพ่เบอร์รี่ชนิดนั้นทั้งหมดเข้าด้วยกันแบบสุ่มแท้
+  // 2) เก็บไพ่เบอร์รี่ชนิดนั้นทั้งหมดในกองทิ้งมาร่วมยำสุ่มด้วย
+  room.discardPile.forEach((card, pileIdx) => {
+    if (card.suit === targetSuit) {
+      discardSlots.push({
+        pileIdx,
+        discardedByPlayerId: card.discardedByPlayerId,
+        discardedBySeatIndex: card.discardedBySeatIndex
+      });
+      stormPool.push({ id: card.id, rank: card.rank, suit: card.suit });
+    }
+  });
+
+  // 3) ยำสุ่มรวมทั้งมือทุกคนและกองทิ้งแบบสุ่มแท้ แล้วแจกคืนตามจำนวนเดิมเป๊ะ
   const shuffledPool = shuffleArray(stormPool);
   let cursor = 0;
 
@@ -469,10 +483,21 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
     rec.seat.cardCount = hand.length;
   }
 
+  for (const slot of discardSlots) {
+    const replacement = shuffledPool[cursor];
+    cursor += 1;
+    room.discardPile[slot.pileIdx] = {
+      ...replacement,
+      discardedByPlayerId: slot.discardedByPlayerId,
+      discardedBySeatIndex: slot.discardedBySeatIndex
+    };
+  }
+
   syncSeatGoldenFlags();
 
   const stormId = makeActionId('storm');
   const fruitName = BERRY_LABEL[targetSuit] || 'เบอร์รี่';
+  const discardScrambledCount = discardSlots.length;
   const participants = records.map((r) => ({
     seatIndex: r.seatIndex,
     name: r.name,
@@ -487,21 +512,23 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
     triggeredByName: triggerSeat.name,
     triggeredByAvatar: triggerSeat.avatar,
     count: r.oldCards.length,
+    discardScrambledCount,
     totalCardsScrambled: stormPool.length,
     oldCards: r.oldCards,
     newCards: r.newCards
   }));
 
-  const summaryText =
-    participants.length > 0
-      ? participants.map((p) => `${p.name} (${p.count} ใบ)`).join(' • ')
-      : 'ไม่มีไพ่ชนิดนี้ในมือใคร';
+  const summaryParts = participants.map((p) => `${p.name} (${p.count} ใบ)`);
+  if (discardScrambledCount > 0) {
+    summaryParts.push(`กองทิ้ง (${discardScrambledCount} ใบ)`);
+  }
+  const summaryText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'ไม่มีไพ่ชนิดนี้';
 
   await pushActivityLog({
     type: 'system',
     actorName: triggerSeat.name,
     actorAvatar: '🌪️',
-    message: `🌪️ พายุหมุน${fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${fruitName}ทั้งหมด ${stormPool.length} ใบคืนตามจำนวนเดิม (${summaryText})`,
+    message: `🌪️ พายุทอนาโด${fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${fruitName}ทั้งมือและกองทิ้งรวม ${stormPool.length} ใบคืนตามจำนวนเดิม (${summaryText})`,
     accent: BERRY_COLORS[targetSuit]?.colorA || '#D94B5A'
   });
 
@@ -512,6 +539,7 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
       fruitName,
       triggeredByName: triggerSeat.name,
       triggeredByAvatar: triggerSeat.avatar,
+      discardScrambledCount,
       totalCardsScrambled: stormPool.length,
       participants
     },
@@ -1291,7 +1319,7 @@ export async function performDiscardCard(playerId, cardId) {
     privateBerryStormPayloads,
     log,
     toastText: berryStormEvent
-      ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${berryStormEvent.fruitName}ทุกคน ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
+      ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${berryStormEvent.fruitName}ทั้งมือและกองทิ้งรวม ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
       : `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
   };
 }

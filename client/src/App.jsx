@@ -419,6 +419,7 @@ export default function App() {
         fruitName: payload?.fruitName || 'เบอร์รี่',
         triggeredByName: payload?.triggeredByName || '',
         triggeredByAvatar: payload?.triggeredByAvatar || '🌪️',
+        discardScrambledCount: payload?.discardScrambledCount || 0,
         totalCardsScrambled: payload?.totalCardsScrambled || 0,
         participants: payload?.participants || []
       };
@@ -450,6 +451,7 @@ export default function App() {
         vfxRef.current?.triggerBerryStorm({
           suit: stormObj.suit,
           participants: stormObj.participants,
+          discardCount: stormObj.discardScrambledCount,
           mySeatIndex: mySeatIndexRef.current,
           myNewCardIds
         });
