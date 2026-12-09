@@ -427,7 +427,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
 
       const active = [];
       for (const fx of effectsRef.current) {
-        const elapsed = now - fx.startTime;
+        const elapsed = Math.max(0, now - fx.startTime);
         if (elapsed > fx.duration) continue;
 
         if (fx.kind === 'instant_flash') {

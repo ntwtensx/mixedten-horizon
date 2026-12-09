@@ -52,17 +52,20 @@ const fairyCardSpriteCache = new Map();
 const blessingMiniCardCache = new Map();
 
 function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3);
+  const x = Math.max(0, Math.min(1, t));
+  return 1 - Math.pow(1 - x, 3);
 }
 
 function easeOutBack(t) {
+  const x = Math.max(0, Math.min(1, t));
   const c1 = 1.70158;
   const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
 function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const x = Math.max(0, Math.min(1, t));
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 function quadBezier(p0, p1, p2, t) {
@@ -558,10 +561,11 @@ export function renderBerryFairyEffect(
   // 1) การ์ดนางฟ้าเด้งพลิกจากกองจั่วกลางโต๊ะพร้อมวงแหวนพร (0 - 900ms)
   // =========================================================================
   if (elapsed <= 920) {
-    const liftP = easeOutBack(Math.min(1, elapsed / 360));
+    const safeElapsed = Math.max(0, elapsed);
+    const liftP = Math.max(0.01, easeOutBack(Math.max(0, Math.min(1, safeElapsed / 360))));
     const cardFade = elapsed > 620 ? Math.max(0, 1 - (elapsed - 620) / 280) : 1;
-    const cx = deckPos.x + (cardShowX - deckPos.x) * Math.min(1, liftP);
-    const cy = deckPos.y + (cardShowY - deckPos.y) * Math.min(1, liftP);
+    const cx = deckPos.x + (cardShowX - deckPos.x) * Math.max(0.01, Math.max(0.01, Math.min(1, liftP)));
+    const cy = deckPos.y + (cardShowY - deckPos.y) * Math.max(0.01, Math.max(0.01, Math.min(1, liftP)));
     const flipX =
       elapsed < 240
         ? Math.max(0.18, Math.abs(Math.cos(((240 - elapsed) / 240) * Math.PI * 0.5)))
@@ -573,7 +577,7 @@ export function renderBerryFairyEffect(
       frontCtx,
       cx,
       cy,
-      (isMobile ? 105 : 148) * Math.min(1, liftP),
+      (isMobile ? 105 : 148) * Math.max(0.01, Math.max(0.01, Math.min(1, liftP))),
       theme.colorB,
       cardFade * 0.88,
       '#FFFFFF'
@@ -586,8 +590,8 @@ export function renderBerryFairyEffect(
     frontCtx.ellipse(
       deckPos.x,
       deckPos.y,
-      (isMobile ? 52 : 74) * Math.min(1, liftP),
-      (isMobile ? 22 : 30) * Math.min(1, liftP),
+      (isMobile ? 52 : 74) * Math.max(0.01, Math.max(0.01, Math.min(1, liftP))),
+      (isMobile ? 22 : 30) * Math.max(0.01, Math.max(0.01, Math.min(1, liftP))),
       0,
       0,
       Math.PI * 2
