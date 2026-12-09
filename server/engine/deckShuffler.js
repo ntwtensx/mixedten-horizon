@@ -1,5 +1,14 @@
 import { randomInt } from 'node:crypto';
 
+export function isDeckSpecialEventCard(card) {
+  return Boolean(
+    card &&
+      (card.type === 'rainbow_burn' ||
+        card.type === 'berry_witch' ||
+        card.type === 'berry_fairy')
+  );
+}
+
 export function cryptoShuffle(list) {
   const arr = [...list];
   for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -38,7 +47,7 @@ export function breakNormalClumps(cards, maxSuitRun = 2, maxRankRun = 2) {
 export function distributeSpecialCardsEvenly(
   normalDeck,
   specialCards,
-  { allowRareDouble = true } = {}
+  { allowRareDouble = false } = {}
 ) {
   const base = breakNormalClumps(normalDeck);
   const specials = cryptoShuffle(specialCards);
@@ -55,13 +64,17 @@ export function distributeSpecialCardsEvenly(
     const chunk = base.slice(cursor, cursor + size);
     cursor += size;
 
-    const prevWasSpecial = result.length > 0 && Boolean(result[result.length - 1]?.__isSpecialBucketCard);
+    const prevWasSpecial =
+      result.length > 0 && Boolean(result[result.length - 1]?.__isSpecialBucketCard);
     const prevTwoSpecial =
       result.length >= 2 &&
       Boolean(result[result.length - 1]?.__isSpecialBucketCard) &&
       Boolean(result[result.length - 2]?.__isSpecialBucketCard);
 
-    const minPos = (!allowRareDouble && prevWasSpecial) || prevTwoSpecial ? Math.min(1, chunk.length) : 0;
+    const minPos =
+      (!allowRareDouble && prevWasSpecial) || prevTwoSpecial
+        ? Math.min(1, chunk.length)
+        : 0;
     const span = Math.max(1, chunk.length - minPos + 1);
     const insertPos = minPos + randomInt(0, span);
 
@@ -70,4 +83,35 @@ export function distributeSpecialCardsEvenly(
   }
 
   return result.map(({ __isSpecialBucketCard, ...card }) => card);
+}
+
+/**
+ * คืนไพ่กลับเข้ากองจั่วและสับใหม่โดยยังคงช่วง Stratified Bucket ของการ์ดพิเศษที่เหลือไว้
+ * พร้อมล้างธง veilProtected ออกจากไพ่ที่ถูกส่งคืนเข้ากอง
+ */
+export function reinsertCardsPreservingSpecialSpacing(
+  currentDeck,
+  cardsToAdd = [],
+  { allowRareDouble = false } = {}
+) {
+  const normals = [];
+  const specials = [];
+
+  for (const raw of [...(currentDeck || []), ...(cardsToAdd || [])]) {
+    if (!raw) continue;
+    const card = raw.veilProtected
+      ? { ...raw, veilProtected: undefined, veilTurnsLeft: undefined }
+      : raw;
+    if (card.veilProtected === undefined) {
+      delete card.veilProtected;
+      delete card.veilTurnsLeft;
+    }
+    if (isDeckSpecialEventCard(card)) {
+      specials.push(card);
+    } else {
+      normals.push(card);
+    }
+  }
+
+  return distributeSpecialCardsEvenly(normals, specials, { allowRareDouble });
 }

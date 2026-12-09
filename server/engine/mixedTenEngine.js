@@ -29,6 +29,7 @@ import {
 } from './witchEngine.js';
 import {
   distributeSpecialCardsEvenly,
+  reinsertCardsPreservingSpecialSpacing,
   breakNormalClumps
 } from './deckShuffler.js';
 import {
@@ -410,7 +411,16 @@ export function dealRoundHands(firstSeatIndex) {
     seat.cardCount = hand.length;
   }
 
-  const deckWithMagic = shuffleArray([...deck, ...createRainbowBurnCards()]);
+  resetBanishedWitches();
+  resetAllFairyState();
+  const allSpecials = [
+    ...createRainbowBurnCards(),
+    ...createBerryWitchCards(),
+    ...createBerryFairyCards()
+  ];
+  const deckWithMagic = distributeSpecialCardsEvenly(deck, allSpecials, {
+    allowRareDouble: false
+  });
   const firstSeat = room.seats[firstSeatIndex];
 
   room.deck = deckWithMagic;
@@ -663,7 +673,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
           }
     );
   }
-  room.deck = shuffleArray(room.deck);
+  room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, []);
 
   const privateBurnPayloads = [];
   const now = Date.now();
@@ -671,7 +681,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   for (const rec of burnedRecords) {
     let pickIdx = -1;
     for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-      if (room.deck[i].type !== 'rainbow_burn') {
+      if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy') {
         pickIdx = i;
         break;
       }
@@ -698,27 +708,6 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   }
 
   syncSeatGoldenFlags();
-    resetBanishedWitches();
-  resetAllFairyState();
-  {
-    const existingSpecials = [];
-    const normalOnly = [];
-    for (const c of room.deck) {
-      if (c && (c.type === 'rainbow_burn' || c.type === 'berry_witch' || c.type === 'berry_fairy')) {
-        existingSpecials.push(c);
-      } else {
-        normalOnly.push(c);
-      }
-    }
-    const allSpecials = [
-      ...existingSpecials,
-      ...createBerryWitchCards(),
-      ...createBerryFairyCards()
-    ];
-    room.deck = distributeSpecialCardsEvenly(normalOnly, allSpecials, {
-      allowRareDouble: true
-    });
-  }
   room.deckCount = room.deck.length;
 
   room.activeSeatIndex = drawerSeat.seatIndex;
@@ -766,7 +755,6 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
 
 export async function performDrawFromDeck(playerId) {
   const seat = assertMyTurn(playerId, 'draw');
-  resetTier3OrbOnCardReceived();
   const room = memoryStore.room;
   const hand = room.hands[playerId] || [];
 
@@ -837,6 +825,7 @@ export async function performDrawFromDeck(playerId) {
     return executeRainbowBurnEvent(seat, drawnCard);
   }
 
+  resetTier3OrbOnCardReceived();
   hand.push(drawnCard);
   room.hands[playerId] = hand;
   seat.cardCount = hand.length;
@@ -1670,7 +1659,7 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
   delete room.hands[vacatedPlayerId];
   delete room.lastDrawnCardByPlayer[vacatedPlayerId];
   if (leftCards.length > 0) {
-    room.deck = shuffleArray([...room.deck, ...leftCards]);
+    room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, leftCards);
     room.deckCount = room.deck.length;
   }
   syncSeatGoldenFlags();

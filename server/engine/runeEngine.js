@@ -1,3 +1,4 @@
+import { reinsertCardsPreservingSpecialSpacing } from './deckShuffler.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
@@ -689,7 +690,7 @@ async function resolveActiveRuneEvent() {
             }
       );
     }
-    room.deck = shuffleLocal(room.deck);
+    room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, []);
 
     for (const e of entries) {
       let pickIdx = -1;

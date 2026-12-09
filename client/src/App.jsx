@@ -57,7 +57,7 @@ import {
   playAstralPeekReveal,
   playBerryWitchAppear,
   playBerryFairyAppear,
-  playBerryFairyBlessing
+  playBerryFairyPick
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -230,11 +230,20 @@ export default function App() {
   }, [fairyForesightInfo]);
 
   useEffect(() => {
-    if (!snapshot?.activeFairyPick || snapshot?.status !== 'playing') {
+    if (!snapshot) return;
+    if (snapshot.status !== 'playing') {
       setPrivateFairyPick(null);
       setFairyPicking(false);
+      return;
     }
-  }, [snapshot?.activeFairyPick, snapshot?.status]);
+    if (!snapshot.activeFairyPick) {
+      setPrivateFairyPick((curr) => {
+        if (!curr) return null;
+        return Date.now() - (curr._receivedAt || 0) > 1400 ? null : curr;
+      });
+      setFairyPicking(false);
+    }
+  }, [snapshot, snapshot?.activeFairyPick, snapshot?.status]);
 
   useEffect(() => {
     if (!witchBannerInfo) return;
@@ -481,8 +490,30 @@ export default function App() {
     // =========================================================================
     socket.on('fairy:pick_private', (payload) => {
       if (!payload) return;
-      setPrivateFairyPick(payload);
-      setFairyPicking(false);
+      const now = Date.now();
+      const rawRem =
+        typeof payload.remainingMs === 'number'
+          ? payload.remainingMs
+          : Math.max(0, (payload.deadlineAt || now + 8500) - now);
+      const isFreshTrigger = rawRem > 8600;
+      const openDelay = isFreshTrigger ? 850 : 0;
+
+      const applyPick = () => {
+        const elapsed = openDelay;
+        setPrivateFairyPick({
+          ...payload,
+          _receivedAt: Date.now(),
+          remainingMs: Math.max(1200, rawRem - elapsed)
+        });
+        setFairyPicking(false);
+      };
+
+      if (openDelay > 0) {
+        const tOpen = setTimeout(applyPick, openDelay);
+        fairyTimersRef.current.push(tOpen);
+      } else {
+        applyPick();
+      }
     });
 
     socket.on('fairy:triggered', (payload) => {
@@ -512,7 +543,7 @@ export default function App() {
     socket.on('fairy:resolved_private', (payload) => {
       setPrivateFairyPick(null);
       setFairyPicking(false);
-      playBerryFairyBlessing();
+      playBerryFairyPick();
       if (payload?.foresightTopCard) {
         setFairyForesightInfo(payload);
       }
@@ -1261,10 +1292,10 @@ export default function App() {
 
   const handleResolveFairyPick = useCallback(
     ({ choiceIndex, exchangeHandCardId } = {}) => {
-      const pid = player.playerId;
+      const pid = player?.playerId;
       if (!pid || fairyPicking) return;
       setFairyPicking(true);
-      socketRef.current??.emit(
+      socketRef.current?.emit(
         'fairy:resolve_pick',
         { playerId: pid, choiceIndex, exchangeHandCardId },
         (res) => {
@@ -1277,7 +1308,7 @@ export default function App() {
         }
       );
     },
-    [player.playerId, fairyPicking, showToast]
+    [player?.playerId, fairyPicking, showToast]
   );
 
   const activeBossEvent = (() => {

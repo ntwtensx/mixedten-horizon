@@ -49,7 +49,7 @@ function FairyChoiceCard({ card, accentColor, disabled, onClick }) {
       <div className="flex flex-col items-center gap-1">
         <BerryIcon suit={card?.suit} size={46} className="sm:w-14 sm:h-14 drop-shadow-sm" />
         <span className="text-[10px] font-extrabold opacity-80">
-          {suitMeta.label}
+          {suitMeta.name}
         </span>
       </div>
 
@@ -71,19 +71,31 @@ export default function BerryFairyPickModal({
   onDismissForesight
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [localDeadline, setLocalDeadline] = useState(0);
+  const [totalWindowMs, setTotalWindowMs] = useState(8500);
   const [twinMode, setTwinMode] = useState(false);
 
   useEffect(() => {
     setTwinMode(false);
-    if (!pickState?.deadlineAt) return;
-    setNowMs(Date.now());
+    if (!pickState) {
+      setLocalDeadline(0);
+      return;
+    }
+    const now = Date.now();
+    const rem =
+      typeof pickState.remainingMs === 'number'
+        ? pickState.remainingMs
+        : Math.max(0, (pickState.deadlineAt || now + 8500) - now);
+    setLocalDeadline(now + rem);
+    setTotalWindowMs(Math.max(8500, rem));
+    setNowMs(now);
     const id = setInterval(() => setNowMs(Date.now()), 100);
     return () => clearInterval(id);
-  }, [pickState?.id, pickState?.deadlineAt]);
+  }, [pickState?.id, pickState?.remainingMs, pickState?.deadlineAt]);
 
-  const remainMs = pickState?.deadlineAt ? Math.max(0, pickState.deadlineAt - nowMs) : 0;
+  const remainMs = localDeadline ? Math.max(0, localDeadline - nowMs) : 0;
   const remainSec = (remainMs / 1000).toFixed(1);
-  const progressPct = Math.max(0, Math.min(100, (remainMs / 8500) * 100));
+  const progressPct = Math.max(0, Math.min(100, (remainMs / totalWindowMs) * 100));
 
   const suit = pickState?.suit || 'hearts';
   const colorA = pickState?.colorA || '#EC4899';
@@ -289,7 +301,7 @@ export default function BerryFairyPickModal({
                   <p className="text-xs font-bold">
                     ใบบนสุดกองจั่วใบถัดไปคือ{' '}
                     <span className="text-[#FEF08A] font-black">
-                      {foresightCard.rank} {foresightSuitMeta.label}
+                      {foresightCard.rank} {foresightSuitMeta.name}
                     </span>
                   </p>
                 </div>

@@ -1,6 +1,6 @@
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
-import { cryptoShuffle } from './deckShuffler.js';
+import { cryptoShuffle, reinsertCardsPreservingSpecialSpacing } from './deckShuffler.js';
 import { grantBonusRuneToPlayer } from './runeEngine.js';
 
 export const BERRY_FAIRY_CATALOG = {
@@ -51,7 +51,7 @@ export const BERRY_FAIRY_CATALOG = {
 };
 
 export const BERRY_FAIRY_SUITS = ['hearts', 'clubs', 'diamonds', 'spades'];
-const FAIRY_PICK_TIMEOUT_MS = 8500;
+const FAIRY_PICK_TIMEOUT_MS = 9500;
 
 let fairyAsyncNotifier = null;
 let fairyPickTimer = null;
@@ -181,7 +181,8 @@ export function getPrivateFairyPickState(playerId) {
     options: pick.options.map(clonePlainCard),
     canTwinExchange: pick.suit === 'diamonds' && pick.options.length === 2,
     handCards: hand.map(clonePlainCard),
-    deadlineAt: pick.deadlineAt
+    deadlineAt: pick.deadlineAt,
+    remainingMs: Math.max(0, pick.deadlineAt - Date.now())
   };
 }
 
@@ -283,6 +284,24 @@ export async function startBerryFairyPick(casterSeat, fairyCard, { drawsFromEnd 
     for (const idx of pickedAny) {
       const [card] = room.deck.splice(idx, 1);
       if (card) options.push(clonePlainCard(card));
+    }
+  }
+
+  if (options.length < 2) {
+    const anyNormalDiscardIndices = [];
+    room.discardPile.forEach((c, idx) => {
+      if (!isSpecialOrWild(c)) anyNormalDiscardIndices.push(idx);
+    });
+    const needed = 2 - options.length;
+    const pickedDiscAny = cryptoShuffle(anyNormalDiscardIndices)
+      .slice(0, needed)
+      .sort((a, b) => b - a);
+    for (const idx of pickedDiscAny) {
+      const [card] = room.discardPile.splice(idx, 1);
+      if (card) {
+        options.push(clonePlainCard(card));
+        pulledFromDiscard += 1;
+      }
     }
   }
 
@@ -397,8 +416,9 @@ export async function resolveFairyPick(
       returnedHandCard = clonePlainCard(removed);
       hand.push(options[0], options[1]);
       chosenCards = [options[0], options[1]];
-      room.deck.push(returnedHandCard);
-      room.deck = cryptoShuffle(room.deck);
+      delete returnedHandCard.veilProtected;
+      delete returnedHandCard.veilTurnsLeft;
+      room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, [returnedHandCard]);
     } else {
       const picked = options[0];
       unpickedCard = options[1] || null;
@@ -407,8 +427,7 @@ export async function resolveFairyPick(
         chosenCards = [picked];
       }
       if (unpickedCard) {
-        room.deck.push(unpickedCard);
-        room.deck = cryptoShuffle(room.deck);
+        room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, [unpickedCard]);
       }
     }
   } else {
@@ -435,8 +454,7 @@ export async function resolveFairyPick(
         }
         foresightTopCard = clonePlainCard(unpickedCard);
       } else {
-        room.deck.push(unpickedCard);
-        room.deck = cryptoShuffle(room.deck);
+        room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, [unpickedCard]);
       }
     }
 
@@ -454,7 +472,7 @@ export async function resolveFairyPick(
 
   room.hands[playerId] = hand;
   room.deckCount = room.deck.length;
-  room.turnPhase = 'discard';
+  room.turnPhase = hand.length >= 6 ? 'discard' : 'draw';
   syncSeatCountsLocal();
 
   let toastText = `${pick.casterName} รับพรจาก${meta.name}แล้ว! เลือกทิ้งไพ่ 1 ใบเพื่อปิดเทิร์น`;

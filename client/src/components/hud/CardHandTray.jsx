@@ -460,7 +460,7 @@ export default function CardHandTray({
                       if (isStormLifting || isStormOrbiting || isBurningThisCard) return;
                       handleCardTap(card);
                     }}
-                    className={`relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`${card?.veilProtected ? 'fairy-veil-card ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'
@@ -475,6 +475,14 @@ export default function CardHandTray({
                     }`}
                     style={auraVars}
                   >
+                    {card?.veilProtected && (
+                      <span
+                        title="เกราะม่านเงา (นางฟ้าแบล็กเบอร์รี) กันถูกดูด/สลับ/ส่อง 1 รอบเทิร์น"
+                        className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-[#4C1D95]/95 border border-[#E9D5FF] text-[#FAF5FF] text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
+                      >
+                        ม่านเงา
+                      </span>
+                    )}
                     {/* ลำแสงประกอบการ์ดตรงองศาจริงของไพ่ใบนี้ */}
                     {showLightAssembly && (
                       <CardLightAssembly

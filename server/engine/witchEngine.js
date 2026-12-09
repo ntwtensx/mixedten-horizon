@@ -1,4 +1,5 @@
 import { memoryStore, pushActivityLog } from '../models/db.js';
+import { reinsertCardsPreservingSpecialSpacing } from './deckShuffler.js';
 
 export const BERRY_WITCH_CATALOG = {
   hearts: {
@@ -267,7 +268,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
     for (let i = swapCount; i < shuffledTargets.length; i += 1) {
       room.deck.push(shuffledTargets[i]);
     }
-    room.deck = shuffleLocal(room.deck);
+    room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, []);
 
     const stolenSummaryByPlayer = new Map();
     for (const slot of stolenSlots) {
