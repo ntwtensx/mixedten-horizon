@@ -1173,3 +1173,65 @@ export function playWitchCardPop(index = 0) {
     pan
   });
 }
+
+export function playBlackCatAppear() {
+  // เสียงเหมียวหลอนสั้นๆ + ลมพัดขนลุกตอนแมวดำกระโดดเข้ามือ
+  playArcaneWhoosh({
+    delay: 0.02,
+    duration: 0.45,
+    startFreq: 340,
+    peakFreq: 1650,
+    endFreq: 420,
+    gain: 0.14,
+    pan: -0.25
+  });
+
+  // โน้ตเหมียวกึ่งลึกลับ (slide ขึ้นแล้วตวัดลง)
+  playTone({
+    freq: 520,
+    endFreq: 860,
+    type: 'triangle',
+    duration: 0.19,
+    gain: 0.12,
+    attack: 0.02,
+    filterFreq: 2100
+  });
+  setTimeout(() => {
+    playTone({
+      freq: 820,
+      endFreq: 410,
+      type: 'triangle',
+      duration: 0.28,
+      gain: 0.11,
+      attack: 0.015,
+      filterFreq: 1850
+    });
+  }, 150);
+
+  // กระดิ่งอาถรรพ์หม่น 2 โน้ต
+  playMysticBell(392.0, { delay: 0.14, duration: 0.48, gain: 0.11, pan: 0.3 });
+  playMysticBell(466.16, { delay: 0.26, duration: 0.56, gain: 0.12, pan: -0.3 });
+}
+
+export function playBlackCatEscape() {
+  // เสียงกระโดดพุ่งกลับกองจั่ว + รอยเท้าอาถรรพ์สลับไพ่
+  playArcaneWhoosh({
+    delay: 0.01,
+    duration: 0.38,
+    startFreq: 480,
+    peakFreq: 2400,
+    endFreq: 680,
+    gain: 0.13,
+    pan: 0.25
+  });
+
+  const pawNotes = [466.16, 587.33, 698.46];
+  pawNotes.forEach((f, idx) => {
+    playMysticBell(jitter(f, 0.012), {
+      delay: 0.08 + idx * 0.09,
+      duration: 0.36,
+      gain: 0.11,
+      pan: (idx - 1) * 0.35
+    });
+  });
+}

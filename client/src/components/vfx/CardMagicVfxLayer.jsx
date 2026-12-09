@@ -8,6 +8,7 @@ import {
 } from './vfxSprites';
 import { createBerryStormEffect, renderBerryStormEffect } from './berryStormVfx';
 import { createBerryWitchEffect, renderBerryWitchEffect } from './berryWitchVfx';
+import { createBlackCatEffect, renderBlackCatEffect } from './blackCatVfx';
 import { createBerryFairyEffect, renderBerryFairyEffect } from './berryFairyVfx';
 import {
   createRuneCarouselEffect,
@@ -448,6 +449,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderRuneBlackHoleEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         } else if (fx.kind === 'berry_witch') {
           renderBerryWitchEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+        } else if (fx.kind === 'black_cat') {
+          renderBlackCatEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         } else if (fx.kind === 'berry_fairy') {
           renderBerryFairyEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         }
@@ -1301,6 +1304,25 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           suit,
           casterSeatIndex,
           mySeatIndex,
+          isMobile: mobileRef.current
+        })
+      );
+      ensureLoopRunning();
+    },
+
+    triggerBlackCat({
+      phase = 'drawn',
+      actorSeatIndex = -1,
+      mySeatIndex = -1,
+      swapSource = 'discard'
+    } = {}) {
+      clearAnchorCache();
+      effectsRef.current.push(
+        createBlackCatEffect({
+          phase,
+          actorSeatIndex,
+          mySeatIndex,
+          swapSource,
           isMobile: mobileRef.current
         })
       );

@@ -343,7 +343,9 @@ io.on('connection', async (socket) => {
       }
 
       const leaderboard = await getLeaderboard(getOnlinePlayerIds());
-      const drawToastAccent = result.isBerryFairy
+      const drawToastAccent = result.isBlackCatDraw
+        ? result.blackCatEventPayload?.colorA || '#F59E0B'
+        : result.isBerryFairy
         ? result.fairyEventPayload?.colorA || '#EC4899'
         : result.isBerryWitch
           ? result.witchEventPayload?.colorA || '#8A6BC1'
@@ -381,6 +383,16 @@ io.on('connection', async (socket) => {
         io.emit('witch:triggered', result.witchEventPayload);
       }
 
+      if (result.isBlackCatDraw) {
+        if (result.privateBlackCatPayload) {
+          const sids = getSocketsForPlayer(playerId);
+          for (const sid of sids) {
+            io.to(sid).emit('blackcat:drawn_private', result.privateBlackCatPayload);
+          }
+        }
+        io.emit('blackcat:drawn', result.blackCatEventPayload);
+      }
+
       if (result.isBerryFairy) {
         if (result.privateFairyPick) {
           const sids = getSocketsForPlayer(playerId);
@@ -397,6 +409,8 @@ io.on('connection', async (socket) => {
           isRainbowBurn: Boolean(result.isRainbowBurn),
           isBerryWitch: Boolean(result.isBerryWitch),
           isBerryFairy: Boolean(result.isBerryFairy),
+          isBlackCatDraw: Boolean(result.isBlackCatDraw),
+          blackCatEvent: result.blackCatEventPayload || null,
           fairyEvent: result.fairyEventPayload || null,
           witchEvent: result.witchEventPayload || null,
           card: result.drawnCard || null,
@@ -462,6 +476,16 @@ io.on('connection', async (socket) => {
         io.emit('berry:storm', result.berryStormEvent);
       }
 
+      if (result.isBlackCatDiscard) {
+        if (result.privateBlackCatPayload) {
+          const sids = getSocketsForPlayer(playerId);
+          for (const sid of sids) {
+            io.to(sid).emit('blackcat:discarded_private', result.privateBlackCatPayload);
+          }
+        }
+        io.emit('blackcat:discarded', result.blackCatEventPayload);
+      }
+
       if (result.runeTrigger?.activatedPeeks?.length) {
         emitActivatedPeeks(result.runeTrigger.activatedPeeks);
       }
@@ -474,7 +498,8 @@ io.on('connection', async (socket) => {
           triggeredDuel: result.triggeredDuel,
           isStormDuel,
           triggeredBerryStorm: Boolean(result.berryStormEvent),
-          triggeredRuneEvent: Boolean(result.runeTrigger?.startedBlockingEvent)
+          triggeredRuneEvent: Boolean(result.runeTrigger?.startedBlockingEvent),
+          isBlackCatDiscard: Boolean(result.isBlackCatDiscard)
         });
       }
     } catch (err) {

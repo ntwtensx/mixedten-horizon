@@ -68,6 +68,20 @@ export const SUIT_META = {
     borderColor: '#E6A817',
     shadowRim: '#D49A2A',
     buttonBg: 'linear-gradient(135deg, #E6A817, #D98A4E)'
+  },
+  black_cat: {
+    key: 'black_cat',
+    name: 'แมวดำตามติด',
+    shortName: 'แมวดำ',
+    emoji: '🐈‍⬛',
+    color: '#FDE047',
+    sparkColor: '#F59E0B',
+    darkColor: '#FEF08A',
+    softBg: '#23173B',
+    cardBg: 'linear-gradient(160deg, #1E1433 0%, #120B21 58%, #2B1742 100%)',
+    borderColor: '#F59E0B',
+    shadowRim: '#4C1D95',
+    buttonBg: 'linear-gradient(135deg, #4C1D95, #F59E0B)'
   }
 };
 
@@ -107,6 +121,7 @@ export function isValidPairRank(rankA, rankB) {
 }
 
 export function getNeededRankLabel(rank) {
+  if (rank === 'CAT') return null;
   if (rank === 'WILD') return 'ทุกใบ ✨';
   if (SAME_FACE_RANKS.includes(rank)) return rank;
   const val = SUM_VALUES[rank];
@@ -115,7 +130,7 @@ export function getNeededRankLabel(rank) {
   return need === 1 ? 'A' : String(need);
 }
 
-export function analyzeHandPairs(cards = []) {
+function _analyzeHandPairsBase(cards = []) {
   let bestPairs = [];
 
   function search(remaining, currentPairs) {
@@ -181,7 +196,7 @@ export function analyzeHandPairs(cards = []) {
   };
 }
 
-export function sortCardsByPairs(cards = []) {
+function _sortCardsByPairsBase(cards = []) {
   const { pairs, unpaired } = analyzeHandPairs(cards);
   const rankOrder = ['WILD', 'A', '9', '2', '8', '3', '7', '4', '6', '5', '10', 'J', 'Q', 'K'];
   const sortedUnpaired = [...unpaired].sort(
@@ -200,4 +215,49 @@ export function checkDiscardMatchHint(cards = [], discardTop = null) {
   const current = analyzeHandPairs(cards);
   const makesPair = current.unpaired.some((c) => isValidPairRank(c.rank, discardTop.rank));
   return { canKnockWithIt: false, makesPair };
+}
+
+export function isBlackCatCard(card) {
+  return Boolean(
+    card &&
+      (card.type === 'black_cat' ||
+        card.suit === 'black_cat' ||
+        card.rank === 'CAT')
+  );
+}
+
+export function hasBlackCatInHand(cards) {
+  return Array.isArray(cards) && cards.some((c) => isBlackCatCard(c));
+}
+
+export function analyzeHandPairs(cards = []) {
+  const list = Array.isArray(cards) ? cards : [];
+  const catCards = list.filter((c) => isBlackCatCard(c));
+  if (catCards.length === 0) {
+    return _analyzeHandPairsBase(list);
+  }
+  const normalOnly = list.filter((c) => !isBlackCatCard(c));
+  const base = _analyzeHandPairsBase(normalOnly);
+  if (!base || typeof base !== 'object') return base;
+
+  const out = {
+    ...base,
+    canKnock: false,
+    isWinning: false,
+    hasBlackCat: true
+  };
+  if (Array.isArray(base.unpaired)) out.unpaired = [...base.unpaired, ...catCards];
+  if (Array.isArray(base.leftovers)) out.leftovers = [...base.leftovers, ...catCards];
+  if (Array.isArray(base.singles)) out.singles = [...base.singles, ...catCards];
+  return out;
+}
+
+export function sortCardsByPairs(cards = []) {
+  const list = Array.isArray(cards) ? cards : [];
+  const catCards = list.filter((c) => isBlackCatCard(c));
+  if (catCards.length === 0) {
+    return _sortCardsByPairsBase(list);
+  }
+  const normalOnly = list.filter((c) => !isBlackCatCard(c));
+  return [..._sortCardsByPairsBase(normalOnly), ...catCards];
 }

@@ -549,6 +549,9 @@ export async function submitRuneCardPick(playerId, cardId) {
     throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
   }
 
+  if (card.type === 'black_cat') {
+    throw new Error('🐈‍⬛ แมวดำตามติดไม่ยอมถูกสลับหรือดูด! ต้องสลัดทิ้งในช่วงทิ้งไพ่เท่านั้น');
+  }
   if (card.veilProtected) {
     throw new Error('ไพ่ใบนี้ติดเกราะม่านเงาของนางฟ้าแบล็กเบอร์รี ป้องกันการถูกสลับหรือดูด!');
   }
@@ -578,7 +581,7 @@ async function fillMissingPicksAndResolve() {
     const hand = room.hands[p.playerId] || [];
     if (hand.length === 0) continue;
 
-    const eligible = hand.filter((c) => !isGoldenWild(c) && !c.veilProtected);
+    const eligible = hand.filter((c) => !isGoldenWild(c) && !c.veilProtected && c.type !== 'black_cat');
     const pool = eligible.length > 0 ? eligible : hand;
     const chosen = pool[Math.floor(Math.random() * pool.length)];
     ev.picks[p.playerId] = chosen.id;
@@ -704,7 +707,7 @@ async function resolveActiveRuneEvent() {
     for (const e of entries) {
       let pickIdx = -1;
       for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-        if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy') {
+        if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy' && room.deck[i].type !== 'black_cat') {
           pickIdx = i;
           break;
         }

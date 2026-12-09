@@ -11,6 +11,7 @@ import {
   VolumeX
 } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import BlackCatIcon from '../utils/BlackCatIcon';
 import RuneIcon from '../utils/RuneIcon';
 import CardLightAssembly from '../vfx/CardLightAssembly';
 import RuneSlotBar from './RuneSlotBar';
@@ -20,7 +21,8 @@ import {
   analyzeHandPairs,
   sortCardsByPairs,
   getNeededRankLabel,
-  isGoldenWildCard
+  isGoldenWildCard,
+  isBlackCatCard
 } from '../utils/cardHelpers';
 import { playCeramicTap, playPairSparkle } from '../utils/soundEngine';
 
@@ -521,7 +523,7 @@ export default function CardHandTray({
                       handleCardTap(card);
                     }}
                     style={{ '--witch-color-a': witchColorA, '--witch-color-b': witchColorB }}
-                    className={`${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'
@@ -583,6 +585,50 @@ export default function CardHandTray({
                         className="witch-pop-shock-ring pointer-events-none absolute -inset-1 z-30 rounded-[18px] sm:rounded-[24px] border-[3px]"
                         style={{ borderColor: witchColorB, boxShadow: `0 0 18px ${witchColorA}` }}
                       />
+                    )}
+
+                    {isBlackCatCard(card) && (
+                      <>
+                        <span
+                          title="อาถรรพ์แมวดำตามติด: ปิดผนึกการน็อกจนกว่าจะเลือกสลัดทิ้ง"
+                          className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-[#180E2B]/95 border border-[#FDE047] text-[#FEF08A] text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
+                        >
+                          ห้ามน็อก
+                        </span>
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px] border-2 border-[#F59E0B] p-1 sm:p-2 flex flex-col justify-between shadow-xl overflow-hidden"
+                          style={{
+                            background:
+                              'linear-gradient(160deg, #24163D 0%, #110A1E 54%, #2E1448 100%)'
+                          }}
+                        >
+                          <div className="absolute inset-1 rounded-[10px] sm:rounded-[14px] border border-[#C084FC]/45 pointer-events-none" />
+                          <div className="relative z-10 flex items-center justify-between leading-none">
+                            <span className="text-[10px] sm:text-xs font-black text-[#FDE047] tracking-tight">
+                              CAT
+                            </span>
+                            <span className="text-[10px] sm:text-xs leading-none">🐾</span>
+                          </div>
+                          <div className="relative z-10 my-auto flex flex-col items-center justify-center gap-0.5">
+                            <BlackCatIcon
+                              size={32}
+                              className="w-7 h-7 sm:w-11 sm:h-11 drop-shadow-[0_0_8px_rgba(253,224,71,0.55)]"
+                            />
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B]/22 border border-[#FDE047]/65 text-[7px] sm:text-[9px] font-black text-[#FEF08A] leading-none whitespace-nowrap">
+                              สลัดทิ้งได้
+                            </span>
+                          </div>
+                          <div className="relative z-10 flex items-center justify-between leading-none">
+                            <span className="hidden sm:inline text-[8.5px] font-bold text-[#DDD6FE]">
+                              แมวดำ
+                            </span>
+                            <span className="text-[9px] sm:text-[10px] font-black text-[#FDE047] ml-auto">
+                              CURSE
+                            </span>
+                          </div>
+                        </div>
+                      </>
                     )}
 
                     {card?.veilProtected && (

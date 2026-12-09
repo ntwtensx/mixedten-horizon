@@ -5,7 +5,8 @@ export function isDeckSpecialEventCard(card) {
     card &&
       (card.type === 'rainbow_burn' ||
         card.type === 'berry_witch' ||
-        card.type === 'berry_fairy')
+        card.type === 'berry_fairy' ||
+        card.type === 'black_cat')
   );
 }
 
@@ -87,12 +88,13 @@ export function distributeSpecialCardsEvenly(
 
 /**
  * คืนไพ่กลับเข้ากองจั่วและสับใหม่โดยยังคงช่วง Stratified Bucket ของการ์ดพิเศษที่เหลือไว้
- * พร้อมล้างธง veilProtected ออกจากไพ่ที่ถูกส่งคืนเข้ากอง
+ * - ล้างธง veilProtected ออกจากไพ่ที่ถูกส่งคืนเข้ากอง
+ * - รองรับ keepBlackCatAwayFromTop เพื่อกันแมวดำโผล่หัวกองทันที (deck.pop() จั่วจากท้ายอาร์เรย์)
  */
 export function reinsertCardsPreservingSpecialSpacing(
   currentDeck,
   cardsToAdd = [],
-  { allowRareDouble = false } = {}
+  { allowRareDouble = false, keepBlackCatAwayFromTop = 0 } = {}
 ) {
   const normals = [];
   const specials = [];
@@ -113,5 +115,35 @@ export function reinsertCardsPreservingSpecialSpacing(
     }
   }
 
-  return distributeSpecialCardsEvenly(normals, specials, { allowRareDouble });
+  const distributed = distributeSpecialCardsEvenly(normals, specials, { allowRareDouble });
+
+  // deck.pop() ดึงจากท้ายอาร์เรย์ -> ถ้าแมวดำอยู่ใกล้ท้ายอาร์เรย์เกินไป ให้สลับลงลึกกว่านั้น
+  if (keepBlackCatAwayFromTop > 0 && distributed.length > keepBlackCatAwayFromTop + 2) {
+    const safeTopLimit = distributed.length - keepBlackCatAwayFromTop;
+    const catIdx = distributed.findIndex((c) => c?.type === 'black_cat');
+    if (catIdx >= safeTopLimit) {
+      const candidateSlots = [];
+      for (let i = 0; i < safeTopLimit; i += 1) {
+        if (isDeckSpecialEventCard(distributed[i])) continue;
+        const leftSpec = i > 0 && isDeckSpecialEventCard(distributed[i - 1]);
+        const rightSpec = i + 1 < distributed.length && isDeckSpecialEventCard(distributed[i + 1]);
+        if (!leftSpec && !rightSpec) {
+          candidateSlots.push(i);
+        }
+      }
+      const fallbackSlots = [];
+      if (candidateSlots.length === 0) {
+        for (let i = 0; i < safeTopLimit; i += 1) {
+          if (!isDeckSpecialEventCard(distributed[i])) fallbackSlots.push(i);
+        }
+      }
+      const pool = candidateSlots.length > 0 ? candidateSlots : fallbackSlots;
+      if (pool.length > 0) {
+        const swapIdx = pool[randomInt(0, pool.length)];
+        [distributed[catIdx], distributed[swapIdx]] = [distributed[swapIdx], distributed[catIdx]];
+      }
+    }
+  }
+
+  return distributed;
 }

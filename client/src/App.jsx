@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
+import BlackCatBanner from './components/modals/BlackCatBanner';
 import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
 import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
 import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
@@ -57,6 +58,8 @@ import {
   playAstralPeekReveal,
   playBerryWitchAppear,
   playWitchCardPop,
+  playBlackCatAppear,
+  playBlackCatEscape,
   playBerryFairyAppear,
   playBerryFairyPick
 } from './components/utils/soundEngine';
@@ -124,6 +127,7 @@ export default function App() {
   const [witchBannerInfo, setWitchBannerInfo] = useState(null);
   const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
   const [activeWitchVisual, setActiveWitchVisual] = useState(null);
+  const [blackCatBannerInfo, setBlackCatBannerInfo] = useState(null);
   const [privateFairyPick, setPrivateFairyPick] = useState(null);
   const [fairyPicking, setFairyPicking] = useState(false);
   const [recentBanishedFairyId, setRecentBanishedFairyId] = useState(null);
@@ -253,6 +257,12 @@ export default function App() {
     const t = setTimeout(() => setWitchBannerInfo(null), 3950);
     return () => clearTimeout(t);
   }, [witchBannerInfo]);
+
+  useEffect(() => {
+    if (!blackCatBannerInfo) return undefined;
+    const t = setTimeout(() => setBlackCatBannerInfo(null), 3400);
+    return () => clearTimeout(t);
+  }, [blackCatBannerInfo]);
 
   useEffect(() => {
     if (!snapshot?.duel) {
@@ -554,6 +564,48 @@ export default function App() {
 
     socket.on('fairy:resolved', () => {
       setFairyPicking(false);
+    });
+
+    // =========================================================================
+    // Socket Listeners อีเวนต์พิเศษ: การ์ดแมวดำตามติด (The Haunting Black Cat)
+    // =========================================================================
+    socket.on('blackcat:drawn', (payload) => {
+      if (!payload) return;
+      playBlackCatAppear();
+      setBlackCatBannerInfo(payload);
+
+      requestAnimationFrame(() => {
+        vfxRef.current?.triggerBlackCat({
+          phase: 'drawn',
+          actorSeatIndex: payload.actorSeatIndex ?? -1,
+          mySeatIndex: mySeatIndexRef.current
+        });
+      });
+    });
+
+    socket.on('blackcat:drawn_private', (payload) => {
+      if (!payload?.catCardId) return;
+      setNewlyDrawnCardId(payload.catCardId);
+    });
+
+    socket.on('blackcat:discarded', (payload) => {
+      if (!payload) return;
+      playBlackCatEscape();
+      setBlackCatBannerInfo(payload);
+
+      requestAnimationFrame(() => {
+        vfxRef.current?.triggerBlackCat({
+          phase: 'discarded',
+          actorSeatIndex: payload.actorSeatIndex ?? -1,
+          mySeatIndex: mySeatIndexRef.current,
+          swapSource: payload.swapSource || 'discard'
+        });
+      });
+    });
+
+    socket.on('blackcat:discarded_private', (payload) => {
+      if (!payload?.receivedCard?.id) return;
+      setNewlyDrawnCardId(payload.receivedCard.id);
     });
 
     socket.on('witch:triggered_private', (payload) => {
@@ -1454,6 +1506,17 @@ export default function App() {
       };
     }
 
+    if (blackCatBannerInfo) {
+      const isDisc = blackCatBannerInfo.phase === 'discarded';
+      return {
+        id: 'boss-blackcat-' + (blackCatBannerInfo.id || 'cat'),
+        iconKind: 'rune',
+        iconType: 'rune_stone',
+        title: isDisc ? 'รอยเท้าอาถรรพ์!' : 'แมวดำตามติด!',
+        subtitle: 'The Haunting Black Cat'
+      };
+    }
+
     if (rainbowBurnInfo) {
       return {
         id: `boss-rainbow-${rainbowBurnInfo.id || 'burn'}`,
@@ -1712,6 +1775,9 @@ export default function App() {
 
       {/* ป้ายแจ้งผลเวทมนตร์แม่มดทั้ง 4 เบอร์รี */}
       <BerryWitchBanner witchInfo={witchBannerInfo} />
+
+      {/* ป้ายแจ้งเตือนการ์ดแมวดำตามติด & รอยเท้าอาถรรพ์ (Liquid Glass) */}
+      <BlackCatBanner catInfo={blackCatBannerInfo} />
 
       {/* หน้าต่างลับเลือกพรนางฟ้า 8.5 วิ + ป้ายนิมิตใสบลูเบอร์รี */}
       <BerryFairyPickModal

@@ -39,6 +39,13 @@ import {
   startBerryFairyPick,
   tickPlayerVeilOnDiscard
 } from './fairyEngine.js';
+import {
+  createBlackCatCards,
+  isBlackCatCard,
+  hasBlackCatInHand,
+  resolveBlackCatDraw,
+  resolveBlackCatDiscard
+} from './blackCatEngine.js';
 
 export function clearEventLocks() {
   resetEventDirector();
@@ -160,6 +167,7 @@ export function isGoldenWildCard(card) {
 
 export function formatCardLabel(card) {
   if (!card) return '';
+  if (card.type === 'black_cat') return '🐈‍⬛ แมวดำตามติด';
   if (card.type === 'rainbow_burn') return 'ไพ่เวทเพลิงสีรุ้งเผาการ์ด';
   if (isGoldenWildCard(card)) return '✨ เบอร์รี่ทองคำ (Wild)';
   return `${card.rank} ${BERRY_LABEL[card.suit] || ''}`.trim();
@@ -220,6 +228,7 @@ export function shuffleArray(arr) {
 }
 
 export function findWinningPairs(cards) {
+  if (hasBlackCatInHand(cards)) return null;
   if (!Array.isArray(cards) || cards.length !== GAME_CONFIG.TABLE.WINNING_HAND_SIZE) {
     return null;
   }
@@ -416,7 +425,8 @@ export function dealRoundHands(firstSeatIndex) {
   const allSpecials = [
     ...createRainbowBurnCards(),
     ...createBerryWitchCards(),
-    ...createBerryFairyCards()
+    ...createBerryFairyCards(),
+    ...createBlackCatCards(1)
   ];
   const deckWithMagic = distributeSpecialCardsEvenly(deck, allSpecials, {
     allowRareDouble: false
@@ -681,7 +691,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   for (const rec of burnedRecords) {
     let pickIdx = -1;
     for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-      if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy') {
+      if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy' && room.deck[i].type !== 'black_cat') {
         pickIdx = i;
         break;
       }
@@ -769,7 +779,45 @@ export async function performDrawFromDeck(playerId) {
 
   const drawnCard = room.deck.pop();
 
-  if (isBerryFairyCard(drawnCard)) {
+  if (isBlackCatCard(drawnCard)) {
+    resetTier3OrbOnCardReceived();
+    const catRes = resolveBlackCatDraw(seat, drawnCard);
+    const actionId = makeActionId('black_cat_draw');
+    syncSeatGoldenFlags();
+    clearRingTimer();
+    room.tableRing = {
+      id: makeActionId('ring'),
+      state: 'spinning',
+      colorA: '#F59E0B',
+      colorB: '#4C1D95',
+      seatIndex: seat.seatIndex,
+      updatedAt: Date.now()
+    };
+    room.lastAction = {
+      id: actionId,
+      type: 'black_cat_draw',
+      actorSeatIndex: seat.seatIndex,
+      seatIndex: seat.seatIndex,
+      at: Date.now()
+    };
+
+    return {
+      isRainbowBurn: false,
+      isBerryWitch: false,
+      isBerryFairy: false,
+      isBlackCatDraw: true,
+      actionId,
+      seat,
+      drawnCard: catRes.blackCatCard,
+      blackCatEventPayload: catRes.blackCatEventPayload,
+      privateBlackCatPayload: catRes.privateBlackCatPayload,
+      toastText: catRes.toastText,
+      log: catRes.log,
+      reshuffled: typeof reshuffled !== 'undefined' ? reshuffled : false
+    };
+  }
+
+    if (isBerryFairyCard(drawnCard)) {
     const fairyRes = await startBerryFairyPick(seat, drawnCard, { drawsFromEnd: true });
     const actionId = `fairy_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     room.lastAction = {
@@ -1294,6 +1342,63 @@ export async function performDiscardCard(playerId, cardId) {
     throw new Error('ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
   }
 
+  // จังหวะสลัดแมวดำทิ้ง: กระโดดกลับกองจั่ว + ทิ้งรอยเท้าอาถรรพ์สลับไพ่ 1 ใบ -> เปิดหน้าต่างรูน
+  if (isBlackCatCard(hand[cardIdx])) {
+    const [catCard] = hand.splice(cardIdx, 1);
+    room.hands[playerId] = hand;
+    delete room.lastDrawnCardByPlayer[playerId];
+    tickPlayerVeilOnDiscard(playerId);
+    const catDiscRes = resolveBlackCatDiscard(seat, catCard);
+    syncSeatGoldenFlags();
+
+    const ringId = room.tableRing?.id || makeActionId('ring');
+    const ringUpdatedAt = Date.now();
+    room.tableRing = {
+      id: ringId,
+      state: 'reversing',
+      colorA: '#F59E0B',
+      colorB: '#4C1D95',
+      seatIndex: seat.seatIndex,
+      updatedAt: ringUpdatedAt
+    };
+    scheduleRingCleanup(ringId, ringUpdatedAt);
+
+    const nextSeatIdx = getNextOccupiedSeatIndex(seat.seatIndex);
+    const nextSeat = room.seats[nextSeatIdx];
+    const actionId = makeActionId('black_cat_discard');
+
+    room.activeSeatIndex = nextSeatIdx;
+    room.turnPhase = 'draw';
+    room.lastDrawSource = null;
+    room.lastDrawCard = null;
+    room.lastAction = {
+      id: actionId,
+      type: 'black_cat_discard',
+      seatIndex: seat.seatIndex,
+      actorSeatIndex: seat.seatIndex,
+      swapSource: catDiscRes.swapSource,
+      at: Date.now()
+    };
+
+    // เปิดหน้าต่างรูนหลังแมวดำกระโดดกลับกองจั่วและสลับไพ่รอยเท้าอาถรรพ์เสร็จเรียบร้อยแล้ว
+    const runeTrigger = await processRunesAfterCleanDiscard();
+
+    return {
+      discarded: catDiscRes.placedOnDiscard || catCard,
+      actionId,
+      seat,
+      nextSeat,
+      triggeredDuel: false,
+      berryStormEvent: null,
+      privateBerryStormPayloads: [],
+      runeTrigger,
+      isBlackCatDiscard: true,
+      blackCatEventPayload: catDiscRes.blackCatEventPayload,
+      privateBlackCatPayload: catDiscRes.privateBlackCatPayload,
+      toastText: catDiscRes.toastText
+    };
+  }
+
   const prevTop = room.discardPile[room.discardPile.length - 1] || null;
 
   const [discarded] = hand.splice(cardIdx, 1);
@@ -1530,6 +1635,10 @@ export async function performDeclareKnock(playerId) {
   const seat = assertMyTurn(playerId, 'discard');
   const room = memoryStore.room;
   const hand = room.hands[playerId] || [];
+
+  if (hasBlackCatInHand(hand)) {
+    throw new Error('🐈‍⬛ ติดอาถรรพ์แมวดำตามติด! ต้องสลัดแมวดำทิ้งก่อนจึงจะประกาศน็อกได้');
+  }
 
   const winningPairs = findWinningPairs(hand);
   if (!winningPairs) {

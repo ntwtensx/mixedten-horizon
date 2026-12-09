@@ -68,7 +68,8 @@ export function isSpecialEventCard(card) {
     card &&
       (card.type === 'rainbow_burn' ||
         card.type === 'berry_witch' ||
-        card.type === 'berry_fairy')
+        card.type === 'berry_fairy' ||
+        card.type === 'black_cat')
   );
 }
 
@@ -179,7 +180,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
   const casterHand = room.hands[casterSeat.playerId] || [];
   const replaceIndices = [];
   casterHand.forEach((card, idx) => {
-    if (card.suit !== targetSuit && !isGoldenWild(card) && !card.veilProtected) {
+    if (card.suit !== targetSuit && !isGoldenWild(card) && !card.veilProtected && !isSpecialEventCard(card)) {
       replaceIndices.push(idx);
     }
   });
