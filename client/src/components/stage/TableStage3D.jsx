@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Layers, CheckCircle2, Clock, Hand } from 'lucide-react';
 import Css3DPrism from './Css3DPrism';
 import ChibiPuppet from './ChibiPuppet';
+import CardLightAssembly from '../vfx/CardLightAssembly';
 import BerryIcon from '../utils/BerryIcon';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
@@ -413,6 +414,7 @@ export default function TableStage3D({
   myPlayerId,
   privateHand,
   discardHint,
+  activeBerryStorm = null,
   onDrawDeck,
   onTakeDiscard,
   onInspectSeat
@@ -541,6 +543,21 @@ export default function TableStage3D({
           {duel && (
             <div className="duel-table-floor-flash absolute inset-4 rounded-full pointer-events-none" />
           )}
+
+          {/* วงพายุหมุนเฉพาะพื้นโต๊ะตอนเกิดพายุเบอร์รี่ 3 เทิร์นติด */}
+          {activeBerryStorm && (() => {
+            const stormMeta = SUIT_META[activeBerryStorm.suit] || SUIT_META.hearts;
+            return (
+              <div
+                aria-hidden="true"
+                className="storm-table-floor-vortex absolute inset-5 rounded-full pointer-events-none"
+                style={{
+                  background: `conic-gradient(from 0deg, transparent 0deg, ${stormMeta.sparkColor}55 75deg, transparent 150deg, ${stormMeta.color}48 240deg, transparent 360deg)`,
+                  border: `2px dashed ${stormMeta.color}66`
+                }}
+              />
+            );
+          })()}
 
           <div
             className={`absolute inset-[24%] rounded-full border border-dashed pointer-events-none transition-colors duration-500 ${
@@ -682,15 +699,25 @@ export default function TableStage3D({
                   : ''
               }
             >
-              <div data-vfx-anchor="discard" className="relative w-full h-full">
+              <div data-vfx-anchor="discard" className="relative w-full h-full rounded-[14px]">
+                {/* ลำแสงประกอบการ์ดตรงองศา 3D Isometric ของแท่นไพ่ทิ้ง */}
+                {discardTop && discardSuit && snapshot?.lastAction?.type === 'discard' && (
+                  <CardLightAssembly
+                    key={`discard-asm-${snapshot.lastAction.id || discardCount}`}
+                    colorA={discardSuit.color}
+                    colorB={discardSuit.sparkColor}
+                    delay="0.48s"
+                  />
+                )}
+
                 <AnimatePresence mode="wait">
                   {discardTop && discardSuit ? (
                     <motion.div
                       key={`${discardTop.id}-${discardCount}`}
-                      initial={{ opacity: 0, scale: 0.65, filter: 'brightness(2.2) blur(4px)' }}
-                      animate={{ opacity: 1, scale: 1, filter: 'brightness(1) blur(0px)' }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.22, delay: 0.62, ease: 'easeOut' }}
+                      initial={{ opacity: 0, scale: 0.88 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.86 }}
+                      transition={{ duration: 0.22, delay: 0.56, ease: 'easeOut' }}
                       className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
                       style={{ borderColor: discardSuit.borderColor }}
                     >

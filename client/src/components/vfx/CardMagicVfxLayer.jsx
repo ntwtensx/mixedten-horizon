@@ -6,6 +6,7 @@ import {
   getAdaptiveDpr,
   isMobileViewport
 } from './vfxSprites';
+import { createBerryStormEffect, renderBerryStormEffect } from './berryStormVfx';
 
 const RAINBOW_SPECTRUM = [
   '#FF4D79',
@@ -419,7 +420,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         } else if (fx.kind === 'rainbow_burn') {
           renderRainbowBurn(ctx, fx, elapsed, now);
         } else if (fx.kind === 'berry_storm') {
-          renderBerryStorm(ctx, fx, elapsed, now);
+          renderBerryStormEffect(ctx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         }
 
         active.push(fx);
@@ -984,8 +985,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           drawStarSprite(ctx, rx, ry, 20, '#FFFFFF', 0.95, p * 6);
         }
 
-        if (p >= 0.44) {
-          drawCardLightAssembly(ctx, pos.x, pos.y, pos.width, pos.height, (p - 0.44) / 0.56, col, '#FFFFFF');
+        if (p >= 0.48) {
+          drawCrispFlashBlink(ctx, pos.x, pos.y, (p - 0.48) / 0.52, 86, col, '#FFFFFF');
         }
       });
     }
@@ -1097,18 +1098,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       drawGlowSprite(ctx, x, y, r * 2.8, sp.color, alpha * 0.95);
     }
 
-    if (elapsed >= 340 && elapsed <= 760) {
-      drawCardLightAssembly(
-        ctx,
-        toX,
-        toY,
-        liveTarget.width,
-        liveTarget.height,
-        (elapsed - 340) / 420,
-        colorA,
-        colorB
-      );
-    }
 
     if (elapsed >= 410 && elapsed <= 820) {
       drawCrispFlashBlink(ctx, toX, toY, (elapsed - 410) / 410, 96, colorA, colorB);
@@ -1225,18 +1214,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       }
     }
 
-    if (elapsed >= 560 && elapsed <= 980) {
-      drawCardLightAssembly(
-        ctx,
-        toX,
-        toY,
-        liveTarget.width || 66,
-        liveTarget.height || 92,
-        (elapsed - 560) / 420,
-        color,
-        sparkColor
-      );
-    }
 
     if (elapsed >= 640 && elapsed <= 1040) {
       drawCrispFlashBlink(ctx, toX, toY, (elapsed - 640) / 400, 82, color, sparkColor);
@@ -1283,27 +1260,22 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       ensureLoopRunning();
     },
 
-    triggerBerryStorm({ suit = 'hearts' } = {}) {
+    triggerBerryStorm({
+      suit = 'hearts',
+      participants = [],
+      mySeatIndex = -1,
+      myNewCardIds = []
+    } = {}) {
       clearAnchorCache();
-      const palette = FRUIT_STORM_COLORS[suit] || FRUIT_STORM_COLORS.hearts;
-      const count = mobileRef.current ? 24 : 34;
-      const petals = Array.from({ length: count }, (_, i) => ({
-        delay: Math.random() * 190,
-        life: 620 + Math.random() * 240,
-        orbitR: 22 + Math.random() * 42,
-        startAng: (Math.PI * 2 * i) / count,
-        size: 2.4 + Math.random() * 2.8,
-        color: i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? palette.a : palette.b
-      }));
-
-      effectsRef.current.push({
-        kind: 'berry_storm',
-        startTime: performance.now(),
-        duration: 1180,
-        colorA: palette.a,
-        colorB: palette.b,
-        petals
-      });
+      effectsRef.current.push(
+        createBerryStormEffect({
+          suit,
+          participants,
+          mySeatIndex,
+          myNewCardIds,
+          isMobile: mobileRef.current
+        })
+      );
       ensureLoopRunning();
     },
 

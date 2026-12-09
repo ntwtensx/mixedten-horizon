@@ -171,7 +171,6 @@ body,
   box-shadow: 0 10px 26px rgba(72, 54, 68, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
-/* ลดภาระ backdrop-filter เฉพาะจอมือถือแต่คงความนวลละมุน */
 @media (max-width: 639px) {
   .cozy-glass {
     background: rgba(255, 253, 249, 0.93);
@@ -188,6 +187,244 @@ body,
 }
 .prism-face-front {
   filter: brightness(0.78);
+}
+
+/* =====================================================================
+ * ลำแสงประกอบการ์ดตรงองศาจริง (CSS 3D Native — ใช้ได้ทั้งบนโต๊ะเอียงและบนมือ)
+ * รับค่า --asm-a, --asm-b และ --asm-delay
+ * ===================================================================== */
+@keyframes cardAsmFillFlash {
+  0% {
+    opacity: 0;
+  }
+  26% {
+    opacity: 0.72;
+  }
+  65% {
+    opacity: 0.34;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cardAsmEdgeH {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  58% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes cardAsmEdgeV {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  58% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+@keyframes cardAsmScanSweep {
+  0% {
+    transform: translate3d(0, -140%, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.96;
+  }
+  82% {
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(0, 420%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes cardAsmCornerSpark {
+  0% {
+    transform: scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  42% {
+    transform: scale(1.25) rotate(45deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.2) rotate(90deg);
+    opacity: 0;
+  }
+}
+
+.card-light-assembly {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 35;
+}
+
+.card-asm-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    145deg,
+    var(--asm-a, #D98A4E) 0%,
+    #FFFFFF 48%,
+    var(--asm-b, #FEF5D6) 100%
+  );
+  opacity: 0;
+  will-change: opacity;
+  animation: cardAsmFillFlash 0.48s ease-out var(--asm-delay, 0s) forwards;
+}
+
+.card-asm-edge-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--asm-a, #D98A4E) 0%,
+    #FFFFFF 50%,
+    var(--asm-b, #FEF5D6) 100%
+  );
+  box-shadow: 0 0 8px var(--asm-b, #FEF5D6), 0 0 14px var(--asm-a, #D98A4E);
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: cardAsmEdgeH 0.44s cubic-bezier(0.22, 1, 0.36, 1) var(--asm-delay, 0s) forwards;
+}
+
+.card-asm-edge-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(
+    180deg,
+    var(--asm-a, #D98A4E) 0%,
+    #FFFFFF 50%,
+    var(--asm-b, #FEF5D6) 100%
+  );
+  box-shadow: 0 0 8px var(--asm-b, #FEF5D6), 0 0 14px var(--asm-a, #D98A4E);
+  transform: scaleY(0);
+  transform-origin: center;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: cardAsmEdgeV 0.44s cubic-bezier(0.22, 1, 0.36, 1) var(--asm-delay, 0s) forwards;
+}
+
+.card-asm-scanbar {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 0;
+  height: 28%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    var(--asm-b, #FEF5D6) 34%,
+    #FFFFFF 50%,
+    var(--asm-a, #D98A4E) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: cardAsmScanSweep 0.38s cubic-bezier(0.25, 0.85, 0.35, 1) calc(var(--asm-delay, 0s) + 0.08s) forwards;
+}
+
+.card-asm-corner {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: radial-gradient(circle, #FFFFFF 28%, var(--asm-b, #FEF5D6) 72%, transparent 100%);
+  box-shadow: 0 0 8px #FFFFFF;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: cardAsmCornerSpark 0.4s ease-out calc(var(--asm-delay, 0s) + 0.14s) forwards;
+}
+
+/* =====================================================================
+ * ท่าไพ่ลอยขึ้นพายุหมุนเบอร์รี่ & ช่องกรอบแสงระหว่างไพ่บินวนรอบโต๊ะ
+ * ===================================================================== */
+@keyframes cardStormLiftOff {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  45% {
+    transform: translate3d(0, -24px, 0) scale(1.06) rotate(-6deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(0, -64px, 0) scale(0.68) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes cardStormGhostPulse {
+  0%, 100% {
+    opacity: 0.36;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+}
+
+@keyframes stormFloorSpin {
+  0% {
+    transform: rotateZ(0deg) scale(0.94);
+    opacity: 0.35;
+  }
+  50% {
+    transform: rotateZ(180deg) scale(1.03);
+    opacity: 0.78;
+  }
+  100% {
+    transform: rotateZ(360deg) scale(0.94);
+    opacity: 0.35;
+  }
+}
+
+.card-storm-lifting {
+  will-change: transform, opacity;
+  animation: cardStormLiftOff 0.34s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+
+.card-storm-ghost {
+  will-change: transform, opacity;
+  animation: cardStormGhostPulse 0.95s ease-in-out infinite;
+}
+
+.storm-table-floor-vortex {
+  will-change: transform, opacity;
+  animation: stormFloorSpin 1.15s linear infinite;
 }
 
 /* =====================================================================

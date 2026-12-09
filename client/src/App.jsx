@@ -17,6 +17,7 @@ import ThemePickerModal from './components/modals/ThemePickerModal';
 import KnockStoryModal from './components/modals/KnockStoryModal';
 import MagicDuelModal from './components/modals/MagicDuelModal';
 import RainbowBurnBanner from './components/modals/RainbowBurnBanner';
+import BerryStormBanner from './components/modals/BerryStormBanner';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
 import {
   initAudioUnlock,
@@ -64,6 +65,8 @@ export default function App() {
   const mySeatIndexRef = useRef(-1);
   const burnTimersRef = useRef([]);
   const latestBurnCardSelectorRef = useRef(null);
+  const stormTimersRef = useRef([]);
+  const latestStormPrivateRef = useRef(null);
 
   const lastCountdownSecRef = useRef(null);
   const lastDuelIdRef = useRef(null);
@@ -80,6 +83,9 @@ export default function App() {
   const [privateSwapInfo, setPrivateSwapInfo] = useState(null);
   const [rainbowBurnInfo, setRainbowBurnInfo] = useState(null);
   const [activeBurnVisual, setActiveBurnVisual] = useState(null);
+  const [berryStormBannerInfo, setBerryStormBannerInfo] = useState(null);
+  const [activeBerryStorm, setActiveBerryStorm] = useState(null);
+  const [activeStormVisual, setActiveStormVisual] = useState(null);
 
   const [vfxEnabled, setVfxEnabled] = useState(true);
   const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled());
@@ -102,6 +108,11 @@ export default function App() {
   const clearBurnVisualTimers = useCallback(() => {
     for (const t of burnTimersRef.current) clearTimeout(t);
     burnTimersRef.current = [];
+  }, []);
+
+  const clearStormVisualTimers = useCallback(() => {
+    for (const t of stormTimersRef.current) clearTimeout(t);
+    stormTimersRef.current = [];
   }, []);
 
   const showToast = useCallback((text) => {
@@ -147,6 +158,12 @@ export default function App() {
     const t = setTimeout(() => setRainbowBurnInfo(null), 4800);
     return () => clearTimeout(t);
   }, [rainbowBurnInfo]);
+
+  useEffect(() => {
+    if (!berryStormBannerInfo) return;
+    const t = setTimeout(() => setBerryStormBannerInfo(null), 5200);
+    return () => clearTimeout(t);
+  }, [berryStormBannerInfo]);
 
   useEffect(() => {
     if (!snapshot?.duel) {
@@ -269,7 +286,10 @@ export default function App() {
       if (data.status === 'waiting') {
         setRoundResult(null);
         clearBurnVisualTimers();
+        clearStormVisualTimers();
         setActiveBurnVisual(null);
+        setActiveBerryStorm(null);
+        setActiveStormVisual(null);
       }
     });
 
@@ -337,9 +357,90 @@ export default function App() {
       });
     });
 
+    // อีเวนต์ส่วนตัวแจ้งไพ่เบอร์รี่เดิม -> ใหม่ของมือเรา (มาก่อน hand:private เพื่อให้ไพ่เดิมลอยขึ้นพายุเนียน)
+    socket.on('berry:storm_private', (payload) => {
+      clearStormVisualTimers();
+      latestStormPrivateRef.current = payload;
+
+      const oldCardByNewId = {};
+      const oldList = payload?.oldCards || [];
+      const newList = payload?.newCards || [];
+      for (let i = 0; i < newList.length; i += 1) {
+        if (newList[i]?.id && oldList[i]) {
+          oldCardByNewId[newList[i].id] = oldList[i];
+        }
+      }
+
+      setBerryStormBannerInfo({
+        ...payload,
+        id: payload?.id || `bs_${Date.now()}`
+      });
+
+      if (newList.length > 0) {
+        setActiveStormVisual({
+          id: payload?.id || `bs_${Date.now()}`,
+          suit: payload?.suit || 'hearts',
+          stage: 'lifting',
+          oldCardByNewId
+        });
+
+        // 0.32s: ไพ่ลอยออกจากมือเข้าสู่วงพายุรอบโต๊ะ (คงกรอบแสงประที่มือ)
+        const t1 = setTimeout(() => {
+          setActiveStormVisual((curr) => (curr ? { ...curr, stage: 'orbiting' } : null));
+        }, 320);
+
+        // 2.36s: อนูเวทพุ่งกลับลงมือ -> ประกอบตัวเป็นการ์ดใบใหม่ตรงองศา
+        const t2 = setTimeout(() => {
+          setActiveStormVisual((curr) => (curr ? { ...curr, stage: 'reforming' } : null));
+        }, 2360);
+
+        // 3.10s: จบแอนิเมชันพายุเบอร์รี่ในมือสมบูรณ์
+        const t3 = setTimeout(() => {
+          setActiveStormVisual(null);
+        }, 3100);
+
+        stormTimersRef.current = [t1, t2, t3];
+      }
+    });
+
+    // อีเวนต์สาธารณะพายุหมุนเบอร์รี่ทั้งโต๊ะ (1.5 วิ รอบโต๊ะ -> รวมเหนือโต๊ะ -> สลายเป็นอนูเวทคืนมือ)
     socket.on('berry:storm', (payload) => {
       playBerryStorm();
-      vfxRef.current?.triggerBerryStorm({ suit: payload?.suit || 'hearts' });
+      const stormObj = {
+        id: payload?.id || `bs_${Date.now()}`,
+        suit: payload?.suit || 'hearts',
+        fruitName: payload?.fruitName || 'เบอร์รี่',
+        triggeredByName: payload?.triggeredByName || '',
+        triggeredByAvatar: payload?.triggeredByAvatar || '🌪️',
+        totalCardsScrambled: payload?.totalCardsScrambled || 0,
+        participants: payload?.participants || []
+      };
+
+      setActiveBerryStorm(stormObj);
+      const tFloor = setTimeout(() => {
+        setActiveBerryStorm((curr) => (curr?.id === stormObj.id ? null : curr));
+      }, 2650);
+      stormTimersRef.current.push(tFloor);
+
+      const priv = latestStormPrivateRef.current;
+      const isMatchingPriv = Boolean(priv && priv.id === stormObj.id);
+      const myNewCardIds = isMatchingPriv
+        ? (priv.newCards || []).map((c) => c.id)
+        : [];
+
+      // สำหรับคนที่ไม่มีไพ่เบอร์รี่ชนิดนี้ในมือ ให้แสดงป้ายแจ้งพายุสาธารณะ
+      if (!isMatchingPriv) {
+        setBerryStormBannerInfo(stormObj);
+      }
+
+      requestAnimationFrame(() => {
+        vfxRef.current?.triggerBerryStorm({
+          suit: stormObj.suit,
+          participants: stormObj.participants,
+          mySeatIndex: mySeatIndexRef.current,
+          myNewCardIds
+        });
+      });
     });
 
     socket.on('duel:explosion', (payload) => {
@@ -379,9 +480,10 @@ export default function App() {
       stopDuelBeamLoop();
       clearActionBusy();
       clearBurnVisualTimers();
+      clearStormVisualTimers();
       socket.disconnect();
     };
-  }, [showToast, clearActionBusy, clearBurnVisualTimers]);
+  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers]);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -578,8 +680,12 @@ export default function App() {
     setPrivateHand(null);
     setRoundResult(null);
     setPrivateSwapInfo(null);
+    clearStormVisualTimers();
     setRainbowBurnInfo(null);
     setActiveBurnVisual(null);
+    setBerryStormBannerInfo(null);
+    setActiveBerryStorm(null);
+    setActiveStormVisual(null);
     setMySeatIndex(-1);
     setPaletteOpen(false);
   };
@@ -601,6 +707,10 @@ export default function App() {
     if (activeBurnVisual) {
       clearBurnVisualTimers();
       setActiveBurnVisual(null);
+    }
+    if (activeStormVisual) {
+      clearStormVisualTimers();
+      setActiveStormVisual(null);
     }
 
     const from = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.44, window.innerHeight * 0.44);
@@ -652,6 +762,10 @@ export default function App() {
     if (activeBurnVisual) {
       clearBurnVisualTimers();
       setActiveBurnVisual(null);
+    }
+    if (activeStormVisual) {
+      clearStormVisualTimers();
+      setActiveStormVisual(null);
     }
 
     const from = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
@@ -782,6 +896,7 @@ export default function App() {
         myPlayerId={player?.playerId}
         privateHand={privateHand}
         discardHint={discardHint}
+        activeBerryStorm={activeBerryStorm}
         onDrawDeck={handleDrawDeck}
         onTakeDiscard={handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
@@ -828,6 +943,9 @@ export default function App() {
 
       {/* ป้ายแจ้งผลไพ่เวทเพลิงสีรุ้งเผาการ์ด */}
       <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
+
+      {/* ป้ายแจ้งผลพายุหมุนเบอร์รี่ยำสุ่มครบ 3 เทิร์น */}
+      <BerryStormBanner stormInfo={berryStormBannerInfo} />
 
       {/* HUD มุมบน */}
       <ProfileHud
@@ -890,6 +1008,7 @@ export default function App() {
           discardHint={discardHint}
           newlyDrawnCardId={newlyDrawnCardId}
           activeBurnVisual={activeBurnVisual}
+          activeStormVisual={activeStormVisual}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
           busy={actionBusy}

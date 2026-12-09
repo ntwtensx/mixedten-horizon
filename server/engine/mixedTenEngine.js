@@ -110,7 +110,6 @@ export function createShuffledDeck() {
       });
     }
   }
-  // ใส่ไพ่เบอร์รี่ทองคำ (Golden Berry Wild) 1 ใบลงในสำรับ
   const wildCount = GAME_CONFIG.SPECIAL_CARDS?.GOLDEN_WILD_COUNT ?? 1;
   for (let i = 0; i < wildCount; i += 1) {
     deck.push({
@@ -193,10 +192,6 @@ function findBestPairedCardIds(cards = []) {
   return pairedIds;
 }
 
-/**
- * สุ่มเลือกไพ่ 1 ใบจากมือคู่อริแบบสุ่มแท้ (ไม่ล็อกผล ไม่บังคับออกใบไม่มีคู่)
- * เพิ่มน้ำหนักให้ไพ่ที่มีคู่ของคู่อริขึ้นเล็กน้อย (1.35x vs 1.0x)
- */
 function pickWeightedLoserCardIndex(hand) {
   if (!Array.isArray(hand) || hand.length === 0) return -1;
   if (hand.length === 1) return 0;
@@ -311,10 +306,6 @@ export function getPrivateHandPayload(playerId) {
   };
 }
 
-/**
- * แจกไพ่เริ่มต้นจากสำรับ 53 ใบ (52 ผลไม้ + 1 เบอร์รี่ทองคำ Wild)
- * แล้วสับไพ่เวทเพลิงสีรุ้ง 4 ใบเข้าสู่กองจั่วกลาง
- */
 export function dealRoundHands(firstSeatIndex) {
   clearDuelTimers();
   clearRingTimer();
@@ -422,13 +413,118 @@ function ensureDeckHasCards() {
   return false;
 }
 
+/**
+ * Revamp พายุหมุนเบอร์รี่ (เมื่อทิ้งไพ่ผลไม้ชนิดเดียวกันติดกันครบ 3 ครั้ง):
+ * - รวบรวมไพ่เบอร์รี่ชนิดนั้น "ทุกใบจากมือทุกคนบนโต๊ะ" มารวมกองแล้ว "ยำสุ่ม"
+ * - แจกกลับคืนเข้ามือผู้เล่นแต่ละคนตามจำนวนไพ่เบอร์รี่เดิมที่ถืออยู่เป๊ะ
+ *   (เช่น คนที่ 1 มี 2 ใบ, คนที่ 2 มี 1 ใบ, คนที่ 3 มี 3 ใบ -> ยำรวม 6 ใบแล้วคืน 2 / 1 / 3 ใบ)
+ */
+async function executeBerryStormScramble(triggerSeat, targetSuit) {
+  const room = memoryStore.room;
+  const activeSeats = room.seats.filter(
+    (s) => s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0
+  );
+
+  const records = [];
+  const stormPool = [];
+
+  for (const s of activeSeats) {
+    const hand = room.hands[s.playerId] || [];
+    const matchedIndices = [];
+    const oldCards = [];
+
+    hand.forEach((card, idx) => {
+      if (card.suit === targetSuit) {
+        matchedIndices.push(idx);
+        oldCards.push({ id: card.id, rank: card.rank, suit: card.suit });
+        stormPool.push({ id: card.id, rank: card.rank, suit: card.suit });
+      }
+    });
+
+    if (matchedIndices.length > 0) {
+      records.push({
+        seat: s,
+        playerId: s.playerId,
+        seatIndex: s.seatIndex,
+        name: s.name,
+        matchedIndices,
+        oldCards,
+        newCards: []
+      });
+    }
+  }
+
+  // ยำสุ่มไพ่เบอร์รี่ชนิดนั้นทั้งหมดเข้าด้วยกันแบบสุ่มแท้
+  const shuffledPool = shuffleArray(stormPool);
+  let cursor = 0;
+
+  for (const rec of records) {
+    const hand = room.hands[rec.playerId];
+    for (const handIdx of rec.matchedIndices) {
+      const replacement = shuffledPool[cursor];
+      cursor += 1;
+      hand[handIdx] = replacement;
+      rec.newCards.push(replacement);
+    }
+    rec.seat.cardCount = hand.length;
+  }
+
+  syncSeatGoldenFlags();
+
+  const stormId = makeActionId('storm');
+  const fruitName = BERRY_LABEL[targetSuit] || 'เบอร์รี่';
+  const participants = records.map((r) => ({
+    seatIndex: r.seatIndex,
+    name: r.name,
+    count: r.oldCards.length
+  }));
+
+  const privateBerryStormPayloads = records.map((r) => ({
+    id: stormId,
+    playerId: r.playerId,
+    suit: targetSuit,
+    fruitName,
+    triggeredByName: triggerSeat.name,
+    triggeredByAvatar: triggerSeat.avatar,
+    count: r.oldCards.length,
+    totalCardsScrambled: stormPool.length,
+    oldCards: r.oldCards,
+    newCards: r.newCards
+  }));
+
+  const summaryText =
+    participants.length > 0
+      ? participants.map((p) => `${p.name} (${p.count} ใบ)`).join(' • ')
+      : 'ไม่มีไพ่ชนิดนี้ในมือใคร';
+
+  await pushActivityLog({
+    type: 'system',
+    actorName: triggerSeat.name,
+    actorAvatar: '🌪️',
+    message: `🌪️ พายุหมุน${fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${fruitName}ทั้งหมด ${stormPool.length} ใบคืนตามจำนวนเดิม (${summaryText})`,
+    accent: BERRY_COLORS[targetSuit]?.colorA || '#D94B5A'
+  });
+
+  return {
+    berryStormEvent: {
+      id: stormId,
+      suit: targetSuit,
+      fruitName,
+      triggeredByName: triggerSeat.name,
+      triggeredByAvatar: triggerSeat.avatar,
+      totalCardsScrambled: stormPool.length,
+      participants
+    },
+    privateBerryStormPayloads
+  };
+}
+
 async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   const room = memoryStore.room;
   const activeSeats = room.seats.filter(
     (s) => s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0
   );
 
-  // 1) สุ่มเผาไพ่ของทุกคนคนละ 1 ใบแบบสุ่มแท้ (รวมไพ่เบอร์รี่ทองคำด้วย)
   const burnedRecords = [];
   for (const s of activeSeats) {
     const hand = room.hands[s.playerId];
@@ -443,7 +539,6 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
     });
   }
 
-  // 2) นำไพ่ที่ถูกเผาทั้งหมดสับกลับเข้าไปในสำรับจั่ว
   for (const rec of burnedRecords) {
     room.deck.push(
       rec.burnedCard.type
@@ -462,7 +557,6 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   }
   room.deck = shuffleArray(room.deck);
 
-  // 3) ดึงไพ่ใบใหม่ (ที่ไม่ใช่ใบเพลิงสีรุ้ง) เปลี่ยนให้ผู้เล่นแต่ละคนทันที
   const privateBurnPayloads = [];
   const now = Date.now();
 
@@ -685,7 +779,7 @@ export async function performTakeLatestDiscard(playerId) {
 }
 
 // =============================================================================
-// กติกาเสริมดวลพลังเวท (บังคับดวลทันที -> เป่ายิ้งฉุบ 2/3)
+// กติกาเสริมดวลพลังเวท (ชาร์จพลัง 1.35 วิ -> ยิงลำแสง เป่ายิ้งฉุบ 2/3)
 // =============================================================================
 function evaluateRps(a, b) {
   if (a === b) return 'draw';
@@ -1015,7 +1109,6 @@ export async function performDiscardCard(playerId, cardId) {
     throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
   }
 
-  // เงื่อนไขคุมสมดุล: ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง
   if (isGoldenWildCard(hand[cardIdx])) {
     throw new Error('ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
   }
@@ -1034,7 +1127,7 @@ export async function performDiscardCard(playerId, cardId) {
     discardedBySeatIndex: seat.seatIndex
   });
 
-  // นับคอมโบพายุเบอร์รี่ (ทิ้งผลไม้ชนิดเดียวกันติดกันครบ 3 เทิร์น -> ดูดไพ่ใบบนสุดกลืนลงก้นกองจั่วทันที)
+  // นับคอมโบพายุเบอร์รี่ (ทิ้งผลไม้ชนิดเดียวกันติดกันครบ 3 ครั้ง -> ยำสุ่มไพ่เบอร์รี่ชนิดนั้นของทุกคนคืนตามจำนวนเดิม)
   const streakTarget = GAME_CONFIG.SPECIAL_CARDS?.BERRY_STORM_STREAK ?? 3;
   if (room.berryStreak?.suit === discarded.suit) {
     room.berryStreak = {
@@ -1046,32 +1139,12 @@ export async function performDiscardCard(playerId, cardId) {
   }
 
   let berryStormEvent = null;
-  if (room.berryStreak.count >= streakTarget && room.discardPile.length > 0) {
-    const swallowed = room.discardPile.pop();
-    const cleanSwallowed = swallowed.type
-      ? { id: swallowed.id, rank: swallowed.rank, suit: swallowed.suit, type: swallowed.type }
-      : { id: swallowed.id, rank: swallowed.rank, suit: swallowed.suit };
-    // กลืนหายกลับลง "ก้นกองจั่ว" ทันที (unshift = ก้นกอง, pop = ใบบนสุด)
-    room.deck.unshift(cleanSwallowed);
-    room.deckCount = room.deck.length;
+  let privateBerryStormPayloads = [];
+  if (room.berryStreak.count >= streakTarget) {
     room.berryStreak = { suit: null, count: 0 };
-
-    berryStormEvent = {
-      id: makeActionId('storm'),
-      suit: discarded.suit,
-      fruitName: BERRY_LABEL[discarded.suit] || 'เบอร์รี่',
-      swallowedCard: cleanSwallowed,
-      triggeredByName: seat.name,
-      triggeredByAvatar: seat.avatar
-    };
-
-    await pushActivityLog({
-      type: 'system',
-      actorName: seat.name,
-      actorAvatar: '🌪️',
-      message: `🌪️🍓 คอมโบพายุ${BERRY_LABEL[discarded.suit]}ครบ 3 ใบติด! ดูดไพ่ [${formatCardLabel(cleanSwallowed)}] กลืนกลับลงก้นกองจั่วทันที`,
-      accent: BERRY_COLORS[discarded.suit]?.colorA || '#D94B5A'
-    });
+    const stormRes = await executeBerryStormScramble(seat, discarded.suit);
+    berryStormEvent = stormRes.berryStormEvent;
+    privateBerryStormPayloads = stormRes.privateBerryStormPayloads;
   }
 
   const fruitCol = BERRY_COLORS[discarded.suit] || { colorA: '#D98A4E', colorB: '#FDECD8' };
@@ -1140,7 +1213,6 @@ export async function performDiscardCard(playerId, cardId) {
       updatedAt: Date.now()
     };
 
-    // ชาร์จพลังรวบรวมอนูเวทที่ปลายคทา 1.35 วินาที แล้วจึงยิงลำแสงออกไปชนกันและเริ่มนับเวลาเลือกเป่ายิ้งฉุบ
     scheduleDuelPhaseTimer(1350, 'duel:finish_charge', async () => {
       const curr = memoryStore.room.duel;
       if (!curr || curr.id !== duelId || curr.phase !== 'charging') return;
@@ -1180,10 +1252,9 @@ export async function performDiscardCard(playerId, cardId) {
       discarded,
       triggeredDuel: true,
       berryStormEvent,
+      privateBerryStormPayloads,
       log,
-      toastText: berryStormEvent
-        ? `🌪️ พายุ${berryStormEvent.fruitName}กลืนไพ่ + ⚡ เปิดศึกดวลหน้า ${discarded.rank}!`
-        : `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
+      toastText: `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
     };
   }
 
@@ -1217,9 +1288,10 @@ export async function performDiscardCard(playerId, cardId) {
     discarded,
     triggeredDuel: false,
     berryStormEvent,
+    privateBerryStormPayloads,
     log,
     toastText: berryStormEvent
-      ? `🌪️ พายุ${berryStormEvent.fruitName}ครบ 3 เทิร์น! ดูด [${label}] ลงก้นกองจั่วแล้ว ➔ ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
+      ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${berryStormEvent.fruitName}ทุกคน ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
       : `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
   };
 }

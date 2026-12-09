@@ -98,6 +98,16 @@ function emitPrivateSwapPayloads(privateSwapPayloads) {
   }
 }
 
+function emitPrivateBerryStormPayloads(privateBerryStormPayloads) {
+  if (!Array.isArray(privateBerryStormPayloads)) return;
+  for (const item of privateBerryStormPayloads) {
+    const sids = getSocketsForPlayer(item.playerId);
+    for (const sid of sids) {
+      io.to(sid).emit('berry:storm_private', item);
+    }
+  }
+}
+
 registerTableBroadcaster(({ snapshot, leaderboard, toast, syncHands }) => {
   broadcastTableState(snapshot, leaderboard, toast, Boolean(syncHands));
 });
@@ -214,13 +224,13 @@ io.on('connection', async (socket) => {
       );
 
       if (result.isRainbowBurn) {
-        io.emit('rainbow:burn', result.burnEventPayload);
         for (const item of result.privateBurnPayloads || []) {
           const sids = getSocketsForPlayer(item.playerId);
           for (const sid of sids) {
             io.to(sid).emit('rainbow:burn_private', item);
           }
         }
+        io.emit('rainbow:burn', result.burnEventPayload);
       }
 
       if (typeof ack === 'function') {
@@ -265,10 +275,23 @@ io.on('connection', async (socket) => {
       });
 
       const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+
+      // ส่งรายละเอียดยำสุ่มเบอร์รี่แบบส่วนตัวก่อนซิงค์มือใหม่ เพื่อให้ Client ล็อกภาพไพ่เดิมลอยขึ้นพายุได้เนียนไม่กระพริบ
+      if (result.berryStormEvent) {
+        emitPrivateBerryStormPayloads(result.privateBerryStormPayloads);
+      }
+
       broadcastTableState(
         getPublicTableSnapshot(),
         leaderboard,
-        { text: result.toastText, accent: result.triggeredDuel ? '#8A6BC1' : '#3B9AB2' },
+        {
+          text: result.toastText,
+          accent: result.triggeredDuel
+            ? '#8A6BC1'
+            : result.berryStormEvent
+              ? '#D94B5A'
+              : '#3B9AB2'
+        },
         true
       );
 
@@ -290,7 +313,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // ส่งตัวเลือกเป่ายิ้งฉุบในการดวล 2/3
   socket.on('duel:submit_choice', async ({ playerId, choice } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('duel:submit_choice', async () => {
@@ -311,7 +333,6 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // ผู้ชนะดวลเลือกไพ่ใบใดก็ได้ในมือตัวเองเพื่อสลับกับคู่อริ
   socket.on('duel:pick_swap_card', async ({ playerId, cardId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('duel:pick_swap_card', async () => {

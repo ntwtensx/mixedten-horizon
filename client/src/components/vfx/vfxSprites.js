@@ -1,14 +1,43 @@
 /**
  * Offscreen Sprite Pre-baker สำหรับระบบ VFX 60 FPS บนมือถือ
- * แคชเม็ดแสงเรือง หมอกเวท และดาว 4 แฉกไว้ในหน่วยความจำครั้งเดียว แล้วใช้ drawImage แทนการสร้าง RadialGradient ทุกเฟรม
+ * แคชเม็ดแสงเรือง หมอกเวท ดาว 4 แฉก ผลเบอร์รี่ทั้ง 4 ชนิด และการ์ดพายุเบอร์รี่ไว้ในหน่วยความจำครั้งเดียว
  */
 
 const glowCache = new Map();
 const mistCache = new Map();
 const starCache = new Map();
+const berryCache = new Map();
+const stormCardCache = new Map();
 
 const SPRITE_SIZE = 64;
 const HALF = SPRITE_SIZE / 2;
+
+const STORM_CARD_THEMES = {
+  hearts: {
+    bgTop: '#FFFDFD',
+    bgBot: '#FDE4E8',
+    border: '#E55362',
+    glow: '#FF9AA8'
+  },
+  diamonds: {
+    bgTop: '#FFFDFD',
+    bgBot: '#FBE2EE',
+    border: '#D9548B',
+    glow: '#FF94C6'
+  },
+  clubs: {
+    bgTop: '#FCFEFF',
+    bgBot: '#DFEEFB',
+    border: '#3B7FB8',
+    glow: '#7FD1FF'
+  },
+  spades: {
+    bgTop: '#FDFCFF',
+    bgBot: '#EAE1F8',
+    border: '#6A4FA3',
+    glow: '#C5A6FF'
+  }
+};
 
 export function isMobileViewport() {
   if (typeof window === 'undefined') return false;
@@ -28,11 +57,26 @@ export function getAdaptiveDpr(role = 'vfx') {
   return mobile ? Math.min(raw, 1.25) : Math.min(raw, 1.75);
 }
 
-function createCanvas(size = SPRITE_SIZE) {
+function createCanvas(w = SPRITE_SIZE, h = w) {
   const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
+  c.width = w;
+  c.height = h;
   return c;
+}
+
+function traceRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
 }
 
 export function getGlowSprite(color = '#D98A4E', coreColor = '#FFFFFF') {
@@ -103,6 +147,233 @@ export function getStarSprite(color = '#FFFFFF') {
   return canvas;
 }
 
+/**
+ * แคชรูปผลเบอร์รี่ทั้ง 4 ชนิด (64x64) สำหรับลอยเคว้งคว้างในพายุหมุนเบอร์รี่
+ */
+export function getBerrySprite(suit = 'hearts') {
+  const key = STORM_CARD_THEMES[suit] ? suit : 'hearts';
+  const hit = berryCache.get(key);
+  if (hit) return hit;
+
+  const canvas = createCanvas(SPRITE_SIZE);
+  const ctx = canvas.getContext('2d');
+  const theme = STORM_CARD_THEMES[key];
+
+  // รัศมีเรืองอ่อนๆ รอบผลเบอร์รี่
+  const aura = ctx.createRadialGradient(HALF, HALF + 2, 4, HALF, HALF + 2, 29);
+  aura.addColorStop(0, '#FFFFFF');
+  aura.addColorStop(0.5, theme.glow);
+  aura.addColorStop(1, 'rgba(255,253,249,0)');
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(HALF, HALF + 2, 29, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  if (key === 'hearts') {
+    // 🍓 สตรอเบอร์รี่
+    const bodyGrad = ctx.createRadialGradient(26, 26, 3, 32, 36, 24);
+    bodyGrad.addColorStop(0, '#FF7A88');
+    bodyGrad.addColorStop(0.55, '#E24656');
+    bodyGrad.addColorStop(1, '#A62333');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = '#FFFDF9';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(32, 54);
+    ctx.bezierCurveTo(16, 48, 12, 31, 18, 22);
+    ctx.bezierCurveTo(22, 16, 42, 16, 46, 22);
+    ctx.bezierCurveTo(52, 31, 48, 48, 32, 54);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // จุกใบเขียวด้านบน
+    ctx.fillStyle = '#52A869';
+    ctx.strokeStyle = '#2E6E40';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(32, 22);
+    ctx.quadraticCurveTo(22, 12, 16, 20);
+    ctx.quadraticCurveTo(24, 24, 32, 21);
+    ctx.quadraticCurveTo(40, 24, 48, 20);
+    ctx.quadraticCurveTo(42, 12, 32, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // เม็ดสตรอเบอร์รี่สีทองอ่อน
+    ctx.fillStyle = '#FFF3BE';
+    const seeds = [
+      [25, 29], [33, 28], [40, 30],
+      [23, 37], [31, 37], [39, 38],
+      [28, 45], [36, 45]
+    ];
+    for (const [sx, sy] of seeds) {
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 1.4, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // แสงสะท้อนเงา
+    ctx.fillStyle = 'rgba(255,255,255,0.48)';
+    ctx.beginPath();
+    ctx.ellipse(23, 28, 3.2, 6, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (key === 'diamonds') {
+    // 🩷 ราสเบอร์รี่ (พวงเม็ดสีชมพูเข้ม)
+    ctx.fillStyle = '#52A869';
+    ctx.beginPath();
+    ctx.ellipse(25, 16, 8, 4, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(39, 16, 8, 4, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drupes = [
+      [24, 25], [32, 23], [40, 25],
+      [20, 33], [28, 32], [36, 32], [44, 33],
+      [23, 41], [32, 41], [41, 41],
+      [28, 48], [36, 48], [32, 52]
+    ];
+    for (const [dx, dy] of drupes) {
+      const dg = ctx.createRadialGradient(dx - 2, dy - 2, 1, dx, dy, 6.5);
+      dg.addColorStop(0, '#FFA3CE');
+      dg.addColorStop(0.55, '#D94883');
+      dg.addColorStop(1, '#922352');
+      ctx.fillStyle = dg;
+      ctx.strokeStyle = 'rgba(255,253,249,0.72)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.arc(dx - 2, dy - 2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (key === 'clubs') {
+    // 🫐 บลูเบอร์รี่ (ผลกลมสีฟ้าครามพร้อมมงกุฎจุกและใบมิ้นต์)
+    ctx.fillStyle = '#4CA67D';
+    ctx.strokeStyle = '#FFFDF9';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(44, 20, 9, 4.5, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const bg = ctx.createRadialGradient(25, 27, 4, 32, 35, 22);
+    bg.addColorStop(0, '#96DBFF');
+    bg.addColorStop(0.52, '#3C85C7');
+    bg.addColorStop(1, '#1F4D82');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = '#FFFDF9';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(32, 36, 18.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // จุกดาวด้านบนผลบลูเบอร์รี่
+    ctx.fillStyle = '#193C66';
+    ctx.strokeStyle = '#A8E0FF';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(32, 20, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(23, 30, 3.8, 6.5, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // 🍇 แบล็กเบอร์รี่ (พวงเม็ดม่วงเข้มเงางาม)
+    ctx.fillStyle = '#52A869';
+    ctx.beginPath();
+    ctx.ellipse(25, 15, 8, 3.8, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(39, 15, 8, 3.8, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drupes = [
+      [25, 23], [32, 21], [39, 23],
+      [21, 31], [29, 30], [36, 30], [43, 31],
+      [22, 39], [30, 39], [38, 39], [42, 39],
+      [26, 47], [34, 47], [32, 53]
+    ];
+    for (const [dx, dy] of drupes) {
+      const dg = ctx.createRadialGradient(dx - 2, dy - 2, 1, dx, dy, 6.4);
+      dg.addColorStop(0, '#CDB4FF');
+      dg.addColorStop(0.5, '#6C4DA8');
+      dg.addColorStop(1, '#392266');
+      ctx.fillStyle = dg;
+      ctx.strokeStyle = 'rgba(255,253,249,0.68)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      ctx.beginPath();
+      ctx.arc(dx - 2, dy - 2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  berryCache.set(key, canvas);
+  return canvas;
+}
+
+/**
+ * แคชสไปรต์การ์ดเบอร์รี่เรืองแสง (64x92) สำหรับลอยหมุนวนรอบโต๊ะในพายุหมุน
+ */
+export function getStormCardSprite(suit = 'hearts') {
+  const key = STORM_CARD_THEMES[suit] ? suit : 'hearts';
+  const hit = stormCardCache.get(key);
+  if (hit) return hit;
+
+  const w = 64;
+  const h = 92;
+  const canvas = createCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+  const theme = STORM_CARD_THEMES[key];
+
+  // พื้นหลังการ์ดเซรามิกไล่สีตามผลไม้
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, theme.bgTop);
+  bg.addColorStop(1, theme.bgBot);
+
+  traceRoundedRect(ctx, 4, 4, w - 8, h - 8, 12);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = theme.border;
+  ctx.stroke();
+
+  // กรอบเส้นในสีขาวเรือง
+  traceRoundedRect(ctx, 9, 9, w - 18, h - 18, 8);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.stroke();
+
+  // วางไอคอนผลเบอร์รี่ที่แคชไว้ลงกลางการ์ด
+  const berry = getBerrySprite(key);
+  ctx.drawImage(berry, 12, 26, 40, 40);
+
+  // จุดประกายมุมบนซ้าย-ล่างขวา
+  ctx.fillStyle = theme.border;
+  ctx.beginPath();
+  ctx.arc(16, 17, 3, 0, Math.PI * 2);
+  ctx.arc(w - 16, h - 17, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  stormCardCache.set(key, canvas);
+  return canvas;
+}
+
 export function drawGlowSprite(ctx, x, y, radius, color, alpha = 1, coreColor = '#FFFFFF') {
   if (alpha <= 0.01 || radius <= 0.5) return;
   const sprite = getGlowSprite(color, coreColor);
@@ -132,5 +403,38 @@ export function drawStarSprite(ctx, x, y, outerR, color = '#FFFFFF', alpha = 1, 
   } else {
     ctx.drawImage(sprite, x - d / 2, y - d / 2, d, d);
   }
+  ctx.restore();
+}
+
+export function drawBerrySprite(ctx, x, y, size, suit = 'hearts', alpha = 1, rotation = 0) {
+  if (alpha <= 0.01 || size <= 1) return;
+  const sprite = getBerrySprite(suit);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(x, y);
+  if (rotation !== 0) ctx.rotate(rotation);
+  ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+
+export function drawStormCardSprite(
+  ctx,
+  x,
+  y,
+  w,
+  h,
+  suit = 'hearts',
+  alpha = 1,
+  rotation = 0,
+  scaleX = 1
+) {
+  if (alpha <= 0.01 || w <= 1 || h <= 1) return;
+  const sprite = getStormCardSprite(suit);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(x, y);
+  if (rotation !== 0) ctx.rotate(rotation);
+  if (scaleX !== 1) ctx.scale(scaleX, 1);
+  ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
   ctx.restore();
 }

@@ -11,6 +11,7 @@ import {
   VolumeX
 } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import CardLightAssembly from '../vfx/CardLightAssembly';
 import {
   SUIT_META,
   PAIR_BADGE_THEMES,
@@ -27,6 +28,7 @@ export default function CardHandTray({
   discardHint,
   newlyDrawnCardId,
   activeBurnVisual,
+  activeStormVisual,
   soundEnabled,
   onToggleSound,
   busy,
@@ -319,28 +321,56 @@ export default function CardHandTray({
           <div className="flex items-end justify-center -space-x-1.5 sm:space-x-2.5 pt-3 pb-1 px-1">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
-                // หากการ์ดช่องนี้กำลังแสดงฉากถูกไฟเผา ให้แสดงหน้าไพ่เดิมที่กำลังลุกไหม้ก่อนค่อยสลับเป็นใบใหม่
+                // เช็กสถานะพายุหมุนเบอร์รี่สำหรับช่องการ์ดนี้
+                const stormOldCard = activeStormVisual?.oldCardByNewId?.[card.id] || null;
+                const isStormLifting =
+                  Boolean(stormOldCard) && activeStormVisual?.stage === 'lifting';
+                const isStormOrbiting =
+                  Boolean(stormOldCard) && activeStormVisual?.stage === 'orbiting';
+                const isStormReforming =
+                  Boolean(stormOldCard) && activeStormVisual?.stage === 'reforming';
+
+                // เช็กสถานะไฟสีรุ้งเผาการ์ด
                 const isBurningThisCard =
+                  !stormOldCard &&
                   activeBurnVisual?.stage === 'burning' &&
                   activeBurnVisual?.replacementCard?.id === card.id &&
                   Boolean(activeBurnVisual?.burnedCard);
                 const isReformingFromBurn =
+                  !stormOldCard &&
                   activeBurnVisual?.stage === 'reforming' &&
                   activeBurnVisual?.replacementCard?.id === card.id;
 
-                const renderedCard = isBurningThisCard ? activeBurnVisual.burnedCard : card;
+                const renderedCard = isStormLifting
+                  ? stormOldCard
+                  : isBurningThisCard
+                    ? activeBurnVisual.burnedCard
+                    : card;
+
                 const suit = SUIT_META[renderedCard.suit] || SUIT_META.hearts;
-                const pairInfo = !isBurningThisCard
+                const stormSuitMeta = activeStormVisual?.suit
+                  ? SUIT_META[activeStormVisual.suit] || suit
+                  : suit;
+
+                const hidePairAura = isBurningThisCard || isStormLifting || isStormOrbiting;
+                const pairInfo = !hidePairAura
                   ? analysis.cardPairDetails[card.id] || null
                   : null;
                 const pairTheme =
                   pairInfo !== null ? PAIR_BADGE_THEMES[pairInfo.pairIdx] : null;
+
                 const isGoldenWild = isGoldenWildCard(renderedCard);
                 const isSelected = selectedCardId === card.id;
                 const isDragging = draggingCardId === card.id;
                 const isNewlyWarped =
-                  !isBurningThisCard && !isReformingFromBurn && newlyDrawnCardId === card.id;
+                  !isBurningThisCard &&
+                  !isReformingFromBurn &&
+                  !stormOldCard &&
+                  newlyDrawnCardId === card.id;
                 const needRank = getNeededRankLabel(renderedCard.rank);
+
+                const isLockedByVfx =
+                  isBurningThisCard || isStormLifting || isStormOrbiting || isGoldenWild;
 
                 const mid = (displayCards.length - 1) / 2;
                 const tiltDeg = (idx - mid) * 2.1;
@@ -353,6 +383,16 @@ export default function CardHandTray({
                     }
                   : undefined;
 
+                // กำหนดลำแสงประกอบการ์ดตรงองศาจริง (ทั้งจั่วปกติ / รับใหม่จากไฟสีรุ้ง / รับใหม่จากพายุเบอร์รี่)
+                const showLightAssembly =
+                  isNewlyWarped || isReformingFromBurn || isStormReforming;
+                const assemblyDelay = isNewlyWarped ? '0.28s' : '0s';
+                const assemblyKey = isStormReforming
+                  ? `storm-asm-${activeStormVisual?.id}-${card.id}`
+                  : isReformingFromBurn
+                    ? `burn-asm-${card.id}`
+                    : `draw-asm-${card.id}`;
+
                 return (
                   <motion.div
                     key={card.id}
@@ -360,29 +400,23 @@ export default function CardHandTray({
                     layout
                     initial={
                       isNewlyWarped
-                        ? { opacity: 0, y: 0, scale: 0.84, filter: 'brightness(2.5)' }
+                        ? { opacity: 1, y: 0, scale: 0.96 }
                         : { opacity: 0, y: 34, scale: 0.85 }
                     }
                     animate={{
                       opacity: 1,
-                      y: isSelected ? -16 : isBurningThisCard ? -10 : 0,
-                      scale: isSelected ? 1.07 : isBurningThisCard ? 1.05 : 1,
-                      rotate: isSelected || isDragging || isBurningThisCard ? 0 : tiltDeg,
-                      filter: 'brightness(1)'
+                      y: isSelected && !isLockedByVfx ? -16 : isBurningThisCard ? -10 : 0,
+                      scale: isSelected && !isLockedByVfx ? 1.07 : isBurningThisCard ? 1.05 : 1,
+                      rotate: isSelected || isDragging || isBurningThisCard ? 0 : tiltDeg
                     }}
                     exit={{
                       opacity: 0,
-                      scale: 1.18,
-                      y: -18,
-                      filter: 'brightness(2.6) blur(6px)',
-                      transition: { duration: 0.28 }
+                      scale: 1.15,
+                      y: -16,
+                      transition: { duration: 0.24 }
                     }}
-                    transition={
-                      isNewlyWarped
-                        ? { type: 'spring', stiffness: 380, damping: 24, delay: 0.38 }
-                        : { type: 'spring', stiffness: 320, damping: 26 }
-                    }
-                    drag={canDiscard && !busy && !isBurningThisCard && !isGoldenWild ? 'y' : false}
+                    transition={{ type: 'spring', stiffness: 360, damping: 25 }}
+                    drag={canDiscard && !busy && !isLockedByVfx ? 'y' : false}
                     dragConstraints={{ top: -120, bottom: 8 }}
                     dragElastic={0.22}
                     dragSnapToOrigin
@@ -398,14 +432,17 @@ export default function CardHandTray({
                         triggerDiscardWithRect(card);
                       }
                     }}
-                    whileHover={canDiscard && !isBurningThisCard ? { y: -12, scale: 1.05 } : { y: -4 }}
-                    onClick={() => handleCardTap(card)}
+                    whileHover={canDiscard && !isLockedByVfx ? { y: -12, scale: 1.05 } : { y: -4 }}
+                    onClick={() => {
+                      if (isStormLifting || isStormOrbiting || isBurningThisCard) return;
+                      handleCardTap(card);
+                    }}
                     className={`relative w-[54px] h-[88px] min-[390px]:w-[60px] min-[390px]:h-[96px] sm:w-[86px] sm:h-[130px] rounded-[15px] sm:rounded-[20px] select-none shrink-0 ${
-                      canDiscard && !isBurningThisCard && !isGoldenWild
+                      canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'
                     } ${
-                      isBurningThisCard
+                      isBurningThisCard || isStormLifting
                         ? 'z-40'
                         : isSelected
                           ? 'z-30'
@@ -415,223 +452,258 @@ export default function CardHandTray({
                     }`}
                     style={auraVars}
                   >
-                    {/* เอฟเฟกต์ไฟสีรุ้งและแสงสีรุ้งสวยงามรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
-                    {isBurningThisCard && (
-                      <div className="absolute -inset-2.5 pointer-events-none z-30">
-                        <div
-                          className="absolute -top-7 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-white text-[9px] sm:text-[10px] font-extrabold whitespace-nowrap shadow-lg border border-white/90"
-                          style={{
-                            background:
-                              'linear-gradient(120deg, #FF4D79, #FF9E3D, #4DE1B0, #4DA6FF, #A66CFF)'
-                          }}
-                        >
-                          🔥🌈 เปลวเพลิงสีรุ้ง!
-                        </div>
-
-                        {/* รัศมีแสงสีรุ้งเรืองรองรอบการ์ด */}
-                        <div
-                          className="absolute inset-0 rounded-[22px] blur-md opacity-95"
-                          style={{
-                            background:
-                              'conic-gradient(from 0deg, #FF4D79, #FF9E3D, #FFE45E, #4DE1B0, #4DA6FF, #A66CFF, #FF66C4, #FF4D79)'
-                          }}
-                        />
-
-                        {/* เปลวไฟสีรุ้ง 5 ยอดพริ้วลุกท่วมด้านบนตัวการ์ด */}
-                        <div
-                          className="card-fire-tongue absolute -top-5 left-[8%] w-4 h-9 sm:w-5 sm:h-12"
-                          style={{ animationDelay: '0s, 0s' }}
-                        />
-                        <div
-                          className="card-fire-tongue absolute -top-7 left-[28%] w-5 h-11 sm:w-6 sm:h-14"
-                          style={{ animationDelay: '0.12s, -0.35s' }}
-                        />
-                        <div
-                          className="card-fire-tongue absolute -top-8 left-1/2 -translate-x-1/2 w-6 h-12 sm:w-8 sm:h-16"
-                          style={{ animationDelay: '0.06s, -0.7s' }}
-                        />
-                        <div
-                          className="card-fire-tongue absolute -top-7 right-[28%] w-5 h-11 sm:w-6 sm:h-14"
-                          style={{ animationDelay: '0.18s, -1.05s' }}
-                        />
-                        <div
-                          className="card-fire-tongue absolute -top-5 right-[8%] w-4 h-9 sm:w-5 sm:h-12"
-                          style={{ animationDelay: '0.26s, -1.4s' }}
-                        />
-
-                        {/* สะเก็ดดาวสีรุ้งลอยพวยพุ่ง */}
-                        <span
-                          className="card-fire-ember-spark absolute top-2 left-[16%] w-2 h-2"
-                          style={{ '--spark-dx': '-12px', '--spark-color': '#FF66C4', animationDelay: '0s' }}
-                        />
-                        <span
-                          className="card-fire-ember-spark absolute top-1 left-[42%] w-2.5 h-2.5"
-                          style={{ '--spark-dx': '6px', '--spark-color': '#4DE1B0', animationDelay: '0.18s' }}
-                        />
-                        <span
-                          className="card-fire-ember-spark absolute top-2 left-[64%] w-2 h-2"
-                          style={{ '--spark-dx': '-6px', '--spark-color': '#FFE45E', animationDelay: '0.32s' }}
-                        />
-                        <span
-                          className="card-fire-ember-spark absolute top-3 right-[14%] w-2 h-2"
-                          style={{ '--spark-dx': '12px', '--spark-color': '#4DA6FF', animationDelay: '0.44s' }}
-                        />
-                      </div>
-                    )}
-
-                    {/* ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองไพ่ที่คู่กัน */}
-                    {pairInfo && (
-                      <div className="absolute -inset-1.5 sm:-inset-2 pointer-events-none">
-                        <div className="magic-flame-halo absolute inset-0 rounded-[20px] sm:rounded-[24px]" />
-
-                        <div
-                          className="magic-flame-wisp absolute -top-3 left-[16%] w-4 h-7 sm:w-5 sm:h-9"
-                          style={{ animationDelay: '0s' }}
-                        />
-                        <div
-                          className="magic-flame-wisp absolute -top-4 left-1/2 -translate-x-1/2 w-5 h-8 sm:w-7 sm:h-11"
-                          style={{ animationDelay: '0.45s' }}
-                        />
-                        <div
-                          className="magic-flame-wisp absolute -top-3 right-[16%] w-4 h-7 sm:w-5 sm:h-9"
-                          style={{ animationDelay: '0.9s' }}
-                        />
-
-                        <span
-                          className="magic-mote absolute top-1 left-[22%] w-1.5 h-1.5"
-                          style={{ animationDelay: '0.1s' }}
-                        />
-                        <span
-                          className="magic-mote absolute top-3 right-[20%] w-2 h-2"
-                          style={{ animationDelay: '0.8s' }}
-                        />
-                        <span
-                          className="magic-mote absolute top-6 left-[48%] w-1.5 h-1.5"
-                          style={{ animationDelay: '1.35s' }}
-                        />
-
-                        <div className="magic-flame-rim absolute inset-[3px] sm:inset-[4px] rounded-[17px] sm:rounded-[22px] opacity-90" />
-                      </div>
-                    )}
-
-                    {/* ตัวการ์ดเซรามิกด้านใน */}
-                    <div
-                      className={`relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] p-1.5 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
-                        isBurningThisCard
-                          ? 'card-burning-shake ring-2 ring-white'
-                          : isGoldenWild
-                            ? 'golden-wild-glow ring-2 ring-[#FFE45E]'
-                          : isSelected
-                            ? 'ring-2 ring-[#D98A4E]'
-                            : isDragging
-                              ? 'ring-2 ring-[#C95B49]'
-                              : ''
-                      }`}
-                      style={{
-                        background: suit.cardBg,
-                        border: `2px solid ${
-                          isBurningThisCard
-                            ? '#FF9F1C'
-                            : isSelected
-                              ? '#D98A4E'
-                              : pairInfo
-                                ? 'rgba(255, 253, 249, 0.96)'
-                                : suit.borderColor
-                        }`,
-                        boxShadow: isBurningThisCard
-                          ? '0 0 30px rgba(166, 108, 255, 0.85), 0 0 18px rgba(77, 225, 176, 0.8), inset 0 0 18px rgba(255, 255, 255, 0.85)'
-                          : pairInfo
-                            ? `0 2px 0 ${suit.shadowRim}, 0 6px 20px ${pairInfo.colorA}45`
-                            : `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
-                      }}
-                    >
-                      {/* ชั้นเถ้าไหม้และแนวไฟค่อยๆ ลามเผาจากล่างขึ้นบนบนหน้าไพ่จริง */}
-                      {isBurningThisCard && (
-                        <div className="card-burn-char-overlay absolute inset-0 z-30 pointer-events-none" />
-                      )}
-
-                      {/* แสงวาบตอนไพ่ใหม่วาร์ปลงช่องเสร็จพอดี (0.86s สำหรับจั่วปกติ / ทันทีสำหรับรับใบใหม่หลังถูกเผา) */}
-                      {(isNewlyWarped || isReformingFromBurn) && (
-                        <div
-                          className="card-warp-flash-overlay absolute inset-0 rounded-[14px] sm:rounded-[18px] pointer-events-none z-30"
-                          style={{
-                            animationDelay: isReformingFromBurn ? '0s' : '0.38s',
-                            background: `radial-gradient(circle, #FFFFFF 24%, ${suit.sparkColor} 68%, transparent 100%)`
-                          }}
-                        />
-                      )}
-
-                      {(isDragging || isSelected) && canDiscard && !isBurningThisCard && (
-                        <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FFFDF9] text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40">
-                          {isDragging ? 'ปล่อยเพื่อสลายทิ้ง ↑' : 'ปัดขึ้น / แตะทิ้ง'}
-                        </div>
-                      )}
-
-                      <div
-                        className="absolute inset-1 rounded-[11px] sm:rounded-[14px] border pointer-events-none opacity-65"
-                        style={{ borderColor: suit.borderColor }}
+                    {/* ลำแสงประกอบการ์ดตรงองศาจริงของไพ่ใบนี้ (อยู่นอกตัวการ์ดเพื่อให้วิ่งก่อนหน้าไพ่เฟดขึ้น) */}
+                    {showLightAssembly && (
+                      <CardLightAssembly
+                        key={assemblyKey}
+                        colorA={suit.color}
+                        colorB={suit.sparkColor}
+                        delay={assemblyDelay}
                       />
+                    )}
 
-                      <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
+                    {/* ช่องกรอบแสงประขณะไพ่ใบนี้กำลังลอยหมุนวนอยู่ในพายุเบอร์รี่รอบโต๊ะ */}
+                    {isStormOrbiting ? (
+                      <div
+                        className="card-storm-ghost relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] border-2 border-dashed flex flex-col items-center justify-center gap-1"
+                        style={{
+                          borderColor: stormSuitMeta.color,
+                          background: `radial-gradient(circle, ${stormSuitMeta.softBg} 0%, rgba(255,253,249,0.55) 100%)`,
+                          boxShadow: `0 0 18px ${stormSuitMeta.sparkColor}75`
+                        }}
+                      >
+                        <span className="text-sm sm:text-base animate-spin leading-none">🌪️</span>
+                        <BerryIcon suit={activeStormVisual.suit} size={18} className="opacity-70" />
                         <span
-                          className="text-sm sm:text-lg font-black tracking-tight"
-                          style={{ color: suit.color }}
+                          className="text-[8px] sm:text-[9px] font-extrabold leading-none"
+                          style={{ color: stormSuitMeta.darkColor }}
                         >
-                          {isGoldenWild ? '★' : renderedCard.rank}
+                          กำลังยำ!
                         </span>
-                        <BerryIcon
-                          suit={renderedCard.suit}
-                          size={15}
-                          className="sm:w-[19px] sm:h-[19px] drop-shadow-sm"
-                        />
                       </div>
+                    ) : (
+                      <>
+                        {/* เอฟเฟกต์ไฟสีรุ้งและแสงสีรุ้งสวยงามรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
+                        {isBurningThisCard && (
+                          <div className="absolute -inset-2.5 pointer-events-none z-30">
+                            <div
+                              className="absolute -top-7 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-white text-[9px] sm:text-[10px] font-extrabold whitespace-nowrap shadow-lg border border-white/90"
+                              style={{
+                                background:
+                                  'linear-gradient(120deg, #FF4D79, #FF9E3D, #4DE1B0, #4DA6FF, #A66CFF)'
+                              }}
+                            >
+                              🔥🌈 เปลวเพลิงสีรุ้ง!
+                            </div>
 
-                      <div className="relative z-10 flex flex-col items-center justify-center my-auto">
-                        <div
-                          className="w-8 h-8 min-[390px]:w-9 min-[390px]:h-9 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
-                          style={{ background: suit.softBg }}
-                        >
-                          <BerryIcon
-                            suit={renderedCard.suit}
-                            size={24}
-                            className="min-[390px]:w-[28px] min-[390px]:h-[28px] sm:w-[36px] sm:h-[36px] drop-shadow-sm"
-                          />
-                        </div>
+                            <div
+                              className="absolute inset-0 rounded-[22px] blur-md opacity-95"
+                              style={{
+                                background:
+                                  'conic-gradient(from 0deg, #FF4D79, #FF9E3D, #FFE45E, #4DE1B0, #4DA6FF, #A66CFF, #FF66C4, #FF4D79)'
+                              }}
+                            />
 
-                        {pairInfo && pairTheme ? (
-                          <span
-                            className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-extrabold leading-none text-white shadow-sm border border-white/80"
-                            style={{
-                              background: `linear-gradient(120deg, ${pairInfo.colorA}, ${pairInfo.colorB})`
-                            }}
-                          >
-                            ✨ {pairTheme.label}
-                          </span>
-                        ) : (
-                          <span
-                            className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-bold leading-none bg-white/80"
-                            style={{ color: suit.darkColor }}
-                          >
-                            คู่ {needRank}
-                          </span>
+                            <div
+                              className="card-fire-tongue absolute -top-5 left-[8%] w-4 h-9 sm:w-5 sm:h-12"
+                              style={{ animationDelay: '0s' }}
+                            />
+                            <div
+                              className="card-fire-tongue absolute -top-7 left-[28%] w-5 h-11 sm:w-6 sm:h-14"
+                              style={{ animationDelay: '0.12s' }}
+                            />
+                            <div
+                              className="card-fire-tongue absolute -top-8 left-1/2 -translate-x-1/2 w-6 h-12 sm:w-8 sm:h-16"
+                              style={{ animationDelay: '0.06s' }}
+                            />
+                            <div
+                              className="card-fire-tongue absolute -top-7 right-[28%] w-5 h-11 sm:w-6 sm:h-14"
+                              style={{ animationDelay: '0.18s' }}
+                            />
+                            <div
+                              className="card-fire-tongue absolute -top-5 right-[8%] w-4 h-9 sm:w-5 sm:h-12"
+                              style={{ animationDelay: '0.26s' }}
+                            />
+
+                            <span
+                              className="card-fire-ember-spark absolute top-2 left-[16%] w-2 h-2"
+                              style={{ '--spark-dx': '-12px', '--spark-color': '#FF66C4', animationDelay: '0s' }}
+                            />
+                            <span
+                              className="card-fire-ember-spark absolute top-1 left-[42%] w-2.5 h-2.5"
+                              style={{ '--spark-dx': '6px', '--spark-color': '#4DE1B0', animationDelay: '0.18s' }}
+                            />
+                            <span
+                              className="card-fire-ember-spark absolute top-2 left-[64%] w-2 h-2"
+                              style={{ '--spark-dx': '-6px', '--spark-color': '#FFE45E', animationDelay: '0.32s' }}
+                            />
+                            <span
+                              className="card-fire-ember-spark absolute top-3 right-[14%] w-2 h-2"
+                              style={{ '--spark-dx': '12px', '--spark-color': '#4DA6FF', animationDelay: '0.44s' }}
+                            />
+                          </div>
                         )}
-                      </div>
 
-                      <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
-                        <span
-                          className="hidden sm:inline text-[9px] font-bold opacity-80"
-                          style={{ color: suit.darkColor }}
+                        {/* ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองไพ่ที่คู่กัน */}
+                        {pairInfo && (
+                          <div className="absolute -inset-1.5 sm:-inset-2 pointer-events-none">
+                            <div className="magic-flame-halo absolute inset-0 rounded-[20px] sm:rounded-[24px]" />
+
+                            <div
+                              className="magic-flame-wisp absolute -top-3 left-[16%] w-4 h-7 sm:w-5 sm:h-9"
+                              style={{ animationDelay: '0s' }}
+                            />
+                            <div
+                              className="magic-flame-wisp absolute -top-4 left-1/2 -translate-x-1/2 w-5 h-8 sm:w-7 sm:h-11"
+                              style={{ animationDelay: '0.45s' }}
+                            />
+                            <div
+                              className="magic-flame-wisp absolute -top-3 right-[16%] w-4 h-7 sm:w-5 sm:h-9"
+                              style={{ animationDelay: '0.9s' }}
+                            />
+
+                            <span
+                              className="magic-mote absolute top-1 left-[22%] w-1.5 h-1.5"
+                              style={{ animationDelay: '0.1s' }}
+                            />
+                            <span
+                              className="magic-mote absolute top-3 right-[20%] w-2 h-2"
+                              style={{ animationDelay: '0.8s' }}
+                            />
+                            <span
+                              className="magic-mote absolute top-6 left-[48%] w-1.5 h-1.5"
+                              style={{ animationDelay: '1.35s' }}
+                            />
+
+                            <div className="magic-flame-rim absolute inset-[3px] sm:inset-[4px] rounded-[17px] sm:rounded-[22px] opacity-90" />
+                          </div>
+                        )}
+
+                        {/* ตัวการ์ดเซรามิกด้านใน (เฟดขึ้นรับจังหวะลำแสงประกอบการ์ดเป๊ะ) */}
+                        <motion.div
+                          initial={
+                            isNewlyWarped
+                              ? { opacity: 0, scale: 0.9 }
+                              : isStormReforming
+                                ? { opacity: 0, scale: 0.92 }
+                                : false
+                          }
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={
+                            isNewlyWarped
+                              ? { duration: 0.22, delay: 0.36, ease: 'easeOut' }
+                              : isStormReforming
+                                ? { duration: 0.22, delay: 0.1, ease: 'easeOut' }
+                                : { duration: 0.15 }
+                          }
+                          className={`relative z-10 w-full h-full rounded-[15px] sm:rounded-[20px] p-1.5 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
+                            isStormLifting
+                              ? 'card-storm-lifting ring-2 ring-white'
+                              : isBurningThisCard
+                                ? 'card-burning-shake ring-2 ring-white'
+                                : isGoldenWild
+                                  ? 'golden-wild-glow ring-2 ring-[#FFE45E]'
+                                  : isSelected
+                                    ? 'ring-2 ring-[#D98A4E]'
+                                    : isDragging
+                                      ? 'ring-2 ring-[#C95B49]'
+                                      : ''
+                          }`}
+                          style={{
+                            background: suit.cardBg,
+                            border: `2px solid ${
+                              isBurningThisCard
+                                ? '#FFFFFF'
+                                : isSelected
+                                  ? '#D98A4E'
+                                  : pairInfo
+                                    ? 'rgba(255, 253, 249, 0.96)'
+                                    : suit.borderColor
+                            }`,
+                            boxShadow: isBurningThisCard
+                              ? '0 0 30px rgba(166, 108, 255, 0.85), 0 0 18px rgba(77, 225, 176, 0.8), inset 0 0 18px rgba(255, 255, 255, 0.85)'
+                              : pairInfo
+                                ? `0 2px 0 ${suit.shadowRim}, 0 6px 20px ${pairInfo.colorA}45`
+                                : `0 2px 0 ${suit.shadowRim}, 0 4px 0 rgba(160, 140, 125, 0.45), 0 10px 22px rgba(59, 49, 43, 0.16)`
+                          }}
                         >
-                          {suit.shortName}
-                        </span>
-                        <span
-                          className="text-[11px] sm:text-xs font-black ml-auto opacity-85"
-                          style={{ color: suit.color }}
-                        >
-                          {isGoldenWild ? '★' : renderedCard.rank}
-                        </span>
-                      </div>
-                    </div>
+                          {isBurningThisCard && (
+                            <div className="card-burn-char-overlay absolute inset-0 z-30 pointer-events-none" />
+                          )}
+
+                          {(isDragging || isSelected) && canDiscard && !isLockedByVfx && (
+                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FFFDF9] text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40">
+                              {isDragging ? 'ปล่อยเพื่อสลายทิ้ง ↑' : 'ปัดขึ้น / แตะทิ้ง'}
+                            </div>
+                          )}
+
+                          <div
+                            className="absolute inset-1 rounded-[11px] sm:rounded-[14px] border pointer-events-none opacity-65"
+                            style={{ borderColor: suit.borderColor }}
+                          />
+
+                          <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
+                            <span
+                              className="text-sm sm:text-lg font-black tracking-tight"
+                              style={{ color: suit.color }}
+                            >
+                              {isGoldenWild ? '★' : renderedCard.rank}
+                            </span>
+                            <BerryIcon
+                              suit={renderedCard.suit}
+                              size={15}
+                              className="sm:w-[19px] sm:h-[19px] drop-shadow-sm"
+                            />
+                          </div>
+
+                          <div className="relative z-10 flex flex-col items-center justify-center my-auto">
+                            <div
+                              className="w-8 h-8 min-[390px]:w-9 min-[390px]:h-9 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
+                              style={{ background: suit.softBg }}
+                            >
+                              <BerryIcon
+                                suit={renderedCard.suit}
+                                size={24}
+                                className="min-[390px]:w-[28px] min-[390px]:h-[28px] sm:w-[36px] sm:h-[36px] drop-shadow-sm"
+                              />
+                            </div>
+
+                            {pairInfo && pairTheme ? (
+                              <span
+                                className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-extrabold leading-none text-white shadow-sm border border-white/80"
+                                style={{
+                                  background: `linear-gradient(120deg, ${pairInfo.colorA}, ${pairInfo.colorB})`
+                                }}
+                              >
+                                ✨ {pairTheme.label}
+                              </span>
+                            ) : (
+                              <span
+                                className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-bold leading-none bg-white/80"
+                                style={{ color: suit.darkColor }}
+                              >
+                                คู่ {needRank}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
+                            <span
+                              className="hidden sm:inline text-[9px] font-bold opacity-80"
+                              style={{ color: suit.darkColor }}
+                            >
+                              {isGoldenWild ? 'ห้ามทิ้ง' : suit.shortName}
+                            </span>
+                            <span
+                              className="text-[11px] sm:text-xs font-black ml-auto opacity-85"
+                              style={{ color: suit.color }}
+                            >
+                              {isGoldenWild ? 'WILD' : renderedCard.rank}
+                            </span>
+                          </div>
+                        </motion.div>
+                      </>
+                    )}
                   </motion.div>
                 );
               })}
