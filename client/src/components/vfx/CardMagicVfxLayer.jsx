@@ -1314,7 +1314,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       phase = 'drawn',
       actorSeatIndex = -1,
       mySeatIndex = -1,
-      swapSource = 'discard'
+      swapSource = 'discard',
+      warpedCardId = null
     } = {}) {
       clearAnchorCache();
       effectsRef.current.push(
@@ -1323,6 +1324,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           actorSeatIndex,
           mySeatIndex,
           swapSource,
+          warpedCardId,
           isMobile: mobileRef.current
         })
       );

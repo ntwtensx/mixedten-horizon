@@ -1,7 +1,7 @@
 import { drawGlowSprite, drawStarSprite } from './vfxSprites';
 
-const catSpriteCache = new Map();
-const catCardCache = new Map();
+const shadowCatSpriteCache = new Map();
+const blackCatCardCache = new Map();
 
 function clamp01(t) {
   return Math.max(0, Math.min(1, t));
@@ -45,116 +45,187 @@ function traceRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function getBlackCatSprite() {
-  const hit = catSpriteCache.get('default');
+/**
+ * สไปรต์แมววิญญาณเงา (Phantom Shadow Cat) แบบเท่คมชัด:
+ * - เปลวเงาสีดำ-ม่วงรอบตัว + ตราจันทร์เสี้ยวสีทองกลางหน้าผาก + ดวงตาสีเหลืองอำพันเรืองแสง
+ */
+function getPhantomBlackCatSprite() {
+  const hit = shadowCatSpriteCache.get('phantom');
   if (hit) return hit;
 
-  const size = 148;
+  const size = 176;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
 
-  // ออร่าม่วง-ทองรอบตัวแมวดำ
-  const aura = ctx.createRadialGradient(74, 74, 10, 74, 74, 64);
-  aura.addColorStop(0, 'rgba(253, 224, 71, 0.52)');
-  aura.addColorStop(0.5, 'rgba(124, 58, 237, 0.34)');
-  aura.addColorStop(1, 'rgba(15, 10, 28, 0)');
-  ctx.fillStyle = aura;
+  // เงาออร่ามิติมืด + วงแสงจันทร์สีทองด้านหลัง
+  const darkAura = ctx.createRadialGradient(88, 86, 12, 88, 86, 78);
+  darkAura.addColorStop(0, 'rgba(10, 5, 22, 0.92)');
+  darkAura.addColorStop(0.54, 'rgba(62, 22, 120, 0.42)');
+  darkAura.addColorStop(0.78, 'rgba(245, 158, 11, 0.24)');
+  darkAura.addColorStop(1, 'rgba(10, 5, 22, 0)');
+  ctx.fillStyle = darkAura;
   ctx.beginPath();
-  ctx.arc(74, 74, 64, 0, Math.PI * 2);
+  ctx.arc(88, 86, 78, 0, Math.PI * 2);
   ctx.fill();
 
-  // หางม้วนโค้ง
-  ctx.strokeStyle = '#120B21';
-  ctx.lineWidth = 10;
+  // จันทร์เสี้ยวทองลอยข้างหลังแมว
+  ctx.save();
+  ctx.fillStyle = '#FDE047';
+  ctx.shadowColor = '#F59E0B';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(118, 46, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.arc(110, 42, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // หางเปลวเงาม้วนทรงพลัง (สีดำแกนใน + ขอบทองเรือง)
+  ctx.save();
+  ctx.strokeStyle = '#090512';
+  ctx.lineWidth = 12;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(96, 104);
-  ctx.bezierCurveTo(124, 98, 128, 72, 110, 66);
+  ctx.moveTo(108, 122);
+  ctx.bezierCurveTo(148, 118, 154, 80, 126, 74);
   ctx.stroke();
 
-  // ลำตัว
-  ctx.fillStyle = '#140D24';
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(110, 122);
+  ctx.bezierCurveTo(148, 118, 154, 80, 126, 74);
+  ctx.stroke();
+  ctx.restore();
+
+  // ลำตัวเพรียวปราดเปรียวสีดำสนิท
+  const bodyGrad = ctx.createLinearGradient(56, 84, 118, 148);
+  bodyGrad.addColorStop(0, '#1C1230');
+  bodyGrad.addColorStop(0.5, '#0B0615');
+  bodyGrad.addColorStop(1, '#04020A');
+  ctx.fillStyle = bodyGrad;
   ctx.strokeStyle = '#F59E0B';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.ellipse(72, 98, 28, 22, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // หัว + หูแหลม
-  ctx.fillStyle = '#160E28';
-  ctx.strokeStyle = '#FDE68A';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(42, 62);
-  ctx.lineTo(39, 32);
-  ctx.lineTo(60, 48);
-  ctx.lineTo(84, 48);
-  ctx.lineTo(105, 32);
-  ctx.lineTo(102, 62);
-  ctx.quadraticCurveTo(104, 88, 72, 90);
-  ctx.quadraticCurveTo(40, 88, 42, 62);
+  ctx.moveTo(58, 134);
+  ctx.quadraticCurveTo(54, 96, 86, 94);
+  ctx.quadraticCurveTo(118, 96, 114, 134);
+  ctx.quadraticCurveTo(86, 144, 58, 134);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // ดวงตาเหลืองอำพันคมเรืองแสง
-  ctx.fillStyle = '#FDE047';
+  // หัวแมวทรงคม + หูแหลมตั้ง
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = '#FEF08A';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.ellipse(58, 67, 8.5, 6.2, -0.08, 0, Math.PI * 2);
-  ctx.ellipse(86, 67, 8.5, 6.2, 0.08, 0, Math.PI * 2);
+  ctx.moveTo(49, 72);
+  ctx.lineTo(44, 30);
+  ctx.lineTo(71, 52);
+  ctx.lineTo(101, 52);
+  ctx.lineTo(128, 30);
+  ctx.lineTo(123, 72);
+  ctx.quadraticCurveTo(126, 102, 86, 106);
+  ctx.quadraticCurveTo(46, 102, 49, 72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // หูด้านในสีม่วงเงา
+  ctx.fillStyle = 'rgba(139, 92, 246, 0.55)';
+  ctx.beginPath();
+  ctx.moveTo(52, 62);
+  ctx.lineTo(50, 40);
+  ctx.lineTo(66, 54);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(120, 62);
+  ctx.lineTo(122, 40);
+  ctx.lineTo(106, 54);
+  ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#0D0718';
+  // ตราจันทร์เสี้ยวสีทองกลางหน้าผาก
+  ctx.save();
+  ctx.strokeStyle = '#FDE047';
+  ctx.lineWidth = 2.6;
+  ctx.shadowColor = '#F59E0B';
+  ctx.shadowBlur = 8;
   ctx.beginPath();
-  ctx.ellipse(58, 67, 2.5, 5.4, 0, 0, Math.PI * 2);
-  ctx.ellipse(86, 67, 2.5, 5.4, 0, 0, Math.PI * 2);
+  ctx.arc(86, 61, 5.5, 0.25 * Math.PI, 1.35 * Math.PI);
+  ctx.stroke();
+  ctx.restore();
+
+  // ดวงตาสีเหลืองอำพันคมกริบเรืองแสง
+  ctx.save();
+  ctx.shadowColor = '#FDE047';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.ellipse(69, 79, 10.5, 6.4, 0.14, 0, Math.PI * 2);
+  ctx.ellipse(103, 79, 10.5, 6.4, -0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // ม่านตาแนวตั้งเฉียบคม
+  ctx.fillStyle = '#090412';
+  ctx.beginPath();
+  ctx.ellipse(69, 79, 2.4, 5.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(103, 79, 2.4, 5.8, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.arc(55.5, 64.8, 1.8, 0, Math.PI * 2);
-  ctx.arc(83.5, 64.8, 1.8, 0, Math.PI * 2);
+  ctx.arc(66.2, 76.8, 1.9, 0, Math.PI * 2);
+  ctx.arc(100.2, 76.8, 1.9, 0, Math.PI * 2);
   ctx.fill();
 
-  // จมูก + กระดิ่งทอง
-  ctx.fillStyle = '#F9A8D4';
+  // ผ้าพันคอเงา + กระดิ่งทองเรืองแสง
+  ctx.strokeStyle = '#7C3AED';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(72, 78);
-  ctx.lineTo(68, 74);
-  ctx.lineTo(76, 74);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(64, 104);
+  ctx.quadraticCurveTo(86, 114, 108, 104);
+  ctx.stroke();
 
+  ctx.save();
+  ctx.shadowColor = '#FDE047';
+  ctx.shadowBlur = 10;
   ctx.fillStyle = '#F59E0B';
   ctx.strokeStyle = '#FFFDF5';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(72, 93, 6.2, 0, Math.PI * 2);
+  ctx.arc(86, 111, 6.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
 
-  catSpriteCache.set('default', c);
+  shadowCatSpriteCache.set('phantom', c);
   return c;
 }
 
 function getBlackCatCardSprite() {
-  const hit = catCardCache.get('default');
+  const hit = blackCatCardCache.get('tarot');
   if (hit) return hit;
 
-  const w = 132;
-  const h = 188;
+  const w = 138;
+  const h = 196;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d');
 
   const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#22143B');
-  bg.addColorStop(0.55, '#110A1E');
-  bg.addColorStop(1, '#2D1446');
+  bg.addColorStop(0, '#1B0E32');
+  bg.addColorStop(0.5, '#090512');
+  bg.addColorStop(1, '#24103B');
 
   traceRoundedRect(ctx, 5, 5, w - 10, h - 10, 18);
   ctx.fillStyle = bg;
@@ -165,11 +236,11 @@ function getBlackCatCardSprite() {
 
   traceRoundedRect(ctx, 13, 13, w - 26, h - 26, 12);
   ctx.lineWidth = 1.6;
-  ctx.strokeStyle = '#C084FC';
+  ctx.strokeStyle = '#FEF08A';
   ctx.stroke();
 
-  const catSprite = getBlackCatSprite();
-  ctx.drawImage(catSprite, w / 2 - 48, 36, 96, 96);
+  const catSprite = getPhantomBlackCatSprite();
+  ctx.drawImage(catSprite, w / 2 - 54, 34, 108, 108);
 
   ctx.fillStyle = '#FDE047';
   ctx.font = '900 11px sans-serif';
@@ -178,49 +249,242 @@ function getBlackCatCardSprite() {
   ctx.fillText('✦ BLACK CAT ✦', w / 2, 26);
 
   ctx.fillStyle = '#FFFDF5';
-  ctx.font = '800 11.5px sans-serif';
-  ctx.fillText('แมวดำตามติด', w / 2, 156);
+  ctx.font = '800 12px sans-serif';
+  ctx.fillText('แมวดำตามติด', w / 2, 162);
 
-  catCardCache.set('default', c);
+  blackCatCardCache.set('tarot', c);
   return c;
 }
 
-function drawGlowingPawprint(ctx, x, y, size, angleRad, alpha) {
+/**
+ * วาดหลุมมิติวาร์ปสีดำสนิทขอบเรืองแสงสีทอง (Dark Eclipse Warp Portal)
+ */
+function drawDarkWarpPortal(ctx, x, y, radius, alpha, rotRad, tiltRatio = 1) {
+  const safeR = Math.max(0.01, radius);
+  if (alpha <= 0.01 || safeR < 1) return;
+
+  ctx.save();
+  ctx.globalAlpha = clamp01(alpha);
+  ctx.translate(x, y);
+  ctx.scale(1, Math.max(0.2, tiltRatio));
+
+  // แกนกลางหลุมดำสนิท
+  const core = ctx.createRadialGradient(0, 0, safeR * 0.1, 0, 0, safeR);
+  core.addColorStop(0, 'rgba(3, 1, 8, 0.98)');
+  core.addColorStop(0.62, 'rgba(14, 7, 28, 0.94)');
+  core.addColorStop(0.84, 'rgba(109, 40, 217, 0.56)');
+  core.addColorStop(0.95, 'rgba(253, 224, 71, 0.86)');
+  core.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(0, 0, safeR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // วงแหวนอักขระสีทองหมุนรอบหลุมดำ
+  ctx.rotate(rotRad);
+  ctx.strokeStyle = '#FDE047';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([12, 8]);
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(0.01, safeR * 0.86), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // วงแหวนเงาสีดำหมุนสวนทาง
+  ctx.rotate(-rotRad * 1.9);
+  ctx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 10]);
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(0.01, safeR * 0.64), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.restore();
+}
+
+/**
+ * วาดดวงตาแมวสีเหลืองอำพันวาบขึ้นกลางความมืด
+ */
+function drawGlowingCatEyesFlash(ctx, x, y, scale, alpha, openRatio = 1) {
+  if (alpha <= 0.01) return;
+  const s = Math.max(0.1, scale);
+  const ry = Math.max(0.4, 7.5 * s * clamp01(openRatio));
+  const rx = Math.max(0.4, 15 * s);
+  const sep = 24 * s;
+
+  ctx.save();
+  ctx.globalAlpha = clamp01(alpha);
+  ctx.shadowColor = '#FDE047';
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#FEF08A';
+
+  ctx.beginPath();
+  ctx.ellipse(x - sep, y, rx, ry, 0.16, 0, Math.PI * 2);
+  ctx.ellipse(x + sep, y, rx, ry, -0.16, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#070310';
+  ctx.beginPath();
+  ctx.ellipse(x - sep, y, Math.max(0.3, 3.2 * s), Math.max(0.3, ry * 0.88), 0, 0, Math.PI * 2);
+  ctx.ellipse(x + sep, y, Math.max(0.3, 3.2 * s), Math.max(0.3, ry * 0.88), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * วาดรอยกรงเล็บแมวดำขอบทอง 3 แฉกเฉียงคมกริบ
+ */
+function drawClawSlashArcs(ctx, x, y, progress, size, alpha) {
+  const p = clamp01(progress);
+  if (alpha <= 0.01 || p <= 0.01) return;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.55);
+  ctx.globalAlpha = clamp01(alpha);
+  ctx.lineCap = 'round';
+
+  const offsets = [-size * 0.24, 0, size * 0.24];
+  offsets.forEach((oy, idx) => {
+    const startX = -size * 0.65 + idx * 8;
+    const endX = startX + size * 1.3 * easeOutCubic(p);
+
+    // แกนดำคม
+    ctx.strokeStyle = '#090412';
+    ctx.lineWidth = Math.max(1.2, (8.5 - Math.abs(idx - 1) * 1.6) * (1 - p * 0.35));
+    ctx.beginPath();
+    ctx.moveTo(startX, oy);
+    ctx.quadraticCurveTo((startX + endX) * 0.5, oy - size * 0.16, endX, oy + 6);
+    ctx.stroke();
+
+    // ขอบแสงสีทองเฉียบคม
+    ctx.strokeStyle = '#FDE047';
+    ctx.shadowColor = '#F59E0B';
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = Math.max(0.8, 2.6 * (1 - p * 0.35));
+    ctx.beginPath();
+    ctx.moveTo(startX, oy);
+    ctx.quadraticCurveTo((startX + endX) * 0.5, oy - size * 0.16, endX, oy + 6);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+/**
+ * วาดอุ้งเท้าแมว "สีดำสนิทขอบทองเรืองแสง" (Jet-Black Pawprint + Radiant Gold Rim)
+ */
+function drawCursedBlackPawprint(ctx, x, y, size, angleRad, alpha) {
   if (alpha <= 0.01 || size <= 1) return;
   ctx.save();
   ctx.globalAlpha = clamp01(alpha);
   ctx.translate(x, y);
   ctx.rotate(angleRad);
 
-  // อุ้งเท้าหลัก
-  ctx.fillStyle = '#FDE047';
-  ctx.shadowColor = '#A855F7';
-  ctx.shadowBlur = 10;
-  ctx.beginPath();
-  ctx.ellipse(0, size * 0.22, Math.max(0.01, size * 0.42), Math.max(0.01, size * 0.34), 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = '#0A0514';
+  ctx.strokeStyle = '#FDE047';
+  ctx.lineWidth = Math.max(1.4, size * 0.12);
+  ctx.shadowColor = '#F59E0B';
+  ctx.shadowBlur = 12;
 
-  // นิ้วอุ้งเท้า 4 จุด
+  // อุ้งเท้าหลักสีดำขอบทอง
+  ctx.beginPath();
+  ctx.ellipse(
+    0,
+    size * 0.24,
+    Math.max(0.01, size * 0.44),
+    Math.max(0.01, size * 0.35),
+    0,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+  ctx.stroke();
+
+  // นิ้วอุ้งเท้า 4 จุดสีดำขอบทอง
   const toes = [
-    { x: -0.46, y: -0.18 },
-    { x: -0.17, y: -0.44 },
-    { x: 0.17, y: -0.44 },
-    { x: 0.46, y: -0.18 }
+    { x: -0.48, y: -0.18 },
+    { x: -0.17, y: -0.46 },
+    { x: 0.17, y: -0.46 },
+    { x: 0.48, y: -0.18 }
   ];
   for (const t of toes) {
     ctx.beginPath();
     ctx.ellipse(
       t.x * size,
       t.y * size,
-      Math.max(0.01, size * 0.16),
-      Math.max(0.01, size * 0.21),
-      t.x * 0.35,
+      Math.max(0.01, size * 0.17),
+      Math.max(0.01, size * 0.22),
+      t.x * 0.34,
       0,
       Math.PI * 2
     );
     ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
+}
+
+/**
+ * เอฟเฟกต์วาร์ปสีดำ + แสงระเบิดสีทอง + ประทับอุ้งเท้าแมวดำลงบนจุดการ์ดเป้าหมาย
+ */
+function renderCardDarkWarpGoldBurst(ctx, x, y, localElapsed, isMobile, drawCrispFlashBlink) {
+  if (localElapsed < 0 || localElapsed > 1450) return;
+  const tSec = localElapsed / 1000;
+
+  // 1) หลุมวาร์ปสีดำบีบอัดเปิดมิติ (0 - 440ms)
+  if (localElapsed <= 460) {
+    const p = clamp01(localElapsed / 420);
+    const portalR = (isMobile ? 42 : 58) * Math.sin(p * Math.PI);
+    drawDarkWarpPortal(ctx, x, y, portalR, 0.96, tSec * 7.5, 1);
+  }
+
+  // 2) แสงระเบิดสีทองสว่างวาบ + วงแหวนช็อกเวฟสีทอง + สะเก็ดทองพุ่งออก (260 - 1020ms)
+  if (localElapsed >= 250 && localElapsed <= 1040) {
+    const bp = clamp01((localElapsed - 250) / 760);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawCrispFlashBlink(ctx, x, y, bp, isMobile ? 116 : 158, '#F59E0B', '#FEF08A');
+
+    // วงแหวนช็อกเวฟทอง 2 ชั้น
+    const r1 = Math.max(0.01, (isMobile ? 16 : 22) + easeOutCubic(bp) * (isMobile ? 64 : 92));
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = Math.max(0.6, 4.5 * (1 - bp));
+    ctx.globalAlpha = Math.max(0, 1 - bp);
+    ctx.beginPath();
+    ctx.ellipse(x, y, r1, r1, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const r2 = Math.max(0.01, (isMobile ? 10 : 14) + easeOutCubic(bp) * (isMobile ? 44 : 64));
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = Math.max(0.5, 2.8 * (1 - bp));
+    ctx.globalAlpha = Math.max(0, (1 - bp) * 0.85);
+    ctx.beginPath();
+    ctx.ellipse(x, y, r2, r2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // ลำแสงทอง 8 แฉกพุ่งระเบิด
+    const rays = 8;
+    for (let i = 0; i < rays; i += 1) {
+      const ang = (i / rays) * Math.PI * 2 + 0.35;
+      const dist = easeOutCubic(bp) * (isMobile ? 54 : 78);
+      const px = x + Math.cos(ang) * dist;
+      const py = y + Math.sin(ang) * dist;
+      drawStarSprite(ctx, px, py, (isMobile ? 14 : 20) * (1 - bp * 0.45), '#FEF08A', Math.max(0, 1 - bp), ang + tSec * 4);
+    }
+    ctx.restore();
+  }
+
+  // 3) ตราประทับอุ้งเท้าแมวดำขอบทองกลางแสงระเบิดแล้วค่อยๆ จางหาย (300 - 1420ms)
+  if (localElapsed >= 300 && localElapsed <= 1420) {
+    const pp = clamp01((localElapsed - 300) / 1120);
+    const stampScale = pp < 0.22 ? 1.55 - easeOutCubic(pp / 0.22) * 0.55 : 1 + pp * 0.12;
+    const pawAlpha = pp < 0.16 ? pp / 0.16 : pp > 0.65 ? clamp01(1 - (pp - 0.65) / 0.35) : 1;
+    drawCursedBlackPawprint(ctx, x, y, (isMobile ? 22 : 30) * stampScale, -0.14, pawAlpha);
+  }
 }
 
 export function createBlackCatEffect({
@@ -228,6 +492,7 @@ export function createBlackCatEffect({
   actorSeatIndex = -1,
   mySeatIndex = -1,
   swapSource = 'discard',
+  warpedCardId = null,
   isMobile = false
 } = {}) {
   const actorIsMe = actorSeatIndex === mySeatIndex;
@@ -235,26 +500,43 @@ export function createBlackCatEffect({
     ? '[data-vfx-anchor="hand"]'
     : '[data-seat-orbit="' + actorSeatIndex + '"]';
 
-  const dustCount = isMobile ? 16 : 28;
-  const trailDust = Array.from({ length: dustCount }, (_, i) => ({
-    lag: 0.018 + (i / dustCount) * 0.24,
-    spreadX: (Math.random() - 0.5) * 32,
-    spreadY: (Math.random() - 0.5) * 26,
-    size: 3.5 + (i % 4) * 2,
-    color: i % 3 === 0 ? '#FDE047' : i % 2 === 0 ? '#C084FC' : '#F59E0B'
+  // เส้นเงาวาร์ปสีดำ-ทองตามหลังแมว (ไม่เป็นละอองสีพาสเทล)
+  const streakCount = isMobile ? 10 : 16;
+  const shadowStreaks = Array.from({ length: streakCount }, (_, i) => ({
+    lag: 0.02 + (i / streakCount) * 0.18,
+    offsetY: (i % 2 === 0 ? 1 : -1) * (6 + (i % 4) * 5),
+    size: 5 + (i % 3) * 3,
+    isGold: i % 3 === 0
   }));
 
   return {
     kind: 'black_cat',
     phase,
     startTime: performance.now(),
-    duration: phase === 'discarded' ? 2200 : 2350,
+    duration: phase === 'discarded' ? 2450 : 2600,
     actorIsMe,
     actorSelector,
     swapSource,
-    trailDust,
+    warpedCardId,
+    shadowStreaks,
     isMobile
   };
+}
+
+function resolveWarpedCardCenter(fx, fallbackPos, now, resolveAnchor) {
+  if (fx.actorIsMe && fx.warpedCardId && typeof document !== 'undefined') {
+    const el = document.querySelector('[data-card-id="' + fx.warpedCardId + '"]');
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2
+        };
+      }
+    }
+  }
+  return resolveAnchor(fx.actorSelector, fallbackPos.x, fallbackPos.y, now);
 }
 
 export function renderBlackCatEffect(
@@ -268,7 +550,7 @@ export function renderBlackCatEffect(
 ) {
   const safeElapsed = Math.max(0, elapsed);
   const tSec = safeElapsed / 1000;
-  const { phase, actorIsMe, actorSelector, swapSource, trailDust, isMobile } = fx;
+  const { phase, actorIsMe, actorSelector, swapSource, shadowStreaks, isMobile } = fx;
 
   const deckPos = resolveAnchor(
     '[data-vfx-anchor="deck"]',
@@ -288,219 +570,265 @@ export function renderBlackCatEffect(
     actorIsMe ? window.innerHeight * 0.86 : window.innerHeight * 0.34,
     now
   );
+  const cardBurstPos = resolveWarpedCardCenter(fx, actorPos, now, resolveAnchor);
 
   // =========================================================================
-  // โหมด 1: จังหวะจั่วเจอแมวดำ (On Draw — การ์ดพลิก -> แมวดำกระโดดเข้ามือ + สลัดไพ่คืนกอง)
+  // โหมด 1: จังหวะจั่วเจอแมวดำ (On Draw)
   // =========================================================================
   if (phase === 'drawn') {
     const showX = window.innerWidth * 0.5;
-    const showY = Math.max(96, deckPos.y - (isMobile ? 48 : 66));
+    const showY = Math.max(96, deckPos.y - (isMobile ? 54 : 74));
 
-    // 1A) การ์ดแมวดำเด้งพลิกจากกองจั่ว (0 - 780ms)
-    if (safeElapsed <= 820) {
-      const liftP = Math.max(0.01, easeOutBack(safeElapsed / 320));
-      const clampedLift = Math.max(0.01, Math.min(1, liftP));
-      const fade = safeElapsed > 540 ? clamp01(1 - (safeElapsed - 540) / 260) : 1;
+    // 1A) รอยแยกมิติสีดำเปิดเหนือหัวกองจั่ว + ดวงตาเหลืองอำพันวาบในความมืด (0 - 920ms)
+    if (safeElapsed <= 940) {
+      const openP = easeOutCubic(safeElapsed / 260);
+      const closeP = safeElapsed > 620 ? clamp01(1 - (safeElapsed - 620) / 300) : 1;
+      const portalAlpha = openP * closeP;
+      const portalR = (isMobile ? 64 : 92) * openP * (0.85 + 0.15 * closeP);
 
-      const cx = deckPos.x + (showX - deckPos.x) * clampedLift;
-      const cy = deckPos.y + (showY - deckPos.y) * clampedLift;
-      const flipX =
-        safeElapsed < 210
-          ? Math.max(0.15, Math.abs(Math.cos(((210 - safeElapsed) / 210) * Math.PI * 0.5)))
-          : 1;
+      drawDarkWarpPortal(frontCtx, deckPos.x, deckPos.y, portalR, portalAlpha * 0.92, tSec * 4.5, 0.44);
+      drawDarkWarpPortal(frontCtx, showX, showY, portalR * 1.15, portalAlpha * 0.88, -tSec * 5.2, 1);
 
-      frontCtx.save();
-      frontCtx.globalCompositeOperation = 'lighter';
-      drawGlowSprite(frontCtx, cx, cy, (isMobile ? 96 : 136) * clampedLift, '#7C3AED', fade * 0.85, '#FDE047');
-
-      const rx = Math.max(0.01, (isMobile ? 52 : 76) * clampedLift);
-      const ry = Math.max(0.01, (isMobile ? 20 : 30) * clampedLift);
-      frontCtx.strokeStyle = '#FDE047';
-      frontCtx.lineWidth = 2.6;
-      frontCtx.globalAlpha = fade * 0.9;
-      frontCtx.beginPath();
-      frontCtx.ellipse(deckPos.x, deckPos.y, rx, ry, 0, 0, Math.PI * 2);
-      frontCtx.stroke();
-      frontCtx.restore();
-
-      if (fade > 0.02) {
-        const cardSprite = getBlackCatCardSprite();
-        const cw = (isMobile ? 86 : 114) * Math.min(1.06, 0.55 + clampedLift * 0.5);
-        const ch = (isMobile ? 124 : 162) * Math.min(1.06, 0.55 + clampedLift * 0.5);
-        frontCtx.save();
-        frontCtx.globalAlpha = fade;
-        frontCtx.translate(cx, cy);
-        frontCtx.scale(flipX, 1);
-        frontCtx.drawImage(cardSprite, -cw / 2, -ch / 2, cw, ch);
-        frontCtx.restore();
+      // ดวงตาแมวสีเหลืองอำพันวาบเปิดขึ้นในหลุมมืด (80 - 540ms)
+      if (safeElapsed >= 60 && safeElapsed <= 560) {
+        const ep = clamp01((safeElapsed - 60) / 480);
+        const eyeAlpha = ep < 0.25 ? ep / 0.25 : clamp01(1 - (ep - 0.25) / 0.75);
+        const eyeOpen = ep < 0.3 ? ep / 0.3 : 1;
+        drawGlowingCatEyesFlash(frontCtx, showX, showY - 6, isMobile ? 0.95 : 1.25, eyeAlpha, eyeOpen);
       }
     }
 
-    // 1B) แมวดำกระโดดโค้งเข้ามือผู้เล่น (520 - 1850ms) + ไพ่เก่าลอยกลับกองจั่ว
-    if (safeElapsed >= 500 && safeElapsed <= 2200) {
-      const p = easeInOutCubic((safeElapsed - 500) / 1180);
-      const ctrlX = (showX + actorPos.x) * 0.5 + (actorPos.x >= showX ? 75 : -75);
-      const ctrlY = Math.min(showY, actorPos.y) - (isMobile ? 76 : 115);
+    // 1B) การ์ดแมวดำวาร์ปขึ้น + รอยกรงเล็บสีดำขอบทอง 3 แฉกฟันกลางอากาศ (180 - 920ms)
+    if (safeElapsed >= 160 && safeElapsed <= 920) {
+      const local = safeElapsed - 160;
+      const liftP = Math.max(0.01, easeOutBack(local / 280));
+      const clampedLift = Math.max(0.01, Math.min(1, liftP));
+      const fade = local > 480 ? clamp01(1 - (local - 480) / 260) : 1;
+
+      const cx = deckPos.x + (showX - deckPos.x) * clampedLift;
+      const cy = deckPos.y + (showY - deckPos.y) * clampedLift;
+
+      if (fade > 0.02) {
+        const cardSprite = getBlackCatCardSprite();
+        const cw = (isMobile ? 92 : 122) * Math.min(1.06, 0.45 + clampedLift * 0.62);
+        const ch = (isMobile ? 130 : 174) * Math.min(1.06, 0.45 + clampedLift * 0.62);
+        frontCtx.save();
+        frontCtx.globalAlpha = fade;
+        frontCtx.translate(cx, cy);
+        frontCtx.drawImage(cardSprite, -cw / 2, -ch / 2, cw, ch);
+        frontCtx.restore();
+      }
+
+      if (local >= 160 && local <= 640) {
+        const slashP = (local - 160) / 460;
+        const slashAlpha = slashP > 0.58 ? clamp01(1 - (slashP - 0.58) / 0.42) : 1;
+        drawClawSlashArcs(frontCtx, showX, showY, slashP * 1.35, isMobile ? 115 : 165, slashAlpha);
+      }
+    }
+
+    // 1C) แมววิญญาณเงากระโดดพุ่งเข้ามือพร้อมเงาติดตา 3 ร่าง + ไพ่เก่าโดนดูดวาร์ปกลับกอง (560 - 1880ms)
+    if (safeElapsed >= 540 && safeElapsed <= 1920) {
+      const p = easeInOutCubic((safeElapsed - 540) / 1060);
+      const ctrlX = (showX + actorPos.x) * 0.5 + (actorPos.x >= showX ? 96 : -96);
+      const ctrlY = Math.min(showY, actorPos.y) - (isMobile ? 92 : 138);
 
       const catX = quadBezier(showX, ctrlX, actorPos.x, p);
       const catY = quadBezier(showY, ctrlY, actorPos.y, p);
-      const fadeIn = clamp01((safeElapsed - 500) / 160);
-      const fadeOut = safeElapsed > 1680 ? clamp01(1 - (safeElapsed - 1680) / 480) : 1;
+      const fadeIn = clamp01((safeElapsed - 540) / 140);
+      const fadeOut = safeElapsed > 1520 ? clamp01(1 - (safeElapsed - 1520) / 380) : 1;
       const alpha = fadeIn * fadeOut;
 
-      // รอยเท้าอาถรรพ์เรียงตามเส้นทางกระโดด
-      for (let step = 0; step < 5; step += 1) {
-        const stepP = 0.14 + step * 0.17;
-        if (p < stepP) continue;
-        const px = quadBezier(showX, ctrlX, actorPos.x, stepP);
-        const py = quadBezier(showY, ctrlY, actorPos.y, stepP);
-        const age = p - stepP;
-        const pawAlpha = clamp01(1 - age * 1.45) * alpha;
-        drawGlowingPawprint(frontCtx, px, py, isMobile ? 10 : 13, step * 0.28 - 0.5, pawAlpha);
+      // รอยเท้าแมวดำขอบทองประทับตามทางกระโดด
+      for (let step = 0; step < 4; step += 1) {
+        const sp = 0.16 + step * 0.2;
+        if (p < sp) continue;
+        const px = quadBezier(showX, ctrlX, actorPos.x, sp);
+        const py = quadBezier(showY, ctrlY, actorPos.y, sp);
+        const pawAlpha = clamp01(1 - (p - sp) * 1.55) * alpha;
+        drawCursedBlackPawprint(frontCtx, px, py, isMobile ? 11 : 15, step * 0.32 - 0.4, pawAlpha);
       }
 
-      // ละอองดาวหางม่วง-ทอง
-      frontCtx.save();
-      frontCtx.globalCompositeOperation = 'lighter';
-      for (const td of trailDust) {
-        const sp = clamp01(p - td.lag);
-        const px = quadBezier(showX, ctrlX, actorPos.x, sp) + td.spreadX * Math.sin(tSec * 5 + td.lag * 20);
-        const py = quadBezier(showY, ctrlY, actorPos.y, sp) + td.spreadY * Math.cos(tSec * 4 + td.lag * 18);
-        const da = Math.max(0, (1 - td.lag / 0.25) * alpha * 0.85);
-        drawStarSprite(frontCtx, px, py, td.size * 1.9, td.color, da, tSec * 6);
+      // เงาเส้นวาร์ปสีดำและประกายทอง
+      for (const st of shadowStreaks) {
+        const sp = clamp01(p - st.lag);
+        const sx = quadBezier(showX, ctrlX, actorPos.x, sp);
+        const sy = quadBezier(showY, ctrlY, actorPos.y, sp) + st.offsetY;
+        const sa = Math.max(0, (1 - st.lag / 0.2) * alpha);
+        if (st.isGold) {
+          frontCtx.save();
+          frontCtx.globalCompositeOperation = 'lighter';
+          drawStarSprite(frontCtx, sx, sy, st.size * 2.1, '#FEF08A', sa * 0.9, tSec * 7);
+          frontCtx.restore();
+        } else {
+          frontCtx.save();
+          frontCtx.globalAlpha = sa * 0.65;
+          frontCtx.fillStyle = '#090412';
+          frontCtx.beginPath();
+          frontCtx.ellipse(sx, sy, Math.max(0.01, st.size * 1.6), Math.max(0.01, st.size * 0.7), -0.35, 0, Math.PI * 2);
+          frontCtx.fill();
+          frontCtx.restore();
+        }
       }
 
-      // ลำแสงไพ่เก่าที่ถูกแมวดำสลัดคืนเข้ากองจั่ว (สวนทาง)
-      const shedP = easeOutCubic((safeElapsed - 680) / 960);
-      if (safeElapsed >= 680 && safeElapsed <= 1720) {
-        const shedCtrlX = (actorPos.x + deckPos.x) * 0.5 - 88;
-        const shedCtrlY = (actorPos.y + deckPos.y) * 0.5 - 64;
+      // ไพ่เก่าที่ถูกสลัด: วาร์ปเป็นลูกแก้วเงาดำขอบทองพุ่งกลับกองจั่ว (สวนทาง)
+      if (safeElapsed >= 680 && safeElapsed <= 1620) {
+        const shedP = easeOutCubic((safeElapsed - 680) / 880);
+        const shedCtrlX = (actorPos.x + deckPos.x) * 0.5 - 98;
+        const shedCtrlY = (actorPos.y + deckPos.y) * 0.5 - 70;
         const sx = quadBezier(actorPos.x, shedCtrlX, deckPos.x, shedP);
         const sy = quadBezier(actorPos.y, shedCtrlY, deckPos.y, shedP);
         const sa = Math.sin(shedP * Math.PI);
-        drawGlowSprite(frontCtx, sx, sy, isMobile ? 34 : 46, '#C084FC', sa * 0.9, '#FFFFFF');
-        drawStarSprite(frontCtx, sx, sy, isMobile ? 20 : 28, '#FDE047', sa, tSec * 10);
+        drawDarkWarpPortal(frontCtx, sx, sy, (isMobile ? 16 : 22) * sa, sa * 0.95, tSec * 12, 1);
       }
-      frontCtx.restore();
 
-      // วาดตัวแมวดำกำลังกระโดด
-      const sprite = getBlackCatSprite();
-      const catSize = (isMobile ? 90 : 124) * (1 - p * 0.16);
+      // เงาติดตา 3 ร่าง (Phantom Afterimages) + ตัวแมวดำจริง
+      const sprite = getPhantomBlackCatSprite();
+      const catSize = (isMobile ? 102 : 138) * (1 - p * 0.14);
+      for (let ghost = 3; ghost >= 1; ghost -= 1) {
+        const gp = clamp01(p - ghost * 0.055);
+        const gx = quadBezier(showX, ctrlX, actorPos.x, gp);
+        const gy = quadBezier(showY, ctrlY, actorPos.y, gp);
+        frontCtx.save();
+        frontCtx.globalAlpha = alpha * (0.34 - ghost * 0.08);
+        frontCtx.translate(gx, gy);
+        frontCtx.rotate((gp - 0.5) * 0.45);
+        frontCtx.drawImage(sprite, -catSize / 2, -catSize / 2, catSize, catSize);
+        frontCtx.restore();
+      }
+
       frontCtx.save();
       frontCtx.globalAlpha = alpha;
       frontCtx.translate(catX, catY);
-      frontCtx.rotate((p - 0.5) * 0.42);
+      frontCtx.rotate((p - 0.5) * 0.45);
       frontCtx.drawImage(sprite, -catSize / 2, -catSize / 2, catSize, catSize);
       frontCtx.restore();
+    }
 
-      // แฟลชลงจอดที่มือ
-      if (safeElapsed >= 1580 && safeElapsed <= 2100) {
-        frontCtx.save();
-        frontCtx.globalCompositeOperation = 'lighter';
-        drawCrispFlashBlink(
-          frontCtx,
-          actorPos.x,
-          actorPos.y,
-          (safeElapsed - 1580) / 520,
-          isMobile ? 102 : 140,
-          '#7C3AED',
-          '#FDE047'
-        );
-        frontCtx.restore();
-      }
+    // 1D) จุดวาร์ปสีดำ + แสงระเบิดสีทอง + ประทับอุ้งเท้าแมวดำตรงไพ่ใบใหม่ที่แมวสุ่มมาให้! (200 - 1650ms)
+    if (safeElapsed >= 180) {
+      renderCardDarkWarpGoldBurst(
+        frontCtx,
+        cardBurstPos.x,
+        cardBurstPos.y,
+        safeElapsed - 180,
+        isMobile,
+        drawCrispFlashBlink
+      );
     }
     return;
   }
 
   // =========================================================================
-  // โหมด 2: จังหวะสลัดแมวดำทิ้ง (On Discard — กระโดดกลับกองจั่ว + รอยเท้าอาถรรพ์สลับไพ่)
+  // โหมด 2: จังหวะสลัดแมวดำทิ้ง (On Discard — กระโดดกลับหลุมมิติ + วาร์ปดำระเบิดทองสลับไพ่)
   // =========================================================================
   const swapAnchor = swapSource === 'deck' ? deckPos : discardPos;
 
-  // 2A) แมวดำกระโดดโค้งจากมือกลับเข้ากองจั่ว (0 - 1350ms)
-  if (safeElapsed <= 1500) {
-    const p = easeInOutCubic(safeElapsed / 1180);
-    const ctrlX = (actorPos.x + deckPos.x) * 0.5 - (isMobile ? 70 : 118);
-    const ctrlY = Math.min(actorPos.y, deckPos.y) - (isMobile ? 84 : 128);
+  // 2A) แมววิญญาณเงาตีลังกากระโดดโค้งกลับเข้าหลุมมิติดำเหนือหัวกองจั่ว (0 - 1520ms)
+  if (safeElapsed <= 1560) {
+    const p = easeInOutCubic(safeElapsed / 1120);
+    const ctrlX = (actorPos.x + deckPos.x) * 0.5 - (isMobile ? 76 : 126);
+    const ctrlY = Math.min(actorPos.y, deckPos.y) - (isMobile ? 96 : 142);
     const cx = quadBezier(actorPos.x, ctrlX, deckPos.x, p);
     const cy = quadBezier(actorPos.y, ctrlY, deckPos.y, p);
-    const alpha = safeElapsed > 1120 ? clamp01(1 - (safeElapsed - 1120) / 360) : 1;
+    const alpha = safeElapsed > 1060 ? clamp01(1 - (safeElapsed - 1060) / 360) : 1;
 
-    frontCtx.save();
-    frontCtx.globalCompositeOperation = 'lighter';
-    for (const td of trailDust) {
-      const sp = clamp01(p - td.lag);
-      const px = quadBezier(actorPos.x, ctrlX, deckPos.x, sp) + td.spreadX * Math.sin(tSec * 5 + td.lag * 22);
-      const py = quadBezier(actorPos.y, ctrlY, deckPos.y, sp) + td.spreadY * Math.cos(tSec * 4 + td.lag * 18);
-      drawStarSprite(frontCtx, px, py, td.size * 1.85, td.color, Math.max(0, (1 - td.lag / 0.25) * alpha * 0.85), tSec * 7);
+    // หลุมมิติดำเปิดรอรับบนกองจั่ว
+    if (safeElapsed >= 450 && safeElapsed <= 1540) {
+      const lp = (safeElapsed - 450) / 1090;
+      const pAlpha = lp < 0.2 ? lp / 0.2 : lp > 0.72 ? clamp01(1 - (lp - 0.72) / 0.28) : 1;
+      drawDarkWarpPortal(frontCtx, deckPos.x, deckPos.y, (isMobile ? 54 : 78) * pAlpha, pAlpha * 0.95, -tSec * 6.5, 0.48);
     }
-    drawGlowSprite(frontCtx, cx, cy, isMobile ? 54 : 76, '#7C3AED', alpha * 0.65, '#FDE047');
-    frontCtx.restore();
 
-    const sprite = getBlackCatSprite();
-    const drawSize = (isMobile ? 88 : 118) * Math.max(0.32, 1.04 - p * 0.55);
+    // เงาติดตา 3 ร่าง + ตัวแมวดำจริงตีลังกากลับเข้ากองจั่ว
+    const sprite = getPhantomBlackCatSprite();
+    const drawSize = (isMobile ? 98 : 132) * Math.max(0.28, 1.06 - p * 0.58);
+    for (let ghost = 3; ghost >= 1; ghost -= 1) {
+      const gp = clamp01(p - ghost * 0.055);
+      const gx = quadBezier(actorPos.x, ctrlX, deckPos.x, gp);
+      const gy = quadBezier(actorPos.y, ctrlY, deckPos.y, gp);
+      frontCtx.save();
+      frontCtx.globalAlpha = alpha * (0.32 - ghost * 0.08);
+      frontCtx.translate(gx, gy);
+      frontCtx.rotate(-0.35 + gp * 0.95);
+      frontCtx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+      frontCtx.restore();
+    }
+
     frontCtx.save();
     frontCtx.globalAlpha = alpha;
     frontCtx.translate(cx, cy);
-    frontCtx.rotate(-0.32 + p * 0.68);
+    frontCtx.rotate(-0.35 + p * 0.95);
     frontCtx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
     frontCtx.restore();
 
-    if (safeElapsed >= 1020 && safeElapsed <= 1480) {
+    // ดวงตาเหลืองอำพันขยิบวาบเหนือหลุมมิติดำก่อนปิดหายลงกองจั่ว (960 - 1520ms)
+    if (safeElapsed >= 960 && safeElapsed <= 1520) {
+      const ep = clamp01((safeElapsed - 960) / 560);
+      const eyeAlpha = ep < 0.25 ? ep / 0.25 : clamp01(1 - (ep - 0.25) / 0.75);
+      drawGlowingCatEyesFlash(frontCtx, deckPos.x, deckPos.y - 26, isMobile ? 0.85 : 1.1, eyeAlpha, 1 - ep * 0.35);
+      drawClawSlashArcs(frontCtx, deckPos.x, deckPos.y - 10, ep * 1.4, isMobile ? 84 : 118, eyeAlpha * 0.8);
+    }
+  }
+
+  // 2B) รอยเท้าแมวดำขอบทองประทับสลับไพ่ 2 ทาง (มือ <-> กองทิ้ง/กองจั่ว) (220 - 2200ms)
+  if (safeElapsed >= 220 && safeElapsed <= 2240) {
+    const local = safeElapsed - 220;
+    const p = clamp01(local / 1180);
+    const fadeOut = local > 1420 ? clamp01(1 - (local - 1420) / 560) : 1;
+    const angle = Math.atan2(swapAnchor.y - actorPos.y, swapAnchor.x - actorPos.x) + Math.PI * 0.5;
+
+    for (let i = 0; i < 6; i += 1) {
+      const stepT = (i + 0.5) / 6;
+      if (p < stepT * 0.76) continue;
+      const sideOffset = (i % 2 === 0 ? 1 : -1) * (isMobile ? 10 : 14);
+      const px = actorPos.x + (swapAnchor.x - actorPos.x) * stepT + Math.cos(angle) * sideOffset;
+      const py = actorPos.y + (swapAnchor.y - actorPos.y) * stepT + Math.sin(angle) * sideOffset;
+      const appear = clamp01((p - stepT * 0.76) / 0.16);
+      drawCursedBlackPawprint(frontCtx, px, py, isMobile ? 12 : 16, angle, appear * fadeOut * 0.95);
+    }
+
+    // หลุมวาร์ปสีดำ 2 ลูกสวนทางกัน (ไพ่เก่าไปกองทิ้ง <-> ไพ่ใหม่วาร์ปเข้ามือ)
+    if (local <= 1120) {
+      const sp = easeInOutCubic(local / 1020);
+      const midX = (actorPos.x + swapAnchor.x) * 0.5;
+      const midY = (actorPos.y + swapAnchor.y) * 0.5;
+      const orbAlpha = Math.sin(sp * Math.PI);
+
+      const x1 = quadBezier(actorPos.x, midX + 62, swapAnchor.x, sp);
+      const y1 = quadBezier(actorPos.y, midY - 52, swapAnchor.y, sp);
+      const x2 = quadBezier(swapAnchor.x, midX - 62, cardBurstPos.x, sp);
+      const y2 = quadBezier(swapAnchor.y, midY + 46, cardBurstPos.y, sp);
+
+      drawDarkWarpPortal(frontCtx, x1, y1, (isMobile ? 18 : 25) * orbAlpha, orbAlpha, tSec * 12, 1);
+      drawDarkWarpPortal(frontCtx, x2, y2, (isMobile ? 20 : 28) * orbAlpha, orbAlpha, -tSec * 12, 1);
+    }
+
+    // แสงระเบิดสีทองที่กองทิ้ง (ใบที่ถูกสลับออกไป)
+    if (local >= 420 && local <= 1220) {
       frontCtx.save();
       frontCtx.globalCompositeOperation = 'lighter';
       drawCrispFlashBlink(
         frontCtx,
-        deckPos.x,
-        deckPos.y,
-        (safeElapsed - 1020) / 460,
+        swapAnchor.x,
+        swapAnchor.y,
+        (local - 420) / 800,
         isMobile ? 96 : 132,
-        '#7C3AED',
-        '#FDE047'
+        '#F59E0B',
+        '#FEF08A'
       );
       frontCtx.restore();
     }
   }
 
-  // 2B) รอยเท้าอาถรรพ์ประทับจากมือ <-> กองทิ้ง/กองจั่ว พร้อมแสงสลับไพ่ 2 ทาง (320 - 2150ms)
-  if (safeElapsed >= 320 && safeElapsed <= 2180) {
-    const local = safeElapsed - 320;
-    const p = clamp01(local / 1280);
-    const fadeOut = local > 1350 ? clamp01(1 - (local - 1350) / 500) : 1;
-
-    const midX = (actorPos.x + swapAnchor.x) * 0.5;
-    const midY = (actorPos.y + swapAnchor.y) * 0.5;
-    const angle = Math.atan2(swapAnchor.y - actorPos.y, swapAnchor.x - actorPos.x) + Math.PI * 0.5;
-
-    // ประทับรอยเท้าอาถรรพ์ 6 รอยเรียงตามเส้นสลับไพ่
-    for (let i = 0; i < 6; i += 1) {
-      const stepT = (i + 0.5) / 6;
-      if (p < stepT * 0.82) continue;
-      const sideOffset = (i % 2 === 0 ? 1 : -1) * (isMobile ? 9 : 13);
-      const px = actorPos.x + (swapAnchor.x - actorPos.x) * stepT + Math.cos(angle) * sideOffset;
-      const py = actorPos.y + (swapAnchor.y - actorPos.y) * stepT + Math.sin(angle) * sideOffset;
-      const appear = clamp01((p - stepT * 0.82) / 0.16);
-      drawGlowingPawprint(frontCtx, px, py, isMobile ? 11 : 14, angle, appear * fadeOut * 0.92);
-    }
-
-    // 2 ลำแสงไพ่สลับสวนกัน (มือ -> กองทิ้ง และ กองทิ้ง -> มือ)
-    if (local <= 1350) {
-      const sp = easeInOutCubic(local / 1180);
-      const orbAlpha = Math.sin(sp * Math.PI);
-
-      const x1 = quadBezier(actorPos.x, midX + 54, swapAnchor.x, sp);
-      const y1 = quadBezier(actorPos.y, midY - 46, swapAnchor.y, sp);
-      const x2 = quadBezier(swapAnchor.x, midX - 54, actorPos.x, sp);
-      const y2 = quadBezier(swapAnchor.y, midY + 42, actorPos.y, sp);
-
-      frontCtx.save();
-      frontCtx.globalCompositeOperation = 'lighter';
-      drawGlowSprite(frontCtx, x1, y1, isMobile ? 36 : 48, '#F59E0B', orbAlpha * 0.9, '#FFFFFF');
-      drawStarSprite(frontCtx, x1, y1, isMobile ? 22 : 30, '#FEF08A', orbAlpha, tSec * 9);
-
-      drawGlowSprite(frontCtx, x2, y2, isMobile ? 36 : 48, '#A855F7', orbAlpha * 0.9, '#FFFFFF');
-      drawStarSprite(frontCtx, x2, y2, isMobile ? 22 : 30, '#E9D5FF', orbAlpha, -tSec * 9);
-      frontCtx.restore();
-    }
+  // 2C) เอฟเฟกต์วาร์ปสีดำ + แสงระเบิดสีทอง + ประทับอุ้งเท้าแมวดำตรงไพ่ใบใหม่ที่สลับเข้ามาในมือ (160 - 1650ms)
+  if (safeElapsed >= 160) {
+    renderCardDarkWarpGoldBurst(
+      frontCtx,
+      cardBurstPos.x,
+      cardBurstPos.y,
+      safeElapsed - 160,
+      isMobile,
+      drawCrispFlashBlink
+    );
   }
 }

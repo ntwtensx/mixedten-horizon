@@ -34,6 +34,7 @@ export default function CardHandTray({
   activeBurnVisual,
   activeStormVisual,
   activeWitchVisual,
+  activeBlackCatWarp,
   runeState,
   recentRuneId,
   secretRuneCardReveal,
@@ -469,8 +470,18 @@ export default function CardHandTray({
                     }
                   : undefined;
 
+                const isBlackCatWarpedCard = Boolean(
+                  activeBlackCatWarp?.warpedCardId &&
+                    card.id === activeBlackCatWarp.warpedCardId
+                );
+                const isBlackCatFreshEntry = Boolean(
+                  activeBlackCatWarp?.catCardId &&
+                    card.id === activeBlackCatWarp.catCardId
+                );
                 const showLightAssembly =
-                  isNewlyWarped || isReformingFromBurn || isStormReforming;
+                  !isBlackCatWarpedCard &&
+                  !isBlackCatFreshEntry &&
+                  (isNewlyWarped || isReformingFromBurn || isStormReforming);
                 const assemblyDelay = isNewlyWarped ? '0.28s' : '0s';
                 const assemblyKey = isStormReforming
                   ? `storm-asm-${activeStormVisual?.id}-${card.id}`
@@ -523,7 +534,7 @@ export default function CardHandTray({
                       handleCardTap(card);
                     }}
                     style={{ '--witch-color-a': witchColorA, '--witch-color-b': witchColorB }}
-                    className={`${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'
@@ -587,6 +598,90 @@ export default function CardHandTray({
                       />
                     )}
 
+                    {isBlackCatWarpedCard && (
+                      <div
+                        key={`bc-warp-${activeBlackCatWarp.id}-${card.id}`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-30 rounded-[14px] sm:rounded-[20px]"
+                      >
+                        {/* 1. ม่านเงาสีดำวาร์ปเข้ามาแล้วค่อยๆ จางเผยไพ่เบอร์รีปกติ */}
+                        <div className="blackcat-dark-veil absolute inset-0 rounded-[14px] sm:rounded-[20px] border-2 border-[#FDE047]/80" />
+
+                        {/* 2. แสงระเบิดสีทอง + วงแหวนช็อกเวฟสีทอง */}
+                        <div
+                          className="blackcat-gold-burst absolute -inset-3 rounded-full"
+                          style={{
+                            background:
+                              'radial-gradient(circle, rgba(255,253,235,0.98) 0%, rgba(253,224,71,0.88) 38%, rgba(245,158,11,0.36) 68%, transparent 100%)'
+                          }}
+                        />
+                        <span
+                          className="blackcat-gold-shock-ring absolute -inset-1.5 rounded-[18px] sm:rounded-[24px] border-[3px] border-[#FEF08A]"
+                          style={{
+                            boxShadow: '0 0 22px rgba(253, 224, 71, 0.95), inset 0 0 12px rgba(245, 158, 11, 0.7)'
+                          }}
+                        />
+
+                        {/* 3. ตราประทับอุ้งเท้าแมวดำขอบเรืองแสงสีทอง -> จางหายเผยไพ่เบอร์รีปกติ */}
+                        <div className="blackcat-paw-stamp absolute inset-0 flex items-center justify-center">
+                          <svg
+                            viewBox="0 0 64 64"
+                            className="w-10 h-10 sm:w-14 sm:h-14 drop-shadow-[0_0_12px_rgba(253,224,71,0.95)]"
+                          >
+                            <ellipse
+                              cx="32"
+                              cy="41"
+                              rx="14.5"
+                              ry="11.5"
+                              fill="#090512"
+                              stroke="#FDE047"
+                              strokeWidth="2.8"
+                            />
+                            <ellipse
+                              cx="15.5"
+                              cy="26.5"
+                              rx="5.4"
+                              ry="7.4"
+                              transform="rotate(-22 15.5 26.5)"
+                              fill="#090512"
+                              stroke="#FDE047"
+                              strokeWidth="2.5"
+                            />
+                            <ellipse
+                              cx="26.2"
+                              cy="18.2"
+                              rx="5.4"
+                              ry="7.6"
+                              transform="rotate(-8 26.2 18.2)"
+                              fill="#090512"
+                              stroke="#FDE047"
+                              strokeWidth="2.5"
+                            />
+                            <ellipse
+                              cx="37.8"
+                              cy="18.2"
+                              rx="5.4"
+                              ry="7.6"
+                              transform="rotate(8 37.8 18.2)"
+                              fill="#090512"
+                              stroke="#FDE047"
+                              strokeWidth="2.5"
+                            />
+                            <ellipse
+                              cx="48.5"
+                              cy="26.5"
+                              rx="5.4"
+                              ry="7.4"
+                              transform="rotate(22 48.5 26.5)"
+                              fill="#090512"
+                              stroke="#FDE047"
+                              strokeWidth="2.5"
+                            />
+                          </svg>
+                        </div>
+                      </div>
+                    )}
+
                     {isBlackCatCard(card) && (
                       <>
                         <span
@@ -604,6 +699,10 @@ export default function CardHandTray({
                           }}
                         >
                           <div className="absolute inset-1 rounded-[10px] sm:rounded-[14px] border border-[#C084FC]/45 pointer-events-none" />
+                          <div
+                            aria-hidden="true"
+                            className="blackcat-foil-sheen pointer-events-none absolute -inset-y-4 w-8 bg-gradient-to-r from-transparent via-[#FDE047]/45 to-transparent"
+                          />
                           <div className="relative z-10 flex items-center justify-between leading-none">
                             <span className="text-[10px] sm:text-xs font-black text-[#FDE047] tracking-tight">
                               CAT

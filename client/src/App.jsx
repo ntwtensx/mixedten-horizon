@@ -60,6 +60,7 @@ import {
   playWitchCardPop,
   playBlackCatAppear,
   playBlackCatEscape,
+  playBlackCatWarpBurst,
   playBerryFairyAppear,
   playBerryFairyPick
 } from './components/utils/soundEngine';
@@ -128,6 +129,9 @@ export default function App() {
   const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
   const [activeWitchVisual, setActiveWitchVisual] = useState(null);
   const [blackCatBannerInfo, setBlackCatBannerInfo] = useState(null);
+  const [activeBlackCatWarp, setActiveBlackCatWarp] = useState(null);
+  const blackCatTimersRef = useRef([]);
+  const latestBlackCatPrivateRef = useRef(null);
   const [privateFairyPick, setPrivateFairyPick] = useState(null);
   const [fairyPicking, setFairyPicking] = useState(false);
   const [recentBanishedFairyId, setRecentBanishedFairyId] = useState(null);
@@ -574,18 +578,44 @@ export default function App() {
       playBlackCatAppear();
       setBlackCatBannerInfo(payload);
 
+      const priv =
+        latestBlackCatPrivateRef.current?.id === payload.id
+          ? latestBlackCatPrivateRef.current
+          : null;
+
       requestAnimationFrame(() => {
         vfxRef.current?.triggerBlackCat({
           phase: 'drawn',
           actorSeatIndex: payload.actorSeatIndex ?? -1,
-          mySeatIndex: mySeatIndexRef.current
+          mySeatIndex: mySeatIndexRef.current,
+          warpedCardId: priv?.draggedCard?.id || null
         });
       });
     });
 
     socket.on('blackcat:drawn_private', (payload) => {
-      if (!payload?.catCardId) return;
-      setNewlyDrawnCardId(payload.catCardId);
+      if (!payload) return;
+      latestBlackCatPrivateRef.current = payload;
+      for (const t of blackCatTimersRef.current) clearTimeout(t);
+      blackCatTimersRef.current = [];
+
+      const warpedCardId = payload.draggedCard?.id || null;
+      const catCardId = payload.catCardId || null;
+
+      setActiveBlackCatWarp({
+        id: payload.id || 'bc-draw-' + Date.now(),
+        phase: 'drawn',
+        warpedCardId,
+        catCardId
+      });
+
+      const tBurstSound = setTimeout(() => {
+        playBlackCatWarpBurst();
+      }, 420);
+      const tClear = setTimeout(() => {
+        setActiveBlackCatWarp(null);
+      }, 2050);
+      blackCatTimersRef.current.push(tBurstSound, tClear);
     });
 
     socket.on('blackcat:discarded', (payload) => {
@@ -593,19 +623,45 @@ export default function App() {
       playBlackCatEscape();
       setBlackCatBannerInfo(payload);
 
+      const priv =
+        latestBlackCatPrivateRef.current?.id === payload.id
+          ? latestBlackCatPrivateRef.current
+          : null;
+
       requestAnimationFrame(() => {
         vfxRef.current?.triggerBlackCat({
           phase: 'discarded',
           actorSeatIndex: payload.actorSeatIndex ?? -1,
           mySeatIndex: mySeatIndexRef.current,
-          swapSource: payload.swapSource || 'discard'
+          swapSource: payload.swapSource || 'discard',
+          warpedCardId: priv?.receivedCard?.id || null
         });
       });
     });
 
     socket.on('blackcat:discarded_private', (payload) => {
-      if (!payload?.receivedCard?.id) return;
-      setNewlyDrawnCardId(payload.receivedCard.id);
+      if (!payload) return;
+      latestBlackCatPrivateRef.current = payload;
+      for (const t of blackCatTimersRef.current) clearTimeout(t);
+      blackCatTimersRef.current = [];
+
+      const warpedCardId = payload.receivedCard?.id || null;
+      if (warpedCardId) {
+        setActiveBlackCatWarp({
+          id: payload.id || 'bc-disc-' + Date.now(),
+          phase: 'discarded',
+          warpedCardId,
+          catCardId: null
+        });
+
+        const tBurstSound = setTimeout(() => {
+          playBlackCatWarpBurst();
+        }, 400);
+        const tClear = setTimeout(() => {
+          setActiveBlackCatWarp(null);
+        }, 2050);
+        blackCatTimersRef.current.push(tBurstSound, tClear);
+      }
     });
 
     socket.on('witch:triggered_private', (payload) => {
@@ -1871,6 +1927,7 @@ export default function App() {
           activeBurnVisual={activeBurnVisual}
           activeStormVisual={activeStormVisual}
           activeWitchVisual={activeWitchVisual}
+          activeBlackCatWarp={activeBlackCatWarp}
           runeState={runeState}
           recentRuneId={recentRuneId}
           secretRuneCardReveal={secretRuneCardReveal}
