@@ -1985,3 +1985,33 @@ body,
 .blackcat-foil-sheen {
   animation: blackcatCardFoilSweep 3.4s ease-in-out infinite;
 }
+
+/* ป้ายชื่อกองจั่ว/กองทิ้งแบบนอนแบนแนบไปกับหน้าโต๊ะ 3D (แทนป้ายลอย billboard-upright) */
+.table-flat-plaque {
+  letter-spacing: 0.02em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(59, 49, 43, 0.12),
+    0 2px 6px rgba(45, 32, 24, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@keyframes tableFlatPlaquePulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1.5px rgba(255, 255, 255, 0.9),
+      0 0 14px rgba(217, 138, 78, 0.65),
+      0 2px 6px rgba(45, 32, 24, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2.5px rgba(255, 248, 220, 1),
+      0 0 22px rgba(253, 224, 71, 0.85),
+      0 2px 8px rgba(45, 32, 24, 0.34);
+  }
+}
+
+.table-flat-plaque-glow {
+  animation: tableFlatPlaquePulse 1.55s ease-in-out infinite;
+}

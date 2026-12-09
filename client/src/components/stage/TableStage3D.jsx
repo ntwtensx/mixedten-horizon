@@ -655,13 +655,13 @@ export default function TableStage3D({
             </Css3DPrism>
 
             <div
-              className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-              style={{ transform: `translate(-50%, -50%) translateZ(${deckPrismHeight + 38}px)` }}
+              className="absolute left-1/2 top-[calc(100%+10px)] pointer-events-none"
+              style={{ transform: 'translate(-50%, 0) translateZ(1px)' }}
             >
               <div
-                className={`billboard-upright px-3 py-1 rounded-full border border-white shadow-md whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
+                className={`table-flat-plaque px-3 py-1 rounded-xl border border-white shadow-md whitespace-nowrap text-[11px] font-extrabold flex items-center gap-1 ${
                   canDrawDeck
-                    ? 'bg-[#D98A4E] text-white animate-bounce'
+                    ? 'bg-[#D98A4E] text-white table-flat-plaque-glow'
                     : 'bg-[#FFFDF9]/95 text-[#5B4D42]'
                 }`}
               >
@@ -782,15 +782,15 @@ export default function TableStage3D({
             </Css3DPrism>
 
             <div
-              className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-              style={{ transform: `translate(-50%, -50%) translateZ(${discardPrismHeight + 38}px)` }}
+              className="absolute left-1/2 top-[calc(100%+10px)] pointer-events-none"
+              style={{ transform: 'translate(-50%, 0) translateZ(1px)' }}
             >
               <div
-                className={`billboard-upright px-3 py-1 rounded-full border border-white shadow-md whitespace-nowrap text-[11px] font-bold flex items-center gap-1.5 ${
+                className={`table-flat-plaque px-3 py-1 rounded-xl border border-white shadow-md whitespace-nowrap text-[11px] font-extrabold flex items-center gap-1.5 ${
                   canTakeDiscard
                     ? discardHint?.canKnockWithIt
-                      ? 'bg-[#D49A2A] text-white animate-bounce'
-                      : 'text-white animate-bounce'
+                      ? 'bg-[#D49A2A] text-white table-flat-plaque-glow'
+                      : 'text-white table-flat-plaque-glow'
                     : 'bg-[#FFFDF9]/95 text-[#5B4D42]'
                 }`}
                 style={
