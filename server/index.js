@@ -310,7 +310,6 @@ io.on('connection', async (socket) => {
         return performDrawFromDeck(playerId);
       });
 
-      // แอบส่งสัญญาณรูนแนบการ์ดให้เฉพาะผู้จั่วก่อนซิงค์มือ เพื่อให้แสดงเป็นหน้ารูนก่อนแล้วค่อยเปลี่ยนเป็นหน้าไพ่ปกติ
       if (result.secretRune) {
         emitSecretRuneAttached(playerId, result.secretRune);
       }
@@ -381,12 +380,18 @@ io.on('connection', async (socket) => {
         emitPrivateBerryStormPayloads(result.privateBerryStormPayloads);
       }
 
-      const primaryToast = result.berryStormEvent
-        ? { text: result.toastText, accent: '#D94B5A' }
-        : result.runeTrigger?.toast || {
-            text: result.toastText,
-            accent: result.triggeredDuel ? '#8A6BC1' : '#3B9AB2'
-          };
+      const isStormDuel = Boolean(result.triggeredDuel && result.berryStormEvent);
+      const primaryToast = isStormDuel
+        ? {
+            text: `⛈️⚡ ดวลพลังเวทกลางพายุทอนาโด${result.berryStormEvent.fruitName}! ไพ่ในมือจะถูกยำสุ่มระหว่างดวล!`,
+            accent: '#8A6BC1'
+          }
+        : result.berryStormEvent
+          ? { text: result.toastText, accent: '#D94B5A' }
+          : result.runeTrigger?.toast || {
+              text: result.toastText,
+              accent: result.triggeredDuel ? '#8A6BC1' : '#3B9AB2'
+            };
 
       broadcastTableState(getPublicTableSnapshot(), leaderboard, primaryToast, true);
 
@@ -404,6 +409,7 @@ io.on('connection', async (socket) => {
           discarded: result.discarded,
           actionId: result.actionId,
           triggeredDuel: result.triggeredDuel,
+          isStormDuel,
           triggeredBerryStorm: Boolean(result.berryStormEvent),
           triggeredRuneEvent: Boolean(result.runeTrigger?.startedBlockingEvent)
         });
@@ -414,19 +420,29 @@ io.on('connection', async (socket) => {
   });
 
   // =========================================================================
-  // Socket ระบบรูนอักขระ (กดใช้เงียบ / เลือกไพ่ / แอบส่องเนตรลับ)
+  // Socket ระบบรูนอักขระ
+  // - Tier 3 (พักจั่ว): จองแท่นวงกลมด้านบน -> Broadcast ให้ทุกคนเห็นวงกลมเรืองแสงลับทันที
+  // - Tier 4 (เนตรส่อง): เงียบสนิทเฉพาะเจ้าตัว
   // =========================================================================
   socket.on('rune:arm', async ({ playerId, runeId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('rune:arm', async () => {
         return armPlayerRune(playerId, runeId);
       });
-      // ส่งอัปเดตเฉพาะเจ้าตัวคนเดียว (ผู้เล่นอื่นจะไม่เห็นหรือได้ยินใดๆ ทั้งสิ้น)
+
       emitPrivateRuneState(playerId);
+
+      // หากเป็น Tier 3 ให้ Broadcast snapshot เพื่อให้แท่นวงกลมด้านบนของทุกคนเรืองแสงทันที (ไม่เปิดเผยเจ้าของ/ชนิดรูน)
+      if (result.isTier3OrbUpdate) {
+        const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+        broadcastTableState(getPublicTableSnapshot(), leaderboard, null, false);
+      }
+
       if (typeof ack === 'function') {
         ack({
           ok: true,
           armedRune: result.armedRune,
+          isTier3OrbUpdate: Boolean(result.isTier3OrbUpdate),
           privateRuneState: result.privateRuneState
         });
       }
@@ -460,14 +476,13 @@ io.on('connection', async (socket) => {
       const session = await gameActionQueue.enqueue('rune:peek_select', async () => {
         return selectAstralPeekTarget(playerId, targetSeatIndex);
       });
-      // แอบเผยไพ่ 2 ใบเฉพาะผู้ร่ายคนเดียว (ไม่มีใครรู้ว่าใครโดนส่อง)
+
       const sids = getSocketsForPlayer(playerId);
       for (const sid of sids) {
         io.to(sid).emit('rune:peek_session', session);
       }
       emitPrivateRuneState(playerId);
 
-      // กระตุ้นพื้นหลังดวงตาพิศวงให้เข้มข้นขึ้น 5.5 วิ ทุกคนเห็นแค่ดวงตา แต่ไม่รู้ว่าใครส่องใคร
       io.emit('rune:astral_presence', {
         id: `ap_peek_${Date.now()}`,
         intensity: 'intense',

@@ -5,78 +5,45 @@ import { gameActionQueue } from './actionQueue.js';
 import {
   resetAllRuneState,
   clearPlayerRuneState,
-  hasBlockingRuneEvent,
   maybeAttachSecretRuneOnDraw,
-  processPendingRunesAfterTurnEnd
+  processRunesAfterCleanDiscard,
+  activatePendingTier4Runes
 } from './runeEngine.js';
-
-let berryStormUnlockTimer = null;
-let rainbowBurnUnlockTimer = null;
+import {
+  resetEventDirector,
+  isTableActionBlocked,
+  getTableActionBlockReason,
+  resetTier3OrbOnCardReceived,
+  markDuelStarted,
+  markDuelFinished,
+  scheduleTier1ARainbowBurnLock,
+  scheduleTier2BerryStormLock
+} from './eventDirector.js';
 
 export function clearEventLocks() {
-  if (berryStormUnlockTimer) {
-    clearTimeout(berryStormUnlockTimer);
-    berryStormUnlockTimer = null;
-  }
-  if (rainbowBurnUnlockTimer) {
-    clearTimeout(rainbowBurnUnlockTimer);
-    rainbowBurnUnlockTimer = null;
-  }
-  memoryStore.room.berryStormLock = null;
-  memoryStore.room.rainbowBurnLock = null;
+  resetEventDirector();
 }
 
 function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
-  if (berryStormUnlockTimer) clearTimeout(berryStormUnlockTimer);
-  memoryStore.room.berryStormLock = { id: stormId, endsAt: Date.now() + durationMs };
-  // ปิดเซสชันส่องเนตรชั่วคราวไม่ให้ทับพายุทอนาโด
-  if (memoryStore.room.privatePeekByPlayer) {
-    memoryStore.room.privatePeekByPlayer = {};
-  }
+  scheduleTier2BerryStormLock(stormId, durationMs, async () => {
+    const activatedPeeks = activatePendingTier4Runes();
+    const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
 
-  berryStormUnlockTimer = setTimeout(() => {
-    berryStormUnlockTimer = null;
-    gameActionQueue
-      .enqueue('berry_storm:unlock', async () => {
-        if (memoryStore.room.berryStormLock?.id !== stormId) return;
-        memoryStore.room.berryStormLock = null;
-        if (memoryStore.room.status !== 'playing') return;
-
-        // ปลุกรูนที่รออยู่ในคิวหลังจากพายุทอนาโด 5.3 วิจบสมบูรณ์แล้วเท่านั้น
-        const runeTrigger = await processPendingRunesAfterTurnEnd();
-        const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
-
-        duelAsyncNotifier?.({
-          toast:
-            runeTrigger.toast ||
-            (activeSeat
-              ? { text: `พายุสงบแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
-              : null),
-          syncHands: true,
-          syncRunes: true,
-          activatedPeeks: runeTrigger.activatedPeeks
-        });
-      })
-      .catch((err) => console.warn('⚠️ [BerryStormUnlock]:', err.message));
-  }, durationMs);
+    duelAsyncNotifier?.({
+      toast: activeSeat
+        ? { text: `พายุสงบแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
+        : null,
+      syncHands: true,
+      syncRunes: true,
+      activatedPeeks
+    });
+  });
 }
 
 function scheduleRainbowBurnUnlock(durationMs = 1750) {
-  if (rainbowBurnUnlockTimer) clearTimeout(rainbowBurnUnlockTimer);
-  const lockId = `rb_${Date.now()}`;
-  memoryStore.room.rainbowBurnLock = { id: lockId, endsAt: Date.now() + durationMs };
-
-  rainbowBurnUnlockTimer = setTimeout(() => {
-    rainbowBurnUnlockTimer = null;
-    gameActionQueue
-      .enqueue('rainbow_burn:unlock', async () => {
-        if (memoryStore.room.rainbowBurnLock?.id !== lockId) return;
-        memoryStore.room.rainbowBurnLock = null;
-        if (memoryStore.room.status !== 'playing') return;
-        duelAsyncNotifier?.({ syncHands: true, syncRunes: false });
-      })
-      .catch((err) => console.warn('⚠️ [RainbowBurnUnlock]:', err.message));
-  }, durationMs);
+  scheduleTier1ARainbowBurnLock(durationMs, async () => {
+    duelAsyncNotifier?.({ syncHands: true, syncRunes: false });
+  });
 }
 
 const BERRY_LABEL = {
@@ -352,7 +319,7 @@ export function getPrivateHandPayload(playerId) {
   const room = memoryStore.room;
   const cards = room.hands[playerId] ? [...room.hands[playerId]] : [];
   const mySeat = room.seats.find((s) => s.occupied && s.playerId === playerId) || null;
-  const duelActive = Boolean(room.duel) || hasBlockingRuneEvent() || Boolean(room.berryStormLock) || Boolean(room.rainbowBurnLock);
+  const duelActive = isTableActionBlocked();
   const isMyTurn =
     room.status === 'playing' &&
     !duelActive &&
@@ -449,17 +416,9 @@ function assertMyTurn(playerId, expectedPhase) {
   if (room.status !== 'playing') {
     throw new Error('ยังไม่ได้เริ่มรอบเกม');
   }
-  if (room.duel) {
-    throw new Error('กำลังอยู่ในช่วงดวลพลังเวท กรุณาดำเนินการดวลให้จบก่อน');
-  }
-  if (hasBlockingRuneEvent()) {
-    throw new Error('กำลังอยู่ในช่วงเหตุการณ์รูนอักขระ กรุณารอให้อีเวนต์จบก่อน');
-  }
-  if (room.berryStormLock) {
-    throw new Error('พายุทอนาโดเบอร์รีกำลังพัดอยู่ กรุณารอให้พายุสงบก่อน');
-  }
-  if (room.rainbowBurnLock) {
-    throw new Error('เปลวเพลิงสีรุ้งกำลังประกอบการ์ดใบใหม่ กรุณารอสักครู่');
+  const blockReason = getTableActionBlockReason();
+  if (blockReason) {
+    throw new Error(blockReason);
   }
 
   const seat = room.seats.find((s) => s.occupied && s.playerId === playerId);
@@ -752,6 +711,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
 
 export async function performDrawFromDeck(playerId) {
   const seat = assertMyTurn(playerId, 'draw');
+  resetTier3OrbOnCardReceived();
   const room = memoryStore.room;
   const hand = room.hands[playerId] || [];
 
@@ -833,6 +793,7 @@ export async function performDrawFromDeck(playerId) {
 
 export async function performTakeLatestDiscard(playerId) {
   const seat = assertMyTurn(playerId, 'draw');
+  resetTier3OrbOnCardReceived();
   const room = memoryStore.room;
   const hand = room.hands[playerId] || [];
 
@@ -1074,19 +1035,20 @@ async function resolveBothDuelChoices() {
         const nextIdx = latestDuel.pendingNextSeatIndex;
         const nextSeat = memoryStore.room.seats[nextIdx];
         memoryStore.room.duel = null;
+        markDuelFinished();
         memoryStore.room.activeSeatIndex = nextIdx;
         memoryStore.room.turnPhase = 'draw';
 
-        const runeTrigger = await processPendingRunesAfterTurnEnd();
+        const activatedPeeks = activatePendingTier4Runes();
 
         duelAsyncNotifier?.({
-          toast: runeTrigger.toast || {
+          toast: {
             text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
             accent: '#2A9D8F'
           },
           syncHands: true,
           syncRunes: true,
-          activatedPeeks: runeTrigger.activatedPeeks
+          activatedPeeks
         });
       });
     });
@@ -1368,6 +1330,16 @@ export async function performDiscardCard(playerId, cardId) {
       accent: '#8A6BC1'
     });
 
+        if (berryStormEvent) {
+      berryStormEvent.isStormDuel = true;
+      berryStormEvent.durationMs = 3400;
+      if (memoryStore.room.duel) memoryStore.room.duel.isStormDuel = true;
+    }
+    markDuelStarted({
+      duelId: memoryStore.room.duel?.id,
+      isStormDuel: Boolean(berryStormEvent)
+    });
+
     return {
       actionId,
       seat,
@@ -1409,7 +1381,7 @@ export async function performDiscardCard(playerId, cardId) {
   if (berryStormEvent) {
     scheduleBerryStormUnlock(berryStormEvent.id, 5300);
   } else {
-    runeTrigger = await processPendingRunesAfterTurnEnd();
+    runeTrigger = await processRunesAfterCleanDiscard();
   }
 
   return {

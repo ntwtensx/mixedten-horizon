@@ -185,17 +185,14 @@ export default function App() {
 
   useEffect(() => {
     if (!rainbowBurnInfo) return;
-    const t = setTimeout(() => setRainbowBurnInfo(null);
-      setBerryStormBannerInfo(null);
-      setRainbowBurnInfo(null), 4800);
+    const t = setTimeout(() => setRainbowBurnInfo(null), 4800);
     return () => clearTimeout(t);
   }, [rainbowBurnInfo]);
 
   useEffect(() => {
     if (!berryStormBannerInfo) return;
     const delayMs = berryStormBannerInfo.revealed ? 4400 : 9800;
-    const t = setTimeout(() => setRainbowBurnInfo(null);
-      setBerryStormBannerInfo(null), delayMs);
+    const t = setTimeout(() => setBerryStormBannerInfo(null), delayMs);
     return () => clearTimeout(t);
   }, [berryStormBannerInfo]);
 
@@ -373,7 +370,6 @@ export default function App() {
         : null;
       latestBurnCardSelectorRef.current = cardSel;
 
-      setRainbowBurnInfo(null);
       setBerryStormBannerInfo(null);
       setRainbowBurnInfo({
         id: `rb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,

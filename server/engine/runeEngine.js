@@ -1,10 +1,22 @@
 import { GAME_CONFIG } from '../config/gameConfig.js';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
+import {
+  EVENT_TIERS,
+  canArmTier3Orb,
+  getArmedTier3Rune,
+  armTier3Orb,
+  consumeAndRevealTier3Orb,
+  markTier3OrbAwaitingDraw,
+  abortTier3OrbToIdle,
+  clearPlayerFromEventDirector,
+  isTableActionBlocked
+} from './eventDirector.js';
 
 export const RUNE_CATALOG = {
   carousel: {
     type: 'carousel',
+    tier: EVENT_TIERS.TIER_3_ARMED_RUNE,
     name: 'วงเวียนสลับไพ่',
     subtitle: 'Arcane Carousel',
     icon: '🌀',
@@ -15,6 +27,7 @@ export const RUNE_CATALOG = {
   },
   astral_peek: {
     type: 'astral_peek',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
     name: 'เนตรคริสตัลส่องมือ',
     subtitle: 'Astral Peek',
     icon: '👁️',
@@ -25,6 +38,7 @@ export const RUNE_CATALOG = {
   },
   black_hole: {
     type: 'black_hole',
+    tier: EVENT_TIERS.TIER_3_ARMED_RUNE,
     name: 'หลุมดำดูดไพ่',
     subtitle: 'Arcane Black Hole',
     icon: '🕳️',
@@ -91,7 +105,7 @@ function syncGoldenFlags() {
 export function ensureRuneStore() {
   const room = memoryStore.room;
   if (!room.runesByPlayer) room.runesByPlayer = {};
-  if (!Array.isArray(room.pendingRunes)) room.pendingRunes = [];
+  if (!Array.isArray(room.pendingTier4Runes)) room.pendingTier4Runes = [];
   if (room.activeRuneEvent === undefined) room.activeRuneEvent = null;
   if (!room.privatePeekByPlayer) room.privatePeekByPlayer = {};
   return room;
@@ -101,7 +115,7 @@ export function resetAllRuneState() {
   clearRuneTimers();
   const room = ensureRuneStore();
   room.runesByPlayer = {};
-  room.pendingRunes = [];
+  room.pendingTier4Runes = [];
   room.activeRuneEvent = null;
   room.privatePeekByPlayer = {};
 }
@@ -110,7 +124,8 @@ export function clearPlayerRuneState(playerId) {
   const room = ensureRuneStore();
   delete room.runesByPlayer[playerId];
   delete room.privatePeekByPlayer[playerId];
-  room.pendingRunes = room.pendingRunes.filter((r) => r.playerId !== playerId);
+  room.pendingTier4Runes = room.pendingTier4Runes.filter((r) => r.playerId !== playerId);
+  clearPlayerFromEventDirector(playerId);
 
   const ev = room.activeRuneEvent;
   if (ev && ev.phase === 'picking') {
@@ -121,10 +136,10 @@ export function clearPlayerRuneState(playerId) {
     delete ev.picks[playerId];
     ev.updatedAt = Date.now();
 
-    // กันโต๊ะค้าง: หากคนออกจนเหลือผู้เล่นน้อยกว่า 2 คน ให้ยกเลิกอีเวนต์รูนทันที
     if (ev.participants.length < 2) {
       clearRuneTimers();
       room.activeRuneEvent = null;
+      abortTier3OrbToIdle();
       scheduleRuneTimer(40, 'rune:abort_insufficient_players', async () => {
         runeAsyncNotifier?.({
           toast: { text: 'ยกเลิกอีเวนต์รูนเนื่องจากผู้เล่นบนโต๊ะไม่ครบ', accent: '#8C7A6B' },
@@ -135,7 +150,6 @@ export function clearPlayerRuneState(playerId) {
       return;
     }
 
-    // หากคนที่เหลือเลือกไพ่ครบทุกคนแล้ว ให้ Resolve ทันทีไม่ต้องรอจนครบ 8 วิ
     const allRemainingPicked = ev.participants.every((p) => Boolean(ev.picks[p.playerId]));
     if (allRemainingPicked) {
       clearRuneTimers();
@@ -187,15 +201,32 @@ export function getPublicRuneEventState() {
 export function getPrivateRuneState(playerId) {
   const room = ensureRuneStore();
   const bag = room.runesByPlayer[playerId] ? [...room.runesByPlayer[playerId]] : [];
-  const armed = room.pendingRunes
-    .filter((r) => r.playerId === playerId)
-    .map((r) => ({
-      id: r.id,
-      type: r.type,
-      name: RUNE_CATALOG[r.type]?.name || r.type,
-      icon: RUNE_CATALOG[r.type]?.icon || '✨',
-      armedAt: r.armedAt
-    }));
+
+  const armed = [];
+  const tier3Armed = getArmedTier3Rune();
+  if (tier3Armed && tier3Armed.playerId === playerId) {
+    armed.push({
+      id: tier3Armed.id,
+      type: tier3Armed.type,
+      tier: EVENT_TIERS.TIER_3_ARMED_RUNE,
+      name: RUNE_CATALOG[tier3Armed.type]?.name || tier3Armed.type,
+      icon: RUNE_CATALOG[tier3Armed.type]?.icon || '✨',
+      armedAt: tier3Armed.armedAt
+    });
+  }
+
+  for (const r of room.pendingTier4Runes) {
+    if (r.playerId === playerId) {
+      armed.push({
+        id: r.id,
+        type: r.type,
+        tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+        name: RUNE_CATALOG[r.type]?.name || r.type,
+        icon: RUNE_CATALOG[r.type]?.icon || '✨',
+        armedAt: r.armedAt
+      });
+    }
+  }
 
   let peekSession = room.privatePeekByPlayer[playerId] || null;
   if (peekSession && peekSession.expiresAt && Date.now() > peekSession.expiresAt) {
@@ -233,6 +264,7 @@ export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
   const runeItem = {
     id: makeRuneId(pickedType),
     type: pickedType,
+    tier: meta.tier,
     name: meta.name,
     subtitle: meta.subtitle,
     icon: meta.icon,
@@ -252,6 +284,11 @@ export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
   };
 }
 
+/**
+ * ผู้เล่นกดใช้รูนจากกระเป๋า 3 ช่อง:
+ * - Tier 3 (พักจั่ว): จองแท่นวงกลมด้านบน (จองได้ทีละ 1 คนทั่วทั้งโต๊ะ -> Broadcast วงกลมเรืองแสงลับ)
+ * - Tier 4 (ไม่พักจั่ว): ตั้งคิวลับส่วนตัว ไม่กินช่องแท่นวงกลม และไม่แจ้งเตือนใคร
+ */
 export function armPlayerRune(playerId, runeId) {
   const room = ensureRuneStore();
   if (room.status !== 'playing') {
@@ -269,9 +306,19 @@ export function armPlayerRune(playerId, runeId) {
     throw new Error('ไม่พบรูนนี้ในกระเป๋าของคุณ');
   }
 
-  const alreadyArmed = room.pendingRunes.find((r) => r.playerId === playerId);
-  if (alreadyArmed) {
-    throw new Error(`คุณตั้งรูน [${RUNE_CATALOG[alreadyArmed.type]?.name || 'รูน'}] รอทำงานหลังจบเทิร์นนี้ไว้แล้ว`);
+  const targetRune = bag[idx];
+  const meta = RUNE_CATALOG[targetRune.type];
+  const isTier3 = Boolean(meta?.pausesDraw);
+
+  if (isTier3) {
+    if (!canArmTier3Orb()) {
+      throw new Error('แท่นวงกลมรูนด้านบนมีคนลงอีเวนต์ไว้แล้ว รอให้รีเซ็ตหลังคนถัดไปจั่วก่อน');
+    }
+  } else {
+    const alreadyHasTier4 = room.pendingTier4Runes.find((r) => r.playerId === playerId);
+    if (alreadyHasTier4) {
+      throw new Error(`คุณตั้ง [${RUNE_CATALOG[alreadyHasTier4.type]?.name || 'รูนลับ'}] รอทำงานไว้แล้ว`);
+    }
   }
 
   const [rune] = bag.splice(idx, 1);
@@ -280,6 +327,7 @@ export function armPlayerRune(playerId, runeId) {
   const queued = {
     id: rune.id,
     type: rune.type,
+    tier: meta?.tier || EVENT_TIERS.TIER_3_ARMED_RUNE,
     playerId,
     seatIndex: seat.seatIndex,
     playerName: seat.name,
@@ -287,9 +335,15 @@ export function armPlayerRune(playerId, runeId) {
     armedAt: Date.now()
   };
 
-  room.pendingRunes.push(queued);
+  if (isTier3) {
+    armTier3Orb(queued);
+  } else {
+    room.pendingTier4Runes.push(queued);
+  }
+
   return {
     armedRune: queued,
+    isTier3OrbUpdate: isTier3,
     privateRuneState: getPrivateRuneState(playerId)
   };
 }
@@ -302,29 +356,67 @@ function getActivePlayingSeats() {
 }
 
 /**
- * ลำดับคิวปลุกรูนอักขระแบบป้องกันการซ้อนทับ 100%:
- * - ไม่ปลุกขณะติด Duel / Berry Storm / Rainbow Burn / Active Rune Event
- * - หากรูนพักจั่ว (Carousel / Black Hole) อยู่ในคิว ให้รันรูนพักจั่วก่อน และพัก Astral Peek ไว้ในคิว
- *   เพื่อไม่ให้มิติส่องเนตร (z-60) บังหน้าต่างเลือกไพ่ 8 วิ (z-50)
- * - เมื่อรูนพักจั่วจบครบทุกใบแล้ว จึงปลุก Astral Peek ที่รออยู่แบบลับเฉพาะเจ้าของ
+ * ปลุก Tier 4 (เนตรคริสตัลส่องมือ) ทันทีหลังอีเวนต์หลักของเทิร์นจบลง (ไม่ว่าจบจาก Tier 1B / 2 / 1B+2 / 3)
+ * - ไม่พักจั่ว และเป็นความลับเฉพาะผู้ร่าย
  */
-export async function processPendingRunesAfterTurnEnd() {
+export function activatePendingTier4Runes() {
   const room = ensureRuneStore();
-  if (
-    room.status !== 'playing' ||
-    room.duel ||
-    room.activeRuneEvent ||
-    room.berryStormLock ||
-    room.rainbowBurnLock
-  ) {
+  if (room.status !== 'playing' || isTableActionBlocked()) {
+    return [];
+  }
+  if (room.pendingTier4Runes.length === 0) return [];
+
+  const activatedPeeks = [];
+  const toRun = [...room.pendingTier4Runes];
+  room.pendingTier4Runes = [];
+
+  for (const item of toRun) {
+    if (item.type !== 'astral_peek') continue;
+    const targets = getActivePlayingSeats()
+      .filter((s) => s.playerId !== item.playerId)
+      .map((s) => ({
+        playerId: s.playerId,
+        seatIndex: s.seatIndex,
+        name: s.name,
+        avatar: s.avatar,
+        avatarImage: s.avatarImage || '',
+        theme: s.theme,
+        cardCount: room.hands[s.playerId]?.length || 0
+      }));
+
+    if (targets.length > 0) {
+      const session = {
+        id: makeRuneId('peek'),
+        stage: 'choosing_target',
+        targets,
+        targetSeatIndex: null,
+        targetName: null,
+        targetAvatar: null,
+        cards: [],
+        startedAt: Date.now(),
+        expiresAt: Date.now() + 25_000
+      };
+      room.privatePeekByPlayer[item.playerId] = session;
+      activatedPeeks.push({ playerId: item.playerId, session });
+    }
+  }
+
+  return activatedPeeks;
+}
+
+/**
+ * เรียกหลังวางไพ่ทิ้งปิดเทิร์น (กรณีไม่มี Tier 1B / Tier 2 แทรก):
+ * - หากแท่นวงกลม Tier 3 มีรูนวางรอไว้ -> เผยหน้าวงกลมแล้วเริ่มอีเวนต์ Tier 3 ทันที (พักจั่ว)
+ * - หากไม่มี Tier 3 -> ปลุก Tier 4 ทันที (ไม่พักจั่ว)
+ */
+export async function processRunesAfterCleanDiscard() {
+  const room = ensureRuneStore();
+  if (room.status !== 'playing' || isTableActionBlocked()) {
     return { startedBlockingEvent: null, activatedPeeks: [] };
   }
 
-  // 1) เช็กว่ามีรูนประเภทพักจั่ว (carousel / black_hole) รออยู่หรือไม่
-  const blockingIdx = room.pendingRunes.findIndex((r) => RUNE_CATALOG[r.type]?.pausesDraw);
-
-  if (blockingIdx >= 0) {
-    const [nextRune] = room.pendingRunes.splice(blockingIdx, 1);
+  const armedTier3 = getArmedTier3Rune();
+  if (armedTier3) {
     const participants = getActivePlayingSeats().map((s) => ({
       playerId: s.playerId,
       seatIndex: s.seatIndex,
@@ -333,24 +425,29 @@ export async function processPendingRunesAfterTurnEnd() {
     }));
 
     if (participants.length < 2) {
-      return { startedBlockingEvent: null, activatedPeeks: [] };
+      abortTier3OrbToIdle();
+      return { startedBlockingEvent: null, activatedPeeks: activatePendingTier4Runes() };
     }
 
-    // ปิด session ส่องเนตรที่อาจเปิดค้างอยู่ก่อนหน้า เพื่อไม่ให้บังหน้าต่างเลือกไพ่ 8 วิ
-    room.privatePeekByPlayer = {};
-
+    const meta = RUNE_CATALOG[armedTier3.type];
     const timeoutMs = GAME_CONFIG.RUNES?.PICK_TIMEOUT_MS ?? 8_000;
-    const eventId = makeRuneId(`re_${nextRune.type}`);
-    const direction = nextRune.type === 'carousel' ? (Math.random() < 0.5 ? 'cw' : 'ccw') : null;
+    const eventId = makeRuneId(`re_${armedTier3.type}`);
+    const direction = armedTier3.type === 'carousel' ? (Math.random() < 0.5 ? 'cw' : 'ccw') : null;
+
+    // เผยหน้าแท่นวงกลมด้านบนทันทีเมื่อผู้เล่นวางไพ่ทิ้ง!
+    consumeAndRevealTier3Orb(eventId, meta?.name || armedTier3.type);
+
+    // ปิด session ส่องเนตรเก่าที่อาจค้างอยู่ไม่ให้บังหน้าต่างเลือกไพ่ 8 วิ
+    room.privatePeekByPlayer = {};
 
     room.activeRuneEvent = {
       id: eventId,
-      type: nextRune.type,
+      type: armedTier3.type,
       phase: 'picking',
-      casterId: nextRune.playerId,
-      casterSeatIndex: nextRune.seatIndex,
-      casterName: nextRune.playerName,
-      casterAvatar: nextRune.casterAvatar,
+      casterId: armedTier3.playerId,
+      casterSeatIndex: armedTier3.seatIndex,
+      casterName: armedTier3.playerName,
+      casterAvatar: armedTier3.playerAvatar,
       direction,
       participants,
       picks: {},
@@ -358,12 +455,11 @@ export async function processPendingRunesAfterTurnEnd() {
       updatedAt: Date.now()
     };
 
-    const meta = RUNE_CATALOG[nextRune.type];
     const dirLabel = direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
     const openMsg =
-      nextRune.type === 'carousel'
-        ? `รูนอักขระ [วงเวียนสลับไพ่] ทำงาน! ทุกคนเลือกไพ่ 1 ใบส่งวน${dirLabel}ภายใน 8 วิ`
-        : `รูนอักขระ [หลุมดำดูดไพ่] เปิดกลางโต๊ะ! ทุกคนโยนไพ่ 1 ใบเข้าหลุมดำภายใน 8 วิ`;
+      armedTier3.type === 'carousel'
+        ? `รูนอักขระ [วงเวียนสลับไพ่] เผยโฉม! ทุกคนเลือกไพ่ 1 ใบส่งวน${dirLabel}ภายใน 8 วิ`
+        : `รูนอักขระ [หลุมดำดูดไพ่] เผยโฉมกลางโต๊ะ! ทุกคนโยนไพ่ 1 ใบเข้าหลุมดำภายใน 8 วิ`;
 
     await pushActivityLog({
       type: 'system',
@@ -386,46 +482,11 @@ export async function processPendingRunesAfterTurnEnd() {
     };
   }
 
-  // 2) ไม่มีรูนพักจั่วค้างแล้ว -> ปลุก Astral Peek ที่รออยู่ทั้งหมดแบบลับเฉพาะเจ้าของ (ไม่พักจั่ว)
-  const activatedPeeks = [];
-  const remaining = [];
-
-  for (const item of room.pendingRunes) {
-    if (item.type === 'astral_peek') {
-      const targets = getActivePlayingSeats()
-        .filter((s) => s.playerId !== item.playerId)
-        .map((s) => ({
-          playerId: s.playerId,
-          seatIndex: s.seatIndex,
-          name: s.name,
-          avatar: s.avatar,
-          avatarImage: s.avatarImage || '',
-          theme: s.theme,
-          cardCount: room.hands[s.playerId]?.length || 0
-        }));
-
-      if (targets.length > 0) {
-        const session = {
-          id: makeRuneId('peek'),
-          stage: 'choosing_target',
-          targets,
-          targetSeatIndex: null,
-          targetName: null,
-          targetAvatar: null,
-          cards: [],
-          startedAt: Date.now(),
-          expiresAt: Date.now() + 25_000
-        };
-        room.privatePeekByPlayer[item.playerId] = session;
-        activatedPeeks.push({ playerId: item.playerId, session });
-      }
-    } else {
-      remaining.push(item);
-    }
-  }
-  room.pendingRunes = remaining;
-
-  return { startedBlockingEvent: null, activatedPeeks };
+  // ไม่มี Tier 3 -> ปลุก Tier 4 (เนตรคริสตัล) ทันทีโดยไม่พักจั่ว
+  return {
+    startedBlockingEvent: null,
+    activatedPeeks: activatePendingTier4Runes()
+  };
 }
 
 export async function submitRuneCardPick(playerId, cardId) {
@@ -492,6 +553,7 @@ async function resolveActiveRuneEvent() {
   if (participants.length < 2) {
     clearRuneTimers();
     room.activeRuneEvent = null;
+    abortTier3OrbToIdle();
     runeAsyncNotifier?.({ syncHands: true, syncRunes: true });
     return { resolved: false };
   }
@@ -654,18 +716,20 @@ async function resolveActiveRuneEvent() {
     if (!curr || curr.id !== evId) return;
 
     memoryStore.room.activeRuneEvent = null;
-    const chained = await processPendingRunesAfterTurnEnd();
+    // เปลี่ยนสถานะแท่นวงกลมเป็น awaiting_draw เพื่อรอรีเซ็ตหายไปตอนผู้เล่นคนถัดไปจั่ว/หยิบไพ่
+    markTier3OrbAwaitingDraw(evId);
+
+    // ปลุก Tier 4 (เนตรคริสตัล) ทันทีหลัง Tier 3 จบ
+    const activatedPeeks = activatePendingTier4Runes();
     const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
 
     runeAsyncNotifier?.({
-      toast:
-        chained.toast ||
-        (activeSeat
-          ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
-          : null),
+      toast: activeSeat
+        ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
+        : null,
       syncHands: true,
       syncRunes: true,
-      activatedPeeks: chained.activatedPeeks
+      activatedPeeks
     });
   });
 
@@ -674,7 +738,7 @@ async function resolveActiveRuneEvent() {
 
 export function selectAstralPeekTarget(playerId, targetSeatIndex) {
   const room = ensureRuneStore();
-  if (room.status !== 'playing' || room.duel || room.activeRuneEvent || room.berryStormLock) {
+  if (room.status !== 'playing' || isTableActionBlocked()) {
     throw new Error('ไม่สามารถส่องเนตรระหว่างมีเหตุการณ์ใหญ่บนโต๊ะได้');
   }
 
