@@ -987,11 +987,6 @@ export default function TableStage3D({
                             duelAdvantage={duelAdv}
                             duelOutcome={duelOut}
                           />
-                          <span
-                            className={`absolute top-3 right-3 w-3 h-3 rounded-full border-2 border-white shadow-sm ${
-                              seat.online ? 'bg-[#5A9A6E]' : 'bg-[#D49A2A]'
-                            }`}
-                          />
                         </div>
                       );
                     })() : (
@@ -1007,6 +1002,16 @@ export default function TableStage3D({
                           : 'bg-[#FFFDF9]/95 text-[#3B312B] border-white'
                       }`}
                     >
+                      {seat.occupied && (
+                        <span
+                          title={seat.online ? 'ออนไลน์' : 'หลุดการเชื่อมต่อชั่วคราว'}
+                          className={`inline-block w-2 h-2 rounded-full shrink-0 ${
+                            seat.online
+                              ? 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.95)]'
+                              : 'bg-[#F59E0B] shadow-[0_0_6px_rgba(245,158,11,0.85)]'
+                          }`}
+                        />
+                      )}
                       {isMe && <span className="text-[#FDECD8]">★ คุณ:</span>}
                       <span>{seat.name}</span>
                     </div>
