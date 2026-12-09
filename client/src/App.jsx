@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BlackCatBanner from './components/modals/BlackCatBanner';
+import ResetVoteModal from './components/modals/ResetVoteModal';
 import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
 import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
 import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
@@ -1591,6 +1592,35 @@ export default function App() {
   })();
 
 
+  const handleRequestReset = useCallback(() => {
+    if (!player?.playerId || actionBusy) return;
+    setActionBusy(true);
+    socketRef.current?.emit('game:request_reset', { playerId: player.playerId }, (res) => {
+      setActionBusy(false);
+      if (!res?.ok) {
+        showToast(res?.error || 'ไม่สามารถขอเริ่มรอบใหม่ได้', '#C95B49');
+      }
+    });
+  }, [player?.playerId, actionBusy, showToast]);
+
+  const handleVoteReset = useCallback(
+    (approve) => {
+      if (!player?.playerId || actionBusy) return;
+      setActionBusy(true);
+      socketRef.current?.emit(
+        'game:vote_reset',
+        { playerId: player.playerId, approve: Boolean(approve) },
+        (res) => {
+          setActionBusy(false);
+          if (!res?.ok) {
+            showToast(res?.error || 'ส่งคำยืนยันไม่สำเร็จ', '#C95B49');
+          }
+        }
+      );
+    },
+    [player?.playerId, actionBusy, showToast]
+  );
+
   const handleArmRune = useCallback(
     (rune) => {
       if (!player?.playerId || !rune?.id || runeBusy) return;
@@ -1835,6 +1865,14 @@ export default function App() {
       {/* ป้ายแจ้งเตือนการ์ดแมวดำตามติด & รอยเท้าอาถรรพ์ (Liquid Glass) */}
       <BlackCatBanner catInfo={blackCatBannerInfo} />
 
+      {/* หน้าต่างโหวตยืนยันเริ่มรอบใหม่ครบทุกคนบนโต๊ะ */}
+      <ResetVoteModal
+        resetVote={snapshot?.resetVote || null}
+        myPlayerId={player?.playerId}
+        busy={actionBusy}
+        onVote={handleVoteReset}
+      />
+
       {/* หน้าต่างลับเลือกพรนางฟ้า 8.5 วิ + ป้ายนิมิตใสบลูเบอร์รี */}
       <BerryFairyPickModal
         pickState={privateFairyPick}
@@ -1885,7 +1923,7 @@ export default function App() {
       />
 
       {/* HUD มุมล่าง (ล็อกพื้นหลังถาวร เหลือเฉพาะฟีดสด + VFX/SFX) */}
-      <div className={isPlaying ? 'hidden sm:block' : 'block'}>
+      <div>
         <ActivityLogHud logs={snapshot?.recentLogs || []} />
         <AmbienceControlHud
           vfxEnabled={vfxEnabled}
@@ -1909,10 +1947,7 @@ export default function App() {
             playCeramicTap();
             emitGameAction('game:start_round');
           }}
-          onResetLobby={() => {
-            playCeramicTap();
-            emitGameAction('game:reset_lobby');
-          }}
+          onResetLobby={handleRequestReset}
           busy={actionBusy}
         />
       )}
@@ -1944,7 +1979,7 @@ export default function App() {
           onDiscardCard={handleDiscardCard}
           onBlockedDiscard={showToast}
           onDeclareKnock={handleDeclareKnock}
-          onResetLobby={() => emitGameAction('game:reset_lobby')}
+          onResetLobby={handleRequestReset}
         />
       )}
 

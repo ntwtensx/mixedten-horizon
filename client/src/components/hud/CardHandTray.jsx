@@ -55,6 +55,7 @@ export default function CardHandTray({
 }) {
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [draggingCardId, setDraggingCardId] = useState(null);
+  const [hoveredCardId, setHoveredCardId] = useState(null);
   const [autoSorted, setAutoSorted] = useState(true);
   const lastDragEndAtRef = useRef(0);
   const prevPairCountRef = useRef(0);
@@ -209,80 +210,49 @@ export default function CardHandTray({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={onDrawDeck}
-                  className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-base font-extrabold text-white shadow-lg border border-white/60 flex items-center gap-2 hover:brightness-105 active:scale-95 transition-all disabled:opacity-50"
-                  style={{ background: 'linear-gradient(135deg, #D98A4E, #D49A2A)' }}
+                  onClick={() => {
+                    playCeramicTap();
+                    onDrawDeck?.();
+                  }}
+                  className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-[18px] text-xs sm:text-sm font-extrabold text-white bg-[#D98A4E] hover:bg-[#c6793d] shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
                 >
-                  <Layers className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                  <span>จั่วจากกองไพ่</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white/25 text-xs font-black">
-                    {snapshot.deckCount}
-                  </span>
+                  <Hand className="w-4 h-4 shrink-0" />
+                  <span>จั่วไพ่จากกองกลาง</span>
                 </button>
               )}
-
-              {canTakeDiscard && discardTop && discardSuit && (
+              {canTakeDiscard && (
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={onTakeDiscard}
-                  className={`px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-base font-extrabold text-white shadow-lg border border-white/60 flex items-center gap-2 hover:brightness-105 active:scale-95 transition-all disabled:opacity-50 ${
-                    discardHint?.canKnockWithIt ? 'ring-2 ring-[#FEF5D6] animate-pulse' : ''
-                  }`}
-                  style={{
-                    background: discardHint?.canKnockWithIt
-                      ? 'linear-gradient(135deg, #D49A2A, #D98A4E)'
-                      : discardSuit.buttonBg
+                  onClick={() => {
+                    playCeramicTap();
+                    onTakeDiscard?.();
                   }}
+                  className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-[18px] text-xs sm:text-sm font-extrabold text-white bg-[#2A9D8F] hover:bg-[#23867a] shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
                 >
-                  <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white/95 flex items-center justify-center shrink-0">
-                    <BerryIcon suit={discardTop.suit} size={16} />
-                  </span>
-                  <span>หยิบจากไพ่ทิ้ง</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white/25 text-xs font-black">
-                    {discardTop.rank}
-                    {discardHint?.canKnockWithIt ? ' • น็อก!' : ''}
-                  </span>
+                  <Layers className="w-4 h-4 shrink-0" />
+                  <span>เก็บไพ่กองทิ้ง</span>
                 </button>
               )}
             </motion.div>
           ) : (
-            <motion.div
-              key="phase-discard-banner"
-              initial={{ opacity: 0, y: 10, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              className="flex flex-wrap items-center justify-center gap-2"
-            >
-              <div className="cozy-glass rounded-[22px] px-4 sm:px-7 py-2 sm:py-3 border-2 border-[#D98A4E]/75 shadow-xl flex items-center gap-2.5">
-                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FDECD8] text-[#D98A4E] flex items-center justify-center shrink-0">
-                  <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 animate-bounce" />
-                </span>
-                <div className="text-left">
-                  <p className="text-xs sm:text-base font-extrabold text-[#3B312B] leading-tight">
-                    เลือกทิ้งไพ่ในมือ
-                  </p>
-                  <p className="text-[10px] sm:text-xs font-semibold text-[#7D6C5E] leading-tight mt-0.5">
-                    ปัดไพ่ขึ้น หรือ แตะไพ่ 2 ครั้งเพื่อส่งให้คนถัดไป
-                  </p>
-                </div>
-              </div>
-
-              {canKnock && (
-                <motion.button
+            <div className="cozy-glass rounded-full px-4 sm:px-5 py-1.5 sm:py-2 shadow-md flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm font-bold text-[#5B4D42]">
+              <ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C95B49] shrink-0" />
+              <span>เลือกไพ่ในมือ 1 ใบเพื่อทิ้ง</span>
+              {analysis?.canKnock && (
+                <button
                   type="button"
                   disabled={busy}
-                  onClick={onDeclareKnock}
-                  initial={{ scale: 0.92 }}
-                  animate={{ scale: [1, 1.05, 1] }}
-                  transition={{ repeat: Infinity, duration: 1.5 }}
-                  className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-base font-extrabold text-white shadow-xl border-2 border-[#FEF5D6] flex items-center gap-2"
-                  style={{ background: 'linear-gradient(135deg, #D49A2A, #D98A4E)' }}
+                  onClick={() => {
+                    playCeramicTap();
+                    onDeclareKnock?.();
+                  }}
+                  className="px-3.5 py-1 rounded-full bg-[#D49A2A] hover:bg-[#bc861f] text-white text-xs font-extrabold shadow inline-flex items-center gap-1 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
                 >
-                  <Crown className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>ประกาศน็อก! (ครบ 3 คู่)</span>
-                </motion.button>
+                  <Crown className="w-3.5 h-3.5 shrink-0" />
+                  <span>ประกาศน็อก!</span>
+                </button>
               )}
-
               {canDiscard && selectedCardId && (
                 <button
                   type="button"
@@ -291,13 +261,13 @@ export default function CardHandTray({
                     const targetCard = displayCards.find((c) => c.id === selectedCardId);
                     if (targetCard) triggerDiscardWithRect(targetCard);
                   }}
-                  className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-sm font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-lg flex items-center gap-1.5 active:scale-95 transition-transform"
+                  className="px-3.5 py-1 rounded-full bg-[#C95B49] hover:bg-[#b54c3b] text-white text-xs font-extrabold shadow inline-flex items-center gap-1 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
                 >
-                  <ArrowUp className="w-4 h-4" />
+                  <ArrowUp className="w-3.5 h-3.5 shrink-0" />
                   <span>ทิ้งใบที่เลือก</span>
                 </button>
               )}
-            </motion.div>
+            </div>
           )
         ) : (
           <div className="cozy-glass rounded-full px-4 sm:px-5 py-1.5 sm:py-2 shadow-md flex items-center gap-2 text-[11px] sm:text-sm font-bold text-[#5B4D42]">
@@ -310,7 +280,7 @@ export default function CardHandTray({
       </div>
 
       {/* ถาดเรียงไพ่เบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
-      <div className="pointer-events-auto relative w-full max-w-[780px] flex items-end justify-center gap-1.5 sm:gap-2.5">
+      <div className="pointer-events-auto relative w-full max-w-[860px] flex items-end justify-center gap-1.5 sm:gap-3">
         <div
           data-vfx-anchor="hand"
           className="cozy-glass rounded-[24px] sm:rounded-[26px] px-2 pt-3 pb-2 sm:px-5 sm:pt-4 sm:pb-3 shadow-2xl max-w-[calc(100vw-60px)] sm:max-w-full"
@@ -337,49 +307,19 @@ export default function CardHandTray({
                 type="button"
                 onClick={() => {
                   playCeramicTap();
-                  setAutoSorted((v) => !v);
-                }}
-                className={`px-2 py-0.5 rounded-full border transition-colors inline-flex items-center gap-1 ${
-                  autoSorted
-                    ? 'bg-[#FDECD8] border-[#D98A4E]/40 text-[#B86424]'
-                    : 'bg-[#F7F1E8] border-[#EFE7DB] text-[#7D6C5E]'
-                }`}
-              >
-                <ArrowUpDown className="w-3 h-3" />
-                <span className="hidden min-[380px]:inline">
-                  {autoSorted ? 'เรียงคู่แล้ว' : 'เรียงตามรับ'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleSound}
-                title={soundEnabled ? 'ปิดเสียงเอฟเฟกต์' : 'เปิดเสียงเอฟเฟกต์'}
-                className={`sm:hidden p-1 rounded-full transition-colors ${
-                  soundEnabled
-                    ? 'bg-[#FDECD8] text-[#B86424]'
-                    : 'bg-[#F7F1E8] text-[#8C7A6B]'
-                }`}
-              >
-                {soundEnabled ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playCeramicTap();
                   onResetLobby();
                 }}
-                title="เริ่มรอบใหม่ / กลับหน้ารอพร้อม"
-                className="p-1 rounded-full bg-[#F7F1E8] hover:bg-[#FCE8E4] text-[#7D6C5E] hover:text-[#C95B49] transition-colors"
+                title="ขอเริ่มรอบใหม่ (ต้องยืนยันครบทุกคน)"
+                className="px-2.5 py-1 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[10px] sm:text-[11px] font-extrabold shadow-md inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3 h-3 shrink-0" />
+                <span>เริ่มรอบใหม่</span>
               </button>
             </div>
           </div>
 
           {/* แถวไพ่เบอร์รี่ 5-6 ใบ */}
-          <div className={`flex items-end justify-center ${cardOverlapClass} pt-2.5 sm:pt-3 pb-1 px-0.5 sm:px-1`}>
+          <div className="flex items-end justify-center -space-x-3.5 sm:-space-x-5 pt-7 sm:pt-9 pb-1.5 px-2 sm:px-4">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
@@ -460,7 +400,11 @@ export default function CardHandTray({
                   isBurningThisCard || isStormLifting || isStormOrbiting || isGoldenWild;
 
                 const mid = (displayCards.length - 1) / 2;
-                const tiltDeg = (idx - mid) * 2.1;
+                const distFromMid = idx - mid;
+                const tiltDeg = distFromMid * 5.2;
+                const fanArcY = Math.round(distFromMid * distFromMid * 3.8);
+                const isHovered = hoveredCardId === card.id;
+                const isRaised = (isSelected || isHovered) && !isLockedByVfx;
 
                 const auraVars = pairInfo
                   ? {
@@ -499,11 +443,14 @@ export default function CardHandTray({
                         ? { opacity: 1, y: 0, scale: 0.96 }
                         : { opacity: 0, y: 34, scale: 0.85 }
                     }
+                    onMouseEnter={() => setHoveredCardId(card.id)}
+                    onMouseLeave={() => setHoveredCardId((curr) => (curr === card.id ? null : curr))}
+                    onTouchStart={() => setHoveredCardId(card.id)}
                     animate={{
                       opacity: 1,
-                      y: isSelected && !isLockedByVfx ? -16 : isBurningThisCard ? -10 : 0,
-                      scale: isSelected && !isLockedByVfx ? 1.07 : isBurningThisCard ? 1.05 : 1,
-                      rotate: isSelected || isDragging || isBurningThisCard ? 0 : tiltDeg
+                      y: isRaised ? -32 : isBurningThisCard ? -12 : fanArcY,
+                      scale: isRaised ? 1.16 : isBurningThisCard ? 1.05 : 1,
+                      rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
                     }}
                     exit={{
                       opacity: 0,
@@ -533,8 +480,8 @@ export default function CardHandTray({
                       if (isStormLifting || isStormOrbiting || isBurningThisCard) return;
                       handleCardTap(card);
                     }}
-                    style={{ '--witch-color-a': witchColorA, '--witch-color-b': witchColorB }}
-                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[50px] h-[82px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    style={{ '--witch-color-a': witchColorA, '--witch-color-b': witchColorB, transformOrigin: '50% 118%', zIndex: isDragging ? 60 : isRaised ? 50 : idx + 1 }}
+                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[70px] h-[112px] sm:w-[106px] sm:h-[162px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-default'

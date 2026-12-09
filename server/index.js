@@ -23,6 +23,9 @@ import {
   togglePlayerReady,
   startRoundNow,
   resetRoundToLobby
+,
+  requestResetLobbyVote,
+  submitResetLobbyVote
 } from './engine/tableSessionEngine.js';
 import {
   registerDuelNotifier,
@@ -703,6 +706,63 @@ io.on('connection', async (socket) => {
       io.emit('round:finished', result.roundResult);
 
       if (typeof ack === 'function') ack({ ok: true, roundResult: result.roundResult });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('game:request_reset', async ({ playerId } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('game:request_reset', async () => {
+        const res = requestResetLobbyVote(playerId, async () => {
+          const lb = await getLeaderboard(getOnlinePlayerIds());
+          broadcastTableState(
+            getPublicTableSnapshot(),
+            lb,
+            { text: 'หมดเวลายืนยันเริ่มรอบใหม่ — เล่นรอบปัจจุบันต่อ', accent: '#6B7280' },
+            false
+          );
+        });
+        if (res.approvedAll) {
+          resetRoundToLobby(playerId);
+        }
+        return res;
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(
+        getPublicTableSnapshot(),
+        leaderboard,
+        { text: result.toastText, accent: result.approvedAll ? '#DC2626' : '#D98A4E' },
+        Boolean(result.approvedAll)
+      );
+      if (typeof ack === 'function') ack({ ok: true, ...result });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('game:vote_reset', async ({ playerId, approve = true } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('game:vote_reset', async () => {
+        const res = submitResetLobbyVote(playerId, Boolean(approve));
+        if (res.approvedAll) {
+          resetRoundToLobby(playerId);
+        }
+        return res;
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(
+        getPublicTableSnapshot(),
+        leaderboard,
+        {
+          text: result.toastText,
+          accent: result.cancelled ? '#6B7280' : result.approvedAll ? '#DC2626' : '#2A9D8F'
+        },
+        Boolean(result.approvedAll)
+      );
+      if (typeof ack === 'function') ack({ ok: true, ...result });
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
     }

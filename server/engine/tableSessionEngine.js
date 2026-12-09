@@ -74,6 +74,7 @@ export function getPublicTableSnapshot() {
     activeFairyPick: getPublicFairyPickState(),
     berryStreak: room.berryStreak ? { ...room.berryStreak } : { suit: null, count: 0 },
     lastAction: room.lastAction,
+    resetVote: getPublicResetVoteState(),
     lastRoundResult: room.lastRoundResult,
     deckCount: room.deckCount,
     discardTop: topDiscard
@@ -278,6 +279,7 @@ export async function togglePlayerReady({ playerId, ready }) {
 }
 
 export async function resetRoundToLobby({ playerId } = {}) {
+  clearResetVoteState();
   cancelRoundCountdown();
   clearDuelTimers();
   clearEventLocks();
@@ -572,4 +574,128 @@ export async function toggleAtmosphere(nextMode) {
   });
 
   return { atmosphere: target, log };
+}
+
+// =============================================================================
+// ระบบโหวตยืนยันเริ่มรอบใหม่ (ต้องยืนยันครบทุกคนบนโต๊ะก่อนเสมอ)
+// =============================================================================
+let resetVoteTimer = null;
+
+export function clearResetVoteState() {
+  if (resetVoteTimer) {
+    clearTimeout(resetVoteTimer);
+    resetVoteTimer = null;
+  }
+  if (memoryStore?.room) {
+    memoryStore.room.resetVote = null;
+  }
+}
+
+export function getPublicResetVoteState() {
+  const rv = memoryStore?.room?.resetVote;
+  if (!rv) return null;
+  const approvedIds = Object.keys(rv.votes || {}).filter((pid) => rv.votes[pid] === true);
+  return {
+    id: rv.id,
+    requesterId: rv.requesterId,
+    requesterName: rv.requesterName,
+    requiredPlayerIds: [...rv.requiredPlayerIds],
+    approvedPlayerIds: approvedIds,
+    approvedCount: approvedIds.length,
+    totalRequired: rv.requiredPlayerIds.length,
+    expiresAt: rv.expiresAt
+  };
+}
+
+export function requestResetLobbyVote(playerId, onExpired) {
+  const room = memoryStore.room;
+  const requesterSeat = room.seats.find((s) => s.occupied && s.playerId === playerId);
+  if (!requesterSeat) {
+    throw new Error('เฉพาะผู้เล่นที่นั่งบนโต๊ะเท่านั้นที่ขอเริ่มรอบใหม่ได้');
+  }
+
+  const occupiedPlayers = room.seats
+    .filter((s) => s.occupied && s.playerId)
+    .map((s) => s.playerId);
+
+  // ถ้าอยู่คนเดียวบนโต๊ะ ไม่ต้องรอใคร รีเซ็ตได้ทันที
+  if (occupiedPlayers.length <= 1) {
+    clearResetVoteState();
+    return {
+      approvedAll: true,
+      toastText: `${requesterSeat.name} เริ่มรอบใหม่แล้ว`
+    };
+  }
+
+  // หากมีโหวตค้างอยู่แล้ว ให้ถือว่ากดยืนยันโหวตนั้น
+  if (room.resetVote) {
+    return submitResetLobbyVote(playerId, true);
+  }
+
+  const voteId = `rv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const expiresAt = Date.now() + 20000;
+  room.resetVote = {
+    id: voteId,
+    requesterId: playerId,
+    requesterName: requesterSeat.name,
+    requiredPlayerIds: occupiedPlayers,
+    votes: { [playerId]: true },
+    expiresAt
+  };
+
+  if (resetVoteTimer) clearTimeout(resetVoteTimer);
+  resetVoteTimer = setTimeout(() => {
+    const curr = memoryStore.room?.resetVote;
+    if (curr && curr.id === voteId) {
+      clearResetVoteState();
+      onExpired?.();
+    }
+  }, 20000);
+
+  return {
+    approvedAll: false,
+    cancelled: false,
+    resetVote: getPublicResetVoteState(),
+    toastText: `${requesterSeat.name} ขอเริ่มรอบใหม่! รอทุกคนยืนยัน (1/${occupiedPlayers.length})`
+  };
+}
+
+export function submitResetLobbyVote(playerId, approve = true) {
+  const room = memoryStore.room;
+  const rv = room.resetVote;
+  if (!rv) {
+    throw new Error('ไม่มีคำขอเริ่มรอบใหม่ที่กำลังรอการยืนยัน');
+  }
+  const seat = room.seats.find((s) => s.occupied && s.playerId === playerId);
+  if (!seat || !rv.requiredPlayerIds.includes(playerId)) {
+    throw new Error('คุณไม่ได้อยู่ในรายชื่อผู้มีสิทธิ์ยืนยันรอบนี้');
+  }
+
+  if (!approve) {
+    clearResetVoteState();
+    return {
+      approvedAll: false,
+      cancelled: true,
+      toastText: `${seat.name} ปฏิเสธการเริ่มรอบใหม่ — เล่นรอบปัจจุบันต่อ!`
+    };
+  }
+
+  rv.votes[playerId] = true;
+  const approvedCount = rv.requiredPlayerIds.filter((pid) => rv.votes[pid] === true).length;
+
+  if (approvedCount >= rv.requiredPlayerIds.length) {
+    clearResetVoteState();
+    return {
+      approvedAll: true,
+      cancelled: false,
+      toastText: 'ทุกคนยืนยันครบแล้ว! กำลังเริ่มรอบใหม่...'
+    };
+  }
+
+  return {
+    approvedAll: false,
+    cancelled: false,
+    resetVote: getPublicResetVoteState(),
+    toastText: `${seat.name} ยืนยันเริ่มรอบใหม่แล้ว (${approvedCount}/${rv.requiredPlayerIds.length})`
+  };
 }

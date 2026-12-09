@@ -118,10 +118,10 @@ export default function RoundControlBar({
               type="button"
               disabled={busy}
               onClick={onResetLobby}
-              className="justify-center px-3.5 py-2 rounded-xl sm:rounded-2xl text-xs font-bold bg-[#F7F1E8] hover:bg-[#FDECD8] text-[#5B4D42] border border-[#EFE7DB] flex items-center gap-1.5 transition-colors"
+              className="justify-center px-3.5 py-2 rounded-xl sm:rounded-2xl text-xs font-extrabold bg-[#DC2626] hover:bg-[#B91C1C] text-white border border-white/40 shadow-md flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#D98A4E]" />
-              <span>จบรอบทดสอบ / รอพร้อมใหม่</span>
+              <RotateCcw className="w-3.5 h-3.5 text-white" />
+              <span>เริ่มรอบใหม่</span>
             </button>
           )}
         </div>

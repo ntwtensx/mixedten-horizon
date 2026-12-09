@@ -2015,3 +2015,35 @@ body,
 .table-flat-plaque-glow {
   animation: tableFlatPlaquePulse 1.55s ease-in-out infinite;
 }
+
+/* ชื่อตัวละครบนหัวแบบตัวอักษรเปล่าพร้อมขอบเส้นตัดทึบคมชัด */
+.puppet-name-stroke {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3.2px #1F1612;
+  text-shadow:
+    -1.5px -1.5px 0 #1F1612,
+     1.5px -1.5px 0 #1F1612,
+    -1.5px  1.5px 0 #1F1612,
+     1.5px  1.5px 0 #1F1612,
+     0px    2px   4px rgba(0, 0, 0, 0.55);
+}
+
+/* แท่นยืนใต้ตัวละครเรืองแสงสีเขียวชัดเจนเมื่อถึงตา */
+@keyframes activeTurnGreenPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 3px rgba(52, 211, 153, 0.95),
+      0 0 22px rgba(16, 185, 129, 0.85),
+      0 0 42px rgba(52, 211, 153, 0.52);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(167, 243, 208, 1),
+      0 0 32px rgba(16, 185, 129, 1),
+      0 0 56px rgba(52, 211, 153, 0.72);
+  }
+}
+
+.active-turn-green-disc {
+  animation: activeTurnGreenPulse 1.45s ease-in-out infinite;
+}

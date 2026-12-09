@@ -10,7 +10,7 @@ import { playCeramicTap } from '../utils/soundEngine';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
 
-const TABLE_SEAT_RADIUS_PCT = 39.8;
+const TABLE_SEAT_RADIUS_PCT = 43.2;
 
 function getSymmetricalPosition(relIdx, totalCount) {
   const safeTotal = Math.max(1, totalCount);
@@ -614,8 +614,8 @@ export default function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '40%',
-              top: '60%',
+              left: '37.5%',
+              top: '53.5%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
@@ -681,8 +681,8 @@ export default function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '60%',
-              top: '40%',
+              left: '62.5%',
+              top: '46.5%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
@@ -887,7 +887,7 @@ export default function TableStage3D({
                       background: isDuelingSeat
                         ? 'linear-gradient(135deg, #8A6BC1, #D98A4E)'
                         : isActiveTurn
-                          ? 'linear-gradient(135deg, #2A9D8F, #5A9A6E)'
+                          ? 'radial-gradient(circle, rgba(52,211,153,0.95) 0%, rgba(16,185,129,0.85) 55%, rgba(5,150,105,0.2) 100%)'
                           : gradient
                     }}
                   />
@@ -900,7 +900,7 @@ export default function TableStage3D({
                     isDuelingSeat
                       ? 'ring-4 ring-[#8A6BC1]'
                       : isActiveTurn
-                        ? 'ring-4 ring-[#2A9D8F]'
+                        ? 'ring-4 ring-[#34D399] active-turn-green-disc'
                         : seat.occupied && seat.ready && status !== 'playing'
                           ? 'ring-2 ring-[#5A9A6E]'
                           : ''
@@ -941,6 +941,27 @@ export default function TableStage3D({
                     )}
 
                     {(isActiveTurn || isDuelingSeat) && <ActiveTurnHeadMotes theme={seat.theme} />}
+
+                    {/* ชื่อตัวละครเปล่าๆ บนหัว พร้อมขอบเส้นตัดทึบ */}
+                    <div className="mb-0.5 flex items-center justify-center gap-1 whitespace-nowrap pointer-events-none">
+                      {seat.occupied && (
+                        <span
+                          title={seat.online ? 'ออนไลน์' : 'หลุดการเชื่อมต่อชั่วคราว'}
+                          className={`inline-block w-2 h-2 rounded-full shrink-0 border border-[#1F1612] ${
+                            seat.online
+                              ? 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.95)]'
+                              : 'bg-[#F59E0B] shadow-[0_0_6px_rgba(245,158,11,0.85)]'
+                          }`}
+                        />
+                      )}
+                      <span
+                        className={`puppet-name-stroke text-xs sm:text-[13px] font-black tracking-wide leading-none ${
+                          isMe ? 'text-[#FEF08A]' : 'text-white'
+                        }`}
+                      >
+                        {isMe ? `★ ${seat.name}` : seat.name}
+                      </span>
+                    </div>
 
                     {seat.occupied ? (() => {
                       // คำนวณทิศทางการหันหน้าหุ่นเข้าหาคู่ดวล (หรือหันเข้าหากลางโต๊ะ)
@@ -995,26 +1016,6 @@ export default function TableStage3D({
                       </div>
                     )}
 
-                    <div
-                      className={`mt-1 px-2.5 py-0.5 rounded-full border shadow-sm whitespace-nowrap text-xs font-semibold flex items-center gap-1 ${
-                        isMe
-                          ? 'bg-[#3B312B] text-[#FFFDF9] border-[#FFFDF9]/80'
-                          : 'bg-[#FFFDF9]/95 text-[#3B312B] border-white'
-                      }`}
-                    >
-                      {seat.occupied && (
-                        <span
-                          title={seat.online ? 'ออนไลน์' : 'หลุดการเชื่อมต่อชั่วคราว'}
-                          className={`inline-block w-2 h-2 rounded-full shrink-0 ${
-                            seat.online
-                              ? 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.95)]'
-                              : 'bg-[#F59E0B] shadow-[0_0_6px_rgba(245,158,11,0.85)]'
-                          }`}
-                        />
-                      )}
-                      {isMe && <span className="text-[#FDECD8]">★ คุณ:</span>}
-                      <span>{seat.name}</span>
-                    </div>
 
                     {seat.occupied && status !== 'playing' && (
                       <div
@@ -1038,31 +1039,9 @@ export default function TableStage3D({
                       </div>
                     )}
 
-                    {seat.occupied && status === 'playing' && (
-                      <div
-                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
-                          isDuelingSeat
-                            ? 'bg-[#8A6BC1] text-white'
-                            : isActiveTurn
-                              ? 'bg-[#2A9D8F] text-white'
-                              : 'bg-[#FEF5D6] text-[#B07A16]'
-                        }`}
-                      >
-                        {seat.waitingNextRound ? (
-                          <span>⏳ รอรอบถัดไป</span>
-                        ) : (
-                          <>
-                            <span>🃏 {seat.cardCount} ใบ</span>
-                            {seat.hasGoldenWild && (
-                              <span className="px-1 rounded bg-[#FFF4C4] text-[#9C6505] font-black">✨Wild</span>
-                            )}
-                            {isDuelingSeat ? (
-                              <span>• ดวลเวท!</span>
-                            ) : (
-                              isActiveTurn && <span>• ถึงตา!</span>
-                            )}
-                          </>
-                        )}
+                    {seat.occupied && status === 'playing' && seat.waitingNextRound && (
+                      <div className="mt-1 px-2 py-0.5 rounded-full border border-white/80 bg-[#FEF5D6]/90 text-[#B07A16] shadow-sm whitespace-nowrap text-[10px] font-bold">
+                        ⏳ รอรอบถัดไป
                       </div>
                     )}
 
