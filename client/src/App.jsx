@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
+import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
+import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
@@ -53,7 +55,9 @@ import {
   playRuneBlackHole,
   playAstralPeekOpen,
   playAstralPeekReveal,
-  playBerryWitchAppear
+  playBerryWitchAppear,
+  playBerryFairyAppear,
+  playBerryFairyBlessing
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -83,6 +87,7 @@ export default function App() {
   const runeTimersRef = useRef([]);
   const latestRuneEventPrivateRef = useRef(null);
   const witchTimersRef = useRef([]);
+  const fairyTimersRef = useRef([]);
   const latestWitchPrivateRef = useRef(null);
   const dismissedPeekIdsRef = useRef(new Set());
 
@@ -117,6 +122,10 @@ export default function App() {
   const [astralPresence, setAstralPresence] = useState(null);
   const [witchBannerInfo, setWitchBannerInfo] = useState(null);
   const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
+  const [privateFairyPick, setPrivateFairyPick] = useState(null);
+  const [fairyPicking, setFairyPicking] = useState(false);
+  const [recentBanishedFairyId, setRecentBanishedFairyId] = useState(null);
+  const [fairyForesightInfo, setFairyForesightInfo] = useState(null);
   const [privateRuneResult, setPrivateRuneResult] = useState(null);
   const [runeBusy, setRuneBusy] = useState(false);
 
@@ -156,6 +165,11 @@ export default function App() {
   const clearWitchVisualTimers = useCallback(() => {
     for (const t of witchTimersRef.current) clearTimeout(t);
     witchTimersRef.current = [];
+  }, []);
+
+  const clearFairyVisualTimers = useCallback(() => {
+    for (const t of fairyTimersRef.current) clearTimeout(t);
+    fairyTimersRef.current = [];
   }, []);
 
   const showToast = useCallback((text) => {
@@ -208,6 +222,19 @@ export default function App() {
     const t = setTimeout(() => setBerryStormBannerInfo(null), delayMs);
     return () => clearTimeout(t);
   }, [berryStormBannerInfo]);
+
+  useEffect(() => {
+    if (!fairyForesightInfo) return;
+    const t = setTimeout(() => setFairyForesightInfo(null), 6000);
+    return () => clearTimeout(t);
+  }, [fairyForesightInfo]);
+
+  useEffect(() => {
+    if (!snapshot?.activeFairyPick || snapshot?.status !== 'playing') {
+      setPrivateFairyPick(null);
+      setFairyPicking(false);
+    }
+  }, [snapshot?.activeFairyPick, snapshot?.status]);
 
   useEffect(() => {
     if (!witchBannerInfo) return;
@@ -339,7 +366,9 @@ export default function App() {
         clearStormVisualTimers();
         clearRuneVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
         setActiveBurnVisual(null);
         setActiveBerryStorm(null);
         setActiveStormVisual(null);
@@ -371,7 +400,9 @@ export default function App() {
       clearStormVisualTimers();
       clearRuneVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
       setActiveBurnVisual(null);
       setActiveBerryStorm(null);
       setActiveStormVisual(null);
@@ -445,6 +476,52 @@ export default function App() {
     // =========================================================================
     // Socket Listeners อีเวนต์พิเศษ: แม่มดทั้ง 4 เบอร์รี (The 4 Berry Witches)
     // =========================================================================
+        // =========================================================================
+    // Socket Listeners อีเวนต์พิเศษ: นางฟ้าทั้ง 4 เบอร์รี (The 4 Berry Fairies)
+    // =========================================================================
+    socket.on('fairy:pick_private', (payload) => {
+      if (!payload) return;
+      setPrivateFairyPick(payload);
+      setFairyPicking(false);
+    });
+
+    socket.on('fairy:triggered', (payload) => {
+      if (!payload) return;
+      playBerryFairyAppear();
+
+      if (payload.fairyCardId) {
+        const tLand = setTimeout(() => {
+          setRecentBanishedFairyId(payload.fairyCardId);
+          const tClearLand = setTimeout(() => {
+            setRecentBanishedFairyId((curr) => (curr === payload.fairyCardId ? null : curr));
+          }, 950);
+          fairyTimersRef.current.push(tClearLand);
+        }, 2220);
+        fairyTimersRef.current.push(tLand);
+      }
+
+      requestAnimationFrame(() => {
+        vfxRef.current?.triggerBerryFairy({
+          suit: payload.suit || 'hearts',
+          casterSeatIndex: payload.casterSeatIndex ?? -1,
+          mySeatIndex: mySeatIndexRef.current
+        });
+      });
+    });
+
+    socket.on('fairy:resolved_private', (payload) => {
+      setPrivateFairyPick(null);
+      setFairyPicking(false);
+      playBerryFairyBlessing();
+      if (payload?.foresightTopCard) {
+        setFairyForesightInfo(payload);
+      }
+    });
+
+    socket.on('fairy:resolved', () => {
+      setFairyPicking(false);
+    });
+
     socket.on('witch:triggered_private', (payload) => {
       if (!payload) return;
       latestWitchPrivateRef.current = payload;
@@ -762,10 +839,12 @@ export default function App() {
       clearStormVisualTimers();
       clearRuneVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
       socket.disconnect();
     };
-  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers, clearRuneVisualTimers, clearWitchVisualTimers]);
+  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers, clearRuneVisualTimers, clearWitchVisualTimers, clearFairyVisualTimers]);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -965,7 +1044,9 @@ export default function App() {
     clearStormVisualTimers();
     clearRuneVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
       clearWitchVisualTimers();
+      clearFairyVisualTimers();
     setRainbowBurnInfo(null);
       setBerryStormBannerInfo(null);
       setWitchBannerInfo(null);
@@ -1178,6 +1259,27 @@ export default function App() {
   const runeOrb = eventState?.runeOrb || null;
   const tier3OrbLocked = Boolean(runeOrb?.locked);
 
+  const handleResolveFairyPick = useCallback(
+    ({ choiceIndex, exchangeHandCardId } = {}) => {
+      const pid = player.playerId;
+      if (!pid || fairyPicking) return;
+      setFairyPicking(true);
+      socketRef.current??.emit(
+        'fairy:resolve_pick',
+        { playerId: pid, choiceIndex, exchangeHandCardId },
+        (res) => {
+          setFairyPicking(false);
+          if (res && !res.ok && res.error) {
+            showToast?.(res.error, '#E55362');
+          } else {
+            setPrivateFairyPick(null);
+          }
+        }
+      );
+    },
+    [player.playerId, fairyPicking, showToast]
+  );
+
   const activeBossEvent = (() => {
     if (snapshot?.status !== 'playing') return null;
 
@@ -1209,6 +1311,21 @@ export default function App() {
         border: 'rgba(240,171,252,0.88)',
         titleColor: '#FFFDF5',
         subColor: '#BAE6FD'
+      };
+    }
+
+    if (snapshot?.activeFairyPick) {
+      const fp = snapshot.activeFairyPick;
+      return {
+        id: `boss-fairy-${fp.id}`,
+        iconKind: 'fairy',
+        suit: fp.suit || 'hearts',
+        title: fp.fairyName || 'นางฟ้าเบอร์รี',
+        subtitle: fp.blessingName || fp.fairyTitle || 'The 4 Berry Fairies',
+        bg: 'linear-gradient(90deg, rgba(24,18,48,0.25) 0%, rgba(72,28,96,0.94) 22%, rgba(28,68,108,0.94) 78%, rgba(24,18,48,0.25) 100%)',
+        border: 'rgba(254,240,138,0.88)',
+        titleColor: '#FFFDF5',
+        subColor: '#FEF08A'
       };
     }
 
@@ -1492,11 +1609,28 @@ export default function App() {
       {/* ป้ายแจ้งผลเวทมนตร์แม่มดทั้ง 4 เบอร์รี */}
       <BerryWitchBanner witchInfo={witchBannerInfo} />
 
+      {/* หน้าต่างลับเลือกพรนางฟ้า 8.5 วิ + ป้ายนิมิตใสบลูเบอร์รี */}
+      <BerryFairyPickModal
+        pickState={privateFairyPick}
+        foresightInfo={fairyForesightInfo}
+        submitting={fairyPicking}
+        onResolve={handleResolveFairyPick}
+        onDismissForesight={() => setFairyForesightInfo(null)}
+      />
+
       {/* แท่นวางการ์ดแม่มดทั้ง 4 เบอร์รีที่ถูก Banish ออกจากเกมไว้ข้างกระดาน */}
       {snapshot?.status === 'playing' && (
         <BanishedWitchesTray
           banishedWitches={snapshot?.banishedWitches || []}
           recentBanishedId={recentBanishedWitchId}
+        />
+      )}
+
+      {/* แท่นวางการ์ดนางฟ้าทั้ง 4 เบอร์รีที่ถูก Banish ข้างกระดานฝั่งขวา */}
+      {snapshot?.status === 'playing' && (
+        <BanishedFairiesTray
+          banishedFairies={snapshot?.banishedFairies || []}
+          recentBanishedId={recentBanishedFairyId}
         />
       )}
 

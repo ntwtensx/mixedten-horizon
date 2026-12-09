@@ -1102,3 +1102,54 @@ export function playBerryWitchAppear() {
   playMysticBell(1046.5, { delay: 1.72, duration: 0.64, gain: 0.13, pan: -0.55 });
   playMysticBell(1567.98, { delay: 1.84, duration: 0.72, gain: 0.12, pan: -0.65 });
 }
+
+// =============================================================================
+// 19) เสียงนางฟ้าทั้ง 4 เบอร์รีกระพือปีกร่ายพร (The 4 Berry Fairies Audio)
+// =============================================================================
+export function playBerryFairyAppear() {
+  // 0.00 - 0.50s: ลมปีกนางฟ้าเบาใส + ละอองประกายแสง
+  playArcaneWhoosh({
+    delay: 0.04,
+    duration: 0.54,
+    startFreq: 680,
+    peakFreq: 3400,
+    endFreq: 1120,
+    gain: 0.13,
+    pan: -0.35
+  });
+
+  // 0.10 - 1.15s: ฮาร์ปและกระดิ่งแก้วไล่โน้ตเมเจอร์สว่างใส
+  const harpNotes = [587.33, 739.99, 880.0, 1174.66, 1479.98, 1760.0, 2349.32];
+  harpNotes.forEach((f, idx) => {
+    playMysticBell(jitter(f, 0.01), {
+      delay: 0.08 + idx * 0.1,
+      duration: 0.65,
+      gain: 0.12,
+      pan: Math.cos(idx * 0.9) * 0.55
+    });
+  });
+
+  // 0.95s: เสียงการ์ดพร 2 ใบลอยกางออก
+  playTone({
+    freq: 1046.5,
+    endFreq: 1567.98,
+    type: 'sine',
+    duration: 0.36,
+    gain: 0.1,
+    attack: 0.02,
+    filterFreq: 2800
+  });
+}
+
+export function playBerryFairyPick() {
+  // เสียงยืนยันรับพรจากนางฟ้า (คอร์ดคริสตัล 3 โน้ต)
+  const chord = [880.0, 1108.73, 1318.51, 1760.0];
+  chord.forEach((f, idx) => {
+    playMysticBell(f, {
+      delay: idx * 0.06,
+      duration: 0.52,
+      gain: 0.12,
+      pan: (idx - 1.5) * 0.25
+    });
+  });
+}

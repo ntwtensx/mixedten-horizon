@@ -77,6 +77,7 @@ export function isTableActionBlocked() {
   return Boolean(
     room.duel ||
     room.activeRuneEvent ||
+    room.activeFairyPick ||
     dir.locks.berryStorm ||
     dir.locks.rainbowBurn ||
     dir.locks.berryWitch
@@ -102,6 +103,9 @@ export function getTableActionBlockReason() {
   }
   if (dir.locks.berryWitch) {
     return 'แม่มดเบอร์รีกำลังร่ายเวทเปลี่ยนไพ่ในมือ กรุณารอสักครู่';
+  }
+  if (room.activeFairyPick) {
+    return 'กำลังอยู่ในช่วงรับพรจากนางฟ้าเบอร์รี กรุณารอสักครู่';
   }
   return null;
 }

@@ -41,6 +41,11 @@ import {
   submitRuneCardPick,
   selectAstralPeekTarget
 } from './engine/runeEngine.js';
+import {
+  registerFairyNotifier,
+  getPrivateFairyPickState,
+  resolveFairyPick
+} from './engine/fairyEngine.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 
@@ -219,6 +224,25 @@ registerRuneNotifier(
   }
 );
 
+registerFairyNotifier(
+  async ({ toast, syncHands, syncRunes, privateResolution, publicResolution } = {}) => {
+    const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+    broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
+    if (syncRunes && !syncHands) {
+      syncAllPrivateRunes();
+    }
+    if (privateResolution?.playerId) {
+      const sids = getSocketsForPlayer(privateResolution.playerId);
+      for (const sid of sids) {
+        io.to(sid).emit('fairy:resolved_private', privateResolution);
+      }
+    }
+    if (publicResolution) {
+      io.emit('fairy:resolved', publicResolution);
+    }
+  }
+);
+
 io.on('connection', async (socket) => {
   onlineSockets += 1;
 
@@ -248,6 +272,8 @@ io.on('connection', async (socket) => {
       const privateRuneState = getPrivateRuneState(playerId);
       socket.emit('hand:private', result.privateHand);
       socket.emit('rune:private_state', privateRuneState);
+      const activeFairy = getPrivateFairyPickState(playerId);
+      if (activeFairy) socket.emit('fairy:pick_private', activeFairy);
 
       if (typeof ack === 'function') {
         ack({
@@ -315,8 +341,10 @@ io.on('connection', async (socket) => {
       }
 
       const leaderboard = await getLeaderboard(getOnlinePlayerIds());
-      const drawToastAccent = result.isBerryWitch
-        ? result.witchEventPayload?.colorA || '#8A6BC1'
+      const drawToastAccent = result.isBerryFairy
+        ? result.fairyEventPayload?.colorA || '#EC4899'
+        : result.isBerryWitch
+          ? result.witchEventPayload?.colorA || '#8A6BC1'
         : result.isRainbowBurn
           ? '#8A6BC1'
           : '#D98A4E';
@@ -351,11 +379,23 @@ io.on('connection', async (socket) => {
         io.emit('witch:triggered', result.witchEventPayload);
       }
 
+      if (result.isBerryFairy) {
+        if (result.privateFairyPick) {
+          const sids = getSocketsForPlayer(playerId);
+          for (const sid of sids) {
+            io.to(sid).emit('fairy:pick_private', result.privateFairyPick);
+          }
+        }
+        io.emit('fairy:triggered', result.fairyEventPayload);
+      }
+
       if (typeof ack === 'function') {
         ack({
           ok: true,
           isRainbowBurn: Boolean(result.isRainbowBurn),
           isBerryWitch: Boolean(result.isBerryWitch),
+          isBerryFairy: Boolean(result.isBerryFairy),
+          fairyEvent: result.fairyEventPayload || null,
           witchEvent: result.witchEventPayload || null,
           card: result.drawnCard || null,
           secretRune: result.secretRune || null,
@@ -445,6 +485,33 @@ io.on('connection', async (socket) => {
   // - Tier 3 (พักจั่ว): จองแท่นวงกลมด้านบน -> Broadcast ให้ทุกคนเห็นวงกลมเรืองแสงลับทันที
   // - Tier 4 (เนตรส่อง): เงียบสนิทเฉพาะเจ้าตัว
   // =========================================================================
+  socket.on('fairy:resolve_pick', async ({ playerId, choiceIndex, exchangeHandCardId } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('fairy:resolve_pick', async () => {
+        return resolveFairyPick(playerId, { choiceIndex, exchangeHandCardId });
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(getPublicTableSnapshot(), leaderboard, result.toast, true);
+
+      if (result.privateResolution?.playerId) {
+        const sids = getSocketsForPlayer(result.privateResolution.playerId);
+        for (const sid of sids) {
+          io.to(sid).emit('fairy:resolved_private', result.privateResolution);
+        }
+      }
+      if (result.publicResolution) {
+        io.emit('fairy:resolved', result.publicResolution);
+      }
+
+      if (typeof ack === 'function') {
+        ack({ ok: true, resolution: result.privateResolution });
+      }
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
   socket.on('rune:arm', async ({ playerId, runeId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('rune:arm', async () => {

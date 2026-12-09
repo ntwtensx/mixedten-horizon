@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import RuneIcon from '../utils/RuneIcon';
 import WitchIcon from '../utils/WitchIcon';
+import FairyIcon from '../utils/FairyIcon';
 import BerryIcon from '../utils/BerryIcon';
 
 function FiligreeWing({ side = 'left', isRainbow = false, isEventActive = false }) {
@@ -136,6 +137,9 @@ function FourPointedCenterStar({ isRainbow = false, isEventBurst = false }) {
 
 function BossEventIcon({ event }) {
   if (!event) return null;
+  if (event.iconKind === 'fairy') {
+    return <FairyIcon suit={event.suit || 'hearts'} size={26} className="w-6 h-6 shrink-0 drop-shadow-md" />;
+  }
   if (event.iconKind === 'witch') {
     return <WitchIcon suit={event.suit || 'hearts'} size={26} className="w-6 h-6 shrink-0 drop-shadow-md" />;
   }

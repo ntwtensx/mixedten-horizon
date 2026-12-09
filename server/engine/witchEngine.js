@@ -63,7 +63,12 @@ export function isBerryWitchCard(card) {
 }
 
 export function isSpecialEventCard(card) {
-  return Boolean(card && (card.type === 'rainbow_burn' || card.type === 'berry_witch'));
+  return Boolean(
+    card &&
+      (card.type === 'rainbow_burn' ||
+        card.type === 'berry_witch' ||
+        card.type === 'berry_fairy')
+  );
 }
 
 function isGoldenWild(card) {
@@ -173,7 +178,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
   const casterHand = room.hands[casterSeat.playerId] || [];
   const replaceIndices = [];
   casterHand.forEach((card, idx) => {
-    if (card.suit !== targetSuit && !isGoldenWild(card)) {
+    if (card.suit !== targetSuit && !isGoldenWild(card) && !card.veilProtected) {
       replaceIndices.push(idx);
     }
   });
@@ -220,7 +225,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
         }
         const oppHand = room.hands[s.playerId] || [];
         oppHand.forEach((card, hIdx) => {
-          if (!isSpecialEventCard(card) && !isGoldenWild(card) && card.suit === targetSuit) {
+          if (!isSpecialEventCard(card) && !isGoldenWild(card) && !card.veilProtected && card.suit === targetSuit) {
             opponentCandidates.push({
               seat: s,
               playerId: s.playerId,

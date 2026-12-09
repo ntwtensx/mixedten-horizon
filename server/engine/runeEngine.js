@@ -245,8 +245,40 @@ export function getPrivateRuneState(playerId) {
   };
 }
 
+
+export function grantBonusRuneToPlayer(playerId) {
+  if (!playerId) return null;
+  const room = ensureRuneStore();
+  const maxSlots = GAME_CONFIG.RUNES?.MAX_SLOTS ?? 3;
+  const bag = room.runesByPlayer[playerId] || [];
+  if (bag.length >= maxSlots) return null;
+
+  const types = GAME_CONFIG.RUNES?.TYPES || ['carousel', 'astral_peek', 'black_hole'];
+  const pickedType = types[Math.floor(Math.random() * types.length)];
+  const meta = RUNE_CATALOG[pickedType];
+  if (!meta) return null;
+
+  const runeItem = {
+    id: `rune_${pickedType}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    type: pickedType,
+    tier: meta.tier,
+    name: meta.name,
+    subtitle: meta.subtitle,
+    icon: meta.icon,
+    pausesDraw: meta.pausesDraw,
+    colorA: meta.colorA,
+    colorB: meta.colorB,
+    description: meta.description,
+    acquiredAt: Date.now()
+  };
+
+  bag.push(runeItem);
+  room.runesByPlayer[playerId] = bag;
+  return runeItem;
+}
+
 export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
-  if (!playerId || !drawnCard || (drawnCard.type === 'rainbow_burn' || drawnCard.type === 'berry_witch')) return null;
+  if (!playerId || !drawnCard || (drawnCard.type === 'rainbow_burn' || drawnCard.type === 'berry_witch' || drawnCard.type === 'berry_fairy')) return null;
 
   const room = ensureRuneStore();
   const maxSlots = GAME_CONFIG.RUNES?.MAX_SLOTS ?? 3;
@@ -507,6 +539,9 @@ export async function submitRuneCardPick(playerId, cardId) {
     throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
   }
 
+  if (card.veilProtected) {
+    throw new Error('ไพ่ใบนี้ติดเกราะม่านเงาของนางฟ้าแบล็กเบอร์รี ป้องกันการถูกสลับหรือดูด!');
+  }
   if (ev.type === 'black_hole' && isGoldenWild(card)) {
     throw new Error('✨ ห้ามโยนไพ่เบอร์รี่ทองคำ (Wild) ลงหลุมดำ!');
   }
@@ -533,7 +568,7 @@ async function fillMissingPicksAndResolve() {
     const hand = room.hands[p.playerId] || [];
     if (hand.length === 0) continue;
 
-    const eligible = hand.filter((c) => !isGoldenWild(c));
+    const eligible = hand.filter((c) => !isGoldenWild(c) && !c.veilProtected);
     const pool = eligible.length > 0 ? eligible : hand;
     const chosen = pool[Math.floor(Math.random() * pool.length)];
     ev.picks[p.playerId] = chosen.id;
@@ -659,7 +694,7 @@ async function resolveActiveRuneEvent() {
     for (const e of entries) {
       let pickIdx = -1;
       for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-        if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch') {
+        if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy') {
           pickIdx = i;
           break;
         }
@@ -764,7 +799,8 @@ export function selectAstralPeekTarget(playerId, targetSeatIndex) {
   }
 
   const peekCount = Math.min(GAME_CONFIG.RUNES?.PEEK_CARD_COUNT ?? 2, targetHand.length);
-  const revealedCards = shuffleLocal(targetHand)
+  const peekableHand = targetHand.filter((c) => !c.veilProtected);
+  const revealedCards = shuffleLocal(peekableHand.length > 0 ? peekableHand : targetHand)
     .slice(0, peekCount)
     .map((c) =>
       c.type

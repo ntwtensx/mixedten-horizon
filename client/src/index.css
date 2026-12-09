@@ -1569,3 +1569,42 @@ body,
   will-change: transform, opacity;
   animation: bossbarStarBreathe 1.8s ease-in-out infinite;
 }
+
+/* =====================================================================
+ * นางฟ้าทั้ง 4 เบอร์รี: แท่น Banish + เกราะม่านเงา Phantom Veil (GPU-Only)
+ * ===================================================================== */
+@keyframes fairyBanishLandPop {
+  0% {
+    transform: scale(0.35) translateY(-10px) rotate(14deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.16) translateY(-2px) rotate(-4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes fairyVeilPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.fairy-banish-pop {
+  will-change: transform, opacity;
+  animation: fairyBanishLandPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fairy-veil-halo {
+  will-change: transform, opacity;
+  animation: fairyVeilPulse 2.1s ease-in-out infinite;
+}

@@ -27,10 +27,22 @@ import {
   resetBanishedWitches,
   resolveBerryWitchDraw
 } from './witchEngine.js';
+import {
+  distributeSpecialCardsEvenly,
+  breakNormalClumps
+} from './deckShuffler.js';
+import {
+  createBerryFairyCards,
+  isBerryFairyCard,
+  resetAllFairyState,
+  startBerryFairyPick,
+  tickPlayerVeilOnDiscard
+} from './fairyEngine.js';
 
 export function clearEventLocks() {
   resetEventDirector();
   resetBanishedWitches();
+  resetAllFairyState();
 }
 
 function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
@@ -687,7 +699,26 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
 
   syncSeatGoldenFlags();
     resetBanishedWitches();
-  room.deck = insertWitchesIntoPlayableDeck(room.deck, createBerryWitchCards(), true);
+  resetAllFairyState();
+  {
+    const existingSpecials = [];
+    const normalOnly = [];
+    for (const c of room.deck) {
+      if (c && (c.type === 'rainbow_burn' || c.type === 'berry_witch' || c.type === 'berry_fairy')) {
+        existingSpecials.push(c);
+      } else {
+        normalOnly.push(c);
+      }
+    }
+    const allSpecials = [
+      ...existingSpecials,
+      ...createBerryWitchCards(),
+      ...createBerryFairyCards()
+    ];
+    room.deck = distributeSpecialCardsEvenly(normalOnly, allSpecials, {
+      allowRareDouble: true
+    });
+  }
   room.deckCount = room.deck.length;
 
   room.activeSeatIndex = drawerSeat.seatIndex;
@@ -749,6 +780,31 @@ export async function performDrawFromDeck(playerId) {
   }
 
   const drawnCard = room.deck.pop();
+
+  if (isBerryFairyCard(drawnCard)) {
+    const fairyRes = await startBerryFairyPick(seat, drawnCard, { drawsFromEnd: true });
+    const actionId = `fairy_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    room.lastAction = {
+      id: actionId,
+      type: 'berry_fairy',
+      actorSeatIndex: seat.seatIndex,
+      suit: drawnCard.suit,
+      at: Date.now()
+    };
+
+    return {
+      isRainbowBurn: false,
+      isBerryWitch: false,
+      isBerryFairy: true,
+      actionId,
+      seat,
+      fairyEventPayload: fairyRes.fairyEventPayload,
+      privateFairyPick: fairyRes.privateFairyPick,
+      toastText: fairyRes.toastText,
+      log: fairyRes.log,
+      reshuffled: typeof reshuffled !== 'undefined' ? reshuffled : false
+    };
+  }
 
   if (isBerryWitchCard(drawnCard)) {
     const witchRes = await resolveBerryWitchDraw(seat, drawnCard);

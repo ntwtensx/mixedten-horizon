@@ -1,3 +1,4 @@
+import { getPublicFairyPickState, getPublicBanishedFairies } from './fairyEngine.js';
 import { getPublicBanishedWitches } from './witchEngine.js';
 import { getPublicEventDirectorState } from './eventDirector.js';
 import { getPublicRuneEventState, resetAllRuneState } from './runeEngine.js';
@@ -69,6 +70,8 @@ export function getPublicTableSnapshot() {
     activeRuneEvent: getPublicRuneEventState(),
     eventState: getPublicEventDirectorState(),
     banishedWitches: getPublicBanishedWitches(),
+    banishedFairies: getPublicBanishedFairies(),
+    activeFairyPick: getPublicFairyPickState(),
     berryStreak: room.berryStreak ? { ...room.berryStreak } : { suit: null, count: 0 },
     lastAction: room.lastAction,
     lastRoundResult: room.lastRoundResult,
