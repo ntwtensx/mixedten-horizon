@@ -27,19 +27,8 @@ function FiligreeWing({ side = 'left', isRainbow = false, isEventActive = false 
         </linearGradient>
       </defs>
 
-      <path
-        d="M4 17 H174"
-        stroke={`url(#wingGrad-${uid})`}
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M52 12.5 H156 M52 21.5 H156"
-        stroke={`url(#wingGrad-${uid})`}
-        strokeWidth="1"
-        strokeOpacity="0.65"
-        strokeLinecap="round"
-      />
+      <path d="M4 17 H174" stroke={`url(#wingGrad-${uid})`} strokeWidth="2" strokeLinecap="round" />
+      <path d="M52 12.5 H156 M52 21.5 H156" stroke={`url(#wingGrad-${uid})`} strokeWidth="1" strokeOpacity="0.65" strokeLinecap="round" />
       <path
         d="M84 17 C94 6, 110 6, 118 14 C124 20, 134 9, 146 11 C156 12.5, 162 8, 168 5"
         stroke={`url(#wingGrad-${uid})`}
@@ -65,7 +54,6 @@ function FourPointedCenterStar({ isRainbow = false, isEventBurst = false }) {
 
   return (
     <div className="relative flex items-center justify-center w-11 h-11 sm:w-14 sm:h-14 shrink-0">
-      {/* แสงสีรุ้งเรืองขึ้นมาทันทีเมื่อมีคนใส่รูน และหายไปเมื่อจบ */}
       <AnimatePresence>
         {isRainbow && (
           <motion.div
@@ -80,7 +68,6 @@ function FourPointedCenterStar({ isRainbow = false, isEventBurst = false }) {
         )}
       </AnimatePresence>
 
-      {/* คลื่นแสงแตกออกจังหวะเกิดอีเวนท์ */}
       {isEventBurst && (
         <div
           aria-hidden="true"
@@ -88,7 +75,6 @@ function FourPointedCenterStar({ isRainbow = false, isEventBurst = false }) {
         />
       )}
 
-      {/* ดาวสี่แฉกตรงกลาง: ปกติสีทองมุกอุ่น / มีคนใส่รูนเปลี่ยนเป็นสีรุ้งเรืองแสง */}
       <svg
         viewBox="0 0 64 64"
         fill="none"
@@ -167,7 +153,6 @@ export default function RuneOrbIndicator({
   if (!isPlaying) return null;
 
   const orbStatus = runeOrb?.status || 'idle';
-  // ดาวเรืองแสงสีรุ้งทันทีเมื่อมีคนใส่รูน (armed / revealed) และหายไปเมื่อจบอีเวนท์
   const isStarRainbow = orbStatus === 'armed' || orbStatus === 'revealed';
   const showEventBanner = Boolean(activeBossEvent);
 
@@ -181,7 +166,6 @@ export default function RuneOrbIndicator({
   return (
     <div className="fixed inset-x-0 top-[56px] sm:top-2.5 z-[46] flex flex-col items-center pointer-events-none px-2">
       <div className="flex flex-col items-center select-none max-w-full">
-        {/* แถวบน Bossbar: ---ลวดลาย--- [ ✦ ดาวสี่แฉก ] ---ลวดลาย--- */}
         <div className="flex items-center justify-center gap-0.5 sm:gap-1.5">
           <FiligreeWing side="left" isRainbow={isStarRainbow} isEventActive={showEventBanner} />
           <FourPointedCenterStar
@@ -192,7 +176,6 @@ export default function RuneOrbIndicator({
           <FiligreeWing side="right" isRainbow={isStarRainbow} isEventActive={showEventBanner} />
         </div>
 
-        {/* แถวล่าง Bossbar: เมื่อเกิดอีเวนท์ใดๆ ชื่ออีเวนท์จะกางขึ้นข้างล่างดาวนี้ทันที */}
         <AnimatePresence mode="wait">
           {showEventBanner && (
             <motion.div

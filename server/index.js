@@ -315,10 +315,25 @@ io.on('connection', async (socket) => {
       }
 
       const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      const drawToastAccent = result.isBerryWitch
+        ? result.witchEventPayload?.colorA || '#8A6BC1'
+        : result.isRainbowBurn
+          ? '#8A6BC1'
+          : '#D98A4E';
+
+      if (result.isBerryWitch) {
+        for (const item of result.privateWitchPayloads || []) {
+          const sids = getSocketsForPlayer(item.playerId);
+          for (const sid of sids) {
+            io.to(sid).emit('witch:triggered_private', item);
+          }
+        }
+      }
+
       broadcastTableState(
         getPublicTableSnapshot(),
         leaderboard,
-        { text: result.toastText, accent: result.isRainbowBurn ? '#8A6BC1' : '#D98A4E' },
+        { text: result.toastText, accent: drawToastAccent },
         true
       );
 
@@ -332,10 +347,16 @@ io.on('connection', async (socket) => {
         io.emit('rainbow:burn', result.burnEventPayload);
       }
 
+      if (result.isBerryWitch) {
+        io.emit('witch:triggered', result.witchEventPayload);
+      }
+
       if (typeof ack === 'function') {
         ack({
           ok: true,
           isRainbowBurn: Boolean(result.isRainbowBurn),
+          isBerryWitch: Boolean(result.isBerryWitch),
+          witchEvent: result.witchEventPayload || null,
           card: result.drawnCard || null,
           secretRune: result.secretRune || null,
           actionId: result.actionId

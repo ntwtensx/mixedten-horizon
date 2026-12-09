@@ -12,6 +12,7 @@ export const EVENT_TIERS = {
 
 let berryStormTimer = null;
 let rainbowBurnTimer = null;
+let berryWitchTimer = null;
 
 function createInitialDirectorState() {
   return {
@@ -20,6 +21,7 @@ function createInitialDirectorState() {
     activeEventId: null,
     locks: {
       rainbowBurn: null,
+      berryWitch: null,
       berryStorm: null
     },
     runeOrb: {
@@ -52,6 +54,10 @@ export function clearDirectorTimers() {
     clearTimeout(rainbowBurnTimer);
     rainbowBurnTimer = null;
   }
+  if (berryWitchTimer) {
+    clearTimeout(berryWitchTimer);
+    berryWitchTimer = null;
+  }
 }
 
 export function resetEventDirector() {
@@ -72,7 +78,8 @@ export function isTableActionBlocked() {
     room.duel ||
     room.activeRuneEvent ||
     dir.locks.berryStorm ||
-    dir.locks.rainbowBurn
+    dir.locks.rainbowBurn ||
+    dir.locks.berryWitch
   );
 }
 
@@ -92,6 +99,9 @@ export function getTableActionBlockReason() {
   }
   if (dir.locks.rainbowBurn) {
     return 'เปลวเพลิงสีรุ้งกำลังประกอบการ์ดใบใหม่ กรุณารอสักครู่';
+  }
+  if (dir.locks.berryWitch) {
+    return 'แม่มดเบอร์รีกำลังร่ายเวทเปลี่ยนไพ่ในมือ กรุณารอสักครู่';
   }
   return null;
 }
@@ -278,6 +288,37 @@ export function scheduleTier1ARainbowBurnLock(durationMs = 1750, onUnlocked) {
         await onUnlocked?.();
       })
       .catch((err) => console.warn('⚠️ [Director/RainbowBurn]:', err.message));
+  }, durationMs);
+}
+
+
+export function scheduleTier1ABerryWitchLock(witchEventId, durationMs = 2650, onUnlocked) {
+  const dir = ensureEventDirector();
+  if (berryWitchTimer) clearTimeout(berryWitchTimer);
+
+  const lockId = witchEventId || `bw_${Date.now()}`;
+  const lockObj = { id: lockId, endsAt: Date.now() + durationMs };
+  dir.locks.berryWitch = lockObj;
+  dir.activeTier = EVENT_TIERS.TIER_1A_DRAW_INSTANT;
+  dir.activeEventType = 'berry_witch';
+  dir.activeEventId = lockId;
+
+  berryWitchTimer = setTimeout(() => {
+    berryWitchTimer = null;
+    gameActionQueue
+      .enqueue('director:berry_witch_unlock', async () => {
+        const currDir = ensureEventDirector();
+        if (currDir.locks.berryWitch?.id !== lockId) return;
+        currDir.locks.berryWitch = null;
+        if (currDir.activeEventId === lockId) {
+          currDir.activeTier = null;
+          currDir.activeEventType = null;
+          currDir.activeEventId = null;
+        }
+        if (memoryStore.room.status !== 'playing') return;
+        await onUnlocked?.();
+      })
+      .catch((err) => console.warn('[Director/BerryWitch]:', err.message));
   }, durationMs);
 }
 

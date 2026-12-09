@@ -104,7 +104,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   ctx.arc(68, 62, 54, 0, Math.PI * 2);
   ctx.fill();
 
-  // ไม้กวาดเวทมนตร์
   ctx.save();
   ctx.translate(64, 84);
   ctx.rotate(-0.1);
@@ -150,7 +149,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   ctx.stroke();
   ctx.restore();
 
-  // ผ้าคลุมปลิว
   ctx.fillStyle = th.hatBot;
   ctx.strokeStyle = '#FFFFFF';
   ctx.lineWidth = 2;
@@ -162,7 +160,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   ctx.fill();
   ctx.stroke();
 
-  // ชุดกระโปรงแม่มด
   ctx.fillStyle = th.cloak;
   ctx.beginPath();
   ctx.moveTo(62, 58);
@@ -180,7 +177,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   ctx.ellipse(68, 86, 6.5, 4, 0.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // ผมปลิว
   ctx.fillStyle = th.hair;
   ctx.strokeStyle = th.colorA;
   ctx.lineWidth = 1.8;
@@ -192,7 +188,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   ctx.fill();
   ctx.stroke();
 
-  // ใบหน้า
   ctx.fillStyle = '#FFF1E6';
   ctx.strokeStyle = '#E6C2A8';
   ctx.lineWidth = 1.6;
@@ -235,7 +230,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   ctx.arc(74, 54, 2.8, 0.15, Math.PI - 0.15);
   ctx.stroke();
 
-  // หมวกแม่มด + เม็ดเบอร์รี
   ctx.save();
   ctx.translate(70, 35);
   ctx.rotate(-0.14);
@@ -282,7 +276,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   ctx.stroke();
   ctx.restore();
 
-  // คทาปลายดาว
   ctx.strokeStyle = '#FFFDF5';
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
@@ -313,9 +306,6 @@ function getChibiWitchSprite(suit = 'hearts') {
   return c;
 }
 
-/**
- * Pre-bake การ์ดแม่มดเบอร์รีเต็มใบ (140x200) มีภาพแม่มดจิ๋วหน้าการ์ด กรอบทอง และป้าย WITCH ชัดเจน
- */
 function getWitchCardSprite(suit = 'hearts') {
   const hit = witchCardSpriteCache.get(suit);
   if (hit) return hit;
@@ -328,7 +318,6 @@ function getWitchCardSprite(suit = 'hearts') {
   c.height = h;
   const ctx = c.getContext('2d');
 
-  // พื้นการ์ดไล่เฉดประจำเบอร์รี
   const bg = ctx.createLinearGradient(0, 0, w, h);
   bg.addColorStop(0, '#FFFDF9');
   bg.addColorStop(0.45, th.colorB);
@@ -341,13 +330,11 @@ function getWitchCardSprite(suit = 'hearts') {
   ctx.strokeStyle = '#FFFFFF';
   ctx.stroke();
 
-  // กรอบทองด้านใน
   traceRoundedRect(ctx, 14, 14, w - 28, h - 28, 12);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = th.ribbon;
   ctx.stroke();
 
-  // วงแหวนเวทหลังภาพแม่มดบนการ์ด
   ctx.fillStyle = 'rgba(255, 253, 249, 0.88)';
   ctx.beginPath();
   ctx.arc(w / 2, 92, 46, 0, Math.PI * 2);
@@ -356,11 +343,9 @@ function getWitchCardSprite(suit = 'hearts') {
   ctx.strokeStyle = th.colorA;
   ctx.stroke();
 
-  // ใส่ภาพแม่มดจิ๋วขี่ไม้กวาดกลางหน้าการ์ด
   const chibi = getChibiWitchSprite(suit);
   ctx.drawImage(chibi, w / 2 - 44, 46, 88, 88);
 
-  // ป้ายหัวการ์ด WITCH
   traceRoundedRect(ctx, 28, 20, w - 56, 22, 11);
   ctx.fillStyle = th.hatBot;
   ctx.fill();
@@ -370,7 +355,6 @@ function getWitchCardSprite(suit = 'hearts') {
   ctx.textBaseline = 'middle';
   ctx.fillText('★ WITCH ★', w / 2, 31.5);
 
-  // ป้ายชื่อด้านล่างการ์ด
   traceRoundedRect(ctx, 20, 152, w - 40, 26, 12);
   ctx.fillStyle = 'rgba(25, 14, 40, 0.88)';
   ctx.fill();
@@ -513,7 +497,6 @@ export function createBerryWitchEffect({
 function sampleWitchFlightPos(elapsed, cardOriginPos, casterPos, banishPos, isMobile) {
   const tableTopY = Math.max(window.innerHeight * 0.18, cardOriginPos.y - (isMobile ? 55 : 75));
 
-  // เฟส 1: พุ่งทะยานออกจากหน้าการ์ดแม่มด (520 - 940ms)
   if (elapsed < 940) {
     const p = easeOutCubic(Math.max(0, (elapsed - 520) / 420));
     const ctrlX = cardOriginPos.x + (isMobile ? 76 : 132);
@@ -527,7 +510,6 @@ function sampleWitchFlightPos(elapsed, cardOriginPos, casterPos, banishPos, isMo
     };
   }
 
-  // เฟส 2: ขี่ไม้กวาดโฉบโค้งร่ายเวทเหนือโต๊ะเข้าหาผู้จั่ว (940 - 1880ms)
   if (elapsed < 1880) {
     const p = easeInOutCubic((elapsed - 940) / 940);
     const startX = cardOriginPos.x + (isMobile ? 90 : 160);
@@ -544,7 +526,6 @@ function sampleWitchFlightPos(elapsed, cardOriginPos, casterPos, banishPos, isMo
     };
   }
 
-  // เฟส 3: บินโค้งไปลงช่อง Banish ข้างกระดาน (1880 - 2600ms)
   const p = easeInOutCubic(Math.min(1, (elapsed - 1880) / 720));
   const startX = casterPos.x + (isMobile ? 42 : 76);
   const startY = casterPos.y - (isMobile ? 74 : 98);
@@ -592,14 +573,10 @@ export function renderBerryWitchEffect(
     now
   );
 
-  // จุดโชว์การ์ดแม่มดใบใหญ่เหนือโต๊ะกลางจอ
   const cardShowX = window.innerWidth * 0.5;
   const cardShowY = Math.max(window.innerHeight * 0.3, deckPos.y - (isMobile ? 64 : 84));
   const cardOriginPos = { x: cardShowX, y: cardShowY };
 
-  // =========================================================================
-  // 1) การ์ดแม่มดใบใหญ่เด้งพลิกจากกองจั่วมาโชว์เด่นกลางโต๊ะ (0 - 940ms)
-  // =========================================================================
   if (elapsed <= 960) {
     const liftP = easeOutBack(Math.min(1, elapsed / 380));
     const cardFade = elapsed > 660 ? Math.max(0, 1 - (elapsed - 660) / 280) : 1;
@@ -611,7 +588,6 @@ export function renderBerryWitchEffect(
     frontCtx.globalCompositeOperation = 'lighter';
     drawGlowSprite(frontCtx, cx, cy, (isMobile ? 105 : 145) * Math.min(1, liftP), theme.colorA, cardFade * 0.85, '#FFFFFF');
 
-    // วงเวทหมุนรอบกองจั่ว
     frontCtx.strokeStyle = theme.colorB;
     frontCtx.lineWidth = 3.2;
     frontCtx.globalAlpha = cardFade * 0.9;
@@ -633,7 +609,6 @@ export function renderBerryWitchEffect(
       frontCtx.restore();
     }
 
-    // แสงวาบแตกตัวจังหวะแม่มดจิ๋วพุ่งออกจากหน้าการ์ด (500 - 880ms)
     if (elapsed >= 500 && elapsed <= 880) {
       frontCtx.save();
       frontCtx.globalCompositeOperation = 'lighter';
@@ -642,9 +617,6 @@ export function renderBerryWitchEffect(
     }
   }
 
-  // =========================================================================
-  // 2) ลำแสงเวทมนตร์ดูดการ์ดเบอร์รีจากกองจั่ว / กองทิ้ง / มือเพื่อน -> มือผู้จั่ว
-  // =========================================================================
   frontCtx.save();
   frontCtx.globalCompositeOperation = 'lighter';
 
@@ -723,9 +695,6 @@ export function renderBerryWitchEffect(
 
   frontCtx.restore();
 
-  // =========================================================================
-  // 3) แม่มดจิ๋วขี่ไม้กวาดพุ่งทะยานออกจากหน้าการ์ด -> โฉบร่ายเวท -> ลงช่อง Banish
-  // =========================================================================
   if (elapsed >= 520 && elapsed <= 2640) {
     const cur = sampleWitchFlightPos(elapsed, cardOriginPos, casterPos, banishPos, isMobile);
     const prev = sampleWitchFlightPos(Math.max(520, elapsed - 36), cardOriginPos, casterPos, banishPos, isMobile);

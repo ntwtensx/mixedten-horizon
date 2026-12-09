@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
 import { io } from 'socket.io-client';
@@ -1173,6 +1174,104 @@ export default function App() {
 
   const activeRuneEvent = snapshot?.activeRuneEvent || null;
 
+  const eventState = snapshot?.eventState || null;
+  const runeOrb = eventState?.runeOrb || null;
+  const tier3OrbLocked = Boolean(runeOrb?.locked);
+
+  const activeBossEvent = (() => {
+    if (snapshot?.status !== 'playing') return null;
+
+    if (activeRuneEvent) {
+      const isHole = activeRuneEvent.type === 'black_hole';
+      return {
+        id: `boss-rune-${activeRuneEvent.id}`,
+        iconKind: 'rune',
+        iconType: activeRuneEvent.type,
+        title: activeRuneEvent.name || (isHole ? 'หลุมดำดูดไพ่' : 'วงเวียนสลับไพ่'),
+        subtitle: isHole ? 'Arcane Black Hole' : 'Arcane Carousel',
+        bg: isHole
+          ? 'linear-gradient(90deg, rgba(16,8,34,0.25) 0%, rgba(46,16,101,0.94) 22%, rgba(112,26,117,0.94) 78%, rgba(16,8,34,0.25) 100%)'
+          : 'linear-gradient(90deg, rgba(28,22,16,0.25) 0%, rgba(56,42,20,0.94) 22%, rgba(24,62,56,0.94) 78%, rgba(28,22,16,0.25) 100%)',
+        border: isHole ? 'rgba(240,171,252,0.85)' : 'rgba(246,224,168,0.85)',
+        titleColor: isHole ? '#FAE8FF' : '#FEF5D6',
+        subColor: isHole ? '#BAE6FD' : '#A7F3D0'
+      };
+    }
+
+    if (eventState?.isStormDuel) {
+      return {
+        id: 'boss-storm-duel',
+        iconKind: 'rune',
+        iconType: 'tornado',
+        title: 'ดวลพลังเวทกลางพายุทอนาโด!',
+        subtitle: 'Storm Arcane Duel',
+        bg: 'linear-gradient(90deg, rgba(24,12,56,0.25) 0%, rgba(76,29,149,0.94) 24%, rgba(162,28,175,0.94) 76%, rgba(24,12,56,0.25) 100%)',
+        border: 'rgba(240,171,252,0.88)',
+        titleColor: '#FFFDF5',
+        subColor: '#BAE6FD'
+      };
+    }
+
+    if (witchBannerInfo) {
+      return {
+        id: `boss-witch-${witchBannerInfo.id}`,
+        iconKind: 'witch',
+        suit: witchBannerInfo.suit || 'hearts',
+        title: witchBannerInfo.witchName || 'แม่มดเบอร์รี',
+        subtitle: witchBannerInfo.witchTitle || 'The 4 Berry Witches',
+        bg: 'linear-gradient(90deg, rgba(32,12,38,0.25) 0%, rgba(78,24,68,0.94) 22%, rgba(44,20,76,0.94) 78%, rgba(32,12,38,0.25) 100%)',
+        border: 'rgba(255,228,158,0.86)',
+        titleColor: '#FFFDF5',
+        subColor: '#FDE68A'
+      };
+    }
+
+    if (activeBerryStorm) {
+      return {
+        id: `boss-storm-${activeBerryStorm.id}`,
+        iconKind: 'berry',
+        suit: activeBerryStorm.suit || 'hearts',
+        title: `พายุทอนาโด${activeBerryStorm.fruitName || 'เบอร์รี'}`,
+        subtitle: 'Berry Tornado Storm',
+        bg: 'linear-gradient(90deg, rgba(22,18,38,0.25) 0%, rgba(56,28,74,0.94) 22%, rgba(36,48,88,0.94) 78%, rgba(22,18,38,0.25) 100%)',
+        border: 'rgba(186,230,253,0.85)',
+        titleColor: '#FFFDF5',
+        subColor: '#BAE6FD'
+      };
+    }
+
+    if (hasActiveDuel) {
+      return {
+        id: `boss-duel-${snapshot?.duel?.id || 'active'}`,
+        iconKind: 'rune',
+        iconType: 'rune_stone',
+        title: 'ศึกดวลลำแสงเวท!',
+        subtitle: 'Arcane Beam Duel',
+        bg: 'linear-gradient(90deg, rgba(20,16,44,0.25) 0%, rgba(55,48,163,0.94) 22%, rgba(126,34,206,0.94) 78%, rgba(20,16,44,0.25) 100%)',
+        border: 'rgba(196,181,253,0.88)',
+        titleColor: '#FFFDF5',
+        subColor: '#FDE68A'
+      };
+    }
+
+    if (rainbowBurnInfo) {
+      return {
+        id: `boss-rainbow-${rainbowBurnInfo.id || 'burn'}`,
+        iconKind: 'rune',
+        iconType: 'rune_stone',
+        title: 'เปลวเพลิงสีรุ้ง!',
+        subtitle: 'Rainbow Flame Burn',
+        bg: 'linear-gradient(90deg, rgba(34,14,48,0.25) 0%, rgba(157,23,77,0.92) 25%, rgba(30,64,175,0.92) 75%, rgba(34,14,48,0.25) 100%)',
+        border: 'rgba(255,255,255,0.85)',
+        titleColor: '#FFFDF5',
+        subColor: '#FEF08A'
+      };
+    }
+
+    return null;
+  })();
+
+
   const handleArmRune = useCallback(
     (rune) => {
       if (!player?.playerId || !rune?.id || runeBusy) return;
@@ -1307,6 +1406,12 @@ export default function App() {
 
       {/* พื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะเมื่อมีคนเปิดเนตรคริสตัล (ไม่ระบุตัวตน) */}
       <AstralPresenceBg presence={!hasActiveDuel && !activeBerryStorm && activeRuneEvent?.type !== 'black_hole' && !roundResult ? astralPresence : null} />
+
+      <RuneOrbIndicator
+        isPlaying={snapshot?.status === 'playing'}
+        runeOrb={snapshot?.status === 'playing' ? runeOrb : null}
+        activeBossEvent={activeBossEvent}
+      />
 
       {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
       <AnimatePresence>
@@ -1480,6 +1585,7 @@ export default function App() {
           runeState={runeState}
           recentRuneId={recentRuneId}
           secretRuneCardReveal={secretRuneCardReveal}
+          tier3OrbLocked={tier3OrbLocked}
           onArmRune={handleArmRune}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}

@@ -246,7 +246,7 @@ export function getPrivateRuneState(playerId) {
 }
 
 export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
-  if (!playerId || !drawnCard || drawnCard.type === 'rainbow_burn') return null;
+  if (!playerId || !drawnCard || (drawnCard.type === 'rainbow_burn' || drawnCard.type === 'berry_witch')) return null;
 
   const room = ensureRuneStore();
   const maxSlots = GAME_CONFIG.RUNES?.MAX_SLOTS ?? 3;
@@ -659,7 +659,7 @@ async function resolveActiveRuneEvent() {
     for (const e of entries) {
       let pickIdx = -1;
       for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-        if (room.deck[i].type !== 'rainbow_burn') {
+        if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch') {
           pickIdx = i;
           break;
         }

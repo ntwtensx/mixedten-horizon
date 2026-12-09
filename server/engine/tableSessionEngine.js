@@ -1,3 +1,4 @@
+import { getPublicBanishedWitches } from './witchEngine.js';
 import { getPublicEventDirectorState } from './eventDirector.js';
 import { getPublicRuneEventState, resetAllRuneState } from './runeEngine.js';
 import { memoryStore, createEmptySeat, pushActivityLog } from '../models/db.js';
@@ -67,6 +68,7 @@ export function getPublicTableSnapshot() {
     duel: getPublicDuelState(),
     activeRuneEvent: getPublicRuneEventState(),
     eventState: getPublicEventDirectorState(),
+    banishedWitches: getPublicBanishedWitches(),
     berryStreak: room.berryStreak ? { ...room.berryStreak } : { suit: null, count: 0 },
     lastAction: room.lastAction,
     lastRoundResult: room.lastRoundResult,

@@ -17,11 +17,20 @@ import {
   markDuelStarted,
   markDuelFinished,
   scheduleTier1ARainbowBurnLock,
+  scheduleTier1ABerryWitchLock,
   scheduleTier2BerryStormLock
 } from './eventDirector.js';
+import {
+  createBerryWitchCards,
+  insertWitchesIntoPlayableDeck,
+  isBerryWitchCard,
+  resetBanishedWitches,
+  resolveBerryWitchDraw
+} from './witchEngine.js';
 
 export function clearEventLocks() {
   resetEventDirector();
+  resetBanishedWitches();
 }
 
 function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
@@ -43,6 +52,19 @@ function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
 function scheduleRainbowBurnUnlock(durationMs = 1750) {
   scheduleTier1ARainbowBurnLock(durationMs, async () => {
     duelAsyncNotifier?.({ syncHands: true, syncRunes: false });
+  });
+}
+
+function scheduleBerryWitchUnlock(witchEventId, durationMs = 2650) {
+  scheduleTier1ABerryWitchLock(witchEventId, durationMs, async () => {
+    const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
+    duelAsyncNotifier?.({
+      toast: activeSeat
+        ? { text: `มือถูกเสกครบแล้ว • ${activeSeat.name} จั่วไพ่ต่อได้เลย!`, accent: '#8A6BC1' }
+        : null,
+      syncHands: true,
+      syncRunes: false
+    });
   });
 }
 
@@ -727,6 +749,33 @@ export async function performDrawFromDeck(playerId) {
   }
 
   const drawnCard = room.deck.pop();
+
+  if (isBerryWitchCard(drawnCard)) {
+    const witchRes = await resolveBerryWitchDraw(seat, drawnCard);
+    const actionId = `witch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    room.turnPhase = 'draw';
+    room.lastAction = {
+      id: actionId,
+      type: 'berry_witch',
+      actorSeatIndex: seat.seatIndex,
+      suit: drawnCard.suit,
+      at: Date.now()
+    };
+
+    scheduleBerryWitchUnlock(witchRes.witchEventPayload.id, 2650);
+
+    return {
+      isRainbowBurn: false,
+      isBerryWitch: true,
+      actionId,
+      seat,
+      witchEventPayload: witchRes.witchEventPayload,
+      privateWitchPayloads: witchRes.privateWitchPayloads,
+      toastText: witchRes.toastText,
+      log: witchRes.log,
+      reshuffled: typeof reshuffled !== 'undefined' ? reshuffled : false
+    };
+  }
 
   if (drawnCard.type === 'rainbow_burn') {
     return executeRainbowBurnEvent(seat, drawnCard);
