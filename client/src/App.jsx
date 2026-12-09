@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import BerryWitchBanner from './components/modals/BerryWitchBanner';
+import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
