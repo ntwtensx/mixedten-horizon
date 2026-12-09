@@ -185,14 +185,17 @@ export default function App() {
 
   useEffect(() => {
     if (!rainbowBurnInfo) return;
-    const t = setTimeout(() => setRainbowBurnInfo(null), 4800);
+    const t = setTimeout(() => setRainbowBurnInfo(null);
+      setBerryStormBannerInfo(null);
+      setRainbowBurnInfo(null), 4800);
     return () => clearTimeout(t);
   }, [rainbowBurnInfo]);
 
   useEffect(() => {
     if (!berryStormBannerInfo) return;
     const delayMs = berryStormBannerInfo.revealed ? 4400 : 9800;
-    const t = setTimeout(() => setBerryStormBannerInfo(null), delayMs);
+    const t = setTimeout(() => setRainbowBurnInfo(null);
+      setBerryStormBannerInfo(null), delayMs);
     return () => clearTimeout(t);
   }, [berryStormBannerInfo]);
 
@@ -345,6 +348,18 @@ export default function App() {
     });
 
     socket.on('round:finished', (result) => {
+      // ล้าง Overlay และ Timer ทั้งหมดเมื่อจบรอบน็อก
+      clearBurnVisualTimers();
+      clearStormVisualTimers();
+      clearRuneVisualTimers();
+      setActiveBurnVisual(null);
+      setActiveBerryStorm(null);
+      setActiveStormVisual(null);
+      setPeekSession(null);
+      setAstralPresence(null);
+      setPrivateRuneResult(null);
+      setRainbowBurnInfo(null);
+      setBerryStormBannerInfo(null);
       setRoundResult(result);
       playKnockFanfare();
     });
@@ -358,6 +373,8 @@ export default function App() {
         : null;
       latestBurnCardSelectorRef.current = cardSel;
 
+      setRainbowBurnInfo(null);
+      setBerryStormBannerInfo(null);
       setRainbowBurnInfo({
         id: `rb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         ...payload
@@ -538,6 +555,7 @@ export default function App() {
       }
 
       // แสดงป้ายสถานะพายุกำลังโหมกระหน่ำก่อน (ยังไม่เฉลยไพ่ใหม่จนกว่าพายุ 5 วิจะจบ)
+      setRainbowBurnInfo(null);
       setBerryStormBannerInfo({
         ...payload,
         id: stormId,
@@ -560,7 +578,8 @@ export default function App() {
         // 4.82s: พายุสงบ อนูเวทพุ่งลงมือ -> ประกอบตัวเป็นการ์ดใบใหม่พร้อมเปิดเฉลยบนป้าย!
         const t2 = setTimeout(() => {
           setActiveStormVisual((curr) => (curr ? { ...curr, stage: 'reforming' } : null));
-          setBerryStormBannerInfo((curr) =>
+          setRainbowBurnInfo(null);
+      setBerryStormBannerInfo((curr) =>
             curr && curr.id === stormId ? { ...curr, revealed: true } : curr
           );
         }, 4820);
@@ -570,7 +589,7 @@ export default function App() {
           setActiveStormVisual(null);
         }, 5600);
 
-        stormTimersRef.current = [t1, t2, t3];
+        stormTimersRef.current.push(t1, t2, t3);
       }
     });
 
@@ -602,9 +621,11 @@ export default function App() {
 
       // สำหรับคนที่ไม่มีไพ่เบอร์รี่ชนิดนี้ในมือ ให้แสดงป้ายพายุกำลังโหมกระหน่ำแล้วค่อยเปลี่ยนเป็นสงบตอน 4.82 วิ
       if (!isMatchingPriv) {
-        setBerryStormBannerInfo({ ...stormObj, revealed: false });
+        setRainbowBurnInfo(null);
+      setBerryStormBannerInfo({ ...stormObj, revealed: false });
         const tRev = setTimeout(() => {
-          setBerryStormBannerInfo((curr) =>
+          setRainbowBurnInfo(null);
+      setBerryStormBannerInfo((curr) =>
             curr && curr.id === stormObj.id ? { ...curr, revealed: true } : curr
           );
         }, 4820);
@@ -863,8 +884,11 @@ export default function App() {
     clearStormVisualTimers();
     clearRuneVisualTimers();
     setRainbowBurnInfo(null);
+      setBerryStormBannerInfo(null);
+      setRainbowBurnInfo(null);
     setActiveBurnVisual(null);
-    setBerryStormBannerInfo(null);
+    setRainbowBurnInfo(null);
+      setBerryStormBannerInfo(null);
     setActiveBerryStorm(null);
     setActiveStormVisual(null);
     setSecretRuneCardReveal(null);
@@ -1138,7 +1162,7 @@ export default function App() {
 
       {/* ฉากท้องฟ้าหม่น เมฆพายุ และแสงฟ้าแลบ (z-[3] หลังทอนาโด z-[5] และโต๊ะ 3D z-10) */}
       <AnimatePresence>
-        {activeBerryStorm && (() => {
+        {activeBerryStorm && activeRuneEvent?.type !== 'black_hole' && (() => {
           const skyMap = {
             hearts: { tint: 'rgba(138, 42, 64, 0.36)', flash: 'rgba(255, 196, 210, 0.45)' },
             diamonds: { tint: 'rgba(128, 38, 92, 0.36)', flash: 'rgba(255, 196, 232, 0.45)' },
@@ -1196,7 +1220,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* พื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะเมื่อมีคนเปิดเนตรคริสตัล (ไม่ระบุตัวตน) */}
-      <AstralPresenceBg presence={astralPresence} />
+      <AstralPresenceBg presence={!hasActiveDuel && !activeBerryStorm && activeRuneEvent?.type !== 'black_hole' && !roundResult ? astralPresence : null} />
 
       {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
       <AnimatePresence>
@@ -1288,7 +1312,7 @@ export default function App() {
 
       {/* มิติพิศวงเนตรคริสตัลส่องมือ (ลับ 100% เห็นเฉพาะผู้ร่าย ไม่พักจั่ว) */}
       <AstralPeekOverlay
-        peekSession={peekSession}
+        peekSession={!hasActiveDuel && !activeRuneEvent && !activeBerryStorm && !roundResult ? peekSession : null}
         busy={runeBusy}
         onSelectTarget={handleSelectPeekTarget}
         onClose={handleClosePeekSession}

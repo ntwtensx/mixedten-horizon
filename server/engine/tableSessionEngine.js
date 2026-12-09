@@ -6,6 +6,7 @@ import {
   getPrivateHandPayload,
   getPublicDuelState,
   clearDuelTimers,
+  clearEventLocks,
   clearRingTimer,
   handleSeatVacatedDuringPlay
 } from './mixedTenEngine.js';
@@ -122,6 +123,7 @@ async function emitFullSync(toastText = null, accent = '#D98A4E', syncHands = fa
 export async function startRoundNow({ triggeredByName = 'โต๊ะจับคู่ผสมสิบ' } = {}) {
   cancelRoundCountdown();
   clearDuelTimers();
+  clearEventLocks();
   resetAllRuneState();
   clearRingTimer();
 
@@ -271,6 +273,7 @@ export async function togglePlayerReady({ playerId, ready }) {
 export async function resetRoundToLobby({ playerId } = {}) {
   cancelRoundCountdown();
   clearDuelTimers();
+  clearEventLocks();
   resetAllRuneState();
   clearRingTimer();
 

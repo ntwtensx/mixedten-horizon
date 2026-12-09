@@ -112,11 +112,37 @@ export function clearPlayerRuneState(playerId) {
   delete room.privatePeekByPlayer[playerId];
   room.pendingRunes = room.pendingRunes.filter((r) => r.playerId !== playerId);
 
-  if (room.activeRuneEvent && room.activeRuneEvent.phase === 'picking') {
-    room.activeRuneEvent.participants = room.activeRuneEvent.participants.filter(
-      (p) => p.playerId !== playerId
-    );
-    delete room.activeRuneEvent.picks[playerId];
+  const ev = room.activeRuneEvent;
+  if (ev && ev.phase === 'picking') {
+    const hadPlayer = ev.participants.some((p) => p.playerId === playerId);
+    if (!hadPlayer) return;
+
+    ev.participants = ev.participants.filter((p) => p.playerId !== playerId);
+    delete ev.picks[playerId];
+    ev.updatedAt = Date.now();
+
+    // กันโต๊ะค้าง: หากคนออกจนเหลือผู้เล่นน้อยกว่า 2 คน ให้ยกเลิกอีเวนต์รูนทันที
+    if (ev.participants.length < 2) {
+      clearRuneTimers();
+      room.activeRuneEvent = null;
+      scheduleRuneTimer(40, 'rune:abort_insufficient_players', async () => {
+        runeAsyncNotifier?.({
+          toast: { text: 'ยกเลิกอีเวนต์รูนเนื่องจากผู้เล่นบนโต๊ะไม่ครบ', accent: '#8C7A6B' },
+          syncHands: true,
+          syncRunes: true
+        });
+      });
+      return;
+    }
+
+    // หากคนที่เหลือเลือกไพ่ครบทุกคนแล้ว ให้ Resolve ทันทีไม่ต้องรอจนครบ 8 วิ
+    const allRemainingPicked = ev.participants.every((p) => Boolean(ev.picks[p.playerId]));
+    if (allRemainingPicked) {
+      clearRuneTimers();
+      scheduleRuneTimer(40, 'rune:resolve_after_vacate', async () => {
+        await resolveActiveRuneEvent();
+      });
+    }
   }
 }
 
@@ -125,10 +151,6 @@ export function hasBlockingRuneEvent() {
   return Boolean(room.activeRuneEvent);
 }
 
-/**
- * สถานะสาธารณะของอีเวนต์รูนที่กำลังทำงาน (เฉพาะ Carousel / Black Hole เท่านั้น)
- * จะไม่เปิดเผยกระเป๋ารูน, คิวที่กดรอไว้, หรือ Astral Peek โดยเด็ดขาด
- */
 export function getPublicRuneEventState() {
   const room = ensureRuneStore();
   const ev = room.activeRuneEvent;
@@ -162,9 +184,6 @@ export function getPublicRuneEventState() {
   };
 }
 
-/**
- * ข้อมูลรูนส่วนตัวของผู้เล่นคนเดียว (กระเป๋า 3 ช่อง + รูนที่กดรอทำงาน + สถานะส่องเนตร)
- */
 export function getPrivateRuneState(playerId) {
   const room = ensureRuneStore();
   const bag = room.runesByPlayer[playerId] ? [...room.runesByPlayer[playerId]] : [];
@@ -195,9 +214,6 @@ export function getPrivateRuneState(playerId) {
   };
 }
 
-/**
- * สุ่มแอบแนบรูนมาพร้อมกับการ์ดที่จั่วจากกองกลาง (รู้เฉพาะคนจั่ว)
- */
 export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
   if (!playerId || !drawnCard || drawnCard.type === 'rainbow_burn') return null;
 
@@ -236,10 +252,6 @@ export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
   };
 }
 
-/**
- * ผู้เล่นกดใช้รูนจากกระเป๋า 3 ช่อง (กดได้ทุกเวลาทั้งเทิร์นเราและเทิร์นเพื่อน — เงียบสนิท)
- * รูนจะถูกเตรียมรอและทำงานทันทีที่ผู้เล่นที่ถึงเทิร์นวางไพ่ทิ้งจบเทิร์น
- */
 export function armPlayerRune(playerId, runeId) {
   const room = ensureRuneStore();
   if (room.status !== 'playing') {
@@ -290,20 +302,94 @@ function getActivePlayingSeats() {
 }
 
 /**
- * เปิดใช้งานรูนที่รออยู่ในคิวทันทีที่ผู้เล่นวางไพ่ทิ้งจบเทิร์น (หรือหลังจบดวลเวท)
- * - Astral Peek: เปิดเฉพาะหน้าจอผู้ร่าย ไม่พักจั่ว ไม่บอกคนอื่น
- * - Carousel / Black Hole: พักจั่วชั่วคราวรอทุกคนเลือกไพ่ 1 ใบ (8 วิ)
+ * ลำดับคิวปลุกรูนอักขระแบบป้องกันการซ้อนทับ 100%:
+ * - ไม่ปลุกขณะติด Duel / Berry Storm / Rainbow Burn / Active Rune Event
+ * - หากรูนพักจั่ว (Carousel / Black Hole) อยู่ในคิว ให้รันรูนพักจั่วก่อน และพัก Astral Peek ไว้ในคิว
+ *   เพื่อไม่ให้มิติส่องเนตร (z-60) บังหน้าต่างเลือกไพ่ 8 วิ (z-50)
+ * - เมื่อรูนพักจั่วจบครบทุกใบแล้ว จึงปลุก Astral Peek ที่รออยู่แบบลับเฉพาะเจ้าของ
  */
 export async function processPendingRunesAfterTurnEnd() {
   const room = ensureRuneStore();
-  if (room.status !== 'playing' || room.duel || room.activeRuneEvent) {
+  if (
+    room.status !== 'playing' ||
+    room.duel ||
+    room.activeRuneEvent ||
+    room.berryStormLock ||
+    room.rainbowBurnLock
+  ) {
     return { startedBlockingEvent: null, activatedPeeks: [] };
   }
 
-  const activatedPeeks = [];
+  // 1) เช็กว่ามีรูนประเภทพักจั่ว (carousel / black_hole) รออยู่หรือไม่
+  const blockingIdx = room.pendingRunes.findIndex((r) => RUNE_CATALOG[r.type]?.pausesDraw);
 
-  // 1) ปลุก Astral Peek ที่ตั้งรอไว้ทั้งหมดแบบลับเฉพาะเจ้าของ (ไม่พักจั่ว)
+  if (blockingIdx >= 0) {
+    const [nextRune] = room.pendingRunes.splice(blockingIdx, 1);
+    const participants = getActivePlayingSeats().map((s) => ({
+      playerId: s.playerId,
+      seatIndex: s.seatIndex,
+      name: s.name,
+      avatar: s.avatar
+    }));
+
+    if (participants.length < 2) {
+      return { startedBlockingEvent: null, activatedPeeks: [] };
+    }
+
+    // ปิด session ส่องเนตรที่อาจเปิดค้างอยู่ก่อนหน้า เพื่อไม่ให้บังหน้าต่างเลือกไพ่ 8 วิ
+    room.privatePeekByPlayer = {};
+
+    const timeoutMs = GAME_CONFIG.RUNES?.PICK_TIMEOUT_MS ?? 8_000;
+    const eventId = makeRuneId(`re_${nextRune.type}`);
+    const direction = nextRune.type === 'carousel' ? (Math.random() < 0.5 ? 'cw' : 'ccw') : null;
+
+    room.activeRuneEvent = {
+      id: eventId,
+      type: nextRune.type,
+      phase: 'picking',
+      casterId: nextRune.playerId,
+      casterSeatIndex: nextRune.seatIndex,
+      casterName: nextRune.playerName,
+      casterAvatar: nextRune.casterAvatar,
+      direction,
+      participants,
+      picks: {},
+      deadlineAt: Date.now() + timeoutMs,
+      updatedAt: Date.now()
+    };
+
+    const meta = RUNE_CATALOG[nextRune.type];
+    const dirLabel = direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
+    const openMsg =
+      nextRune.type === 'carousel'
+        ? `รูนอักขระ [วงเวียนสลับไพ่] ทำงาน! ทุกคนเลือกไพ่ 1 ใบส่งวน${dirLabel}ภายใน 8 วิ`
+        : `รูนอักขระ [หลุมดำดูดไพ่] เปิดกลางโต๊ะ! ทุกคนโยนไพ่ 1 ใบเข้าหลุมดำภายใน 8 วิ`;
+
+    await pushActivityLog({
+      type: 'system',
+      actorName: meta.name,
+      actorAvatar: meta.icon,
+      message: openMsg,
+      accent: meta.colorA
+    });
+
+    scheduleRuneTimer(timeoutMs, 'rune:auto_pick_timeout', async () => {
+      const curr = memoryStore.room.activeRuneEvent;
+      if (!curr || curr.id !== eventId || curr.phase !== 'picking') return;
+      await fillMissingPicksAndResolve();
+    });
+
+    return {
+      startedBlockingEvent: getPublicRuneEventState(),
+      toast: { text: openMsg, accent: meta.colorA },
+      activatedPeeks: []
+    };
+  }
+
+  // 2) ไม่มีรูนพักจั่วค้างแล้ว -> ปลุก Astral Peek ที่รออยู่ทั้งหมดแบบลับเฉพาะเจ้าของ (ไม่พักจั่ว)
+  const activatedPeeks = [];
   const remaining = [];
+
   for (const item of room.pendingRunes) {
     if (item.type === 'astral_peek') {
       const targets = getActivePlayingSeats()
@@ -339,73 +425,9 @@ export async function processPendingRunesAfterTurnEnd() {
   }
   room.pendingRunes = remaining;
 
-  // 2) ถ้ามีรูนแบบพักจั่ว (Carousel / Black Hole) ให้ดึงอันแรกมาทำงานทันที
-  if (room.pendingRunes.length === 0) {
-    return { startedBlockingEvent: null, activatedPeeks };
-  }
-
-  const nextRune = room.pendingRunes.shift();
-  const participants = getActivePlayingSeats().map((s) => ({
-    playerId: s.playerId,
-    seatIndex: s.seatIndex,
-    name: s.name,
-    avatar: s.avatar
-  }));
-
-  if (participants.length < 2) {
-    return { startedBlockingEvent: null, activatedPeeks };
-  }
-
-  const timeoutMs = GAME_CONFIG.RUNES?.PICK_TIMEOUT_MS ?? 8_000;
-  const eventId = makeRuneId(`re_${nextRune.type}`);
-  const direction = nextRune.type === 'carousel' ? (Math.random() < 0.5 ? 'cw' : 'ccw') : null;
-
-  room.activeRuneEvent = {
-    id: eventId,
-    type: nextRune.type,
-    phase: 'picking',
-    casterId: nextRune.playerId,
-    casterSeatIndex: nextRune.seatIndex,
-    casterName: nextRune.playerName,
-    casterAvatar: nextRune.playerAvatar,
-    direction,
-    participants,
-    picks: {},
-    deadlineAt: Date.now() + timeoutMs,
-    updatedAt: Date.now()
-  };
-
-  const meta = RUNE_CATALOG[nextRune.type];
-  const dirLabel = direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
-  const openMsg =
-    nextRune.type === 'carousel'
-      ? `🌀 รูนอักขระ [วงเวียนสลับไพ่] ทำงาน! ทุกคนเลือกไพ่ 1 ใบส่งวน${dirLabel}ภายใน 8 วิ`
-      : `🕳️ รูนอักขระ [หลุมดำดูดไพ่] เปิดกลางโต๊ะ! ทุกคนโยนไพ่ 1 ใบเข้าหลุมดำภายใน 8 วิ`;
-
-  await pushActivityLog({
-    type: 'system',
-    actorName: meta.name,
-    actorAvatar: meta.icon,
-    message: openMsg,
-    accent: meta.colorA
-  });
-
-  scheduleRuneTimer(timeoutMs, 'rune:auto_pick_timeout', async () => {
-    const curr = memoryStore.room.activeRuneEvent;
-    if (!curr || curr.id !== eventId || curr.phase !== 'picking') return;
-    await fillMissingPicksAndResolve();
-  });
-
-  return {
-    startedBlockingEvent: getPublicRuneEventState(),
-    toast: { text: openMsg, accent: meta.colorA },
-    activatedPeeks
-  };
+  return { startedBlockingEvent: null, activatedPeeks };
 }
 
-/**
- * ผู้เล่นส่งไพ่ที่เลือกสำหรับ Carousel หรือ Black Hole
- */
 export async function submitRuneCardPick(playerId, cardId) {
   const room = ensureRuneStore();
   const ev = room.activeRuneEvent;
@@ -450,7 +472,6 @@ async function fillMissingPicksAndResolve() {
     const hand = room.hands[p.playerId] || [];
     if (hand.length === 0) continue;
 
-    // หลีกเลี่ยงเบอร์รี่ทองคำเวลาสุ่มอัตโนมัติ (โดยเฉพาะหลุมดำที่ห้ามโยนเด็ดขาด)
     const eligible = hand.filter((c) => !isGoldenWild(c));
     const pool = eligible.length > 0 ? eligible : hand;
     const chosen = pool[Math.floor(Math.random() * pool.length)];
@@ -467,14 +488,20 @@ async function resolveActiveRuneEvent() {
 
   const evId = ev.id;
   const evType = ev.type;
-  const participants = ev.participants;
+  const participants = ev.participants.filter((p) => (room.hands[p.playerId]?.length || 0) > 0);
+  if (participants.length < 2) {
+    clearRuneTimers();
+    room.activeRuneEvent = null;
+    runeAsyncNotifier?.({ syncHands: true, syncRunes: true });
+    return { resolved: false };
+  }
+
   const privatePayloads = [];
   const now = Date.now();
   let vfxPayload = null;
   let toastText = '';
 
   if (evType === 'carousel') {
-    // เรียงผู้เล่นตามลำดับที่นั่งรอบโต๊ะจริง
     const ordered = [...participants].sort((a, b) => a.seatIndex - b.seatIndex);
     const n = ordered.length;
     const step = ev.direction === 'cw' ? 1 : -1;
@@ -491,7 +518,6 @@ async function resolveActiveRuneEvent() {
       };
     });
 
-    // ส่งไพ่ของคน i ไปให้คน (i + step + n) % n
     for (let i = 0; i < n; i += 1) {
       const fromItem = extracted[i];
       const toIndex = (i + step + n) % n;
@@ -519,7 +545,7 @@ async function resolveActiveRuneEvent() {
     syncGoldenFlags();
 
     const dirLabel = ev.direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
-    toastText = `🌀 วงเวียนสลับไพ่หมุนวน${dirLabel} ส่งไพ่ข้ามโต๊ะครบทุกคนแล้ว!`;
+    toastText = `วงเวียนสลับไพ่หมุนวน${dirLabel} ส่งไพ่ข้ามโต๊ะครบทุกคนแล้ว!`;
     vfxPayload = {
       id: evId,
       type: 'carousel',
@@ -550,7 +576,6 @@ async function resolveActiveRuneEvent() {
       entries.push({ player: p, handIdx: idx, thrownCard });
     }
 
-    // โยนไพ่ทุกคนรวมเข้ากองจั่วแล้วสับสุ่มแท้
     for (const e of entries) {
       room.deck.push(
         e.thrownCard.type
@@ -569,7 +594,6 @@ async function resolveActiveRuneEvent() {
     }
     room.deck = shuffleLocal(room.deck);
 
-    // หลุมดำยิงไพ่สุ่มจากกองกลับคืนให้ทุกคนคนละ 1 ใบ (ไม่ยิงไพ่เพลิงสีรุ้ง)
     for (const e of entries) {
       let pickIdx = -1;
       for (let i = room.deck.length - 1; i >= 0; i -= 1) {
@@ -597,7 +621,7 @@ async function resolveActiveRuneEvent() {
     room.deckCount = room.deck.length;
     syncGoldenFlags();
 
-    toastText = `🕳️ หลุมดำกลืนไพ่ ${entries.length} ใบยำรวมกับกองจั่วแล้วยิงไพ่ใหม่คืนทุกคนแล้ว!`;
+    toastText = `หลุมดำกลืนไพ่ ${entries.length} ใบยำรวมกับกองจั่วแล้วยิงไพ่ใหม่คืนทุกคนแล้ว!`;
     vfxPayload = {
       id: evId,
       type: 'black_hole',
@@ -625,7 +649,6 @@ async function resolveActiveRuneEvent() {
     privateRuneEventPayloads: privatePayloads
   });
 
-  // รอจังหวะ VFX เล่นจบ (2.35 วิ) แล้วปลดล็อกให้ผู้เล่นที่ถึงเทิร์นจั่วต่อ (หรือรันรูนถัดไปในคิว)
   scheduleRuneTimer(evType === 'black_hole' ? 5600 : 2350, 'rune:close_event', async () => {
     const curr = memoryStore.room.activeRuneEvent;
     if (!curr || curr.id !== evId) return;
@@ -638,7 +661,7 @@ async function resolveActiveRuneEvent() {
       toast:
         chained.toast ||
         (activeSeat
-          ? { text: `✨ อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
+          ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
           : null),
       syncHands: true,
       syncRunes: true,
@@ -649,11 +672,12 @@ async function resolveActiveRuneEvent() {
   return { resolved: true };
 }
 
-/**
- * ผู้ร่ายเนตรคริสตัลเลือกเพื่อน 1 คนเพื่อแอบดูไพ่สุ่ม 2 ใบ นาน 5 วิ (ลับ 100%)
- */
 export function selectAstralPeekTarget(playerId, targetSeatIndex) {
   const room = ensureRuneStore();
+  if (room.status !== 'playing' || room.duel || room.activeRuneEvent || room.berryStormLock) {
+    throw new Error('ไม่สามารถส่องเนตรระหว่างมีเหตุการณ์ใหญ่บนโต๊ะได้');
+  }
+
   const session = room.privatePeekByPlayer[playerId];
   if (!session || session.stage !== 'choosing_target') {
     throw new Error('ไม่มีสิทธิ์เนตรคริสตัลส่องมือที่กำลังรอเลือกเป้าหมาย');
@@ -678,7 +702,11 @@ export function selectAstralPeekTarget(playerId, targetSeatIndex) {
   const peekCount = Math.min(GAME_CONFIG.RUNES?.PEEK_CARD_COUNT ?? 2, targetHand.length);
   const revealedCards = shuffleLocal(targetHand)
     .slice(0, peekCount)
-    .map((c) => (c.type ? { id: c.id, rank: c.rank, suit: c.suit, type: c.type } : { id: c.id, rank: c.rank, suit: c.suit }));
+    .map((c) =>
+      c.type
+        ? { id: c.id, rank: c.rank, suit: c.suit, type: c.type }
+        : { id: c.id, rank: c.rank, suit: c.suit }
+    );
 
   const durationMs = GAME_CONFIG.RUNES?.PEEK_DURATION_MS ?? 5_000;
   const now = Date.now();
