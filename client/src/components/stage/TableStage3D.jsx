@@ -281,12 +281,6 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
   if (count === 0) return null;
 
   const gradient = buildGradientCss(seat.theme);
-            const isPeekTarget = Boolean(
-              peekSession?.stage === 'choosing_target' &&
-                seat.occupied &&
-                !isMe &&
-                (peekSession.targets || []).some((t) => t.seatIndex === seat.seatIndex)
-            );
   const accentColor = seat.theme?.start || '#D98A4E';
 
   return (
@@ -842,6 +836,13 @@ export default function TableStage3D({
               (duel.challenger?.seatIndex === seat.seatIndex ||
                 duel.defender?.seatIndex === seat.seatIndex);
             const gradient = buildGradientCss(seat.theme);
+
+            const isPeekTarget = Boolean(
+              peekSession?.stage === 'choosing_target' &&
+                seat.occupied &&
+                !isMe &&
+                (peekSession.targets || []).some((t) => t.seatIndex === seat.seatIndex)
+            );
 
             return (
               <div
