@@ -33,7 +33,7 @@ export default function BerryWitchBanner({ witchInfo }) {
   const hasCardSwap = Boolean(witchInfo?.oldCards?.length && witchInfo?.newCards?.length);
 
   return (
-    <div className="fixed inset-x-0 top-[116px] sm:top-[68px] z-50 px-3 flex justify-center pointer-events-none">
+    <div className="fixed inset-x-0 top-[146px] sm:top-[116px] z-50 px-3 flex justify-center pointer-events-none">
       <AnimatePresence>
         {witchInfo && (
           <motion.div

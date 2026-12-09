@@ -664,6 +664,8 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   }
 
   syncSeatGoldenFlags();
+    resetBanishedWitches();
+  room.deck = insertWitchesIntoPlayableDeck(room.deck, createBerryWitchCards(), true);
   room.deckCount = room.deck.length;
 
   room.activeSeatIndex = drawerSeat.seatIndex;
