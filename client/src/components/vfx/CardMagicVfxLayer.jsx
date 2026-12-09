@@ -7,6 +7,7 @@ import {
   isMobileViewport
 } from './vfxSprites';
 import { createBerryStormEffect, renderBerryStormEffect } from './berryStormVfx';
+import { createBerryWitchEffect, renderBerryWitchEffect } from './berryWitchVfx';
 import {
   createRuneCarouselEffect,
   renderRuneCarouselEffect,
@@ -444,6 +445,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderRuneCarouselEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         } else if (fx.kind === 'rune_black_hole') {
           renderRuneBlackHoleEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+        } else if (fx.kind === 'berry_witch') {
+          renderBerryWitchEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         }
 
         active.push(fx);
@@ -1281,6 +1284,33 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         chargeStartTime,
         fireStartTime
       };
+      ensureLoopRunning();
+    },
+
+    triggerBerryWitch({
+      suit = 'hearts',
+      casterSeatIndex = -1,
+      mySeatIndex = -1,
+      transformedCount = 0,
+      pulledFromDeck = 0,
+      pulledFromDiscard = 0,
+      victims = [],
+      myNewCardIds = []
+    } = {}) {
+      clearAnchorCache();
+      effectsRef.current.push(
+        createBerryWitchEffect({
+          suit,
+          casterSeatIndex,
+          mySeatIndex,
+          transformedCount,
+          pulledFromDeck,
+          pulledFromDiscard,
+          victims,
+          myNewCardIds,
+          isMobile: mobileRef.current
+        })
+      );
       ensureLoopRunning();
     },
 

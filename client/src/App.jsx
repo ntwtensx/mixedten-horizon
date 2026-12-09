@@ -49,7 +49,8 @@ import {
   playRuneCarousel,
   playRuneBlackHole,
   playAstralPeekOpen,
-  playAstralPeekReveal
+  playAstralPeekReveal,
+  playBerryWitchAppear
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -78,6 +79,8 @@ export default function App() {
   const latestStormPrivateRef = useRef(null);
   const runeTimersRef = useRef([]);
   const latestRuneEventPrivateRef = useRef(null);
+  const witchTimersRef = useRef([]);
+  const latestWitchPrivateRef = useRef(null);
   const dismissedPeekIdsRef = useRef(new Set());
 
   const lastCountdownSecRef = useRef(null);
@@ -109,6 +112,8 @@ export default function App() {
   const [secretRuneCardReveal, setSecretRuneCardReveal] = useState(null);
   const [peekSession, setPeekSession] = useState(null);
   const [astralPresence, setAstralPresence] = useState(null);
+  const [witchBannerInfo, setWitchBannerInfo] = useState(null);
+  const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
   const [privateRuneResult, setPrivateRuneResult] = useState(null);
   const [runeBusy, setRuneBusy] = useState(false);
 
@@ -143,6 +148,11 @@ export default function App() {
   const clearRuneVisualTimers = useCallback(() => {
     for (const t of runeTimersRef.current) clearTimeout(t);
     runeTimersRef.current = [];
+  }, []);
+
+  const clearWitchVisualTimers = useCallback(() => {
+    for (const t of witchTimersRef.current) clearTimeout(t);
+    witchTimersRef.current = [];
   }, []);
 
   const showToast = useCallback((text) => {
@@ -195,6 +205,12 @@ export default function App() {
     const t = setTimeout(() => setBerryStormBannerInfo(null), delayMs);
     return () => clearTimeout(t);
   }, [berryStormBannerInfo]);
+
+  useEffect(() => {
+    if (!witchBannerInfo) return;
+    const t = setTimeout(() => setWitchBannerInfo(null), 4800);
+    return () => clearTimeout(t);
+  }, [witchBannerInfo]);
 
   useEffect(() => {
     if (!snapshot?.duel) {
@@ -319,6 +335,8 @@ export default function App() {
         clearBurnVisualTimers();
         clearStormVisualTimers();
         clearRuneVisualTimers();
+      clearWitchVisualTimers();
+      clearWitchVisualTimers();
         setActiveBurnVisual(null);
         setActiveBerryStorm(null);
         setActiveStormVisual(null);
@@ -349,6 +367,8 @@ export default function App() {
       clearBurnVisualTimers();
       clearStormVisualTimers();
       clearRuneVisualTimers();
+      clearWitchVisualTimers();
+      clearWitchVisualTimers();
       setActiveBurnVisual(null);
       setActiveBerryStorm(null);
       setActiveStormVisual(null);
@@ -357,6 +377,8 @@ export default function App() {
       setPrivateRuneResult(null);
       setRainbowBurnInfo(null);
       setBerryStormBannerInfo(null);
+      setWitchBannerInfo(null);
+      setWitchBannerInfo(null);
       setRoundResult(result);
       playKnockFanfare();
     });
@@ -371,6 +393,8 @@ export default function App() {
       latestBurnCardSelectorRef.current = cardSel;
 
       setBerryStormBannerInfo(null);
+      setWitchBannerInfo(null);
+      setWitchBannerInfo(null);
       setRainbowBurnInfo({
         id: `rb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         ...payload
@@ -415,6 +439,61 @@ export default function App() {
     });
 
     // =========================================================================
+    // =========================================================================
+    // Socket Listeners อีเวนต์พิเศษ: แม่มดทั้ง 4 เบอร์รี (The 4 Berry Witches)
+    // =========================================================================
+    socket.on('witch:triggered_private', (payload) => {
+      if (!payload) return;
+      latestWitchPrivateRef.current = payload;
+      setRainbowBurnInfo(null);
+      setBerryStormBannerInfo(null);
+      setWitchBannerInfo(null);
+      setWitchBannerInfo(payload);
+    });
+
+    socket.on('witch:triggered', (payload) => {
+      if (!payload) return;
+      playBerryWitchAppear();
+
+      const priv = latestWitchPrivateRef.current;
+      const isMatchingPriv = Boolean(priv && priv.id === payload.id);
+      const myNewCardIds =
+        isMatchingPriv && Array.isArray(priv.newCards)
+          ? priv.newCards.map((c) => c.id)
+          : [];
+
+      if (!isMatchingPriv) {
+        setRainbowBurnInfo(null);
+        setBerryStormBannerInfo(null);
+      setWitchBannerInfo(null);
+        setWitchBannerInfo({ ...payload, role: 'public' });
+      }
+
+      // เด้งไอคอนแม่มดในช่อง Banish ข้างกระดานตรงจังหวะที่แม่มดจิ๋วขี่ไม้กวาดบินลงจอด (~2.15 วิ)
+      if (payload.witchCardId) {
+        const tLand = setTimeout(() => {
+          setRecentBanishedWitchId(payload.witchCardId);
+          const tClearLand = setTimeout(() => {
+            setRecentBanishedWitchId((curr) => (curr === payload.witchCardId ? null : curr));
+          }, 900);
+          witchTimersRef.current.push(tClearLand);
+        }, 2150);
+        witchTimersRef.current.push(tLand);
+      }
+
+      requestAnimationFrame(() => {
+        vfxRef.current?.triggerBerryWitch({
+          suit: payload.suit || 'hearts',
+          casterSeatIndex: payload.casterSeatIndex ?? -1,
+          mySeatIndex: mySeatIndexRef.current,
+          transformedCount: payload.transformedCount || 0,
+          pulledFromDeck: payload.pulledFromDeck || 0,
+          pulledFromDiscard: payload.pulledFromDiscard || 0,
+          victims: payload.victims || [],
+          myNewCardIds
+        });
+      });
+    });
     // Socket Listeners ระบบรูนอักขระ (ลับเฉพาะเจ้าของ + VFX สาธารณะ)
     // =========================================================================
     socket.on('rune:private_state', (payload) => {
@@ -490,7 +569,8 @@ export default function App() {
       if (session.stage === 'choosing_target') {
         playAstralPeekOpen();
       } else if (session.stage === 'peeking') {
-        playAstralPeekReveal();
+        playAstralPeekReveal,
+  playBerryWitchAppear();
       }
       setPeekSession(session);
     });
@@ -678,9 +758,11 @@ export default function App() {
       clearBurnVisualTimers();
       clearStormVisualTimers();
       clearRuneVisualTimers();
+      clearWitchVisualTimers();
+      clearWitchVisualTimers();
       socket.disconnect();
     };
-  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers, clearRuneVisualTimers]);
+  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers, clearRuneVisualTimers, clearWitchVisualTimers]);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -879,12 +961,18 @@ export default function App() {
     setPrivateSwapInfo(null);
     clearStormVisualTimers();
     clearRuneVisualTimers();
+      clearWitchVisualTimers();
+      clearWitchVisualTimers();
     setRainbowBurnInfo(null);
       setBerryStormBannerInfo(null);
+      setWitchBannerInfo(null);
+      setWitchBannerInfo(null);
       setRainbowBurnInfo(null);
     setActiveBurnVisual(null);
     setRainbowBurnInfo(null);
       setBerryStormBannerInfo(null);
+      setWitchBannerInfo(null);
+      setWitchBannerInfo(null);
     setActiveBerryStorm(null);
     setActiveStormVisual(null);
     setSecretRuneCardReveal(null);
@@ -1293,6 +1381,17 @@ export default function App() {
 
       {/* ป้ายแจ้งผลพายุหมุนเบอร์รี่ยำสุ่มครบ 3 เทิร์น */}
       <BerryStormBanner stormInfo={berryStormBannerInfo} />
+
+      {/* ป้ายแจ้งผลเวทมนตร์แม่มดทั้ง 4 เบอร์รี */}
+      <BerryWitchBanner witchInfo={witchBannerInfo} />
+
+      {/* แท่นวางการ์ดแม่มดทั้ง 4 เบอร์รีที่ถูก Banish ออกจากเกมไว้ข้างกระดาน */}
+      {snapshot?.status === 'playing' && (
+        <BanishedWitchesTray
+          banishedWitches={snapshot?.banishedWitches || []}
+          recentBanishedId={recentBanishedWitchId}
+        />
+      )}
 
       {/* หน้าต่างเลือกไพ่ 8 วิ & สรุปผลรูนอักขระ (วงเวียนสลับไพ่ / หลุมดำดูดไพ่) */}
       <RuneEventModal

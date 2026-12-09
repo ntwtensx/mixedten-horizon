@@ -1059,3 +1059,46 @@ export function playAstralPeekReveal() {
   playMysticBell(1174.66, { delay: 0.08, duration: 0.72, gain: 0.15, pan: 0.35 });
   playMysticBell(1567.98, { delay: 0.16, duration: 0.8, gain: 0.12, pan: 0 });
 }
+
+// =============================================================================
+// 18) เสียงแม่มดทั้ง 4 เบอร์รีขี่ไม้กวาดร่ายเวท (The 4 Berry Witches Audio)
+// =============================================================================
+export function playBerryWitchAppear() {
+  // 0.00 - 0.45s: การ์ดเปิดผนึก + ไม้กวาดพุ่งทะยานออกจากกองจั่ว
+  playTone({ freq: 261.63, endFreq: 523.25, type: 'triangle', duration: 0.42, gain: 0.14, attack: 0.03, filterFreq: 1800 });
+  playArcaneWhoosh({
+    delay: 0.08,
+    duration: 0.62,
+    startFreq: 380,
+    peakFreq: 2800,
+    endFreq: 680,
+    gain: 0.18,
+    pan: -0.45
+  });
+
+  // 0.28 - 1.35s: ทำนองกระดิ่งแม่มดซุกซนขณะบินโฉบเสกไพ่
+  const notes = [659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98, 1975.53];
+  notes.forEach((f, idx) => {
+    playMysticBell(jitter(f, 0.015), {
+      delay: 0.22 + idx * 0.13,
+      duration: 0.58,
+      gain: 0.13,
+      pan: Math.sin(idx * 1.05) * 0.65
+    });
+  });
+
+  // 1.10s: เสียงโฉบไม้กวาดรอบสองตอนส่งไพ่เข้ามือ
+  playArcaneWhoosh({
+    delay: 1.08,
+    duration: 0.56,
+    startFreq: 520,
+    peakFreq: 3100,
+    endFreq: 740,
+    gain: 0.16,
+    pan: 0.55
+  });
+
+  // 1.75s: เสียงวิบวับตอนแม่มดจิ๋วลงจอดช่อง Banish ข้างกระดาน
+  playMysticBell(1046.5, { delay: 1.72, duration: 0.64, gain: 0.13, pan: -0.55 });
+  playMysticBell(1567.98, { delay: 1.84, duration: 0.72, gain: 0.12, pan: -0.65 });
+}
