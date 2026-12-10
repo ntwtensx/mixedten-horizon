@@ -1,4 +1,5 @@
-import { existsSync as _verExistsSync, readFileSync as _verReadFileSync } from 'node:fs';
+import {
+  existsSync as _verExistsSync, readFileSync as _verReadFileSync } from 'node:fs';
 
 const _versionFileUrl = new URL('../client/dist/version.json', import.meta.url);
 let _cachedServerBuildInfo = null;
@@ -37,7 +38,9 @@ import { Server as SocketIOServer } from 'socket.io';
 
 import { initDatabase, getDbStatus, memoryStore } from './models/db.js';
 import { gameActionQueue } from './engine/actionQueue.js';
-import { getLeaderboard } from './engine/playerService.js';
+import { getLeaderboard,
+  getPlayerAvatarBinary
+} from './engine/playerService.js';
 import {
   registerTableBroadcaster,
   getPublicTableSnapshot,
@@ -985,6 +988,18 @@ io.on('connection', async (socket) => {
       broadcastTableState(res.snapshot, leaderboard, null, false);
     }
   });
+});
+
+app.get('/api/players/:playerId/avatar', async (req, res) => {
+  try {
+    const img = await getPlayerAvatarBinary(req.params.playerId);
+    if (!img) return res.status(404).end();
+    res.set('Content-Type', img.contentType);
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.send(img.buf);
+  } catch {
+    return res.status(500).end();
+  }
 });
 
 app.get('/api/version', (_req, res) => {

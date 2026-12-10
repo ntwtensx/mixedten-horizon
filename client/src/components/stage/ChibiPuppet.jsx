@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 
-export default function ChibiPuppet({
+function ChibiPuppet({
   avatar = '🦊',
   avatarImage = '',
   theme,
@@ -65,7 +65,7 @@ export default function ChibiPuppet({
         >
         <svg
           viewBox="0 0 112 132"
-          className="w-full h-full overflow-visible drop-shadow-[0_8px_12px_rgba(59,49,43,0.22)]"
+          className="w-full h-full overflow-visible"
         >
           <defs>
             <linearGradient id={`bodyGrad-${uid}`} x1="15%" y1="5%" x2="85%" y2="95%">
@@ -460,3 +460,5 @@ export default function ChibiPuppet({
     </div>
   );
 }
+
+export default React.memo(ChibiPuppet);

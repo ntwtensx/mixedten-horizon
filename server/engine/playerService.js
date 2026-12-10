@@ -8,6 +8,49 @@ const MAX_AVATAR_IMAGE_CHARS = 75_000;
 const VALID_OUTFITS = GAME_CONFIG.OUTFITS || ['mage-robe', 'cozy-scarf', 'berry-knight', 'alchemist'];
 const VALID_STAFFS = GAME_CONFIG.STAFFS || ['crystal-orb', 'crescent-moon', 'berry-wand', 'star-scepter'];
 
+const _avatarBinaryCache = new Map();
+const _avatarRawCache = new Map();
+
+function decodeDataUrlToBinary(dataUrl) {
+  const m = /^data:(image\/(?:webp|jpeg|jpg|png));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!m) return null;
+  const contentType = m[1] === 'image/jpg' ? 'image/jpeg' : m[1];
+  const buf = Buffer.from(m[2], 'base64');
+  const hash = crypto.createHash('md5').update(buf).digest('hex').slice(0, 8);
+  return { buf, contentType, hash };
+}
+
+function toAvatarUrl(playerId, rawValue) {
+  if (!playerId || !rawValue || typeof rawValue !== 'string') return '';
+  if (rawValue.startsWith('/api/players/')) return rawValue;
+  const decoded = decodeDataUrlToBinary(rawValue);
+  if (!decoded) return '';
+  _avatarBinaryCache.set(playerId, decoded);
+  _avatarRawCache.set(playerId, rawValue);
+  return `/api/players/${encodeURIComponent(playerId)}/avatar?v=${decoded.hash}`;
+}
+
+export async function getPlayerAvatarBinary(playerId) {
+  if (!playerId) return null;
+  const hit = _avatarBinaryCache.get(playerId);
+  if (hit) return hit;
+
+  let raw = '';
+  if (isMongoConnected()) {
+    const doc = await PlayerModel.findOne({ playerId }).select('avatarImage').lean();
+    raw = typeof doc?.avatarImage === 'string' ? doc.avatarImage : '';
+  } else {
+    const found = memoryStore.players.get(playerId);
+    raw = typeof found?.avatarImage === 'string' ? found.avatarImage : '';
+  }
+  if (!raw) return null;
+  const decoded = decodeDataUrlToBinary(raw);
+  if (!decoded) return null;
+  _avatarBinaryCache.set(playerId, decoded);
+  _avatarRawCache.set(playerId, raw);
+  return decoded;
+}
+
 export function hashPin(pin) {
   return crypto.createHash('sha256').update(`${PIN_SALT}:${String(pin)}`).digest('hex');
 }
@@ -25,6 +68,11 @@ export function sanitizeAvatarImage(value) {
   if (!value || typeof value !== 'string') return '';
   const trimmed = value.trim();
   if (!trimmed) return '';
+  const urlMatch = /^\/api\/players\/([^/?#]+)\/avatar(?:\?.*)?$/.exec(trimmed);
+  if (urlMatch) {
+    const pid = decodeURIComponent(urlMatch[1]);
+    return _avatarRawCache.get(pid) || '';
+  }
   if (trimmed.length > MAX_AVATAR_IMAGE_CHARS) {
     throw new Error('ขนาดรูปโปรไฟล์ใหญ่เกินไป กรุณาเลือกรูปอื่น');
   }
@@ -48,7 +96,7 @@ export function toPublicPlayer(doc) {
     playerId: doc.playerId,
     name: doc.name,
     avatar: doc.avatar || '🦊',
-    avatarImage: typeof doc.avatarImage === 'string' ? doc.avatarImage : '',
+    avatarImage: toAvatarUrl(doc.playerId, doc.avatarImage),
     outfit: sanitizeOutfit(doc.outfit),
     staff: sanitizeStaff(doc.staff),
     theme: sanitizeTheme(doc.theme),
@@ -74,15 +122,31 @@ export async function listAccounts() {
     .map(toPublicPlayer);
 }
 
-export async function getLeaderboard(onlinePlayerIds = new Set()) {
-  const accounts = await listAccounts();
-  return accounts
-    .sort((a, b) => b.wins - a.wins || b.coins - a.coins)
-    .slice(0, 12)
-    .map((p) => ({
-      ...p,
-      online: onlinePlayerIds.has(p.playerId)
-    }));
+const LEADERBOARD_CACHE_TTL_MS = 10_000;
+let _cachedTopAccounts = null;
+let _cachedTopAccountsAt = 0;
+
+export function invalidateLeaderboardCache() {
+  _cachedTopAccountsAt = 0;
+}
+
+export async function getLeaderboard(onlinePlayerIds = new Set(), forceRefresh = false) {
+  const now = Date.now();
+  if (
+    forceRefresh ||
+    !_cachedTopAccounts ||
+    now - _cachedTopAccountsAt >= LEADERBOARD_CACHE_TTL_MS
+  ) {
+    const accounts = await listAccounts();
+    _cachedTopAccounts = accounts
+      .sort((a, b) => b.wins - a.wins || b.coins - a.coins)
+      .slice(0, 12);
+    _cachedTopAccountsAt = now;
+  }
+  return _cachedTopAccounts.map((p) => ({
+    ...p,
+    online: onlinePlayerIds.has(p.playerId)
+  }));
 }
 
 export async function getPlayerById(playerId) {
@@ -120,6 +184,7 @@ export async function registerAccount({ name, pin, avatar, avatarImage, outfit, 
       throw new Error('ชื่อนี้มีผู้ใช้งานแล้ว กรุณาเลือกชื่ออื่นหรือเลือกจากรายชื่อบัญชี');
     }
 
+    invalidateLeaderboardCache();
     const created = await PlayerModel.create({
       playerId,
       name: cleanName,
@@ -159,6 +224,7 @@ export async function registerAccount({ name, pin, avatar, avatarImage, outfit, 
     instantKnocks: 0,
     lastSeenAt: new Date().toISOString()
   };
+  invalidateLeaderboardCache();
   memoryStore.players.set(playerId, record);
   return toPublicPlayer(record);
 }
@@ -205,6 +271,7 @@ export async function updatePlayerAppearance({ playerId, theme, avatar, avatarIm
     if (cleanOutfit) update.outfit = cleanOutfit;
     if (cleanStaff) update.staff = cleanStaff;
 
+    invalidateLeaderboardCache();
     const updated = await PlayerModel.findOneAndUpdate(
       { playerId },
       { $set: update },
@@ -242,6 +309,7 @@ export async function recordRoundOutcome({
     const instantDelta = isWinner && isInstantKnock ? 1 : 0;
 
     if (isMongoConnected()) {
+      invalidateLeaderboardCache();
       const updated = await PlayerModel.findOneAndUpdate(
         { playerId: pid },
         {
