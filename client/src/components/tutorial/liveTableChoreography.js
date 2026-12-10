@@ -194,6 +194,8 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
   };
   let beatBanner = '';
   let vfxCue = null;
+  let pointerCue = null;
+  let anticipationCardId = null;
 
   // -------------------------------------------------------------------------
   // บท 0: รู้จักการ์ดหลัก 52 ใบ (โต๊ะ 3D สงบเป็นฉากหลัง + แผงเรียง 52 ใบ)
@@ -231,7 +233,26 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       beat % 2 === 0
         ? 'ดูที่มือด้านล่าง! A+9=10, 4+6=10 และ 10+10 เปล่งออร่าจับคู่อัตโนมัติ'
         : 'จำง่ายๆ: A–9 บวกได้ 10 • ส่วน 10, J, Q, K คู่หน้าเดียวกัน (ต่างเบอร์รี่คู่ได้!)';
-    if (beat === 1) vfxCue = { type: 'pair_sparkle' };
+    if (beat === 0) {
+      pointerCue = {
+        anchor: '[data-vfx-anchor="hand"]',
+        label: '3 คู่อัตโนมัติในมือ!',
+        gesture: 'none',
+        fairySide: 'left',
+        color: '#2A9D8F'
+      };
+    } else {
+      anticipationCardId = 'demo-s1-5';
+      pointerCue = {
+        anchor: '[data-card-id="demo-s1-5"]',
+        fallbackAnchor: '[data-vfx-anchor="hand"]',
+        label: '10 คู่ 10 • เปล่งออร่าคู่เหมือน!',
+        gesture: 'none',
+        fairySide: 'right',
+        color: '#D97706'
+      };
+      vfxCue = { type: 'pair_sparkle' };
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -259,6 +280,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       discardCount = 0;
       beatBanner = '▶ แจกการ์ดจริงบนโต๊ะ! คุณเริ่มคนแรกได้ 6 ใบ • เพื่อนฝั่งตรงข้ามได้ 5 ใบ';
       vfxCue = { type: 'deal' };
+      pointerCue = {
+        anchor: '[data-vfx-anchor="hand"]',
+        label: 'คนแรกได้ 6 ใบ!',
+        gesture: 'none',
+        fairySide: 'left',
+        color: '#F59E0B'
+      };
     } else if (beat === 1) {
       deckCount = 41;
       myCards = handSix;
@@ -266,6 +294,15 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       discardTop = null;
       discardCount = 0;
       beatBanner = '▶ ในมือมี 2 คู่ (A+9, 4+6) ยังไม่ครบ 3 คู่ ➔ คนแรกไม่ต้องจั่ว เลือกทิ้งเศษ J สตรอเบอร์รี่!';
+      anticipationCardId = 'demo-fp-6';
+      pointerCue = {
+        anchor: '[data-card-id="demo-fp-6"]',
+        fallbackAnchor: '[data-vfx-anchor="hand"]',
+        label: 'ปัดขึ้นหรือแตะ 2 ครั้งเพื่อทิ้ง J ↑',
+        gesture: 'swipe_up',
+        fairySide: 'right',
+        color: '#D94B5A'
+      };
     } else {
       deckCount = 41;
       myCards = handSix.slice(0, 5);
@@ -282,6 +319,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = '▶ ทิ้ง J สตรอเบอร์รี่ ลงกองทิ้ง 3D แล้ว! มือคุณเหลือ 5 ใบ ➔ ส่งเทิร์นให้เพื่อน';
       vfxCue = { type: 'my_discard', suit: 'hearts', cardId: 'demo-fp-6' };
+      pointerCue = {
+        anchor: '[data-vfx-anchor="discard"]',
+        label: 'J ลงกองทิ้ง 3D แล้ว!',
+        gesture: 'none',
+        fairySide: 'right',
+        color: '#D94B5A'
+      };
     }
   }
 
@@ -314,6 +358,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       canDrawDeck = true;
       canTakeDiscard = true;
       beatBanner = '1/7 ▶ ถึงตาคุณ (ถือ 5 ใบ): เริ่มจากจั่วการ์ดใหม่ 1 ใบจาก [กองจั่วกลาง 3D]';
+      pointerCue = {
+        anchor: '[data-vfx-anchor="deck"]',
+        label: 'แตะจั่วจากกองกลาง +1',
+        gesture: 'tap',
+        fairySide: 'left',
+        color: '#D98A4E'
+      };
     } else if (beat === 1) {
       // จังหวะ 2: เราจั่ว 5 สตรอเบอร์รี่ จากกองจั่วเข้ามือ (5 -> 6 ใบ)
       activeSeatIndex = mySeatIndex;
@@ -327,6 +378,15 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       discardCount = 1;
       beatBanner = '2/7 ▶ จั่วได้ [5 สตรอเบอร์รี่] จากกองจั่ว! มือเป็น 6 ใบ ➔ เตรียมทิ้งการ์ดเศษ 1 ใบ';
       vfxCue = { type: 'my_draw_deck', suit: 'hearts' };
+      anticipationCardId = 'demo-s3-8d';
+      pointerCue = {
+        anchor: '[data-card-id="demo-s3-8d"]',
+        fallbackAnchor: '[data-vfx-anchor="hand"]',
+        label: 'เตรียมปัด 8 ราสเบอร์รี่ทิ้ง ↑',
+        gesture: 'swipe_up',
+        fairySide: 'right',
+        color: '#C44B7D'
+      };
     } else if (beat === 2) {
       // จังหวะ 3: เราทิ้ง 8 ราสเบอร์รี่ ลงกองทิ้ง 3D (6 -> 5 ใบ) วนไปหาเพื่อน
       activeSeatIndex = oppSeatIndex;
@@ -346,6 +406,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = `3/7 ▶ คุณทิ้ง [8 ราสเบอร์รี่] ลงกองทิ้ง (เหลือ 5 ใบ) ➔ วนเทิร์นไปหา ${oppSeat.name}!`;
       vfxCue = { type: 'my_discard', suit: 'diamonds' };
+      pointerCue = {
+        anchor: '[data-vfx-anchor="discard"]',
+        label: '8 ลงกองทิ้ง ➔ ส่งตาให้เพื่อน',
+        gesture: 'none',
+        fairySide: 'right',
+        color: '#C44B7D'
+      };
     } else if (beat === 3) {
       // จังหวะ 4: วนไปตาเพื่อน — เพื่อนจั่วจากกองจั่วกลาง (5 -> 6 ใบ)
       activeSeatIndex = oppSeatIndex;
@@ -364,6 +431,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = `4/7 ▶ ตาของ ${oppSeat.name}: จั่วการ์ดจากกองจั่วกลาง (5 ➔ 6 ใบ)`;
       vfxCue = { type: 'opp_draw', oppSeatIndex, theme: oppSeat.theme };
+      pointerCue = {
+        anchor: `[data-seat-index="${oppSeatIndex}"]`,
+        label: 'ตาเพื่อนจั่วจากกองกลาง',
+        gesture: 'none',
+        fairySide: 'left',
+        color: '#2A9D8F'
+      };
     } else if (beat === 4) {
       // จังหวะ 5: เพื่อนทิ้ง Q บลูเบอร์รี่ ลงกองทิ้ง ➔ วนกลับมาหาเรา!
       activeSeatIndex = mySeatIndex;
@@ -385,6 +459,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = `5/7 ▶ ${oppSeat.name} ทิ้ง [Q บลูเบอร์รี่] ลงกองทิ้ง ➔ วนกลับมาถึงตาคุณแล้ว!`;
       vfxCue = { type: 'opp_discard', oppSeatIndex, suit: 'clubs' };
+      pointerCue = {
+        anchor: '[data-vfx-anchor="discard"]',
+        label: 'แตะเก็บ Q กองทิ้งล่าสุด!',
+        gesture: 'tap',
+        fairySide: 'right',
+        color: '#3B7FB8'
+      };
     } else if (beat === 5) {
       // จังหวะ 6: เราเลือกเก็บ Q บลูเบอร์รี่ จากกองทิ้งล่าสุดเข้ามือ (5 -> 6 ใบ)
       activeSeatIndex = mySeatIndex;
@@ -404,6 +485,15 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = '6/7 ▶ รอบนี้คุณเลือกเก็บ [Q บลูเบอร์รี่] จากกองทิ้งล่าสุดขึ้นมือ! (5 ➔ 6 ใบ)';
       vfxCue = { type: 'my_take_discard', suit: 'clubs' };
+      anticipationCardId = 'demo-s3-5h';
+      pointerCue = {
+        anchor: '[data-card-id="demo-s3-5h"]',
+        fallbackAnchor: '[data-vfx-anchor="hand"]',
+        label: 'ปัด 5 ทิ้งปิดเทิร์น ↑',
+        gesture: 'swipe_up',
+        fairySide: 'right',
+        color: '#D94B5A'
+      };
     } else {
       // จังหวะ 7: แล้วเราทิ้ง 5 สตรอเบอร์รี่ ลงกองทิ้งล่าสุดจบเทิร์น (6 -> 5 ใบ)
       activeSeatIndex = oppSeatIndex;
@@ -423,6 +513,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = '7/7 ✓ แล้วทิ้ง [5 สตรอเบอร์รี่] ลงกองทิ้งล่าสุด (เหลือ 5 ใบ) — ครบลูปจั่วและทิ้ง!';
       vfxCue = { type: 'my_discard', suit: 'hearts' };
+      pointerCue = {
+        anchor: '[data-vfx-anchor="discard"]',
+        label: 'จบเทิร์นเหลือ 5 ใบเป๊ะ!',
+        gesture: 'none',
+        fairySide: 'right',
+        color: '#2A9D8F'
+      };
     }
   }
 
@@ -452,6 +549,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       canDrawDeck = true;
       canTakeDiscard = true;
       beatBanner = '▶ ถึงตาคุณ! กองทิ้ง 3D มี Q บลูเบอร์รี่ — แท่นกองทิ้งเรืองแสงทองแจ้งว่า "เก็บแล้วน็อกเลย!"';
+      pointerCue = {
+        anchor: '[data-vfx-anchor="discard"]',
+        label: 'แตะเก็บ Q ใบนี้แล้วน็อกเลย!',
+        gesture: 'tap',
+        fairySide: 'right',
+        color: '#D49A2A'
+      };
     } else {
       turnPhase = 'discard';
       myCards = [...baseFive, makeCard('demo-opp-q', 'Q', 'clubs')];
@@ -473,6 +577,21 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
           : '🎉 กดปุ่มน็อกสีทองปิดรอบรับเหรียญ! (เสริม: ทิ้งเลขชนเพื่อน = ดวลเวท • ทิ้งเบอร์รี่ซ้ำ 3 ครั้ง = พายุเบอร์รี่)';
       if (beat === 1) {
         vfxCue = { type: 'my_take_discard_knock', suit: 'clubs' };
+        pointerCue = {
+          anchor: '[data-vfx-anchor="hand"]',
+          label: 'ครบ 3 คู่! กดปุ่มน็อกสีทอง 👑',
+          gesture: 'tap',
+          fairySide: 'left',
+          color: '#F59E0B'
+        };
+      } else {
+        pointerCue = {
+          anchor: '[data-vfx-anchor="discard"]',
+          label: 'ระวังดวลเวท & พายุเบอร์รี่!',
+          gesture: 'none',
+          fairySide: 'right',
+          color: '#8A6BC1'
+        };
       }
     }
   }
@@ -521,6 +640,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = '▶ จั่วการ์ดปกติมีโอกาสแอบแนบรูนเข้ากระเป๋าขวา (สูงสุด 3 ช่อง • ไม่มีทางซ้ำชนิดกัน!)';
       vfxCue = { type: 'rune_attach' };
+      pointerCue = {
+        anchor: '[data-vfx-anchor="rune-slots"]',
+        label: 'กระเป๋ารูน 3 ช่อง (ไม่ซ้ำ!)',
+        gesture: 'tap',
+        fairySide: 'left',
+        color: '#F59E0B'
+      };
     } else if (beat === 1) {
       runeArmed = [{ id: 'demo-rune-honey', type: 'sticky_honey', tier: '4' }];
       tableTraps = {
@@ -536,6 +662,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = '🍯 ตัวอย่างรูนสดบนโต๊ะ 3D: โหลน้ำผึ้งสุดเหนียวหยุดเทราดลงบนกองจั่วให้ทุกคนเห็น!';
       vfxCue = { type: 'honey_pour', mySeatIndex, suit: 'hearts' };
+      pointerCue = {
+        anchor: '[data-vfx-anchor="deck"]',
+        label: '🍯 โหลน้ำผึ้งหยุดเทลงกองจั่ว!',
+        gesture: 'none',
+        fairySide: 'left',
+        color: '#F59E0B'
+      };
     } else {
       runeArmed = [{ id: 'demo-rune-owl', type: 'news_owl', tier: '4' }];
       tableTraps = {
@@ -551,6 +684,13 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner = '🦉 ตัวอย่างรูนตำนานสด: นกฮูกบอกข่าวกางปีกบินวนรอบโต๊ะ 3D โฉบส่องครบทุกใบ!';
       vfxCue = { type: 'owl_orbit', oppSeatIndex };
+      pointerCue = {
+        anchor: `[data-seat-index="${oppSeatIndex}"]`,
+        label: '🦉 นกฮูกบินวนโฉบส่องหมดมือ!',
+        gesture: 'none',
+        fairySide: 'left',
+        color: '#38BDF8'
+      };
     }
   }
 
@@ -617,6 +757,8 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
     secretRuneCardReveal,
     beatBanner,
     vfxCue,
+    pointerCue,
+    anticipationCardId,
     meta: {
       mySeatIndex,
       oppSeatIndex,

@@ -17,6 +17,7 @@ import {
   Hand
 } from 'lucide-react';
 import GoldenGuideFairy from '../utils/GoldenGuideFairy';
+import TutorialStagePointerLayer from '../tutorial/TutorialStagePointerLayer';
 import BerryIcon from '../utils/BerryIcon';
 import WitchIcon from '../utils/WitchIcon';
 import FairyIcon from '../utils/FairyIcon';
@@ -310,7 +311,10 @@ export default function TutorialGuideModal({
   canControl = true,
   activeStepIndex = 0,
   beatIndex = 0,
+  totalBeats = 3,
   beatBanner = '',
+  pointerCue = null,
+  anticipationCardId = null,
   onChangeStep,
   onToggleAuto,
   isPlayingAuto = true,
@@ -437,14 +441,33 @@ export default function TutorialGuideModal({
               “{step.fairySpeech}”
             </p>
             {beatBanner && (
-              <motion.div
-                key={beatBanner}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FEF08A] text-[9.5px] sm:text-[10.5px] font-extrabold max-w-full"
-              >
-                <span className="truncate">{beatBanner}</span>
-              </motion.div>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <motion.div
+                  key={beatBanner}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FEF08A] text-[9.5px] sm:text-[10.5px] font-extrabold max-w-full"
+                >
+                  <span className="truncate">{beatBanner}</span>
+                </motion.div>
+
+                {totalBeats > 1 && (
+                  <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#F3ECE2] border border-[#E5D5BF]">
+                    {Array.from({ length: totalBeats }, (_, bi) => (
+                      <span
+                        key={bi}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          bi === beatIndex
+                            ? 'w-3.5 bg-[#D97706]'
+                            : bi < beatIndex
+                              ? 'w-1.5 bg-[#2A9D8F]'
+                              : 'w-1.5 bg-[#D6C5B0]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -554,5 +577,15 @@ export default function TutorialGuideModal({
     </div>
   );
 
-  return createPortal(content, document.body);
+  return (
+    <>
+      {createPortal(content, document.body)}
+      <TutorialStagePointerLayer
+        open={open}
+        pointerCue={pointerCue}
+        anticipationCardId={anticipationCardId}
+        mood={step.mood}
+      />
+    </>
+  );
 }

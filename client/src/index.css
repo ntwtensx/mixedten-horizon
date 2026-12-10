@@ -2140,3 +2140,41 @@ body,
   transform-origin: top center;
   animation: honeyTrapDrip 2.1s ease-in-out infinite;
 }
+
+
+/* =====================================================================
+ * Tutorial Live 3D Polish: Spotlight Ring & Card Anticipation Lift
+ * ===================================================================== */
+@keyframes tutorialSpotlightPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.58;
+  }
+}
+
+.tutorial-spotlight-ring {
+  border-width: 3px;
+  border-style: dashed;
+  animation: tutorialSpotlightPulse 1.35s ease-in-out infinite;
+}
+
+@keyframes tutorialCardLiftGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 3px #FEF08A, 0 12px 26px rgba(245, 158, 11, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 5px #F59E0B, 0 16px 34px rgba(234, 88, 12, 0.82);
+  }
+}
+
+.tutorial-card-anticipate {
+  transform: translateY(-24px) scale(1.09) !important;
+  z-index: 48 !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  border-radius: 16px;
+  animation: tutorialCardLiftGlow 0.9s ease-in-out infinite;
+}

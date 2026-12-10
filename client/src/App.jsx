@@ -2128,7 +2128,10 @@ export default function App() {
         canControl={tutorialModalMode === 'sync' ? canControlRoomTutorial : true}
         activeStepIndex={activeTutorialStep}
         beatIndex={tutorialBeatIndex}
+        totalBeats={getTutorialStepBeatSchedule(activeTutorialStep).count}
         beatBanner={demoStage?.beatBanner || ''}
+        pointerCue={demoStage?.pointerCue || null}
+        anticipationCardId={demoStage?.anticipationCardId || null}
         isPlayingAuto={activeTutorialAuto}
         onChangeStep={handleTutorialChangeStep}
         onToggleAuto={handleTutorialToggleAuto}
