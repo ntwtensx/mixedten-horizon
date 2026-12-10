@@ -406,6 +406,16 @@ io.on('connection', async (socket) => {
         io.emit('fairy:triggered', result.fairyEventPayload);
       }
 
+      if (result.runeFxList?.length) {
+        for (const fx of result.runeFxList) io.emit('rune:fx', fx);
+      }
+      if (result.runeFxList?.length) {
+        for (const fx of result.runeFxList) io.emit('rune:fx', fx);
+      }
+      if (result.runeTrigger?.activatedPeeks?.length) {
+        emitActivatedPeeks(result.runeTrigger.activatedPeeks);
+      }
+
       if (typeof ack === 'function') {
         ack({
           ok: true,
@@ -439,6 +449,13 @@ io.on('connection', async (socket) => {
         { text: result.toastText, accent: '#2A9D8F' },
         true
       );
+
+      if (result.runeFxList?.length) {
+        for (const fx of result.runeFxList) io.emit('rune:fx', fx);
+      }
+      if (result.runeTrigger?.activatedPeeks?.length) {
+        emitActivatedPeeks(result.runeTrigger.activatedPeeks);
+      }
 
       if (typeof ack === 'function') {
         ack({ ok: true, card: result.takenCard, actionId: result.actionId });
@@ -567,10 +584,10 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('rune:arm', async ({ playerId, runeId } = {}, ack) => {
+  socket.on('rune:arm', async ({ playerId, runeId, options } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('rune:arm', async () => {
-        return armPlayerRune(playerId, runeId);
+        return armPlayerRune(playerId, runeId, options || {});
       });
 
       emitPrivateRuneState(playerId);
@@ -629,8 +646,15 @@ io.on('connection', async (socket) => {
       io.emit('rune:astral_presence', {
         id: `ap_peek_${Date.now()}`,
         intensity: 'intense',
-        durationMs: 5600
+        durationMs: session?.mode === 'news_owl' ? 6200 : 5600
       });
+      if (session?.mode === 'news_owl') {
+        io.emit('rune:fx', {
+          id: `owl_fx_${Date.now()}`,
+          type: 'news_owl_peek',
+          targetSeatIndex: session.targetSeatIndex
+        });
+      }
 
       if (typeof ack === 'function') {
         ack({ ok: true, session });

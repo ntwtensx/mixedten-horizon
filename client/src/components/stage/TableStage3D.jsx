@@ -646,11 +646,67 @@ export default function TableStage3D({
             >
               <div
                 data-vfx-anchor="deck"
-                className="w-[62px] h-[88px] rounded-[10px] border border-white/65 bg-white/15 flex flex-col items-center justify-center text-white"
+                className="relative w-[62px] h-[88px] rounded-[10px] border border-white/65 bg-white/15 flex flex-col items-center justify-center text-white overflow-visible"
               >
                 <Layers className="w-5 h-5 mb-1 drop-shadow-sm" />
                 <span className="text-[10px] font-bold tracking-wider">กองจั่ว</span>
                 <span className="text-xl font-extrabold leading-none mt-0.5">{deckCount}</span>
+
+                {/* 🍯 กับดักน้ำผึ้งสุดเหนียวเกาะบนกองจั่ว — ทุกคนเห็นชัดว่าวางยาเบอร์รี่ชนิดไหน */}
+                {snapshot?.tableTraps?.stickyHoney && (() => {
+                  const hTrap = snapshot.tableTraps.stickyHoney;
+                  const hSuit = SUIT_META[hTrap.suit] || SUIT_META.hearts;
+                  return (
+                    <div
+                      title={`กับดักน้ำผึ้งสุดเหนียว (${hSuit.name}) วางโดย ${hTrap.casterName}`}
+                      className="pointer-events-none absolute -inset-2 z-20 rounded-[13px] overflow-visible"
+                    >
+                      <svg
+                        viewBox="0 0 100 44"
+                        preserveAspectRatio="none"
+                        className="honey-trap-drip w-full h-9 drop-shadow-[0_3px_6px_rgba(120,53,15,0.45)]"
+                      >
+                        <path
+                          d="M0 0 H100 V15 C91 15 90 36 82 36 C74 36 73 16 64 16 C55 16 54 41 46 41 C37 41 36 17 28 17 C20 17 19 32 12 32 C6 32 5 15 0 15 Z"
+                          fill={hSuit.color}
+                          fillOpacity="0.88"
+                        />
+                        <path
+                          d="M0 0 H100 V10 C90 10 88 24 82 24 C75 24 73 12 64 12 C56 12 53 28 46 28 C38 28 36 12 28 12 C21 12 18 22 12 22 C7 22 5 10 0 10 Z"
+                          fill="#FDE047"
+                          fillOpacity="0.65"
+                        />
+                      </svg>
+                      <div
+                        className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full border border-[#FEF08A] shadow-lg flex items-center gap-0.5 whitespace-nowrap"
+                        style={{ background: `linear-gradient(135deg, #D97706, ${hSuit.color})` }}
+                      >
+                        <span className="text-[10px] leading-none">🍯</span>
+                        <BerryIcon suit={hTrap.suit} size={13} className="drop-shadow-sm" />
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองจั่ว */}
+                {snapshot?.tableTraps?.acidDeck && (
+                  <div
+                    title={`กับดักน้ำยากรดบนกองจั่ว วางโดย ${snapshot.tableTraps.acidDeck.casterName}`}
+                    className="pointer-events-none absolute -inset-2 z-20 rounded-[13px] border-2 border-[#A3E635]"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 50% 62%, rgba(163, 230, 53, 0.56) 0%, rgba(22, 163, 74, 0.35) 58%, transparent 100%)',
+                      boxShadow: '0 0 18px rgba(132, 204, 22, 0.85), inset 0 0 14px rgba(190, 242, 100, 0.7)'
+                    }}
+                  >
+                    <span className="acid-bubble-dot absolute bottom-3 left-2.5 w-2.5 h-2.5 rounded-full bg-[#D9F99D] border border-white/80" />
+                    <span className="acid-bubble-dot absolute bottom-5 right-3 w-2 h-2 rounded-full bg-[#BEF264] border border-white/80" style={{ animationDelay: '0.45s' }} />
+                    <span className="acid-bubble-dot absolute bottom-2 left-1/2 w-2 h-2 rounded-full bg-[#84CC16] border border-white/80" style={{ animationDelay: '0.9s' }} />
+                    <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-[#14532D]/95 border border-[#BEF264] text-[#ECFCCB] text-[9px] font-black whitespace-nowrap shadow-md">
+                      🧪 กรด!
+                    </div>
+                  </div>
+                )}
               </div>
             </Css3DPrism>
 
@@ -720,6 +776,25 @@ export default function TableStage3D({
               }
             >
               <div data-vfx-anchor="discard" className="relative w-full h-full rounded-[14px]">
+                {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองทิ้ง */}
+                {snapshot?.tableTraps?.acidDiscard && (
+                  <div
+                    title={`กับดักน้ำยากรดบนกองทิ้ง วางโดย ${snapshot.tableTraps.acidDiscard.casterName}`}
+                    className="pointer-events-none absolute -inset-1 z-30 rounded-[14px] border-2 border-[#A3E635]"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 50% 60%, rgba(163, 230, 53, 0.52) 0%, rgba(16, 185, 129, 0.34) 58%, transparent 100%)',
+                      boxShadow: '0 0 18px rgba(132, 204, 22, 0.85), inset 0 0 14px rgba(190, 242, 100, 0.65)'
+                    }}
+                  >
+                    <span className="acid-bubble-dot absolute bottom-3 left-3 w-2.5 h-2.5 rounded-full bg-[#D9F99D] border border-white/80" />
+                    <span className="acid-bubble-dot absolute bottom-5 right-3.5 w-2 h-2 rounded-full bg-[#BEF264] border border-white/80" style={{ animationDelay: '0.5s' }} />
+                    <span className="acid-bubble-dot absolute bottom-2 left-1/2 w-2 h-2 rounded-full bg-[#84CC16] border border-white/80" style={{ animationDelay: '0.95s' }} />
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-[#064E3B]/95 border border-[#BEF264] text-[#ECFCCB] text-[9px] font-black whitespace-nowrap shadow-md">
+                      🧪 กรด!
+                    </div>
+                  </div>
+                )}
                 {/* ลำแสงประกอบการ์ดตรงองศา 3D Isometric ของแท่นการ์ดทิ้ง */}
                 {discardTop && discardSuit && snapshot?.lastAction?.type === 'discard' && (
                   <CardLightAssembly
@@ -922,23 +997,77 @@ export default function TableStage3D({
                   style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 54 : 58}px)` }}
                 >
                   <div className="billboard-upright flex flex-col items-center">
-                    {isPeekTarget && (
-                      <button
-                        type="button"
-                        disabled={runeBusy}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          playCeramicTap();
-                          onSelectPeekTarget?.(seat.seatIndex);
-                        }}
-                        title={`ส่องการ์ดในมือ ${seat.name} (2 ใบ นาน 5 วิ)`}
-                        className="peek-head-float pointer-events-auto mb-1.5 px-2.5 py-1 rounded-full liquid-glass-dark border border-[#7DD3FC] text-[#E0F2FE] shadow-[0_0_22px_rgba(56,189,248,0.75)] flex items-center gap-1 text-[10px] sm:text-xs font-extrabold cursor-pointer hover:scale-110 active:scale-95 transition-transform disabled:opacity-50"
-                      >
-                        <RuneIcon type="astral_peek" size={16} className="shrink-0" />
-                        <Eye className="w-3.5 h-3.5 text-[#7DD3FC] shrink-0" />
-                        <span className="whitespace-nowrap">ส่องมือ</span>
-                      </button>
-                    )}
+                    {isPeekTarget && (() => {
+                      const isOwlPeek = peekSession?.mode === 'news_owl';
+                      return (
+                        <button
+                          type="button"
+                          disabled={runeBusy}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            playCeramicTap();
+                            onSelectPeekTarget?.(seat.seatIndex);
+                          }}
+                          title={
+                            isOwlPeek
+                              ? `ส่งนกฮูกส่องการ์ดครบทุกใบในมือ ${seat.name} (6 วิ)`
+                              : `ส่องการ์ดในมือ ${seat.name} (2 ใบ นาน 5 วิ)`
+                          }
+                          className={`peek-head-float pointer-events-auto mb-1.5 px-2.5 py-1 rounded-full liquid-glass-dark border flex items-center gap-1 text-[10px] sm:text-xs font-extrabold cursor-pointer hover:scale-110 active:scale-95 transition-transform disabled:opacity-50 ${
+                            isOwlPeek
+                              ? 'border-[#FDE047] text-[#FEF08A] shadow-[0_0_22px_rgba(245,158,11,0.82)]'
+                              : 'border-[#7DD3FC] text-[#E0F2FE] shadow-[0_0_22px_rgba(56,189,248,0.75)]'
+                          }`}
+                        >
+                          <RuneIcon type={isOwlPeek ? 'news_owl' : 'astral_peek'} size={16} className="shrink-0" />
+                          {!isOwlPeek && <Eye className="w-3.5 h-3.5 text-[#7DD3FC] shrink-0" />}
+                          <span className="whitespace-nowrap">{isOwlPeek ? 'นกฮูกส่องหมดมือ' : 'ส่องมือ'}</span>
+                        </button>
+                      );
+                    })()}
+
+                    {/* สัญลักษณ์คำสาปจากรูนใหม่บนหัวตัวละคร */}
+                    {seat.occupied && snapshot?.playerCurses?.[seat.seatIndex] && (() => {
+                      const sc = snapshot.playerCurses[seat.seatIndex];
+                      return (
+                        <div className="mb-0.5 flex items-center justify-center gap-1 pointer-events-none">
+                          {sc.infernoChili && (
+                            <span
+                              title="ติดคำสาปพริกปีศาจเผาปาก (ทิ้งใน 5 วิ)"
+                              className={`px-1.5 py-0.5 rounded-full bg-[#DC2626]/95 border border-[#FEF08A] text-white text-[8.5px] font-black shadow-md whitespace-nowrap ${
+                                sc.infernoChili.stage === 'active' ? 'animate-bounce' : 'animate-pulse'
+                              }`}
+                            >
+                              🌶️ {sc.infernoChili.stage === 'active' ? '5วิ!' : 'พริกเผา'}
+                            </span>
+                          )}
+                          {sc.phantomBloom && (
+                            <span
+                              title="ติดคำสาปดอกไม้หลอนประสาท"
+                              className="px-1.5 py-0.5 rounded-full bg-[#6B21A8]/95 border border-[#F5D0FE] text-[#FDF4FF] text-[8.5px] font-black shadow-md animate-pulse whitespace-nowrap"
+                            >
+                              🥀 หลอน
+                            </span>
+                          )}
+                          {sc.mischiefTea && (
+                            <span
+                              title="ติดชาสมุนไพรปั่นป่วน (สับมือใหม่หลังทิ้ง)"
+                              className="px-1.5 py-0.5 rounded-full bg-[#065F46]/95 border border-[#6EE7B7] text-[#ECFDF5] text-[8.5px] font-black shadow-md whitespace-nowrap"
+                            >
+                              🍵 ชาปั่นป่วน
+                            </span>
+                          )}
+                          {sc.stickySuit && (
+                            <span
+                              title="ติดน้ำผึ้งเหนียวในมือ"
+                              className="px-1.5 py-0.5 rounded-full bg-[#D97706]/95 border border-[#FEF08A] text-[#FFFBEB] text-[8.5px] font-black shadow-md whitespace-nowrap"
+                            >
+                              🍯 เหนียว
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {(isActiveTurn || isDuelingSeat) && <ActiveTurnHeadMotes theme={seat.theme} />}
 

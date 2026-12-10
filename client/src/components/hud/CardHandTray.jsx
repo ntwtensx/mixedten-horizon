@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -67,6 +68,52 @@ export default function CardHandTray({
   const canTakeDiscard = Boolean(privateHand?.canTakeDiscard);
   const canDiscard = Boolean(privateHand?.canDiscard);
   const canKnock = Boolean(privateHand?.canKnock);
+  const activeChiliDeadline = privateHand?.activeChiliDeadline || null;
+  const isPhantomBloomActive = Boolean(privateHand?.phantomBloomActive && isMyTurn && canDiscard);
+  const hasMischiefTea = Boolean(privateHand?.hasMischiefTea);
+  const stickyCount = rawCards.filter((c) => c?.sticky).length;
+
+  const [chiliRemainingMs, setChiliRemainingMs] = useState(0);
+  const [phantomOrder, setPhantomOrder] = useState([]);
+
+  // นับถอยหลัง 🌶️ พริกปีศาจเผาปาก 5 วินาทีแบบเรียลไทม์
+  useEffect(() => {
+    if (!activeChiliDeadline || !isMyTurn || !canDiscard) {
+      setChiliRemainingMs(0);
+      return undefined;
+    }
+    const tick = () => {
+      setChiliRemainingMs(Math.max(0, activeChiliDeadline - Date.now()));
+    };
+    tick();
+    const id = setInterval(tick, 50);
+    return () => clearInterval(id);
+  }, [activeChiliDeadline, isMyTurn, canDiscard]);
+
+  // 🥀 ดอกไม้หลอนประสาท: สุ่มสลับตำแหน่งการ์ดวิ่งไปมาทั้งเทิร์นทุก 620ms จนกว่าจะกดทิ้งโดน 1 ใบ
+  useEffect(() => {
+    if (!isPhantomBloomActive || rawCards.length < 2) {
+      setPhantomOrder([]);
+      return undefined;
+    }
+    const shuffleIds = (ids) => {
+      const next = [...ids];
+      for (let i = next.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [next[i], next[j]] = [next[j], next[i]];
+      }
+      return next;
+    };
+    setPhantomOrder(shuffleIds(rawCards.map((c) => c.id)));
+    const id = setInterval(() => {
+      setPhantomOrder((prev) => {
+        const currentIds = rawCards.map((c) => c.id);
+        const base = prev.length === currentIds.length ? prev : currentIds;
+        return shuffleIds(base);
+      });
+    }, 620);
+    return () => clearInterval(id);
+  }, [isPhantomBloomActive, rawCards]);
 
   const discardTop = snapshot?.discardTop || null;
   const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
@@ -80,10 +127,20 @@ export default function CardHandTray({
     }
   }, [rawCards, selectedCardId]);
 
-  const displayCards = useMemo(
+  const baseDisplayCards = useMemo(
     () => (autoSorted ? sortCardsByPairs(rawCards) : rawCards),
     [rawCards, autoSorted]
   );
+
+  const displayCards = useMemo(() => {
+    if (!isPhantomBloomActive || phantomOrder.length === 0) return baseDisplayCards;
+    const byId = new Map(baseDisplayCards.map((c) => [c.id, c]));
+    const ordered = phantomOrder.map((id) => byId.get(id)).filter(Boolean);
+    for (const c of baseDisplayCards) {
+      if (!ordered.some((o) => o.id === c.id)) ordered.push(c);
+    }
+    return ordered;
+  }, [baseDisplayCards, isPhantomBloomActive, phantomOrder]);
 
   const analysis = useMemo(() => analyzeHandPairs(displayCards), [displayCards]);
 
@@ -171,6 +228,13 @@ export default function CardHandTray({
   const handleCardTap = (card) => {
     if (Date.now() - lastDragEndAtRef.current < 180) return;
 
+    // 🥀 ดอกไม้หลอนประสาท: การ์ดคว่ำและวิ่งสลับไปมา กดโดนใบไหนให้ส่งทิ้งทันทีเพื่อคลายคำสาป
+    if (isPhantomBloomActive && canDiscard && !busy) {
+      playCeramicTap();
+      triggerDiscardWithRect(card);
+      return;
+    }
+
     // นอกช่วงทิ้งการ์ด: กดแตะยกการ์ดขึ้นมาดูเหนือใบอื่นได้ตลอด (แตะซ้ำเพื่อวางลง)
     if (!canDiscard || busy) {
       playCeramicTap();
@@ -209,7 +273,56 @@ export default function CardHandTray({
       style={{ bottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}
     >
       {/* ป้ายคำชี้แจงเหนือการ์ดในมือ */}
+      {/* ขอบจอลุกไฟสีแดงส้มทั่วหน้าจอเมื่อโดน 🌶️ พริกปีศาจเผาปาก */}
+      {chiliRemainingMs > 0 && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className={`chili-screen-vignette fixed inset-0 z-[55] pointer-events-none ${
+              chiliRemainingMs <= 2000 ? 'chili-screen-urgent' : ''
+            }`}
+          />,
+          document.body
+        )}
+
       <div className="pointer-events-auto relative z-30 mb-1 w-full max-w-[760px] flex flex-col items-center gap-1">
+        {/* แถบนับถอยหลัง 🌶️ พริกปีศาจเผาปาก 5 วิ */}
+        {chiliRemainingMs > 0 && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.88 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className={`px-4 py-1.5 rounded-full bg-gradient-to-r from-[#DC2626] via-[#EA580C] to-[#DC2626] border-2 border-[#FEF08A] text-white shadow-[0_0_24px_rgba(239,68,68,0.85)] flex items-center gap-2 ${
+              chiliRemainingMs <= 2000 ? 'chili-shake-urgent' : ''
+            }`}
+          >
+            <span className="text-base leading-none">🌶️</span>
+            <span className="text-xs sm:text-sm font-black tracking-tight whitespace-nowrap">
+              พริกเผาปาก! รีบทิ้งใน {(chiliRemainingMs / 1000).toFixed(1)} วิ
+            </span>
+            <div className="w-16 sm:w-20 h-2 rounded-full bg-black/35 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#FEF08A] to-[#FFFFFF] transition-all duration-75"
+                style={{ width: `${Math.min(100, (chiliRemainingMs / 5000) * 100)}%` }}
+              />
+            </div>
+          </motion.div>
+        )}
+
+        {/* แถบเตือน 🥀 ดอกไม้หลอนประสาท */}
+        {isPhantomBloomActive && (
+          <div className="px-3.5 py-1 rounded-full bg-gradient-to-r from-[#581C87]/95 via-[#9D174D]/95 to-[#581C87]/95 border border-[#F5D0FE] text-[#FDF4FF] text-[11px] sm:text-xs font-extrabold shadow-lg flex items-center gap-1.5">
+            <span>🥀</span>
+            <span>ดอกไม้หลอนประสาท! คลิกจับการ์ดที่วิ่งอยู่ 1 ใบเพื่อทิ้งและคลายคำสาป</span>
+          </div>
+        )}
+
+        {/* แถบเตือน 🍵 ชาสมุนไพรปั่นป่วน */}
+        {hasMischiefTea && isMyTurn && (
+          <div className="px-3 py-0.5 rounded-full bg-[#065F46]/92 border border-[#6EE7B7] text-[#ECFDF5] text-[10px] sm:text-[11px] font-extrabold shadow flex items-center gap-1">
+            <span>🍵</span>
+            <span>ติดชาปั่นป่วน • ทันทีที่ทิ้งการ์ด มือทั้ง 5 ใบจะถูกสับจั่วใหม่ยกชุด!</span>
+          </div>
+        )}
         {isMyTurn ? (
           canDrawDeck || canTakeDiscard ? (
             <motion.div
@@ -393,7 +506,7 @@ export default function CardHandTray({
                   ? SUIT_META[activeStormVisual.suit] || suit
                   : suit;
 
-                const hidePairAura = isBurningThisCard || isStormLifting || isStormOrbiting;
+                const hidePairAura = isBurningThisCard || isStormLifting || isStormOrbiting || isPhantomBloomActive;
                 const pairInfo = !hidePairAura
                   ? analysis.cardPairDetails[card.id] || null
                   : null;
@@ -411,7 +524,7 @@ export default function CardHandTray({
                 const needRank = getNeededRankLabel(renderedCard.rank);
 
                 const isLockedByVfx =
-                  isBurningThisCard || isStormLifting || isStormOrbiting || isGoldenWild;
+                  isBurningThisCard || isStormLifting || isStormOrbiting || (isGoldenWild && !isPhantomBloomActive);
 
                 const mid = (displayCards.length - 1) / 2;
                 const distFromMid = idx - mid;
@@ -694,6 +807,49 @@ export default function CardHandTray({
                       </>
                     )}
 
+                    {/* 🍯 คราบน้ำผึ้งสุดเหนียวไหลเยิ้มเกาะการ์ด */}
+                    {card?.sticky && !isPhantomBloomActive && (
+                      <>
+                        <span
+                          title={`การ์ดติดน้ำผึ้งเหนียว (${stickyCount} ใบ) — ทิ้งใบนี้จะรวบทิ้งทั้ง ${stickyCount} ใบแล้วจั่วชดเชย ${Math.max(0, stickyCount - 1)} ใบ`}
+                          className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] border border-[#FEF3C7] text-[#FFFBEB] text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
+                        >
+                          🍯 เหนียว{stickyCount > 1 ? `×${stickyCount}` : ''}
+                        </span>
+                        <div
+                          aria-hidden="true"
+                          className="sticky-honey-card-glaze pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px] overflow-hidden"
+                        >
+                          <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="w-full h-7 sm:h-9 opacity-90">
+                            <path
+                              d="M0 0 H100 V11 C92 11 91 25 84 25 C77 25 76 12 68 12 C60 12 58 29 50 29 C42 29 40 13 32 13 C24 13 22 24 15 24 C8 24 7 12 0 12 Z"
+                              fill="rgba(245, 158, 11, 0.78)"
+                            />
+                            <path
+                              d="M0 0 H100 V7 C90 8 88 18 84 18 C79 18 77 9 68 9 C59 9 56 21 50 21 C44 21 41 10 32 10 C23 10 20 17 15 17 C10 17 8 9 0 9 Z"
+                              fill="rgba(254, 240, 138, 0.52)"
+                            />
+                          </svg>
+                        </div>
+                      </>
+                    )}
+
+                    {/* 🥀 หลังการ์ดดอกไม้หลอนประสาท (พลิกคว่ำปิดหน้าการ์ดทั้งหมดขณะวิ่งสลับ) */}
+                    {isPhantomBloomActive && (
+                      <div
+                        aria-hidden="true"
+                        className="phantom-bloom-card-back pointer-events-none absolute inset-0 z-[35] rounded-[14px] sm:rounded-[20px] border-2 border-[#F5D0FE] p-2 flex flex-col items-center justify-center gap-1.5 shadow-2xl overflow-hidden"
+                      >
+                        <div className="absolute inset-1.5 rounded-[10px] sm:rounded-[15px] border border-dashed border-[#E879F9]/55" />
+                        <span className="text-2xl sm:text-4xl drop-shadow-[0_0_12px_rgba(244,114,182,0.9)] animate-pulse">
+                          🥀
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-black/45 border border-[#F5D0FE]/60 text-[9px] sm:text-[10px] font-black text-[#FDF4FF] whitespace-nowrap">
+                          แตะทิ้งทันที
+                        </span>
+                      </div>
+                    )}
+
                     {card?.veilProtected && (
                       <span
                         title="เกราะม่านเงา (นางฟ้าแบล็กเบอร์รี) กันถูกดูด/สลับ/ส่อง 1 รอบเทิร์น"
@@ -909,7 +1065,7 @@ export default function CardHandTray({
 
                           {(isDragging || isSelected) && canDiscard && !isLockedByVfx && (
                             <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FFFDF9] text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40">
-                              {isDragging ? 'ปล่อยเพื่อสลายทิ้ง ↑' : 'ปัดขึ้น / แตะทิ้ง'}
+                              {card?.sticky && stickyCount > 1 ? `ทิ้งรวบ ${stickyCount} ใบ • จั่วคืน ${stickyCount - 1} ↑` : isDragging ? 'ปล่อยเพื่อสลายทิ้ง ↑' : 'ปัดขึ้น / แตะทิ้ง'}
                             </div>
                           )}
 
@@ -1004,7 +1160,7 @@ export default function CardHandTray({
                     : 'bg-[#DCF5F0] text-[#1F7F73]'
                 }`}
               >
-                จับคู่ {analysis.pairCount}/3
+                {isPhantomBloomActive ? '🥀 หลอนประสาท' : `จับคู่ ${analysis.pairCount}/3`}
               </span>
             </div>
           </div>

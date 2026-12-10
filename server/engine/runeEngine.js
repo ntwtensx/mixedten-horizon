@@ -1,4 +1,9 @@
-import { reinsertCardsPreservingSpecialSpacing } from './deckShuffler.js';
+import { randomInt } from 'node:crypto';
+import {
+  reinsertCardsPreservingSpecialSpacing,
+  isDeckSpecialEventCard,
+  cryptoShuffle
+} from './deckShuffler.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
@@ -14,10 +19,18 @@ import {
   isTableActionBlocked
 } from './eventDirector.js';
 
+const BERRY_SUIT_NAMES = {
+  hearts: 'สตรอเบอร์รี่',
+  diamonds: 'ราสเบอร์รี่',
+  clubs: 'บลูเบอร์รี่',
+  spades: 'แบล็กเบอร์รี่'
+};
+
 export const RUNE_CATALOG = {
   carousel: {
     type: 'carousel',
     tier: EVENT_TIERS.TIER_3_ARMED_RUNE,
+    rarity: 'rare',
     name: 'วงเวียนสลับการ์ด',
     subtitle: 'Arcane Carousel',
     icon: '🌀',
@@ -29,6 +42,7 @@ export const RUNE_CATALOG = {
   astral_peek: {
     type: 'astral_peek',
     tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'common',
     name: 'เนตรคริสตัลส่องมือ',
     subtitle: 'Astral Peek',
     icon: '👁️',
@@ -40,6 +54,7 @@ export const RUNE_CATALOG = {
   black_hole: {
     type: 'black_hole',
     tier: EVENT_TIERS.TIER_3_ARMED_RUNE,
+    rarity: 'epic',
     name: 'หลุมดำดูดการ์ด',
     subtitle: 'Arcane Black Hole',
     icon: '🕳️',
@@ -47,14 +62,96 @@ export const RUNE_CATALOG = {
     colorA: '#6C3CE9',
     colorB: '#D946EF',
     description: 'ทุกคนโยนการ์ด 1 ใบเข้าหลุมดำ (ห้ามโยนเบอร์รี่ทองคำ) ยำรวมกับกองจั่วแล้วยิงการ์ดใหม่คืน'
+  },
+  sticky_honey: {
+    type: 'sticky_honey',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'common',
+    name: 'น้ำผึ้งสุดเหนียว',
+    subtitle: 'Sticky Honey Trap',
+    icon: '🍯',
+    pausesDraw: false,
+    needsTarget: 'berry_suit',
+    colorA: '#F59E0B',
+    colorB: '#D97706',
+    description: 'เลือกเบอร์รี 1 ชนิดวางกับดักบนกองจั่ว ใครจั่วโดนจะติดเหนียวทั้งชนิด ทิ้งทีเดียวรวบทั้งก้อนและจั่วทดแทน'
+  },
+  inferno_chili: {
+    type: 'inferno_chili',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'common',
+    name: 'พริกปีศาจเผาปาก',
+    subtitle: 'Inferno Chili Potion',
+    icon: '🌶️',
+    pausesDraw: false,
+    colorA: '#EF4444',
+    colorB: '#F97316',
+    description: 'วางยาเผ็ดใส่คนถัดไป หลังจั่วต้องทิ้งใน 5 วิ! หากไม่ทันระบบสุ่มทิ้ง 2 ใบแล้วจั่วคืน 1 ใบจบเทิร์นทันที'
+  },
+  phantom_bloom: {
+    type: 'phantom_bloom',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'rare',
+    name: 'ดอกไม้หลอนประสาท',
+    subtitle: 'Phantom Bloom',
+    icon: '🥀',
+    pausesDraw: false,
+    colorA: '#9333EA',
+    colorB: '#BE123C',
+    description: 'วางคำสาปใส่คนถัดไป หลังจั่วการ์ดทั้งมือจะพลิกคว่ำและวิ่งสลับไปมาจนกว่าจะกดทิ้งโดน 1 ใบ'
+  },
+  acidic_brew: {
+    type: 'acidic_brew',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'rare',
+    name: 'น้ำยากรดกัดกร่อน',
+    subtitle: 'Acidic Brew Spill',
+    icon: '🧪',
+    pausesDraw: false,
+    needsTarget: 'pile',
+    colorA: '#84CC16',
+    colorB: '#10B981',
+    description: 'วางกรดบนกองจั่วหรือกองทิ้ง (1 ครั้ง) ใครหยิบจากกองนั้นจะถูกกรดละลายการ์ดสุ่มอีก 1 ใบและจบเทิร์นทันที'
+  },
+  mischief_tea: {
+    type: 'mischief_tea',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'epic',
+    name: 'ชาสมุนไพรปั่นป่วน',
+    subtitle: 'Mischief Laxative',
+    icon: '🍵',
+    pausesDraw: false,
+    colorA: '#10B981',
+    colorB: '#0D9488',
+    description: 'วางยาออกฤทธิ์ช้าใส่คนถัดไป ทันทีที่เขาทิ้งการ์ดจบเทิร์น มือทั้ง 5 ใบจะถูกสับคืนกองและจั่วใหม่ยกชุด!'
+  },
+  news_owl: {
+    type: 'news_owl',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'epic',
+    name: 'นกฮูกบอกข่าว',
+    subtitle: 'News Owl',
+    icon: '🦉',
+    pausesDraw: false,
+    colorA: '#F59E0B',
+    colorB: '#3B82F6',
+    description: 'ส่งนกฮูกส่องมือเพื่อน 1 คน เผยการ์ดในมือเป้าหมายครบทุกใบ นาน 6 วิ แบบลับเฉพาะคุณ'
   }
 };
 
 let runeAsyncNotifier = null;
 let runePhaseTimer = null;
+let chiliTimeoutTimer = null;
 
 export function registerRuneNotifier(fn) {
   runeAsyncNotifier = fn;
+}
+
+export function clearChiliTimer() {
+  if (chiliTimeoutTimer) {
+    clearTimeout(chiliTimeoutTimer);
+    chiliTimeoutTimer = null;
+  }
 }
 
 export function clearRuneTimers() {
@@ -62,10 +159,14 @@ export function clearRuneTimers() {
     clearTimeout(runePhaseTimer);
     runePhaseTimer = null;
   }
+  clearChiliTimer();
 }
 
 function scheduleRuneTimer(ms, taskName, fn) {
-  clearRuneTimers();
+  if (runePhaseTimer) {
+    clearTimeout(runePhaseTimer);
+    runePhaseTimer = null;
+  }
   runePhaseTimer = setTimeout(() => {
     runePhaseTimer = null;
     gameActionQueue.enqueue(taskName, fn).catch((err) => {
@@ -78,17 +179,22 @@ function makeRuneId(prefix = 'rune') {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function shuffleLocal(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+function isGoldenWild(card) {
+  return Boolean(
+    card && (card.type === 'golden_wild' || card.rank === 'WILD' || card.suit === 'golden')
+  );
 }
 
-function isGoldenWild(card) {
-  return Boolean(card && (card.type === 'golden_wild' || card.rank === 'WILD' || card.suit === 'golden'));
+function isBlackCat(card) {
+  return Boolean(card && card.type === 'black_cat');
+}
+
+function stripTransientCardFlags(card) {
+  if (!card) return card;
+  const clean = { id: card.id, rank: card.rank, suit: card.suit };
+  if (card.type) clean.type = card.type;
+  if (card.name) clean.name = card.name;
+  return clean;
 }
 
 function syncGoldenFlags() {
@@ -103,12 +209,29 @@ function syncGoldenFlags() {
   }
 }
 
+function getNextOccupiedSeatIndexLocal(currentSeatIndex) {
+  const room = memoryStore.room;
+  for (let offset = 1; offset <= room.seats.length; offset += 1) {
+    const idx = (currentSeatIndex + offset) % room.seats.length;
+    const s = room.seats[idx];
+    if (s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0) {
+      return idx;
+    }
+  }
+  return currentSeatIndex;
+}
+
 export function ensureRuneStore() {
   const room = memoryStore.room;
   if (!room.runesByPlayer) room.runesByPlayer = {};
   if (!Array.isArray(room.pendingTier4Runes)) room.pendingTier4Runes = [];
   if (room.activeRuneEvent === undefined) room.activeRuneEvent = null;
   if (!room.privatePeekByPlayer) room.privatePeekByPlayer = {};
+  if (!room.runeCooldownByPlayer) room.runeCooldownByPlayer = {};
+  if (!room.tableTraps) {
+    room.tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null };
+  }
+  if (!room.cursesByPlayer) room.cursesByPlayer = {};
   return room;
 }
 
@@ -119,12 +242,20 @@ export function resetAllRuneState() {
   room.pendingTier4Runes = [];
   room.activeRuneEvent = null;
   room.privatePeekByPlayer = {};
+  room.runeCooldownByPlayer = {};
+  room.tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null };
+  room.cursesByPlayer = {};
 }
 
 export function clearPlayerRuneState(playerId) {
   const room = ensureRuneStore();
   delete room.runesByPlayer[playerId];
   delete room.privatePeekByPlayer[playerId];
+  delete room.runeCooldownByPlayer[playerId];
+  if (room.cursesByPlayer?.[playerId]?.infernoChili) {
+    clearChiliTimer();
+  }
+  delete room.cursesByPlayer[playerId];
   room.pendingTier4Runes = room.pendingTier4Runes.filter((r) => r.playerId !== playerId);
   clearPlayerFromEventDirector(playerId);
 
@@ -153,7 +284,10 @@ export function clearPlayerRuneState(playerId) {
 
     const allRemainingPicked = ev.participants.every((p) => Boolean(ev.picks[p.playerId]));
     if (allRemainingPicked) {
-      clearRuneTimers();
+      if (runePhaseTimer) {
+        clearTimeout(runePhaseTimer);
+        runePhaseTimer = null;
+      }
       scheduleRuneTimer(40, 'rune:resolve_after_vacate', async () => {
         await resolveActiveRuneEvent();
       });
@@ -164,6 +298,96 @@ export function clearPlayerRuneState(playerId) {
 export function hasBlockingRuneEvent() {
   const room = ensureRuneStore();
   return Boolean(room.activeRuneEvent);
+}
+
+export function getPublicTableTraps() {
+  const room = ensureRuneStore();
+  const t = room.tableTraps || {};
+  return {
+    stickyHoney: t.stickyHoney
+      ? {
+          id: t.stickyHoney.id,
+          suit: t.stickyHoney.suit,
+          suitName: BERRY_SUIT_NAMES[t.stickyHoney.suit] || t.stickyHoney.suit,
+          casterName: t.stickyHoney.casterName,
+          createdAt: t.stickyHoney.createdAt
+        }
+      : null,
+    acidDeck: t.acidDeck
+      ? {
+          id: t.acidDeck.id,
+          pile: 'deck',
+          casterName: t.acidDeck.casterName,
+          createdAt: t.acidDeck.createdAt
+        }
+      : null,
+    acidDiscard: t.acidDiscard
+      ? {
+          id: t.acidDiscard.id,
+          pile: 'discard',
+          casterName: t.acidDiscard.casterName,
+          createdAt: t.acidDiscard.createdAt
+        }
+      : null
+  };
+}
+
+export function getPublicPlayerCurses() {
+  const room = ensureRuneStore();
+  const out = {};
+  for (const seat of room.seats || []) {
+    if (!seat.occupied || !seat.playerId) continue;
+    const c = room.cursesByPlayer?.[seat.playerId];
+    const hand = room.hands?.[seat.playerId] || [];
+    const stickyCard = hand.find((card) => card?.sticky);
+    const hasAny =
+      Boolean(c?.infernoChili) ||
+      Boolean(c?.phantomBloom) ||
+      Boolean(c?.mischiefTea) ||
+      Boolean(stickyCard);
+    if (!hasAny) continue;
+
+    out[seat.seatIndex] = {
+      infernoChili: c?.infernoChili
+        ? {
+            id: c.infernoChili.id,
+            stage: c.infernoChili.stage,
+            deadlineAt: c.infernoChili.deadlineAt || null,
+            durationMs: c.infernoChili.durationMs || 5000
+          }
+        : null,
+      phantomBloom: c?.phantomBloom
+        ? {
+            id: c.phantomBloom.id,
+            stage: c.phantomBloom.stage
+          }
+        : null,
+      mischiefTea: c?.mischiefTea
+        ? {
+            id: c.mischiefTea.id,
+            stage: c.mischiefTea.stage
+          }
+        : null,
+      stickySuit: stickyCard?.stickySuit || null
+    };
+  }
+  return out;
+}
+
+export function getPrivateCurseSummary(playerId) {
+  const room = ensureRuneStore();
+  const c = room.cursesByPlayer?.[playerId] || {};
+  const hand = room.hands?.[playerId] || [];
+  const stickyCard = hand.find((card) => card?.sticky);
+  return {
+    activeChiliDeadline:
+      c.infernoChili?.stage === 'active' ? c.infernoChili.deadlineAt || null : null,
+    hasPendingChili: Boolean(c.infernoChili),
+    phantomBloomActive: c.phantomBloom?.stage === 'active',
+    hasPendingPhantomBloom: Boolean(c.phantomBloom),
+    hasMischiefTea: Boolean(c.mischiefTea),
+    stickySuit: stickyCard?.stickySuit || null
+  };
 }
 
 export function getPublicRuneEventState() {
@@ -224,6 +448,7 @@ export function getPrivateRuneState(playerId) {
         tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
         name: RUNE_CATALOG[r.type]?.name || r.type,
         icon: RUNE_CATALOG[r.type]?.icon || '✨',
+        options: r.options || null,
         armedAt: r.armedAt
       });
     }
@@ -246,6 +471,55 @@ export function getPrivateRuneState(playerId) {
   };
 }
 
+/**
+ * สุ่มชนิดรูนตามน้ำหนักความหายาก และกันไม่ให้ซ้ำกับรูนที่มีอยู่แล้วในกระเป๋าหรือที่กำลังรอใช้ 100%
+ */
+export function pickWeightedUniqueRuneType(playerId) {
+  const room = ensureRuneStore();
+  const bag = room.runesByPlayer[playerId] || [];
+  const ownedTypes = new Set(bag.map((r) => r?.type).filter(Boolean));
+
+  const tier3Armed = getArmedTier3Rune();
+  if (tier3Armed && tier3Armed.playerId === playerId) {
+    ownedTypes.add(tier3Armed.type);
+  }
+  for (const r of room.pendingTier4Runes || []) {
+    if (r.playerId === playerId) ownedTypes.add(r.type);
+  }
+
+  const allTypes = GAME_CONFIG.RUNES?.TYPES || Object.keys(RUNE_CATALOG);
+  const weights = GAME_CONFIG.RUNES?.RARITY_WEIGHTS || {};
+  const candidates = allTypes.filter((t) => RUNE_CATALOG[t] && !ownedTypes.has(t));
+  if (candidates.length === 0) return null;
+
+  const totalWeight = candidates.reduce((sum, t) => sum + Math.max(1, Number(weights[t]) || 10), 0);
+  let roll = randomInt(0, totalWeight);
+  for (const t of candidates) {
+    roll -= Math.max(1, Number(weights[t]) || 10);
+    if (roll < 0) return t;
+  }
+  return candidates[0];
+}
+
+function buildRuneItem(pickedType) {
+  const meta = RUNE_CATALOG[pickedType];
+  if (!meta) return null;
+  return {
+    id: makeRuneId(pickedType),
+    type: pickedType,
+    tier: meta.tier,
+    rarity: meta.rarity || 'common',
+    name: meta.name,
+    subtitle: meta.subtitle,
+    icon: meta.icon,
+    pausesDraw: meta.pausesDraw,
+    needsTarget: meta.needsTarget || null,
+    colorA: meta.colorA,
+    colorB: meta.colorB,
+    description: meta.description,
+    acquiredAt: Date.now()
+  };
+}
 
 export function grantBonusRuneToPlayer(playerId) {
   if (!playerId) return null;
@@ -254,24 +528,10 @@ export function grantBonusRuneToPlayer(playerId) {
   const bag = room.runesByPlayer[playerId] || [];
   if (bag.length >= maxSlots) return null;
 
-  const types = GAME_CONFIG.RUNES?.TYPES || ['carousel', 'astral_peek', 'black_hole'];
-  const pickedType = types[Math.floor(Math.random() * types.length)];
-  const meta = RUNE_CATALOG[pickedType];
-  if (!meta) return null;
-
-  const runeItem = {
-    id: `rune_${pickedType}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    type: pickedType,
-    tier: meta.tier,
-    name: meta.name,
-    subtitle: meta.subtitle,
-    icon: meta.icon,
-    pausesDraw: meta.pausesDraw,
-    colorA: meta.colorA,
-    colorB: meta.colorB,
-    description: meta.description,
-    acquiredAt: Date.now()
-  };
+  const pickedType = pickWeightedUniqueRuneType(playerId);
+  if (!pickedType) return null;
+  const runeItem = buildRuneItem(pickedType);
+  if (!runeItem) return null;
 
   bag.push(runeItem);
   room.runesByPlayer[playerId] = bag;
@@ -279,37 +539,40 @@ export function grantBonusRuneToPlayer(playerId) {
 }
 
 export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
-  if (!playerId || !drawnCard || (drawnCard.type === 'rainbow_burn' || drawnCard.type === 'berry_witch' || drawnCard.type === 'berry_fairy')) return null;
+  if (
+    !playerId ||
+    !drawnCard ||
+    drawnCard.type === 'rainbow_burn' ||
+    drawnCard.type === 'berry_witch' ||
+    drawnCard.type === 'berry_fairy' ||
+    drawnCard.type === 'black_cat'
+  ) {
+    return null;
+  }
 
   const room = ensureRuneStore();
   const maxSlots = GAME_CONFIG.RUNES?.MAX_SLOTS ?? 3;
   const bag = room.runesByPlayer[playerId] || [];
   if (bag.length >= maxSlots) return null;
 
-  const chance = GAME_CONFIG.RUNES?.DRAW_ATTACH_CHANCE ?? 0.38;
-  if (Math.random() > chance) return null;
+  // Cooldown ส่วนตัว 1 เทิร์นหลังเพิ่งได้รับรูน เพื่อไม่ให้รูนเฟ้อติดกันรัวๆ
+  const cd = Number(room.runeCooldownByPlayer[playerId] || 0);
+  if (cd > 0) {
+    room.runeCooldownByPlayer[playerId] = cd - 1;
+    return null;
+  }
 
-  const types = GAME_CONFIG.RUNES?.TYPES || ['carousel', 'astral_peek', 'black_hole'];
-  const pickedType = types[Math.floor(Math.random() * types.length)];
-  const meta = RUNE_CATALOG[pickedType];
-  if (!meta) return null;
+  const chance = GAME_CONFIG.RUNES?.DRAW_ATTACH_CHANCE ?? 0.22;
+  if (randomInt(0, 1000) >= Math.round(chance * 1000)) return null;
 
-  const runeItem = {
-    id: makeRuneId(pickedType),
-    type: pickedType,
-    tier: meta.tier,
-    name: meta.name,
-    subtitle: meta.subtitle,
-    icon: meta.icon,
-    pausesDraw: meta.pausesDraw,
-    colorA: meta.colorA,
-    colorB: meta.colorB,
-    description: meta.description,
-    acquiredAt: Date.now()
-  };
+  const pickedType = pickWeightedUniqueRuneType(playerId);
+  if (!pickedType) return null;
+  const runeItem = buildRuneItem(pickedType);
+  if (!runeItem) return null;
 
   bag.push(runeItem);
   room.runesByPlayer[playerId] = bag;
+  room.runeCooldownByPlayer[playerId] = GAME_CONFIG.RUNES?.DRAW_COOLDOWN_TURNS ?? 1;
 
   return {
     cardId: drawnCard.id,
@@ -318,11 +581,9 @@ export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
 }
 
 /**
- * ผู้เล่นกดใช้รูนจากกระเป๋า 3 ช่อง:
- * - Tier 3 (พักจั่ว): จองแท่นวงกลมด้านบน (จองได้ทีละ 1 คนทั่วทั้งโต๊ะ -> Broadcast วงกลมเรืองแสงลับ)
- * - Tier 4 (ไม่พักจั่ว): ตั้งคิวลับส่วนตัว ไม่กินช่องแท่นวงกลม และไม่แจ้งเตือนใคร
+ * ผู้เล่นกดใช้รูนจากกระเป๋า 3 ช่อง (รองรับ options สำหรับรูนที่ต้องเลือกเป้าหมาย เช่น suit / pile)
  */
-export function armPlayerRune(playerId, runeId) {
+export function armPlayerRune(playerId, runeId, options = {}) {
   const room = ensureRuneStore();
   if (room.status !== 'playing') {
     throw new Error('ใช้รูนอักขระได้เฉพาะตอนกำลังเล่นเท่านั้น');
@@ -341,7 +602,26 @@ export function armPlayerRune(playerId, runeId) {
 
   const targetRune = bag[idx];
   const meta = RUNE_CATALOG[targetRune.type];
-  const isTier3 = Boolean(meta?.pausesDraw);
+  if (!meta) {
+    throw new Error('ไม่รู้จักชนิดของรูนนี้');
+  }
+
+  const cleanOptions = {};
+  if (targetRune.type === 'sticky_honey') {
+    const suit = options?.suit;
+    if (!['hearts', 'diamonds', 'clubs', 'spades'].includes(suit)) {
+      throw new Error('กรุณาเลือกชนิดเบอร์รี่สำหรับวางกับดักน้ำผึ้ง');
+    }
+    cleanOptions.suit = suit;
+  } else if (targetRune.type === 'acidic_brew') {
+    const pile = options?.pile;
+    if (!['deck', 'discard'].includes(pile)) {
+      throw new Error('กรุณาเลือกวางน้ำยากรดบนกองจั่วหรือกองทิ้ง');
+    }
+    cleanOptions.pile = pile;
+  }
+
+  const isTier3 = Boolean(meta.pausesDraw);
 
   if (isTier3) {
     if (!canArmTier3Orb()) {
@@ -350,26 +630,31 @@ export function armPlayerRune(playerId, runeId) {
   } else {
     const alreadyHasTier4 = room.pendingTier4Runes.find((r) => r.playerId === playerId);
     if (alreadyHasTier4) {
-      throw new Error(`คุณตั้ง [${RUNE_CATALOG[alreadyHasTier4.type]?.name || 'รูนลับ'}] รอทำงานไว้แล้ว`);
+      throw new Error(
+        `คุณตั้ง [${RUNE_CATALOG[alreadyHasTier4.type]?.name || 'รูนลับ'}] รอทำงานไว้แล้ว`
+      );
     }
   }
 
   if (targetRune.armed) {
     throw new Error('รูนนี้กำลังรอทำงานอยู่แล้ว (กดซ้ำเพื่อยกเลิกได้)');
   }
+
   const rune = bag[idx];
   rune.armed = true;
   rune.armedAt = Date.now();
+  rune.options = Object.keys(cleanOptions).length > 0 ? cleanOptions : undefined;
   room.runesByPlayer[playerId] = bag;
 
   const queued = {
     id: rune.id,
     type: rune.type,
-    tier: meta?.tier || EVENT_TIERS.TIER_3_ARMED_RUNE,
+    tier: meta.tier || EVENT_TIERS.TIER_3_ARMED_RUNE,
     playerId,
     seatIndex: seat.seatIndex,
     playerName: seat.name,
     playerAvatar: seat.avatar,
+    options: cleanOptions,
     armedAt: Date.now()
   };
 
@@ -394,66 +679,609 @@ function getActivePlayingSeats() {
 }
 
 /**
- * ปลุก Tier 4 (เนตรคริสตัลส่องมือ) ทันทีหลังอีเวนต์หลักของเทิร์นจบลง (ไม่ว่าจบจาก Tier 1B / 2 / 1B+2 / 3)
- * - ไม่พักจั่ว และเป็นความลับเฉพาะผู้ร่าย
+ * ปลุก Tier 4 หลังจบเทิร์น/อีเวนต์หลัก (ไม่พักจั่ว):
+ * - astral_peek / news_owl: เปิดหน้าต่างเลือกเป้าหมายส่องมือ
+ * - sticky_honey / acidic_brew: วางกับดักบนกองจั่วหรือกองทิ้ง (เห็นทั้งโต๊ะ)
+ * - inferno_chili / phantom_bloom / mischief_tea: วางคำสาปใส่ผู้เล่นคนถัดไป (activeSeatIndex ปัจจุบัน)
  */
 export function activatePendingTier4Runes() {
   const room = ensureRuneStore();
   if (room.status !== 'playing' || isTableActionBlocked()) {
-    return [];
+    return { activatedPeeks: [], runeFxList: [], extraToasts: [] };
   }
-  if (room.pendingTier4Runes.length === 0) return [];
+  if (room.pendingTier4Runes.length === 0) {
+    return { activatedPeeks: [], runeFxList: [], extraToasts: [] };
+  }
 
   const activatedPeeks = [];
+  const runeFxList = [];
+  const extraToasts = [];
+
   const toRun = [...room.pendingTier4Runes];
   room.pendingTier4Runes = [];
   for (const item of toRun) {
     removeArmedRuneFromBag(item.playerId, item.id);
   }
 
-  for (const item of toRun) {
-    if (item.type !== 'astral_peek') continue;
-    const targets = getActivePlayingSeats()
-      .filter((s) => s.playerId !== item.playerId)
-      .map((s) => ({
-        playerId: s.playerId,
-        seatIndex: s.seatIndex,
-        name: s.name,
-        avatar: s.avatar,
-        avatarImage: s.avatarImage || '',
-        theme: s.theme,
-        cardCount: room.hands[s.playerId]?.length || 0
-      }));
+  const nextVictimSeat = room.seats[room.activeSeatIndex];
 
-    if (targets.length > 0) {
-      const session = {
-        id: makeRuneId('peek'),
-        stage: 'choosing_target',
-        targets,
-        targetSeatIndex: null,
-        targetName: null,
-        targetAvatar: null,
-        cards: [],
-        startedAt: Date.now(),
-        expiresAt: Date.now() + 25_000
+  for (const item of toRun) {
+    // 1) เนตรส่อง (2 ใบ) & นกฮูกบอกข่าว (ครบทุกใบ)
+    if (item.type === 'astral_peek' || item.type === 'news_owl') {
+      const targets = getActivePlayingSeats()
+        .filter((s) => s.playerId !== item.playerId)
+        .map((s) => ({
+          playerId: s.playerId,
+          seatIndex: s.seatIndex,
+          name: s.name,
+          avatar: s.avatar,
+          avatarImage: s.avatarImage || '',
+          theme: s.theme,
+          cardCount: room.hands[s.playerId]?.length || 0
+        }));
+
+      if (targets.length > 0) {
+        const session = {
+          id: makeRuneId(item.type === 'news_owl' ? 'owl' : 'peek'),
+          mode: item.type,
+          stage: 'choosing_target',
+          targets,
+          targetSeatIndex: null,
+          targetName: null,
+          targetAvatar: null,
+          cards: [],
+          startedAt: Date.now(),
+          expiresAt: Date.now() + 25_000
+        };
+        room.privatePeekByPlayer[item.playerId] = session;
+        activatedPeeks.push({ playerId: item.playerId, session });
+      }
+      continue;
+    }
+
+    // 2) กับดักน้ำผึ้งสุดเหนียวบนกองจั่ว
+    if (item.type === 'sticky_honey') {
+      const suit = item.options?.suit || 'hearts';
+      const suitName = BERRY_SUIT_NAMES[suit] || suit;
+      const trap = {
+        id: makeRuneId('honey'),
+        suit,
+        casterId: item.playerId,
+        casterName: item.playerName,
+        casterSeatIndex: item.seatIndex,
+        createdAt: Date.now()
       };
-      room.privatePeekByPlayer[item.playerId] = session;
-      activatedPeeks.push({ playerId: item.playerId, session });
+      room.tableTraps.stickyHoney = trap;
+      const msg = `🍯 ${item.playerName} ราดน้ำผึ้งสุดเหนียว [${suitName}] ลงบนกองจั่ว!`;
+      pushActivityLog({
+        type: 'system',
+        actorName: item.playerName,
+        actorAvatar: '🍯',
+        message: msg,
+        accent: '#F59E0B'
+      });
+      extraToasts.push({ text: msg, accent: '#F59E0B' });
+      runeFxList.push({
+        id: trap.id,
+        type: 'sticky_honey_place',
+        casterSeatIndex: item.seatIndex,
+        suit
+      });
+      continue;
+    }
+
+    // 3) กับดักน้ำยากรดบนกองจั่วหรือกองทิ้ง
+    if (item.type === 'acidic_brew') {
+      const pile = item.options?.pile === 'discard' ? 'discard' : 'deck';
+      const trap = {
+        id: makeRuneId('acid'),
+        pile,
+        casterId: item.playerId,
+        casterName: item.playerName,
+        casterSeatIndex: item.seatIndex,
+        createdAt: Date.now()
+      };
+      if (pile === 'discard') room.tableTraps.acidDiscard = trap;
+      else room.tableTraps.acidDeck = trap;
+
+      const pileLabel = pile === 'discard' ? 'กองทิ้ง' : 'กองจั่ว';
+      const msg = `🧪 ${item.playerName} ราดน้ำยากรดกัดกร่อนลงบน${pileLabel}!`;
+      pushActivityLog({
+        type: 'system',
+        actorName: item.playerName,
+        actorAvatar: '🧪',
+        message: msg,
+        accent: '#65A30D'
+      });
+      extraToasts.push({ text: msg, accent: '#65A30D' });
+      runeFxList.push({
+        id: trap.id,
+        type: 'acidic_brew_place',
+        casterSeatIndex: item.seatIndex,
+        pile
+      });
+      continue;
+    }
+
+    // 4) คำสาปใส่ผู้เล่นคนถัดไป: พริกปีศาจ / ดอกไม้หลอนประสาท / ชาสมุนไพรปั่นป่วน
+    if (
+      (item.type === 'inferno_chili' ||
+        item.type === 'phantom_bloom' ||
+        item.type === 'mischief_tea') &&
+      nextVictimSeat?.occupied &&
+      nextVictimSeat.playerId
+    ) {
+      const vid = nextVictimSeat.playerId;
+      if (!room.cursesByPlayer[vid]) room.cursesByPlayer[vid] = {};
+
+      if (item.type === 'inferno_chili') {
+        const curseId = makeRuneId('chili');
+        room.cursesByPlayer[vid].infernoChili = {
+          id: curseId,
+          casterName: item.playerName,
+          casterSeatIndex: item.seatIndex,
+          stage: 'armed',
+          deadlineAt: null,
+          durationMs: GAME_CONFIG.RUNES?.CHILI_TIMEOUT_MS ?? 5_000
+        };
+        const msg = `🌶️ ${item.playerName} วางยาพริกปีศาจใส่ ${nextVictimSeat.name}! หลังจั่วต้องทิ้งใน 5 วิ`;
+        pushActivityLog({
+          type: 'system',
+          actorName: item.playerName,
+          actorAvatar: '🌶️',
+          message: msg,
+          accent: '#EF4444'
+        });
+        extraToasts.push({ text: msg, accent: '#EF4444' });
+        runeFxList.push({
+          id: curseId,
+          type: 'inferno_chili_cast',
+          casterSeatIndex: item.seatIndex,
+          targetSeatIndex: nextVictimSeat.seatIndex
+        });
+      } else if (item.type === 'phantom_bloom') {
+        const curseId = makeRuneId('bloom');
+        room.cursesByPlayer[vid].phantomBloom = {
+          id: curseId,
+          casterName: item.playerName,
+          casterSeatIndex: item.seatIndex,
+          stage: 'armed'
+        };
+        const msg = `🥀 ${item.playerName} โปรยดอกไม้หลอนประสาทใส่ ${nextVictimSeat.name}!`;
+        pushActivityLog({
+          type: 'system',
+          actorName: item.playerName,
+          actorAvatar: '🥀',
+          message: msg,
+          accent: '#9333EA'
+        });
+        extraToasts.push({ text: msg, accent: '#9333EA' });
+        runeFxList.push({
+          id: curseId,
+          type: 'phantom_bloom_cast',
+          casterSeatIndex: item.seatIndex,
+          targetSeatIndex: nextVictimSeat.seatIndex
+        });
+      } else if (item.type === 'mischief_tea') {
+        const curseId = makeRuneId('tea');
+        room.cursesByPlayer[vid].mischiefTea = {
+          id: curseId,
+          casterName: item.playerName,
+          casterSeatIndex: item.seatIndex,
+          stage: 'armed'
+        };
+        const msg = `🍵 ${item.playerName} เสิร์ฟชาสมุนไพรปั่นป่วนให้ ${nextVictimSeat.name} (ออกฤทธิ์หลังทิ้งการ์ด)!`;
+        pushActivityLog({
+          type: 'system',
+          actorName: item.playerName,
+          actorAvatar: '🍵',
+          message: msg,
+          accent: '#0D9488'
+        });
+        extraToasts.push({ text: msg, accent: '#0D9488' });
+        runeFxList.push({
+          id: curseId,
+          type: 'mischief_tea_cast',
+          casterSeatIndex: item.seatIndex,
+          targetSeatIndex: nextVictimSeat.seatIndex
+        });
+      }
     }
   }
 
-  return activatedPeeks;
+  return { activatedPeeks, runeFxList, extraToasts };
+}
+
+/**
+ * ทำงานเมื่อผู้เล่นจั่วการ์ดปกติ/Wild จากกองจั่วแล้วเกิดกับดัก 🍯 น้ำผึ้งสุดเหนียว
+ */
+export function applyStickyHoneyOnDeckDraw(seat, drawnCard) {
+  const room = ensureRuneStore();
+  const trap = room.tableTraps?.stickyHoney;
+  if (!trap || !seat?.playerId || !drawnCard) return null;
+  if (drawnCard.suit !== trap.suit) return null;
+
+  // ใช้กับดักแล้วหายไปจากกองจั่วทันที
+  room.tableTraps.stickyHoney = null;
+
+  const hand = room.hands[seat.playerId] || [];
+  let stickyCount = 0;
+  for (const c of hand) {
+    if (c && c.suit === trap.suit) {
+      c.sticky = true;
+      c.stickySuit = trap.suit;
+      stickyCount += 1;
+    }
+  }
+
+  const suitName = BERRY_SUIT_NAMES[trap.suit] || trap.suit;
+  const msg = `🍯 ${seat.name} เหยียบน้ำผึ้งสุดเหนียว! การ์ด${suitName} ${stickyCount} ใบในมือติดเหนียวหนึบ!`;
+  pushActivityLog({
+    type: 'system',
+    actorName: seat.name,
+    actorAvatar: '🍯',
+    message: msg,
+    accent: '#F59E0B'
+  });
+
+  return {
+    suit: trap.suit,
+    suitName,
+    stickyCount,
+    toast: { text: msg, accent: '#F59E0B' },
+    fx: {
+      id: makeRuneId('honey_hit'),
+      type: 'sticky_honey_trigger',
+      seatIndex: seat.seatIndex,
+      suit: trap.suit,
+      count: stickyCount
+    }
+  };
+}
+
+/**
+ * ทำงานเมื่อผู้เล่นหยิบ/จั่วการ์ดจากกองที่มี 🧪 น้ำยากรด (แบบ A: ละลายสุ่ม 1 ใบ -> เหลือ 5 ใบ จบเทิร์นทันที)
+ */
+export function applyAcidicBrewOnAcquire(seat, pile, acquiredCard) {
+  const room = ensureRuneStore();
+  const trapKey = pile === 'discard' ? 'acidDiscard' : 'acidDeck';
+  const trap = room.tableTraps?.[trapKey];
+  if (!trap || !seat?.playerId || !acquiredCard) return null;
+
+  // กับดักทำงาน 1 ครั้งแล้วหายไป
+  room.tableTraps[trapKey] = null;
+
+  const hand = room.hands[seat.playerId] || [];
+  // สุ่มละลายการ์ดใบอื่นในมือ 1 ใบ (เลี่ยงใบที่เพิ่งหยิบ, Wild, เกราะม่านเงา, แมวดำ)
+  const buildPool = (predicate) => {
+    const idxs = [];
+    hand.forEach((c, idx) => {
+      if (predicate(c)) idxs.push(idx);
+    });
+    return idxs;
+  };
+
+  let candidates = buildPool(
+    (c) =>
+      c.id !== acquiredCard.id &&
+      !isGoldenWild(c) &&
+      !c.veilProtected &&
+      !isBlackCat(c)
+  );
+  if (candidates.length === 0) {
+    candidates = buildPool((c) => c.id !== acquiredCard.id && !isGoldenWild(c));
+  }
+  if (candidates.length === 0) {
+    candidates = buildPool((c) => !isGoldenWild(c));
+  }
+  if (candidates.length === 0) return null;
+
+  const chosenIdx = candidates[randomInt(0, candidates.length)];
+  const [dissolved] = hand.splice(chosenIdx, 1);
+  room.hands[seat.playerId] = hand;
+  seat.cardCount = hand.length;
+
+  // คืนการ์ดที่ถูกละลายกลับเข้ากองจั่วอย่างสมดุลเพื่อไม่ให้จำนวนการ์ดในสำรับขาดหาย
+  room.deck = reinsertCardsPreservingSpecialSpacing(
+    room.deck,
+    [stripTransientCardFlags(dissolved)],
+    { allowRareDouble: false, keepBlackCatAwayFromTop: 3 }
+  );
+  room.deckCount = room.deck.length;
+  syncGoldenFlags();
+
+  // แบบ A: จบเทิร์นทันทีที่ 5 ใบ -> ล้างคำสาปช่วงทิ้งของเทิร์นนี้ (พริก/ดอกไม้หลอน)
+  clearTurnDiscardCurses(seat.playerId);
+
+  const pileLabel = pile === 'discard' ? 'กองทิ้ง' : 'กองจั่ว';
+  const msg = `🧪 ${seat.name} โดนน้ำยากรดบน${pileLabel}! การ์ดในมือถูกละลายหายไป 1 ใบและจบเทิร์นทันที!`;
+  pushActivityLog({
+    type: 'system',
+    actorName: seat.name,
+    actorAvatar: '🧪',
+    message: msg,
+    accent: '#65A30D'
+  });
+
+  return {
+    dissolvedCard: stripTransientCardFlags(dissolved),
+    toast: { text: msg, accent: '#65A30D' },
+    fx: {
+      id: makeRuneId('acid_hit'),
+      type: 'acidic_brew_trigger',
+      pile,
+      seatIndex: seat.seatIndex
+    }
+  };
+}
+
+/**
+ * เปิดใช้งานคำสาปช่วงทิ้งการ์ดทันทีหลังเหยื่อจั่ว/เก็บการ์ดเข้ามือ (5 -> 6 ใบ):
+ * - 🌶️ พริกปีศาจ: เริ่มจับเวลา 5 วินาที (หมดเวลาสุ่มทิ้ง 2 จั่ว 1 เหลือ 5 ใบจบเทิร์นทันที)
+ * - 🥀 ดอกไม้หลอนประสาท: เปลี่ยนสถานะเป็น active (พลิกคว่ำ+วิ่งสลับตำแหน่งในมือ)
+ */
+export function activateTurnDiscardCursesOnDraw(seat) {
+  const room = ensureRuneStore();
+  if (!seat?.playerId) return { runeFxList: [], extraToasts: [] };
+  const c = room.cursesByPlayer?.[seat.playerId];
+  if (!c) return { runeFxList: [], extraToasts: [] };
+
+  const runeFxList = [];
+  const extraToasts = [];
+
+  if (c.phantomBloom && c.phantomBloom.stage === 'armed') {
+    c.phantomBloom.stage = 'active';
+    runeFxList.push({
+      id: makeRuneId('bloom_act'),
+      type: 'phantom_bloom_trigger',
+      seatIndex: seat.seatIndex
+    });
+  }
+
+  if (c.infernoChili && c.infernoChili.stage === 'armed') {
+    const durationMs = c.infernoChili.durationMs || (GAME_CONFIG.RUNES?.CHILI_TIMEOUT_MS ?? 5_000);
+    const curseId = c.infernoChili.id;
+    const deadlineAt = Date.now() + durationMs;
+    c.infernoChili.stage = 'active';
+    c.infernoChili.deadlineAt = deadlineAt;
+
+    extraToasts.push({
+      text: `🌶️ พริกปีศาจเผาปาก ${seat.name}! ต้องทิ้งการ์ดให้ทันใน 5 วินาที!`,
+      accent: '#EF4444'
+    });
+    runeFxList.push({
+      id: makeRuneId('chili_act'),
+      type: 'inferno_chili_trigger',
+      seatIndex: seat.seatIndex,
+      deadlineAt,
+      durationMs
+    });
+
+    clearChiliTimer();
+    // เผื่อหน่วงเครือข่าย 350ms ให้หลอดเวลาฝั่งผู้ใช้หมดครบก่อนตัดจบ
+    chiliTimeoutTimer = setTimeout(() => {
+      chiliTimeoutTimer = null;
+      gameActionQueue
+        .enqueue('rune:inferno_chili_timeout', async () => {
+          await resolveInfernoChiliTimeout(seat.playerId, curseId);
+        })
+        .catch((err) => console.warn('⚠️  [ChiliTimer]:', err.message));
+    }, durationMs + 350);
+  }
+
+  return { runeFxList, extraToasts };
+}
+
+export function clearTurnDiscardCurses(playerId) {
+  const room = ensureRuneStore();
+  const c = room.cursesByPlayer?.[playerId];
+  if (!c) return;
+  if (c.infernoChili) {
+    clearChiliTimer();
+    delete c.infernoChili;
+  }
+  if (c.phantomBloom) {
+    delete c.phantomBloom;
+  }
+}
+
+async function resolveInfernoChiliTimeout(playerId, expectedCurseId) {
+  const room = ensureRuneStore();
+  if (room.status !== 'playing' || isTableActionBlocked()) return;
+
+  const c = room.cursesByPlayer?.[playerId];
+  if (!c?.infernoChili || c.infernoChili.id !== expectedCurseId) return;
+
+  const seat = room.seats.find((s) => s.occupied && s.playerId === playerId);
+  const hand = room.hands[playerId] || [];
+  if (
+    !seat ||
+    room.activeSeatIndex !== seat.seatIndex ||
+    room.turnPhase !== 'discard' ||
+    hand.length !== 6
+  ) {
+    delete c.infernoChili;
+    return;
+  }
+
+  // ล้างคำสาปช่วงทิ้ง (พริก + ดอกไม้หลอน)
+  clearTurnDiscardCurses(playerId);
+
+  // สุ่มทิ้งการ์ด 2 ใบจากมือ 6 ใบ (เลี่ยง Wild, ม่านเงา, แมวดำ ก่อน)
+  const discardedTwo = [];
+  for (let k = 0; k < 2; k += 1) {
+    let pool = [];
+    hand.forEach((card, idx) => {
+      if (!isGoldenWild(card) && !card.veilProtected && !isBlackCat(card)) pool.push(idx);
+    });
+    if (pool.length === 0) {
+      hand.forEach((card, idx) => {
+        if (!isGoldenWild(card) && !isBlackCat(card)) pool.push(idx);
+      });
+    }
+    if (pool.length === 0) {
+      hand.forEach((card, idx) => {
+        if (!isGoldenWild(card)) pool.push(idx);
+      });
+    }
+    if (pool.length === 0) break;
+
+    const pickIdx = pool[randomInt(0, pool.length)];
+    const [removed] = hand.splice(pickIdx, 1);
+    const clean = stripTransientCardFlags(removed);
+    room.discardPile.push({
+      ...clean,
+      discardedByPlayerId: seat.playerId,
+      discardedBySeatIndex: seat.seatIndex
+    });
+    discardedTwo.push(clean);
+  }
+
+  // จั่วการ์ดปกติ 1 ใบจากกองจั่วกลับเข้ามือ (4 -> 5 ใบ)
+  if (room.deck.length === 0 && room.discardPile.length > 1) {
+    const latest = room.discardPile.pop();
+    const recycled = room.discardPile.map(stripTransientCardFlags);
+    room.deck = reinsertCardsPreservingSpecialSpacing(recycled, []);
+    room.discardPile = [latest];
+  }
+
+  let replacement = null;
+  for (let i = room.deck.length - 1; i >= 0; i -= 1) {
+    if (!isDeckSpecialEventCard(room.deck[i])) {
+      [replacement] = room.deck.splice(i, 1);
+      break;
+    }
+  }
+  if (replacement) {
+    hand.push(replacement);
+    room.lastDrawnCardByPlayer[playerId] = { cardId: replacement.id, at: Date.now() };
+  }
+
+  room.hands[playerId] = hand;
+  seat.cardCount = hand.length;
+  room.deckCount = room.deck.length;
+  syncGoldenFlags();
+
+  // หากมี 🍵 ชาสมุนไพรปั่นป่วนค้างอยู่ด้วย ให้ออกฤทธิ์ท้ายเทิร์นต่อเลย
+  const teaRes = triggerMischiefTeaAfterDiscard(seat);
+
+  const nextSeatIdx = getNextOccupiedSeatIndexLocal(seat.seatIndex);
+  const nextSeat = room.seats[nextSeatIdx];
+  room.activeSeatIndex = nextSeatIdx;
+  room.turnPhase = 'draw';
+  room.lastDrawSource = null;
+  room.lastDrawCard = null;
+  room.lastAction = {
+    id: makeRuneId('chili_exp'),
+    type: 'inferno_chili_explode',
+    actorName: seat.name,
+    seatIndex: seat.seatIndex,
+    nextSeatIndex: nextSeatIdx,
+    at: Date.now()
+  };
+
+  const msg = `🔥🌶️ ${seat.name} ทิ้งไม่ทัน 5 วิ! พริกปีศาจระเบิดสุ่มทิ้ง 2 ใบแล้วจั่วคืน 1 ใบ • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`;
+  await pushActivityLog({
+    type: 'system',
+    actorName: seat.name,
+    actorAvatar: '🌶️',
+    message: msg,
+    accent: '#EF4444'
+  });
+
+  const fxList = [
+    {
+      id: makeRuneId('chili_boom'),
+      type: 'inferno_chili_explode',
+      seatIndex: seat.seatIndex,
+      discardedCount: discardedTwo.length
+    }
+  ];
+  if (teaRes?.fx) fxList.push(teaRes.fx);
+
+  const runeTrigger = await processRunesAfterCleanDiscard();
+  if (runeTrigger?.runeFxList?.length) fxList.push(...runeTrigger.runeFxList);
+
+  runeAsyncNotifier?.({
+    toast: { text: msg, accent: '#EF4444' },
+    syncHands: true,
+    syncRunes: true,
+    runeFxList: fxList,
+    activatedPeeks: runeTrigger?.activatedPeeks || []
+  });
+}
+
+/**
+ * ทำงานทันทีหลังเหยื่อทิ้งการ์ดจบเทิร์นเมื่อติด 🍵 ชาสมุนไพรปั่นป่วน:
+ * สับการ์ดในมือที่เหลือทั้งหมด (5 ใบ) กลับเข้ากองจั่ว และบังคับจั่วใหม่ยกชุด 5 ใบทันที
+ */
+export function triggerMischiefTeaAfterDiscard(seat) {
+  const room = ensureRuneStore();
+  if (!seat?.playerId) return null;
+  const c = room.cursesByPlayer?.[seat.playerId];
+  if (!c?.mischiefTea) return null;
+
+  delete c.mischiefTea;
+
+  const oldHand = room.hands[seat.playerId] || [];
+  const countToRedraw = oldHand.length;
+  if (countToRedraw === 0) return null;
+
+  // คืนการ์ดทั้งมือกลับเข้ากองจั่วพร้อมรักษาระยะห่างการ์ดพิเศษ (และกันแมวดำโผล่หัวกองทันที)
+  const cleanedReturn = oldHand.map(stripTransientCardFlags);
+  room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, cleanedReturn, {
+    allowRareDouble: false,
+    keepBlackCatAwayFromTop: 4
+  });
+
+  // จั่วการ์ดปกติชุดใหม่ครบตามจำนวนเดิม (5 ใบ)
+  const newHand = [];
+  for (let k = 0; k < countToRedraw; k += 1) {
+    let pickIdx = -1;
+    for (let i = room.deck.length - 1; i >= 0; i -= 1) {
+      if (!isDeckSpecialEventCard(room.deck[i])) {
+        pickIdx = i;
+        break;
+      }
+    }
+    if (pickIdx >= 0) {
+      const [card] = room.deck.splice(pickIdx, 1);
+      newHand.push(card);
+    }
+  }
+
+  room.hands[seat.playerId] = newHand;
+  seat.cardCount = newHand.length;
+  room.deckCount = room.deck.length;
+  syncGoldenFlags();
+
+  const msg = `🍵 ชาสมุนไพรปั่นป่วนออกฤทธิ์! มือของ ${seat.name} ทั้ง ${newHand.length} ใบถูกสับคืนกองและจั่วใหม่ยกชุด!`;
+  pushActivityLog({
+    type: 'system',
+    actorName: seat.name,
+    actorAvatar: '🍵',
+    message: msg,
+    accent: '#0D9488'
+  });
+
+  return {
+    toast: { text: msg, accent: '#0D9488' },
+    fx: {
+      id: makeRuneId('tea_hit'),
+      type: 'mischief_tea_trigger',
+      seatIndex: seat.seatIndex,
+      count: newHand.length
+    }
+  };
 }
 
 /**
  * เรียกหลังวางการ์ดทิ้งปิดเทิร์น (กรณีไม่มี Tier 1B / Tier 2 แทรก):
- * - หากแท่นวงกลม Tier 3 มีรูนวางรอไว้ -> เผยหน้าวงกลมแล้วเริ่มอีเวนต์ Tier 3 ทันที (พักจั่ว)
- * - หากไม่มี Tier 3 -> ปลุก Tier 4 ทันที (ไม่พักจั่ว)
  */
 export async function processRunesAfterCleanDiscard() {
   const room = ensureRuneStore();
   if (room.status !== 'playing' || isTableActionBlocked()) {
-    return { startedBlockingEvent: null, activatedPeeks: [] };
+    return { startedBlockingEvent: null, activatedPeeks: [], runeFxList: [] };
   }
 
   const armedTier3 = getArmedTier3Rune();
@@ -467,19 +1295,23 @@ export async function processRunesAfterCleanDiscard() {
 
     if (participants.length < 2) {
       abortTier3OrbToIdle();
-      return { startedBlockingEvent: null, activatedPeeks: activatePendingTier4Runes() };
+      const t4 = activatePendingTier4Runes();
+      return {
+        startedBlockingEvent: null,
+        activatedPeeks: t4.activatedPeeks,
+        runeFxList: t4.runeFxList,
+        toast: t4.extraToasts[0] || null
+      };
     }
 
     const meta = RUNE_CATALOG[armedTier3.type];
     const timeoutMs = GAME_CONFIG.RUNES?.PICK_TIMEOUT_MS ?? 8_000;
     const eventId = makeRuneId(`re_${armedTier3.type}`);
-    const direction = armedTier3.type === 'carousel' ? (Math.random() < 0.5 ? 'cw' : 'ccw') : null;
+    const direction = armedTier3.type === 'carousel' ? (randomInt(0, 2) === 0 ? 'cw' : 'ccw') : null;
 
-    // เผยหน้าแท่นวงกลมด้านบนทันทีเมื่อผู้เล่นวางการ์ดทิ้ง!
     consumeAndRevealTier3Orb(eventId, meta?.name || armedTier3.type);
     removeArmedRuneFromBag(armedTier3.playerId, armedTier3.id);
 
-    // ปิด session ส่องเนตรเก่าที่อาจค้างอยู่ไม่ให้บังหน้าต่างเลือกการ์ด 8 วิ
     room.privatePeekByPlayer = {};
 
     room.activeRuneEvent = {
@@ -520,14 +1352,18 @@ export async function processRunesAfterCleanDiscard() {
     return {
       startedBlockingEvent: getPublicRuneEventState(),
       toast: { text: openMsg, accent: meta.colorA },
-      activatedPeeks: []
+      activatedPeeks: [],
+      runeFxList: []
     };
   }
 
-  // ไม่มี Tier 3 -> ปลุก Tier 4 (เนตรคริสตัล) ทันทีโดยไม่พักจั่ว
+  // ไม่มี Tier 3 -> ปลุก Tier 4 (กับดัก/คำสาป/เนตรส่อง/นกฮูก) ทันทีโดยไม่พักจั่ว
+  const t4 = activatePendingTier4Runes();
   return {
     startedBlockingEvent: null,
-    activatedPeeks: activatePendingTier4Runes()
+    activatedPeeks: t4.activatedPeeks,
+    runeFxList: t4.runeFxList,
+    toast: t4.extraToasts[0] || null
   };
 }
 
@@ -564,7 +1400,10 @@ export async function submitRuneCardPick(playerId, cardId) {
 
   const allPicked = ev.participants.every((p) => Boolean(ev.picks[p.playerId]));
   if (allPicked) {
-    clearRuneTimers();
+    if (runePhaseTimer) {
+      clearTimeout(runePhaseTimer);
+      runePhaseTimer = null;
+    }
     return resolveActiveRuneEvent();
   }
 
@@ -581,9 +1420,11 @@ async function fillMissingPicksAndResolve() {
     const hand = room.hands[p.playerId] || [];
     if (hand.length === 0) continue;
 
-    const eligible = hand.filter((c) => !isGoldenWild(c) && !c.veilProtected && c.type !== 'black_cat');
+    const eligible = hand.filter(
+      (c) => !isGoldenWild(c) && !c.veilProtected && c.type !== 'black_cat'
+    );
     const pool = eligible.length > 0 ? eligible : hand;
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    const chosen = pool[randomInt(0, pool.length)];
     ev.picks[p.playerId] = chosen.id;
   }
 
@@ -624,7 +1465,7 @@ async function resolveActiveRuneEvent() {
       return {
         player: p,
         handIdx: idx,
-        givenCard: hand[idx]
+        givenCard: stripTransientCardFlags(hand[idx])
       };
     });
 
@@ -687,27 +1528,14 @@ async function resolveActiveRuneEvent() {
     }
 
     for (const e of entries) {
-      room.deck.push(
-        e.thrownCard.type
-          ? {
-              id: e.thrownCard.id,
-              rank: e.thrownCard.rank,
-              suit: e.thrownCard.suit,
-              type: e.thrownCard.type
-            }
-          : {
-              id: e.thrownCard.id,
-              rank: e.thrownCard.rank,
-              suit: e.thrownCard.suit
-            }
-      );
+      room.deck.push(stripTransientCardFlags(e.thrownCard));
     }
     room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, []);
 
     for (const e of entries) {
       let pickIdx = -1;
       for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-        if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy' && room.deck[i].type !== 'black_cat') {
+        if (!isDeckSpecialEventCard(room.deck[i])) {
           pickIdx = i;
           break;
         }
@@ -764,20 +1592,21 @@ async function resolveActiveRuneEvent() {
     if (!curr || curr.id !== evId) return;
 
     memoryStore.room.activeRuneEvent = null;
-    // เปลี่ยนสถานะแท่นวงกลมเป็น awaiting_draw เพื่อรอรีเซ็ตหายไปตอนผู้เล่นคนถัดไปจั่ว/หยิบการ์ด
     markTier3OrbAwaitingDraw(evId);
 
-    // ปลุก Tier 4 (เนตรคริสตัล) ทันทีหลัง Tier 3 จบ
-    const activatedPeeks = activatePendingTier4Runes();
+    const t4 = activatePendingTier4Runes();
     const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
 
     runeAsyncNotifier?.({
-      toast: activeSeat
-        ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
-        : null,
+      toast:
+        t4.extraToasts[0] ||
+        (activeSeat
+          ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
+          : null),
       syncHands: true,
       syncRunes: true,
-      activatedPeeks
+      activatedPeeks: t4.activatedPeeks,
+      runeFxList: t4.runeFxList
     });
   });
 
@@ -787,12 +1616,12 @@ async function resolveActiveRuneEvent() {
 export function selectAstralPeekTarget(playerId, targetSeatIndex) {
   const room = ensureRuneStore();
   if (room.status !== 'playing' || isTableActionBlocked()) {
-    throw new Error('ไม่สามารถส่องเนตรระหว่างมีเหตุการณ์ใหญ่บนโต๊ะได้');
+    throw new Error('ไม่สามารถส่องมือระหว่างมีเหตุการณ์ใหญ่บนโต๊ะได้');
   }
 
   const session = room.privatePeekByPlayer[playerId];
   if (!session || session.stage !== 'choosing_target') {
-    throw new Error('ไม่มีสิทธิ์เนตรคริสตัลส่องมือที่กำลังรอเลือกเป้าหมาย');
+    throw new Error('ไม่มีสิทธิ์ส่องมือที่กำลังรอเลือกเป้าหมาย');
   }
 
   const targetSeat = room.seats.find(
@@ -811,20 +1640,23 @@ export function selectAstralPeekTarget(playerId, targetSeatIndex) {
     throw new Error('เป้าหมายไม่มีการ์ดในมือให้ส่อง');
   }
 
-  const peekCount = Math.min(GAME_CONFIG.RUNES?.PEEK_CARD_COUNT ?? 2, targetHand.length);
+  const isNewsOwl = session.mode === 'news_owl';
   const peekableHand = targetHand.filter((c) => !c.veilProtected);
-  const revealedCards = shuffleLocal(peekableHand.length > 0 ? peekableHand : targetHand)
-    .slice(0, peekCount)
-    .map((c) =>
-      c.type
-        ? { id: c.id, rank: c.rank, suit: c.suit, type: c.type }
-        : { id: c.id, rank: c.rank, suit: c.suit }
-    );
+  const sourceHand = peekableHand.length > 0 ? peekableHand : targetHand;
 
-  const durationMs = GAME_CONFIG.RUNES?.PEEK_DURATION_MS ?? 5_000;
+  const revealedCards = (
+    isNewsOwl
+      ? sourceHand
+      : cryptoShuffle(sourceHand).slice(0, Math.min(GAME_CONFIG.RUNES?.PEEK_CARD_COUNT ?? 2, sourceHand.length))
+  ).map(stripTransientCardFlags);
+
+  const durationMs = isNewsOwl
+    ? GAME_CONFIG.RUNES?.OWL_PEEK_DURATION_MS ?? 6_000
+    : GAME_CONFIG.RUNES?.PEEK_DURATION_MS ?? 5_000;
   const now = Date.now();
   const updatedSession = {
     ...session,
+    mode: isNewsOwl ? 'news_owl' : 'astral_peek',
     stage: 'peeking',
     targetSeatIndex: targetSeat.seatIndex,
     targetName: targetSeat.name,
@@ -864,7 +1696,6 @@ export function cancelArmedRune(playerId, runeId) {
   let cancelledMeta = null;
   let isTier3OrbUpdate = false;
 
-  // 1) ตรวจว่าเป็นรูน Tier 3 ที่กำลังรออยู่หรือไม่
   const tier3Armed = getArmedTier3Rune();
   if (
     tier3Armed &&
@@ -877,13 +1708,13 @@ export function cancelArmedRune(playerId, runeId) {
     if (bagRune) {
       delete bagRune.armed;
       delete bagRune.armedAt;
+      delete bagRune.options;
       cancelledMeta = bagRune;
     } else {
       const cat = RUNE_CATALOG[tier3Armed.type] || {};
       cancelledMeta = { id: tier3Armed.id, type: tier3Armed.type, name: cat.name || tier3Armed.type };
     }
   } else {
-    // 2) ตรวจว่าเป็นรูน Tier 4 (เนตรคริสตัล) ที่รอทำงานอยู่หรือไม่
     const t4Idx = room.pendingTier4Runes.findIndex(
       (r) => r && r.playerId === playerId && (!runeId || r.id === runeId)
     );
@@ -893,6 +1724,7 @@ export function cancelArmedRune(playerId, runeId) {
       if (bagRune) {
         delete bagRune.armed;
         delete bagRune.armedAt;
+        delete bagRune.options;
         cancelledMeta = bagRune;
       } else {
         const cat = RUNE_CATALOG[removed.type] || {};

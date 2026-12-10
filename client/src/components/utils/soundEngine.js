@@ -1279,3 +1279,86 @@ export function playBlackCatEscape() {
     });
   });
 }
+
+
+/**
+ * เสียงเอฟเฟกต์สังเคราะห์เฉพาะตัวสำหรับ 6 รูนใหม่
+ * (Sticky Honey, Inferno Chili, Phantom Bloom, Acidic Brew, Mischief Tea, News Owl)
+ */
+export function playNewRuneFxSound(type = '') {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+
+  const tone = (freqA, freqB, dur, wave = 'sine', gainPeak = 0.24, delay = 0) => {
+    const t0 = now + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(jitter(freqA, 0.02), t0);
+    if (freqB && freqB !== freqA) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqB), t0 + dur);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.03, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  };
+
+  const noiseBurst = (filterType, freqStart, freqEnd, dur, gainPeak = 0.18, delay = 0) => {
+    const t0 = now + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const flt = ctx.createBiquadFilter();
+    flt.type = filterType;
+    flt.frequency.setValueAtTime(freqStart, t0);
+    if (freqEnd) flt.frequency.exponentialRampToValueAtTime(Math.max(80, freqEnd), t0 + dur);
+    flt.Q.setValueAtTime(2.2, t0);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gainPeak, t0 + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(masterGain);
+    src.start(t0);
+    src.stop(t0 + dur + 0.03);
+  };
+
+  if (type.startsWith('sticky_honey')) {
+    tone(240, 480, 0.18, 'triangle', 0.24, 0);
+    tone(420, 210, 0.22, 'sine', 0.22, 0.12);
+    tone(520, 680, 0.11, 'sine', 0.16, 0.24);
+  } else if (type === 'inferno_chili_explode') {
+    noiseBurst('lowpass', 1800, 140, 0.55, 0.36, 0);
+    tone(190, 52, 0.42, 'sawtooth', 0.28, 0);
+    tone(660, 220, 0.28, 'triangle', 0.18, 0.05);
+  } else if (type.startsWith('inferno_chili')) {
+    noiseBurst('bandpass', 2400, 700, 0.36, 0.26, 0);
+    tone(520, 880, 0.16, 'sawtooth', 0.14, 0);
+    tone(780, 1040, 0.16, 'triangle', 0.18, 0.14);
+  } else if (type.startsWith('phantom_bloom')) {
+    tone(587, 392, 0.38, 'sine', 0.2, 0);
+    tone(698, 466, 0.42, 'triangle', 0.16, 0.08);
+    noiseBurst('bandpass', 1600, 500, 0.45, 0.14, 0.05);
+  } else if (type.startsWith('acidic_brew')) {
+    noiseBurst('highpass', 2600, 1100, 0.48, 0.26, 0);
+    tone(620, 290, 0.14, 'sine', 0.16, 0.05);
+    tone(740, 340, 0.14, 'sine', 0.16, 0.18);
+    tone(540, 210, 0.16, 'sine', 0.15, 0.3);
+  } else if (type.startsWith('mischief_tea')) {
+    noiseBurst('bandpass', 900, 2600, 0.36, 0.18, 0);
+    [440, 523, 659, 784, 659].forEach((f, idx) => {
+      tone(f, f * 1.06, 0.16, 'triangle', 0.15, idx * 0.07);
+    });
+  } else if (type === 'news_owl_peek') {
+    // เสียงนกฮูกก้องนุ่มๆ "ฮู-ฮู่วว" + กระดิ่งทอง
+    tone(440, 392, 0.18, 'sine', 0.24, 0);
+    tone(415, 330, 0.42, 'sine', 0.26, 0.24);
+    tone(1174, 1568, 0.28, 'triangle', 0.12, 0.14);
+  }
+}

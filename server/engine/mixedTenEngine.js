@@ -5,9 +5,16 @@ import { gameActionQueue } from './actionQueue.js';
 import {
   resetAllRuneState,
   clearPlayerRuneState,
+  clearChiliTimer,
   maybeAttachSecretRuneOnDraw,
   processRunesAfterCleanDiscard,
-  activatePendingTier4Runes
+  activatePendingTier4Runes,
+  getPrivateCurseSummary,
+  applyStickyHoneyOnDeckDraw,
+  applyAcidicBrewOnAcquire,
+  activateTurnDiscardCursesOnDraw,
+  clearTurnDiscardCurses,
+  triggerMischiefTeaAfterDiscard
 } from './runeEngine.js';
 import {
   resetEventDirector,
@@ -56,16 +63,19 @@ export function clearEventLocks() {
 
 function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
   scheduleTier2BerryStormLock(stormId, durationMs, async () => {
-    const activatedPeeks = activatePendingTier4Runes();
+    const t4 = activatePendingTier4Runes();
     const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
 
     duelAsyncNotifier?.({
-      toast: activeSeat
-        ? { text: `พายุสงบแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
-        : null,
+      toast:
+        t4.extraToasts?.[0] ||
+        (activeSeat
+          ? { text: `พายุสงบแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
+          : null),
       syncHands: true,
       syncRunes: true,
-      activatedPeeks
+      activatedPeeks: t4.activatedPeeks || [],
+      runeFxList: t4.runeFxList || []
     });
   });
 }
@@ -385,7 +395,8 @@ export function getPrivateHandPayload(playerId) {
     canKnock: isMyTurn && room.turnPhase === 'discard' && Boolean(winningPairs),
     winningPairs,
     lastDrawnCardId,
-    myDuelChoice: room.duel?.choices?.[playerId] || null
+    myDuelChoice: room.duel?.choices?.[playerId] || null,
+    ...getPrivateCurseSummary(playerId)
   };
 }
 
@@ -962,6 +973,51 @@ export async function performDrawFromDeck(playerId) {
   });
 
   const secretRune = maybeAttachSecretRuneOnDraw(playerId, drawnCard);
+  const runeFxList = [];
+  let overrideToast = null;
+
+  // 1) ตรวจกับดัก 🍯 น้ำผึ้งสุดเหนียวบนกองจั่ว
+  const honeyRes = applyStickyHoneyOnDeckDraw(seat, drawnCard);
+  if (honeyRes) {
+    runeFxList.push(honeyRes.fx);
+    overrideToast = honeyRes.toast.text;
+  }
+
+  // 2) ตรวจกับดัก 🧪 น้ำยากรดบนกองจั่ว (แบบ A: ละลายสุ่ม 1 ใบ เหลือ 5 ใบแล้วจบเทิร์นทันที)
+  const acidRes = applyAcidicBrewOnAcquire(seat, 'deck', drawnCard);
+  if (acidRes) {
+    runeFxList.push(acidRes.fx);
+    overrideToast = acidRes.toast.text;
+
+    const nextSeatIdx = getNextOccupiedSeatIndex(seat.seatIndex);
+    const nextSeat = room.seats[nextSeatIdx];
+    room.activeSeatIndex = nextSeatIdx;
+    room.turnPhase = 'draw';
+    room.lastDrawSource = null;
+    room.lastDrawCard = null;
+    const runeTrigger = await processRunesAfterCleanDiscard();
+    if (runeTrigger?.runeFxList?.length) runeFxList.push(...runeTrigger.runeFxList);
+
+    return {
+      isRainbowBurn: false,
+      actionId,
+      seat,
+      nextSeat,
+      drawnCard,
+      secretRune,
+      reshuffled,
+      acidTriggered: true,
+      runeTrigger,
+      runeFxList,
+      log,
+      toastText: overrideToast
+    };
+  }
+
+  // 3) เปิดใช้งานคำสาปช่วงทิ้ง (🌶️ พริกปีศาจ 5 วิ / 🥀 ดอกไม้หลอนประสาท)
+  const curseRes = activateTurnDiscardCursesOnDraw(seat);
+  if (curseRes.runeFxList.length) runeFxList.push(...curseRes.runeFxList);
+  if (!overrideToast && curseRes.extraToasts.length) overrideToast = curseRes.extraToasts[0].text;
 
   return {
     isRainbowBurn: false,
@@ -970,12 +1026,15 @@ export async function performDrawFromDeck(playerId) {
     drawnCard,
     secretRune,
     reshuffled,
+    runeFxList,
     log,
-    toastText: isWild
-      ? `✨ ${seat.name} จั่วได้การ์ดเบอร์รี่ทองคำ (Wild)!`
-      : reshuffled
-        ? `กองจั่วหมด! สับกองทิ้งการ์ดกลับมาแล้ว • ${seat.name} จั่วการ์ด 1 ใบ`
-        : `${seat.name} จั่วการ์ดจากกองกลาง`
+    toastText:
+      overrideToast ||
+      (isWild
+        ? `✨ ${seat.name} จั่วได้การ์ดเบอร์รี่ทองคำ (Wild)!`
+        : reshuffled
+          ? `กองจั่วหมด! สับกองทิ้งการ์ดกลับมาแล้ว • ${seat.name} จั่วการ์ด 1 ใบ`
+          : `${seat.name} จั่วการ์ดจากกองกลาง`)
   };
 }
 
@@ -1037,12 +1096,49 @@ export async function performTakeLatestDiscard(playerId) {
     accent: '#2A9D8F'
   });
 
+  const runeFxList = [];
+  let overrideToast = null;
+
+  // ตรวจกับดัก 🧪 น้ำยากรดบนกองทิ้ง (แบบ A: ละลายสุ่ม 1 ใบ เหลือ 5 ใบแล้วจบเทิร์นทันที)
+  const acidRes = applyAcidicBrewOnAcquire(seat, 'discard', takenCard);
+  if (acidRes) {
+    runeFxList.push(acidRes.fx);
+    overrideToast = acidRes.toast.text;
+
+    const nextSeatIdx = getNextOccupiedSeatIndex(seat.seatIndex);
+    const nextSeat = room.seats[nextSeatIdx];
+    room.activeSeatIndex = nextSeatIdx;
+    room.turnPhase = 'draw';
+    room.lastDrawSource = null;
+    room.lastDrawCard = null;
+    const runeTrigger = await processRunesAfterCleanDiscard();
+    if (runeTrigger?.runeFxList?.length) runeFxList.push(...runeTrigger.runeFxList);
+
+    return {
+      actionId,
+      seat,
+      nextSeat,
+      takenCard,
+      acidTriggered: true,
+      runeTrigger,
+      runeFxList,
+      log,
+      toastText: overrideToast
+    };
+  }
+
+  // เปิดใช้งานคำสาปช่วงทิ้ง (🌶️ พริกปีศาจ 5 วิ / 🥀 ดอกไม้หลอนประสาท)
+  const curseRes = activateTurnDiscardCursesOnDraw(seat);
+  if (curseRes.runeFxList.length) runeFxList.push(...curseRes.runeFxList);
+  if (!overrideToast && curseRes.extraToasts.length) overrideToast = curseRes.extraToasts[0].text;
+
   return {
     actionId,
     seat,
     takenCard,
+    runeFxList,
     log,
-    toastText: `${seat.name} เก็บการ์ด [${label}] จากกองทิ้ง!`
+    toastText: overrideToast || `${seat.name} เก็บการ์ด [${label}] จากกองทิ้ง!`
   };
 }
 
@@ -1227,7 +1323,8 @@ async function resolveBothDuelChoices() {
         memoryStore.room.activeSeatIndex = nextIdx;
         memoryStore.room.turnPhase = 'draw';
 
-        const activatedPeeks = activatePendingTier4Runes();
+        const _t4Res = activatePendingTier4Runes();
+      const activatedPeeks = _t4Res.activatedPeeks || [];
 
         duelAsyncNotifier?.({
           toast: {
@@ -1377,14 +1474,29 @@ export async function performDiscardCard(playerId, cardId) {
     throw new Error('ต้องมีการ์ด 6 ใบในมือก่อนทิ้งการ์ด');
   }
 
-  const cardIdx = hand.findIndex((c) => c.id === cardId);
+  const curseState = getPrivateCurseSummary(playerId);
+  let cardIdx = hand.findIndex((c) => c.id === cardId);
   if (cardIdx < 0) {
     throw new Error('ไม่พบการ์ดใบนี้ในมือของคุณ');
   }
 
+  // หากกำลังติด 🥀 ดอกไม้หลอนประสาท (หน้าการ์ดคว่ำ) และคลิกโดนเบอร์รี่ทองคำ ให้เบี่ยงไปทิ้งใบปกติอื่นแทนไม่ให้ค้าง
   if (isGoldenWildCard(hand[cardIdx])) {
-    throw new Error('ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+    if (curseState.phantomBloomActive) {
+      const altIdx = hand.findIndex((c) => !isGoldenWildCard(c));
+      if (altIdx >= 0) {
+        cardIdx = altIdx;
+      } else {
+        throw new Error('ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+      }
+    } else {
+      throw new Error('ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+    }
   }
+
+  // ล้างคำสาปช่วงทิ้ง (หยุดจับเวลา 🌶️ 5 วิ และคลาย 🥀 ดอกไม้หลอนประสาททันทีเมื่อส่งการ์ดออก)
+  clearTurnDiscardCurses(playerId);
+  const discardRuneFxList = [];
 
   // จังหวะสลัดแมวดำทิ้ง: กระโดดกลับกองจั่ว + ทิ้งรอยเท้าอาถรรพ์สลับการ์ด 1 ใบ -> เปิดหน้าต่างรูน
   if (isBlackCatCard(hand[cardIdx])) {
@@ -1394,6 +1506,8 @@ export async function performDiscardCard(playerId, cardId) {
     tickPlayerVeilOnDiscard(playerId);
     const catDiscRes = resolveBlackCatDiscard(seat, catCard);
     syncSeatGoldenFlags();
+    const catTeaRes = triggerMischiefTeaAfterDiscard(seat);
+    if (catTeaRes?.fx) discardRuneFxList.push(catTeaRes.fx);
 
     const ringId = room.tableRing?.id || makeActionId('ring');
     const ringUpdatedAt = Date.now();
@@ -1439,23 +1553,181 @@ export async function performDiscardCard(playerId, cardId) {
       isBlackCatDiscard: true,
       blackCatEventPayload: catDiscRes.blackCatEventPayload,
       privateBlackCatPayload: catDiscRes.privateBlackCatPayload,
-      toastText: catDiscRes.toastText
+      runeFxList: [...discardRuneFxList, ...(runeTrigger?.runeFxList || [])],
+      toastText: catTeaRes?.toast?.text || catDiscRes.toastText
     };
   }
 
   const prevTop = room.discardPile[room.discardPile.length - 1] || null;
 
-  const [discarded] = hand.splice(cardIdx, 1);
-  room.hands[playerId] = hand;
-  seat.cardCount = hand.length;
+  const clickedCard = hand[cardIdx];
+  let discarded = null;
+  let stickyClusterInfo = null;
+
+  if (clickedCard?.sticky) {
+    // ทางเลือก B: ทิ้งรวบยอดการ์ดติดเหนียวทั้ง N ใบ (ใบอื่นลงล่าง ใบที่คลิกวางบนสุดกองทิ้ง)
+    const stickyCards = [];
+    const keptCards = [];
+    for (const c of hand) {
+      if (c && c.sticky) stickyCards.push(c);
+      else if (c) keptCards.push(c);
+    }
+
+    const totalStickyN = stickyCards.length;
+    const secondarySticky = stickyCards.filter((c) => c.id !== clickedCard.id);
+    const cleanStickyCard = (c) => {
+      const out = { id: c.id, rank: c.rank, suit: c.suit };
+      if (c.type) out.type = c.type;
+      return out;
+    };
+
+    for (const sec of secondarySticky) {
+      room.discardPile.push({
+        ...cleanStickyCard(sec),
+        discardedByPlayerId: seat.playerId,
+        discardedBySeatIndex: seat.seatIndex
+      });
+    }
+
+    discarded = cleanStickyCard(clickedCard);
+    room.discardPile.push({
+      ...discarded,
+      discardedByPlayerId: seat.playerId,
+      discardedBySeatIndex: seat.seatIndex
+    });
+
+    // สูตรจั่วทดแทนให้เหลือ 5 ใบเป๊ะ: ทิ้ง N ใบจาก 6 -> จั่วทดแทน N - 1 ใบ (ห้ามน็อกในจังหวะชดเชย)
+    const compNeed = Math.max(0, totalStickyN - 1);
+    const pendingCompWitches = [];
+    let pendingCompBurn = false;
+    let compSpecialNote = '';
+
+    while (keptCards.length < 5) {
+      ensureDeckHasCards();
+      if (room.deck.length === 0) break;
+      const drawn = room.deck.pop();
+
+      if (isBlackCatCard(drawn)) {
+        keptCards.push({
+          id: drawn.id,
+          type: 'black_cat',
+          rank: 'CAT',
+          suit: 'black_cat',
+          name: 'แมวดำตามติด'
+        });
+        compSpecialNote = ' • 🐈‍⬛ แมวดำกระโดดเข้ามือระหว่างจั่วชดเชย!';
+      } else if (isBerryWitchCard(drawn)) {
+        pendingCompWitches.push(drawn);
+      } else if (isBerryFairyCard(drawn)) {
+        // นางฟ้าช่วยดึงการ์ดผลไม้ตรงชนิดเข้ามือ 1 ใบ (รักษาจำนวนมือ = 5 เป๊ะ)
+        let matchIdx = -1;
+        for (let i = room.deck.length - 1; i >= 0; i -= 1) {
+          if (
+            room.deck[i].suit === drawn.suit &&
+            room.deck[i].type !== 'rainbow_burn' &&
+            room.deck[i].type !== 'berry_witch' &&
+            room.deck[i].type !== 'berry_fairy' &&
+            room.deck[i].type !== 'black_cat'
+          ) {
+            matchIdx = i;
+            break;
+          }
+        }
+        if (matchIdx < 0) {
+          for (let i = room.deck.length - 1; i >= 0; i -= 1) {
+            if (
+              room.deck[i].type !== 'rainbow_burn' &&
+              room.deck[i].type !== 'berry_witch' &&
+              room.deck[i].type !== 'berry_fairy' &&
+              room.deck[i].type !== 'black_cat'
+            ) {
+              matchIdx = i;
+              break;
+            }
+          }
+        }
+        if (matchIdx >= 0) {
+          const [blessed] = room.deck.splice(matchIdx, 1);
+          keptCards.push(blessed);
+        }
+        compSpecialNote = ' • 🧚 นางฟ้าประทานการ์ดให้ระหว่างจั่วชดเชย!';
+      } else if (drawn.type === 'rainbow_burn') {
+        pendingCompBurn = true;
+      } else {
+        keptCards.push(drawn);
+      }
+    }
+
+    room.hands[playerId] = keptCards;
+    seat.cardCount = keptCards.length;
+    room.deckCount = room.deck.length;
+
+    // เรียกเอฟเฟกต์การ์ดพิเศษที่จั่วเจอระหว่างชดเชยหลังมือครบ 5 ใบแล้ว
+    for (const wCard of pendingCompWitches) {
+      await resolveBerryWitchDraw(seat, wCard);
+      compSpecialNote = ' • 🧙‍♀️ แม่มดร่ายเวทระหว่างจั่วชดเชย!';
+    }
+    if (pendingCompBurn) {
+      const activeSeatsNow = room.seats.filter(
+        (s) => s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0
+      );
+      for (const s of activeSeatsNow) {
+        const sHand = room.hands[s.playerId];
+        const bIdx = sHand.findIndex((c) => !isGoldenWildCard(c) && !isBlackCatCard(c));
+        if (bIdx < 0) continue;
+        let repIdx = -1;
+        for (let i = room.deck.length - 1; i >= 0; i -= 1) {
+          if (
+            room.deck[i].type !== 'rainbow_burn' &&
+            room.deck[i].type !== 'berry_witch' &&
+            room.deck[i].type !== 'berry_fairy' &&
+            room.deck[i].type !== 'black_cat'
+          ) {
+            repIdx = i;
+            break;
+          }
+        }
+        if (repIdx >= 0) {
+          const [rep] = room.deck.splice(repIdx, 1);
+          const [oldC] = sHand.splice(bIdx, 1, rep);
+          room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, [cleanStickyCard(oldC)]);
+        }
+      }
+      room.deckCount = room.deck.length;
+      compSpecialNote = ' • 🔥🌈 เพลิงสีรุ้งเผาเปลี่ยนการ์ดระหว่างจั่วชดเชย!';
+    }
+
+    stickyClusterInfo = {
+      discardedCount: totalStickyN,
+      compensatedCount: compNeed,
+      specialNote: compSpecialNote
+    };
+    discardRuneFxList.push({
+      id: makeActionId('honey_dump'),
+      type: 'sticky_honey_cluster_discard',
+      seatIndex: seat.seatIndex,
+      suit: discarded.suit,
+      discardedCount: totalStickyN,
+      compensatedCount: compNeed
+    });
+  } else {
+    const [removed] = hand.splice(cardIdx, 1);
+    discarded = removed;
+    room.hands[playerId] = hand;
+    seat.cardCount = hand.length;
+    room.discardPile.push({
+      ...discarded,
+      discardedByPlayerId: seat.playerId,
+      discardedBySeatIndex: seat.seatIndex
+    });
+  }
+
   delete room.lastDrawnCardByPlayer[playerId];
   syncSeatGoldenFlags();
 
-  room.discardPile.push({
-    ...discarded,
-    discardedByPlayerId: seat.playerId,
-    discardedBySeatIndex: seat.seatIndex
-  });
+  // ตรวจคำสาปออกฤทธิ์ช้า 🍵 ชาสมุนไพรปั่นป่วน (สับ 5 ใบคืนกองแล้วจั่วใหม่ยกชุดทันทีหลังทิ้ง)
+  const teaRes = triggerMischiefTeaAfterDiscard(seat);
+  if (teaRes?.fx) discardRuneFxList.push(teaRes.fx);
 
   // นับคอมโบพายุเบอร์รี่ (ทิ้งผลไม้ชนิดเดียวกันติดกันครบ 3 ครั้ง -> ยำสุ่มการ์ดเบอร์รี่ชนิดนั้นของทุกคนคืนตามจำนวนเดิม)
   const streakTarget = GAME_CONFIG.SPECIAL_CARDS?.BERRY_STORM_STREAK ?? 3;
@@ -1593,6 +1865,7 @@ export async function performDiscardCard(playerId, cardId) {
       triggeredDuel: true,
       berryStormEvent,
       privateBerryStormPayloads,
+      runeFxList: discardRuneFxList,
       log,
       toastText: `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
     };
@@ -1638,10 +1911,15 @@ export async function performDiscardCard(playerId, cardId) {
     berryStormEvent,
     privateBerryStormPayloads,
     runeTrigger,
+    runeFxList: [...discardRuneFxList, ...(runeTrigger?.runeFxList || [])],
     log,
     toastText: berryStormEvent
       ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มการ์ด${berryStormEvent.fruitName}ทั้งมือและกองทิ้งรวม ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
-      : `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
+      : teaRes?.toast?.text
+        ? teaRes.toast.text
+        : stickyClusterInfo && stickyClusterInfo.discardedCount > 1
+          ? `🍯 ${seat.name} ทิ้งการ์ดติดเหนียวรวบ ${stickyClusterInfo.discardedCount} ใบ และจั่วทดแทน ${stickyClusterInfo.compensatedCount} ใบ${stickyClusterInfo.specialNote || ''}`
+          : `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
   };
 }
 
@@ -1676,6 +1954,7 @@ export async function submitDuelSwapCard({ playerId, cardId }) {
 }
 
 export async function performDeclareKnock(playerId) {
+  clearChiliTimer();
   const seat = assertMyTurn(playerId, 'discard');
   const room = memoryStore.room;
   const hand = room.hands[playerId] || [];

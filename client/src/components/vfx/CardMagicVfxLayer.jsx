@@ -16,6 +16,7 @@ import {
   createRuneBlackHoleEffect,
   renderRuneBlackHoleEffect
 } from './runeVfx';
+import { createNewRuneFxEffect, renderNewRuneFxEffect } from './newRunesVfx';
 
 const RAINBOW_SPECTRUM = [
   '#FF4D79',
@@ -443,6 +444,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderRainbowBurn(ctx, fx, elapsed, now);
         } else if (fx.kind === 'berry_storm') {
           renderBerryStormEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+        } else if (fx.kind === 'new_rune_fx') {
+          renderNewRuneFxEffect(ctx, fx);
         } else if (fx.kind === 'rune_carousel') {
           renderRuneCarouselEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         } else if (fx.kind === 'rune_black_hole') {
@@ -1544,6 +1547,17 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         sparks
       });
 
+      ensureLoopRunning();
+    },
+
+    triggerNewRuneFx(payload = {}) {
+      clearAnchorCache();
+      effectsRef.current.push(
+        createNewRuneFxEffect({
+          ...payload,
+          mobile: mobileRef.current
+        })
+      );
       ensureLoopRunning();
     },
 

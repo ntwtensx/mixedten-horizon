@@ -53,6 +53,7 @@ import {
   playBerryStorm,
   playRuneSecretChime,
   playRuneArm,
+  playNewRuneFxSound,
   playRuneCarousel,
   playRuneBlackHole,
   playAstralPeekOpen,
@@ -860,6 +861,62 @@ export default function App() {
     });
 
     // ยิง Canvas VFX วงเวียนสลับการ์ด (ทอง-มรกต) หรือ หลุมดำดูดการ์ด (ม่วงดำ) กลางโต๊ะ
+    socket.on('rune:fx', (fx) => {
+      if (!fx || !fx.type) return;
+      playNewRuneFxSound(fx.type);
+
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.46;
+      const deckPos = getAnchorCenter('[data-vfx-anchor="deck"]', cx - 64, cy);
+      const discPos = getAnchorCenter('[data-vfx-anchor="discard"]', cx + 64, cy - 16);
+      const seatPos = (seatIdx) => {
+        if (seatIdx === undefined || seatIdx === null) return { x: cx, y: cy };
+        return getAnchorCenter(`[data-seat-index="${seatIdx}"]`, cx, cy);
+      };
+
+      let from = { x: cx, y: cy };
+      let to = { x: cx, y: cy };
+
+      if (fx.type === 'sticky_honey_place') {
+        from = seatPos(fx.casterSeatIndex);
+        to = deckPos;
+      } else if (fx.type === 'sticky_honey_trigger') {
+        from = deckPos;
+        to = seatPos(fx.seatIndex);
+      } else if (fx.type === 'sticky_honey_cluster_discard') {
+        from = seatPos(fx.seatIndex);
+        to = discPos;
+      } else if (fx.type === 'acidic_brew_place') {
+        from = seatPos(fx.casterSeatIndex);
+        to = fx.pile === 'discard' ? discPos : deckPos;
+      } else if (fx.type === 'acidic_brew_trigger') {
+        from = fx.pile === 'discard' ? discPos : deckPos;
+        to = seatPos(fx.seatIndex);
+      } else if (
+        fx.type === 'inferno_chili_cast' ||
+        fx.type === 'phantom_bloom_cast' ||
+        fx.type === 'mischief_tea_cast'
+      ) {
+        from = seatPos(fx.casterSeatIndex);
+        to = seatPos(fx.targetSeatIndex);
+      } else if (fx.type === 'news_owl_peek') {
+        from = { x: cx, y: window.innerHeight * 0.82 };
+        to = seatPos(fx.targetSeatIndex);
+      } else {
+        from = seatPos(fx.seatIndex);
+        to = seatPos(fx.seatIndex);
+      }
+
+      vfxRef.current?.triggerNewRuneFx({
+        type: fx.type,
+        suit: fx.suit,
+        fromX: from.x,
+        fromY: from.y,
+        toX: to.x,
+        toY: to.y
+      });
+    });
+
     socket.on('rune:vfx', (payload) => {
       if (!payload) return;
       const priv = latestRuneEventPrivateRef.current;
@@ -1614,12 +1671,12 @@ export default function App() {
   );
 
   const handleArmRune = useCallback(
-    (rune) => {
+    (rune, options = {}) => {
       if (!player?.playerId || !rune?.id || runeBusy) return;
       setRuneBusy(true);
       socketRef.current?.emit(
         'rune:arm',
-        { playerId: player.playerId, runeId: rune.id },
+        { playerId: player.playerId, runeId: rune.id, options },
         (res) => {
           setRuneBusy(false);
           if (!res?.ok) {

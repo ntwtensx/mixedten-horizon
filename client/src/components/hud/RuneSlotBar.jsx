@@ -2,13 +2,21 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Hourglass, X } from 'lucide-react';
 import RuneIcon from '../utils/RuneIcon';
+import RuneTargetPickerModal from '../modals/RuneTargetPickerModal';
 import { playRuneArm, playCeramicTap } from '../utils/soundEngine';
+
+const RARITY_BADGE = {
+  common: { label: 'ทั่วไป', bg: 'rgba(255,255,255,0.2)', color: '#E2E8F0' },
+  rare: { label: 'หายาก', bg: 'rgba(56,189,248,0.28)', color: '#7DD3FC' },
+  epic: { label: 'ตำนาน', bg: 'rgba(245,158,11,0.34)', color: '#FDE047' }
+};
 
 const RUNE_UI_META = {
   carousel: {
     shortName: 'วงเวียน',
     name: 'วงเวียนสลับการ์ด',
     tier: '3',
+    rarity: 'rare',
     grad: 'linear-gradient(135deg, #D49A2A, #2A9D8F)',
     border: '#F6E0A8',
     tip: 'ทุกคนส่งการ์ด 1 ใบวนตามทิศสุ่ม (พักจั่ว)'
@@ -17,17 +25,75 @@ const RUNE_UI_META = {
     shortName: 'เนตรส่อง',
     name: 'เนตรคริสตัลส่องมือ',
     tier: '4',
+    rarity: 'common',
     grad: 'linear-gradient(135deg, #4C2A96, #0284C7)',
     border: '#BAE6FD',
-    tip: 'แตะไอคอนบนหัวเพื่อนเพื่อส่องการ์ด 2 ใบ 5 วิ (ไม่พักจั่ว)'
+    tip: 'แตะหัวเพื่อนเพื่อส่องการ์ด 2 ใบ 5 วิ (ไม่พักจั่ว)'
   },
   black_hole: {
     shortName: 'หลุมดำ',
     name: 'หลุมดำดูดการ์ด',
     tier: '3',
+    rarity: 'epic',
     grad: 'linear-gradient(135deg, #2E1065, #A21CAF)',
     border: '#F0ABFC',
     tip: 'โยนการ์ด 1 ใบยำรวมกองจั่วแล้วคายใบใหม่ (พักจั่ว)'
+  },
+  sticky_honey: {
+    shortName: 'น้ำผึ้ง',
+    name: 'น้ำผึ้งสุดเหนียว',
+    tier: '4',
+    rarity: 'common',
+    needsTarget: 'berry_suit',
+    grad: 'linear-gradient(135deg, #F59E0B, #B45309)',
+    border: '#FDE68A',
+    tip: 'เลือกเบอร์รี 1 ชนิดวางกับดักบนกองจั่ว ใครจั่วโดนจะติดเหนียวทั้งชนิด!'
+  },
+  inferno_chili: {
+    shortName: 'พริกเผา',
+    name: 'พริกปีศาจเผาปาก',
+    tier: '4',
+    rarity: 'common',
+    grad: 'linear-gradient(135deg, #EF4444, #EA580C)',
+    border: '#FED7AA',
+    tip: 'วางยาเผ็ดคนถัดไป หลังจั่วต้องทิ้งใน 5 วิ! ไม่ทันระบบสุ่มทิ้ง 2 จั่ว 1'
+  },
+  phantom_bloom: {
+    shortName: 'กุหลาบหลอน',
+    name: 'ดอกไม้หลอนประสาท',
+    tier: '4',
+    rarity: 'rare',
+    grad: 'linear-gradient(135deg, #9333EA, #BE123C)',
+    border: '#F5D0FE',
+    tip: 'สาปคนถัดไปให้การ์ดคว่ำและวิ่งสลับไปมาจนกว่าจะกดทิ้งโดน 1 ใบ'
+  },
+  acidic_brew: {
+    shortName: 'น้ำยากรด',
+    name: 'น้ำยากรดกัดกร่อน',
+    tier: '4',
+    rarity: 'rare',
+    needsTarget: 'pile',
+    grad: 'linear-gradient(135deg, #65A30D, #059669)',
+    border: '#D9F99D',
+    tip: 'วางกรดบนกองจั่วหรือกองทิ้ง ใครหยิบโดนละลายการ์ดสุ่ม 1 ใบจบเทิร์นทันที'
+  },
+  mischief_tea: {
+    shortName: 'ชาปั่นป่วน',
+    name: 'ชาสมุนไพรปั่นป่วน',
+    tier: '4',
+    rarity: 'epic',
+    grad: 'linear-gradient(135deg, #10B981, #0F766E)',
+    border: '#A7F3D0',
+    tip: 'ยาออกฤทธิ์ช้าใส่คนถัดไป หลังทิ้งการ์ดจบเทิร์นมือทั้ง 5 ใบถูกสับจั่วใหม่ยกชุด!'
+  },
+  news_owl: {
+    shortName: 'นกฮูก',
+    name: 'นกฮูกบอกข่าว',
+    tier: '4',
+    rarity: 'epic',
+    grad: 'linear-gradient(135deg, #D97706, #1D4ED8)',
+    border: '#FEF08A',
+    tip: 'ส่งนกฮูกส่องมือเพื่อน 1 คน เผยการ์ดในมือเป้าหมายครบทุกใบ นาน 6 วิ!'
   }
 };
 
@@ -69,26 +135,18 @@ function FourPointStarAlert({ runeOrb, activeBossEvent }) {
               : 'rgba(255, 255, 255, 0.65)'
         }}
       >
-        {/* รัศมีสีรุ้งเมื่อมีรูน Tier 3 ถูกตั้งรอไว้ */}
         {isArmedRainbow && (
-          <span
-            aria-hidden="true"
-            className="bossbar-rainbow-halo absolute -inset-1.5 rounded-full pointer-events-none opacity-95"
-          />
+          <span aria-hidden="true" className="bossbar-rainbow-halo absolute -inset-1.5 rounded-full pointer-events-none opacity-95" />
         )}
-
-        {/* รัศมีสีทองเมื่อมีอีเวนต์กำลังทำงาน */}
         {!isArmedRainbow && isEventActive && (
           <span
             aria-hidden="true"
             className="absolute -inset-1 rounded-full pointer-events-none animate-pulse"
             style={{
-              background:
-                'radial-gradient(circle, rgba(254,240,138,0.68) 0%, rgba(236,72,153,0.22) 60%, transparent 100%)'
+              background: 'radial-gradient(circle, rgba(254,240,138,0.68) 0%, rgba(236,72,153,0.22) 60%, transparent 100%)'
             }}
           />
         )}
-
         <svg
           viewBox="0 0 40 40"
           className={`relative z-10 w-6 h-6 sm:w-7 sm:h-7 ${
@@ -113,16 +171,9 @@ function FourPointStarAlert({ runeOrb, activeBossEvent }) {
               <stop offset="100%" stopColor="#D6C4B0" />
             </linearGradient>
           </defs>
-
           <path
             d="M20 3 L24.6 15.4 L37 20 L24.6 24.6 L20 37 L15.4 24.6 L3 20 L15.4 15.4 Z"
-            fill={
-              isArmedRainbow
-                ? 'url(#slot-star-rainbow)'
-                : isEventActive
-                  ? 'url(#slot-star-gold)'
-                  : 'url(#slot-star-idle)'
-            }
+            fill={isArmedRainbow ? 'url(#slot-star-rainbow)' : isEventActive ? 'url(#slot-star-gold)' : 'url(#slot-star-idle)'}
             stroke="#FFFFFF"
             strokeWidth="1.6"
             strokeLinejoin="round"
@@ -171,152 +222,192 @@ export default function RuneSlotBar({
   onCancelArmRune
 }) {
   const [hoveredSlot, setHoveredSlot] = useState(null);
+  const [pickingRune, setPickingRune] = useState(null);
 
   const bag = runeState?.bag || [];
   const armedList = runeState?.armed || [];
   const armedIds = new Set(armedList.map((r) => r?.id).filter(Boolean));
   const hasMyArmedTier3 = armedList.some((r) => r?.tier === '3' || r?.type === 'carousel' || r?.type === 'black_hole');
-  const hasMyArmedTier4 = armedList.some((r) => r?.tier === '4' || r?.type === 'astral_peek');
+  const hasMyArmedTier4 = armedList.some(
+    (r) => r?.tier === '4' || (r?.type && r.type !== 'carousel' && r.type !== 'black_hole')
+  );
   const maxSlots = runeState?.maxSlots || 3;
 
   const slots = Array.from({ length: maxSlots }, (_, idx) => bag[idx] || null);
 
   return (
-    <div
-      data-vfx-anchor="rune-slots"
-      className="relative flex flex-col items-center gap-1 select-none shrink-0"
-    >
-      {/* ดาวสี่แฉกแจ้งเตือนอีเวนต์ (แทนที่ตำแหน่งเดิมด้านบนช่องเก็บรูน) */}
-      <FourPointStarAlert runeOrb={runeOrb} activeBossEvent={activeBossEvent} />
+    <>
+      <div
+        data-vfx-anchor="rune-slots"
+        className="relative flex flex-col items-center gap-1 select-none shrink-0"
+      >
+        <FourPointStarAlert runeOrb={runeOrb} activeBossEvent={activeBossEvent} />
 
-      <div className="liquid-glass rounded-[18px] sm:rounded-[22px] p-1 sm:p-1.5 flex flex-col-reverse items-center gap-1 sm:gap-1.5">
-        {slots.map((rune, slotIdx) => {
-          const meta = rune ? RUNE_UI_META[rune.type] || RUNE_UI_META.carousel : null;
-          const isNew = Boolean(rune && recentRuneId && rune.id === recentRuneId);
-          const isThisRuneArmed = Boolean(rune && (rune.armed || armedIds.has(rune.id)));
-          const isTier3 = meta?.tier === '3';
+        <div className="liquid-glass rounded-[18px] sm:rounded-[22px] p-1 sm:p-1.5 flex flex-col-reverse items-center gap-1 sm:gap-1.5">
+          {slots.map((rune, slotIdx) => {
+            const meta = rune ? RUNE_UI_META[rune.type] || RUNE_UI_META.carousel : null;
+            const rarityInfo = meta ? RARITY_BADGE[meta.rarity || 'common'] : null;
+            const isNew = Boolean(rune && recentRuneId && rune.id === recentRuneId);
+            const isThisRuneArmed = Boolean(rune && (rune.armed || armedIds.has(rune.id)));
+            const isTier3 = meta?.tier === '3';
 
-          // ถ้ารูนนี้กำลังรอทำงานอยู่ ให้กดซ้ำเพื่อยกเลิกได้ (ไม่ล็อก)
-          const isLocked = isThisRuneArmed
-            ? disabled
-            : disabled ||
-              (isTier3 ? Boolean(tier3OrbLocked || hasMyArmedTier3) : Boolean(hasMyArmedTier4));
+            const isLocked = isThisRuneArmed
+              ? disabled
+              : disabled ||
+                (isTier3 ? Boolean(tier3OrbLocked || hasMyArmedTier3) : Boolean(hasMyArmedTier4));
 
-          if (!rune) {
+            if (!rune) {
+              return (
+                <div
+                  key={`empty-slot-${slotIdx}`}
+                  title={`ช่องเก็บรูนที่ ${slotIdx + 1} (ว่าง — สุ่มแนบมากับการจั่วการ์ด)`}
+                  className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border-2 border-dashed border-white/65 bg-white/25 flex flex-col items-center justify-center text-[#8B7B6E]"
+                >
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60" />
+                  <span className="text-[7px] sm:text-[8px] font-bold leading-none mt-0.5 opacity-70">
+                    {slotIdx + 1}
+                  </span>
+                </div>
+              );
+            }
+
             return (
-              <div
-                key={`empty-slot-${slotIdx}`}
-                title={`ช่องเก็บรูนที่ ${slotIdx + 1} (ว่าง — สุ่มแนบมากับการจั่วการ์ด)`}
-                className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border-2 border-dashed border-white/65 bg-white/25 flex flex-col items-center justify-center text-[#8B7B6E]"
-              >
-                <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60" />
-                <span className="text-[7px] sm:text-[8px] font-bold leading-none mt-0.5 opacity-70">
-                  {slotIdx + 1}
-                </span>
+              <div key={rune.id} className="relative">
+                <button
+                  type="button"
+                  disabled={isLocked}
+                  onMouseEnter={() => setHoveredSlot(slotIdx)}
+                  onMouseLeave={() => setHoveredSlot(null)}
+                  onClick={() => {
+                    if (isLocked) {
+                      playCeramicTap();
+                      return;
+                    }
+                    if (isThisRuneArmed) {
+                      playCeramicTap();
+                      onCancelArmRune?.(rune);
+                      return;
+                    }
+                    if (meta?.needsTarget) {
+                      playCeramicTap();
+                      setPickingRune(rune);
+                      return;
+                    }
+                    playRuneArm();
+                    onArmRune?.(rune, {});
+                  }}
+                  title={
+                    isThisRuneArmed
+                      ? `${meta.name} กำลังรอทำงาน • แตะอีกครั้งเพื่อยกเลิก`
+                      : `${meta.name}: ${meta.tip}`
+                  }
+                  className={`relative w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border-2 text-white shadow-md flex flex-col items-center justify-center transition-all active:scale-90 ${
+                    isNew ? 'rune-slot-new-pop' : ''
+                  } ${
+                    isThisRuneArmed
+                      ? 'rune-slot-armed-glow ring-2 ring-[#FEF08A] cursor-pointer hover:scale-105'
+                      : isLocked
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:scale-105 hover:brightness-110 cursor-pointer'
+                  }`}
+                  style={{
+                    background: meta.grad,
+                    borderColor: isThisRuneArmed ? '#FFFDF5' : meta.border,
+                    boxShadow:
+                      !isThisRuneArmed && !isLocked
+                        ? meta.rarity === 'epic'
+                          ? '0 0 14px rgba(250, 204, 21, 0.55), 0 4px 12px rgba(74, 46, 128, 0.36)'
+                          : '0 4px 12px rgba(74, 46, 128, 0.32)'
+                        : undefined
+                  }}
+                >
+                  {isThisRuneArmed && (
+                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#1F1634]/90 border border-[#FEF08A] text-[#FEF08A] flex items-center justify-center shadow">
+                      <X className="w-2.5 h-2.5" />
+                    </span>
+                  )}
+
+                  {!isThisRuneArmed && meta.rarity === 'epic' && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-[#FDE047] border border-white shadow"
+                    />
+                  )}
+
+                  <RuneIcon
+                    type={rune.type}
+                    size={22}
+                    className="w-[18px] h-[18px] sm:w-[23px] sm:h-[23px] drop-shadow-sm"
+                  />
+
+                  {isThisRuneArmed ? (
+                    <span className="text-[6.5px] sm:text-[7.5px] font-black leading-none mt-0.5 text-[#FEF08A] flex items-center gap-0.5 drop-shadow-sm">
+                      <Hourglass className="w-2 h-2 animate-spin shrink-0" />
+                      รอใช้
+                    </span>
+                  ) : (
+                    <span className="text-[6.5px] sm:text-[7.5px] font-extrabold leading-none mt-0.5 drop-shadow-sm truncate max-w-[92%]">
+                      {meta.shortName}
+                    </span>
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {hoveredSlot === slotIdx && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 6, scale: 0.94 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={{ opacity: 0, x: 4, scale: 0.94 }}
+                      className="hidden sm:block absolute right-[calc(100%+10px)] top-1/2 -translate-y-1/2 w-56 rounded-2xl liquid-glass-dark text-white px-3 py-2.5 pointer-events-none z-50 text-left"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5 text-xs font-extrabold min-w-0">
+                          <RuneIcon type={rune.type} size={18} className="shrink-0" />
+                          <span className="truncate">{meta.name}</span>
+                        </div>
+                        {rarityInfo && (
+                          <span
+                            className="px-1.5 py-0.5 rounded-full text-[9px] font-black shrink-0"
+                            style={{ background: rarityInfo.bg, color: rarityInfo.color }}
+                          >
+                            {rarityInfo.label}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-white/85 leading-snug mt-1">
+                        {meta.tip}
+                      </p>
+                      <p className="text-[9.5px] text-[#FFE45E] font-bold mt-1.5">
+                        {isThisRuneArmed
+                          ? 'กำลังรอทำงานตอนจบเทิร์น • กดซ้ำเพื่อยกเลิก'
+                          : isLocked
+                            ? 'มีรูนระดับเดียวกันรอทำงานอยู่แล้ว'
+                            : meta.needsTarget
+                              ? 'กดเพื่อเลือกเป้าหมาย (ทำงานหลังจบเทิร์น)'
+                              : 'กดใช้ได้เลย (ทำงานตอนจบเทิร์น)'}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
-          }
+          })}
+        </div>
 
-          return (
-            <div key={rune.id} className="relative">
-              <button
-                type="button"
-                disabled={isLocked}
-                onMouseEnter={() => setHoveredSlot(slotIdx)}
-                onMouseLeave={() => setHoveredSlot(null)}
-                onClick={() => {
-                  if (isLocked) {
-                    playCeramicTap();
-                    return;
-                  }
-                  if (isThisRuneArmed) {
-                    playCeramicTap();
-                    onCancelArmRune?.(rune);
-                    return;
-                  }
-                  playRuneArm();
-                  onArmRune?.(rune);
-                }}
-                title={
-                  isThisRuneArmed
-                    ? `${meta.name} กำลังรอทำงาน • แตะอีกครั้งเพื่อยกเลิก`
-                    : `${meta.name}: ${meta.tip} — แตะเพื่อใช้ทันที (ทำงานตอนจบเทิร์น)`
-                }
-                className={`relative w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border-2 text-white shadow-md flex flex-col items-center justify-center transition-all active:scale-90 ${
-                  isNew ? 'rune-slot-new-pop' : ''
-                } ${
-                  isThisRuneArmed
-                    ? 'rune-slot-armed-glow ring-2 ring-[#FEF08A] cursor-pointer hover:scale-105'
-                    : isLocked
-                      ? 'opacity-50 cursor-not-allowed'
-                      : 'hover:scale-105 hover:brightness-110 cursor-pointer'
-                }`}
-                style={{
-                  background: meta.grad,
-                  borderColor: isThisRuneArmed ? '#FFFDF5' : meta.border,
-                  boxShadow:
-                    !isThisRuneArmed && !isLocked
-                      ? '0 4px 12px rgba(74, 46, 128, 0.32)'
-                      : undefined
-                }}
-              >
-                {isThisRuneArmed && (
-                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#1F1634]/90 border border-[#FEF08A] text-[#FEF08A] flex items-center justify-center shadow">
-                    <X className="w-2.5 h-2.5" />
-                  </span>
-                )}
-
-                <RuneIcon
-                  type={rune.type}
-                  size={22}
-                  className="w-[18px] h-[18px] sm:w-[23px] sm:h-[23px] drop-shadow-sm"
-                />
-
-                {isThisRuneArmed ? (
-                  <span className="text-[6.5px] sm:text-[7.5px] font-black leading-none mt-0.5 text-[#FEF08A] flex items-center gap-0.5 drop-shadow-sm">
-                    <Hourglass className="w-2 h-2 animate-spin shrink-0" />
-                    รอใช้
-                  </span>
-                ) : (
-                  <span className="text-[7px] sm:text-[8px] font-extrabold leading-none mt-0.5 drop-shadow-sm">
-                    {meta.shortName}
-                  </span>
-                )}
-              </button>
-
-              <AnimatePresence>
-                {hoveredSlot === slotIdx && (
-                  <motion.div
-                    initial={{ opacity: 0, x: 6, scale: 0.94 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: 4, scale: 0.94 }}
-                    className="hidden sm:block absolute right-[calc(100%+10px)] top-1/2 -translate-y-1/2 w-52 rounded-2xl liquid-glass-dark text-white px-3 py-2 pointer-events-none z-50 text-left"
-                  >
-                    <div className="flex items-center gap-1.5 text-xs font-extrabold">
-                      <RuneIcon type={rune.type} size={18} className="shrink-0" />
-                      <span>{meta.name}</span>
-                    </div>
-                    <p className="text-[10px] text-white/85 leading-snug mt-1">
-                      {meta.tip}
-                    </p>
-                    <p className="text-[9.5px] text-[#FFE45E] font-bold mt-1">
-                      {isThisRuneArmed
-                        ? 'กำลังรอทำงานตอนจบเทิร์น • กดซ้ำเพื่อยกเลิก'
-                        : isLocked
-                          ? 'มีรูนระดับเดียวกันรอทำงานอยู่แล้ว'
-                          : 'กดใช้ได้เลย (ยังไม่คืนช่องจนกว่าจะทำงาน)'}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
+        <span className="px-2 py-0.5 rounded-full liquid-glass-dark text-[#FFFDF9] text-[8px] sm:text-[9px] font-extrabold tracking-tight whitespace-nowrap">
+          รูน {bag.length}/{maxSlots}
+        </span>
       </div>
 
-      <span className="px-2 py-0.5 rounded-full liquid-glass-dark text-[#FFFDF9] text-[8px] sm:text-[9px] font-extrabold tracking-tight whitespace-nowrap">
-        รูน {bag.length}/{maxSlots}
-      </span>
-    </div>
+      <RuneTargetPickerModal
+        rune={pickingRune}
+        onClose={() => setPickingRune(null)}
+        onConfirm={(options) => {
+          const target = pickingRune;
+          setPickingRune(null);
+          if (target) onArmRune?.(target, options);
+        }}
+      />
+    </>
   );
 }

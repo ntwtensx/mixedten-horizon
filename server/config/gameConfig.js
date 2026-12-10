@@ -45,11 +45,38 @@ export const GAME_CONFIG = {
 
   RUNES: {
     MAX_SLOTS: 3,
-    DRAW_ATTACH_CHANCE: 0.38,
+    DRAW_ATTACH_CHANCE: 0.22,
+    DRAW_COOLDOWN_TURNS: 1,
     PICK_TIMEOUT_MS: 8_000,
     PEEK_DURATION_MS: 5_000,
+    OWL_PEEK_DURATION_MS: 6_000,
     PEEK_CARD_COUNT: 2,
-    TYPES: ['carousel', 'astral_peek', 'black_hole']
+    CHILI_TIMEOUT_MS: 5_000,
+    TYPES: [
+      'carousel',
+      'astral_peek',
+      'black_hole',
+      'sticky_honey',
+      'inferno_chili',
+      'phantom_bloom',
+      'acidic_brew',
+      'mischief_tea',
+      'news_owl'
+    ],
+    RARITY_WEIGHTS: {
+      // Common (ออกง่ายกว่า)
+      astral_peek: 18,
+      sticky_honey: 18,
+      inferno_chili: 18,
+      // Rare (ปานกลาง)
+      carousel: 11,
+      acidic_brew: 11,
+      phantom_bloom: 11,
+      // Epic (หายากพิเศษ)
+      black_hole: 5,
+      mischief_tea: 5,
+      news_owl: 5
+    }
   },
   DUEL: {
     // สุ่มจริงทุกใบ ไม่ล็อกผล แต่เพิ่มน้ำหนักให้การ์ดที่มีคู่ของคู่อริขึ้นเล็กน้อย

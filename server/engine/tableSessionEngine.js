@@ -1,7 +1,7 @@
 import { getPublicFairyPickState, getPublicBanishedFairies } from './fairyEngine.js';
 import { getPublicBanishedWitches } from './witchEngine.js';
 import { getPublicEventDirectorState } from './eventDirector.js';
-import { getPublicRuneEventState, resetAllRuneState } from './runeEngine.js';
+import { getPublicRuneEventState, getPublicTableTraps, getPublicPlayerCurses, resetAllRuneState } from './runeEngine.js';
 import { memoryStore, createEmptySeat, pushActivityLog } from '../models/db.js';
 import { getPlayerById, updatePlayerAppearance, getLeaderboard } from './playerService.js';
 import {
@@ -68,6 +68,8 @@ export function getPublicTableSnapshot() {
     tableRing: room.tableRing ? { ...room.tableRing } : null,
     duel: getPublicDuelState(),
     activeRuneEvent: getPublicRuneEventState(),
+    tableTraps: getPublicTableTraps(),
+    playerCurses: getPublicPlayerCurses(),
     eventState: getPublicEventDirectorState(),
     banishedWitches: getPublicBanishedWitches(),
     banishedFairies: getPublicBanishedFairies(),
