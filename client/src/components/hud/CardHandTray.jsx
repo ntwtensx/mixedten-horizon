@@ -206,10 +206,10 @@ export default function CardHandTray({
   return (
     <div
       className="fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
-      style={{ bottom: 'max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px))' }}
+      style={{ bottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}
     >
       {/* ป้ายคำชี้แจงเหนือการ์ดในมือ */}
-      <div className="pointer-events-auto mb-1.5 sm:mb-2 w-full max-w-[760px] flex flex-col items-center gap-1.5">
+      <div className="pointer-events-auto relative z-30 mb-1 w-full max-w-[760px] flex flex-col items-center gap-1">
         {isMyTurn ? (
           canDrawDeck || canTakeDiscard ? (
             <motion.div
@@ -332,39 +332,8 @@ export default function CardHandTray({
           data-vfx-anchor="hand"
           className="relative px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-52px)] sm:max-w-full overflow-visible"
         >
-          {/* แถบแคปซูลสถานะบางๆ เหนือการ์ด (ไม่มีกล่องสี่เหลี่ยมด้านหลังการ์ด) */}
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 text-[10px] sm:text-[11px] font-bold">
-            <div className="cozy-glass rounded-full px-2.5 py-1 shadow-md flex items-center gap-1.5 sm:gap-2">
-              <span className="text-[#5B4D42] font-extrabold">
-                มือคุณ {displayCards.length} ใบ
-              </span>
-              <span className="text-[#D4C5B4]">•</span>
-              <span
-                className={`px-2 py-0.5 rounded-full font-extrabold ${
-                  analysis.pairCount === 3
-                    ? 'bg-[#FEF5D6] text-[#B07A16]'
-                    : 'bg-[#DCF5F0] text-[#1F7F73]'
-                }`}
-              >
-                จับคู่ {analysis.pairCount}/3
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  playCeramicTap();
-                  onResetLobby();
-                }}
-                title="ขอเริ่มรอบใหม่ (ต้องยืนยันครบทุกคน)"
-                className="ml-0.5 px-2.5 py-0.5 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[10px] sm:text-[11px] font-extrabold shadow inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3 shrink-0" />
-                <span>เริ่มรอบใหม่</span>
-              </button>
-            </div>
-          </div>
-
           {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
-          <div className="flex items-end justify-center -space-x-8 min-[400px]:-space-x-9 sm:-space-x-12 md:-space-x-14 pt-10 sm:pt-14 pb-2 px-4 sm:px-8 overflow-visible">
+          <div className="flex items-end justify-center -space-x-8 min-[400px]:-space-x-9 sm:-space-x-12 md:-space-x-14 pt-2 sm:pt-3 pb-1 px-4 sm:px-8 overflow-visible">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
@@ -1021,6 +990,23 @@ export default function CardHandTray({
                 );
               })}
             </AnimatePresence>
+          </div>
+
+          {/* แถบสถานะเล็กกะทัดรัดด้านล่างการ์ดในมือ */}
+          <div className="relative z-[95] -mt-2 sm:-mt-2.5 flex items-center justify-center pointer-events-none">
+            <div className="liquid-glass rounded-full px-2.5 py-0.5 shadow-md border border-white/90 flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold leading-none">
+              <span className="text-[#4A3D34]">มือคุณ {displayCards.length} ใบ</span>
+              <span className="text-[#C8B9A6]">•</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full ${
+                  analysis.pairCount === 3
+                    ? 'bg-[#FEF5D6] text-[#B07A16]'
+                    : 'bg-[#DCF5F0] text-[#1F7F73]'
+                }`}
+              >
+                จับคู่ {analysis.pairCount}/3
+              </span>
+            </div>
           </div>
         </div>
 

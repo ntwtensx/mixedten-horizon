@@ -13,48 +13,48 @@
 
 @media (max-width: 639px) {
   :root {
-    --board-scale: 0.68;
-    --board-shift-y: -18px;
+    --board-scale: 0.72;
+    --board-shift-y: -16px;
   }
   .stage-playing-layout {
-    --board-scale: 0.56;
-    --board-shift-y: -102px;
+    --board-scale: 0.67;
+    --board-shift-y: -74px;
   }
 }
 
 @media (max-width: 389px) {
   :root {
-    --board-scale: 0.6;
-    --board-shift-y: -16px;
+    --board-scale: 0.64;
+    --board-shift-y: -14px;
   }
   .stage-playing-layout {
-    --board-scale: 0.5;
-    --board-shift-y: -96px;
+    --board-scale: 0.6;
+    --board-shift-y: -68px;
   }
 }
 
 @media (min-width: 410px) and (max-width: 639px) {
   :root {
-    --board-scale: 0.72;
-    --board-shift-y: -18px;
+    --board-scale: 0.76;
+    --board-shift-y: -16px;
   }
   .stage-playing-layout {
-    --board-scale: 0.6;
-    --board-shift-y: -106px;
+    --board-scale: 0.72;
+    --board-shift-y: -76px;
   }
 }
 
 @media (min-width: 640px) {
   .stage-playing-layout {
-    --board-scale: 0.78;
-    --board-shift-y: -108px;
+    --board-scale: 0.96;
+    --board-shift-y: -66px;
   }
 }
 
 @media (min-width: 1280px) {
   .stage-playing-layout {
-    --board-scale: 0.84;
-    --board-shift-y: -112px;
+    --board-scale: 1.04;
+    --board-shift-y: -70px;
   }
 }
 
@@ -1815,16 +1815,16 @@ body,
 
 /* มุมกล้องต่ำเหนือหัวตัวละครและเข้าใกล้โต๊ะ (Responsive Desktop / Mobile) */
 .stage-viewport {
-  --camera-zoom-z: 22px;
-  --camera-offset-y: 4px;
+  --camera-zoom-z: 72px;
+  --camera-offset-y: 12px;
 }
 
 @media (max-width: 640px) {
   .stage-viewport {
     perspective: 960px;
     perspective-origin: 50% 40%;
-    --camera-zoom-z: 8px;
-    --camera-offset-y: 2px;
+    --camera-zoom-z: 30px;
+    --camera-offset-y: 6px;
   }
 }
 

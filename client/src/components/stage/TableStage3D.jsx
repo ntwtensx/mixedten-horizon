@@ -614,8 +614,8 @@ export default function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '37.5%',
-              top: '53.5%',
+              left: '38%',
+              top: '48.5%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
@@ -681,8 +681,8 @@ export default function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '62.5%',
-              top: '46.5%',
+              left: '58.5%',
+              top: '39.5%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >

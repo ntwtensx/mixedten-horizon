@@ -1925,7 +1925,10 @@ export default function App() {
             setVfxEnabled((v) => !v);
           }}
           onToggleSound={handleToggleSound}
-        />
+        showResetButton={isPlaying && Boolean(mySeat?.occupied)}
+        onResetLobby={handleRequestReset}
+        resetBusy={actionBusy}
+      />
       </div>
 
       {/* แถบกดพร้อม */}
