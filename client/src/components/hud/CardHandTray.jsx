@@ -75,10 +75,10 @@ export default function CardHandTray({
   );
 
   useEffect(() => {
-    if (!canDiscard || !rawCards.some((c) => c.id === selectedCardId)) {
+    if (selectedCardId && !rawCards.some((c) => c.id === selectedCardId)) {
       setSelectedCardId(null);
     }
-  }, [canDiscard, rawCards, selectedCardId]);
+  }, [rawCards, selectedCardId]);
 
   const displayCards = useMemo(
     () => (autoSorted ? sortCardsByPairs(rawCards) : rawCards),
@@ -169,14 +169,21 @@ export default function CardHandTray({
   };
 
   const handleCardTap = (card) => {
-    if (!canDiscard || busy) return;
     if (Date.now() - lastDragEndAtRef.current < 180) return;
-    if (isGoldenWildCard(card)) {
+
+    // นอกช่วงทิ้งการ์ด: กดแตะยกการ์ดขึ้นมาดูเหนือใบอื่นได้ตลอด (แตะซ้ำเพื่อวางลง)
+    if (!canDiscard || busy) {
       playCeramicTap();
-      onBlockedDiscard?.('✨ ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+      setSelectedCardId((curr) => (curr === card.id ? null : card.id));
       return;
     }
+
     if (selectedCardId === card.id) {
+      if (isGoldenWildCard(card)) {
+        playCeramicTap();
+        onBlockedDiscard?.('✨ ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+        return;
+      }
       triggerDiscardWithRect(card);
     } else {
       playCeramicTap();
@@ -222,7 +229,7 @@ export default function CardHandTray({
                   className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-[18px] text-xs sm:text-sm font-extrabold text-white bg-[#D98A4E] hover:bg-[#c6793d] shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
                 >
                   <Hand className="w-4 h-4 shrink-0" />
-                  <span>จั่วไพ่จากกองกลาง</span>
+                  <span>จั่วการ์ดจากกองกลาง</span>
                 </button>
               )}
 
@@ -244,7 +251,7 @@ export default function CardHandTray({
                   <span>
                     {discardTop && discardSuit
                       ? `เก็บ ${discardTop.rank} ${discardSuit.shortName}`
-                      : 'เก็บไพ่กองทิ้ง'}
+                      : 'เก็บการ์ดกองทิ้ง'}
                   </span>
                   {discardHint?.canKnockWithIt ? (
                     <span className="px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-black">
@@ -302,8 +309,8 @@ export default function CardHandTray({
                   <ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C95B49] shrink-0" />
                   <span>
                     {hasBlackCat
-                      ? '🐈‍⬛ ติดอาถรรพ์แมวดำ (ห้ามน็อก) • แตะเลือกไพ่ 1 ใบเพื่อทิ้ง'
-                      : 'แตะเลือกไพ่ในมือ 1 ใบ (หรือปัดขึ้น) เพื่อทิ้ง'}
+                      ? '🐈‍⬛ ติดอาถรรพ์แมวดำ (ห้ามน็อก) • แตะเลือกการ์ด 1 ใบเพื่อทิ้ง'
+                      : 'แตะเลือกการ์ด 1 ใบ (หรือปัดขึ้น) เพื่อทิ้ง'}
                   </span>
                 </div>
               )}
@@ -320,10 +327,10 @@ export default function CardHandTray({
       </div>
 
       {/* ถาดเรียงไพ่เบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
-      <div className="pointer-events-auto relative w-full max-w-[860px] flex items-end justify-center gap-1.5 sm:gap-3">
+      <div className="pointer-events-auto relative w-full max-w-[980px] flex items-end justify-center gap-1.5 sm:gap-3 overflow-visible">
         <div
           data-vfx-anchor="hand"
-          className="cozy-glass rounded-[24px] sm:rounded-[26px] px-2 pt-3 pb-2 sm:px-5 sm:pt-4 sm:pb-3 shadow-2xl max-w-[calc(100vw-60px)] sm:max-w-full"
+          className="cozy-glass rounded-[24px] sm:rounded-[28px] px-2.5 pt-2.5 pb-2 sm:px-6 sm:pt-3.5 sm:pb-3 shadow-2xl max-w-[calc(100vw-54px)] sm:max-w-full overflow-visible"
         >
           {/* หัวถาด */}
           <div className="flex items-center justify-between gap-2 mb-1.5 sm:mb-2 px-1 text-[10px] sm:text-[11px] font-bold text-[#7D6C5E]">
@@ -359,7 +366,7 @@ export default function CardHandTray({
           </div>
 
           {/* แถวไพ่เบอร์รี่ 5-6 ใบ */}
-          <div className="flex items-end justify-center -space-x-3.5 sm:-space-x-5 pt-7 sm:pt-9 pb-1.5 px-2 sm:px-4">
+          <div className="flex items-end justify-center -space-x-6 min-[400px]:-space-x-5 sm:-space-x-6 md:-space-x-7 pt-9 sm:pt-12 pb-2 px-3 sm:px-6 overflow-visible">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
@@ -441,10 +448,11 @@ export default function CardHandTray({
 
                 const mid = (displayCards.length - 1) / 2;
                 const distFromMid = idx - mid;
-                const tiltDeg = distFromMid * 5.2;
-                const fanArcY = Math.round(distFromMid * distFromMid * 3.8);
+                const tiltDeg = distFromMid * 5.6;
+                const fanArcY = Math.round(distFromMid * distFromMid * 4.2);
                 const isHovered = hoveredCardId === card.id;
-                const isRaised = (isSelected || isHovered) && !isLockedByVfx;
+                const isVfxAnimating = isBurningThisCard || isStormLifting || isStormOrbiting;
+                const isRaised = (isSelected || isHovered) && !isVfxAnimating;
 
                 const auraVars = pairInfo
                   ? {
@@ -488,8 +496,8 @@ export default function CardHandTray({
                     onTouchStart={() => setHoveredCardId(card.id)}
                     animate={{
                       opacity: 1,
-                      y: isRaised ? -32 : isBurningThisCard ? -12 : fanArcY,
-                      scale: isRaised ? 1.16 : isBurningThisCard ? 1.05 : 1,
+                      y: isRaised ? -44 : isBurningThisCard ? -12 : fanArcY,
+                      scale: isRaised ? 1.18 : isBurningThisCard ? 1.05 : 1,
                       rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
                     }}
                     exit={{
@@ -498,7 +506,7 @@ export default function CardHandTray({
                       y: -16,
                       transition: { duration: 0.24 }
                     }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 25 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 26 }}
                     drag={canDiscard && !busy && !isLockedByVfx ? 'y' : false}
                     dragConstraints={{ top: -120, bottom: 8 }}
                     dragElastic={0.22}
@@ -515,26 +523,28 @@ export default function CardHandTray({
                         triggerDiscardWithRect(card);
                       }
                     }}
-                    whileHover={canDiscard && !isLockedByVfx ? { y: -12, scale: 1.05 } : { y: -4 }}
                     onClick={() => {
                       if (isStormLifting || isStormOrbiting || isBurningThisCard) return;
                       handleCardTap(card);
                     }}
-                    style={{ '--witch-color-a': witchColorA, '--witch-color-b': witchColorB, transformOrigin: '50% 118%', zIndex: isDragging ? 60 : isRaised ? 50 : idx + 1 }}
-                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[70px] h-[112px] sm:w-[106px] sm:h-[162px] min-[390px]:w-[55px] min-[390px]:h-[90px] sm:w-[84px] sm:h-[126px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    style={{
+                      ...(auraVars || {}),
+                      '--witch-color-a': witchColorA,
+                      '--witch-color-b': witchColorB,
+                      transformOrigin: '50% 124%',
+                      zIndex: isDragging
+                        ? 90
+                        : isRaised
+                          ? 80
+                          : isBurningThisCard || isStormLifting || isSecretRuneMorphing
+                            ? 45
+                            : idx + 1
+                    }}
+                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[74px] h-[104px] min-[400px]:w-[80px] min-[400px]:h-[112px] sm:w-[114px] sm:h-[160px] md:w-[126px] md:h-[176px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
-                        : 'cursor-default'
-                    } ${
-                      isBurningThisCard || isStormLifting || isSecretRuneMorphing
-                        ? 'z-40'
-                        : isSelected
-                          ? 'z-30'
-                          : isDragging
-                            ? 'z-40'
-                            : 'z-10'
+                        : 'cursor-pointer'
                     }`}
-                    style={auraVars}
                   >
                     {isWitchGlimmer && witchOldCard && witchOldSuitMeta && (
                       <div

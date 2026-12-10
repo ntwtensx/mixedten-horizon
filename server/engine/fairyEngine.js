@@ -476,18 +476,18 @@ export async function resolveFairyPick(
   room.turnPhase = hand.length >= 6 ? 'discard' : 'draw';
   syncSeatCountsLocal();
 
-  let toastText = `${pick.casterName} รับพรจาก${meta.name}แล้ว! เลือกทิ้งไพ่ 1 ใบเพื่อปิดเทิร์น`;
+  let toastText = `${pick.casterName} รับพร${meta.name}แล้ว`;
   if (returnedHandCard) {
-    toastText = `${pick.casterName} ใช้พรแลกเปลี่ยนของ${meta.name} หยิบ 2 ใบและคืนไพ่ 1 ใบกลับกองจั่ว!`;
+    toastText = `${pick.casterName} ใช้พรแลกเปลี่ยน หยิบ 2 คืน 1 ใบ`;
   } else if (pick.suit === 'hearts' && bonusRune) {
-    toastText = `${pick.casterName} รับพร${meta.name} พร้อมรูนอักขระของขวัญ 1 ชิ้น!`;
+    toastText = `${pick.casterName} รับพร${meta.name} + รูน 1 ชิ้น`;
   } else if (pick.suit === 'clubs' && foresightTopCard) {
-    toastText = `${pick.casterName} รับพรนิมิตใสของ${meta.name} วางไพ่ที่เหลือไว้บนสุดกองจั่วแล้ว!`;
+    toastText = `${pick.casterName} รับพรนิมิตใส วางการ์ดบนกองจั่ว`;
   } else if (pick.suit === 'spades' && veiledCardId) {
-    toastText = `${pick.casterName} รับพร${meta.name} พร้อมหุ้มเกราะม่านเงา 1 รอบเทิร์น!`;
+    toastText = `${pick.casterName} รับพร${meta.name} + เกราะม่านเงา`;
   }
   if (autoPicked) {
-    toastText = `หมดเวลาเลือกพร • ระบบเลือกไพ่จาก${meta.name}ให้ ${pick.casterName} อัตโนมัติ`;
+    toastText = `หมดเวลาเลือกพร • สุ่มการ์ดให้ ${pick.casterName}`;
   }
 
   await pushActivityLog({

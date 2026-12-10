@@ -2019,13 +2019,13 @@ body,
 /* ชื่อตัวละครบนหัวแบบตัวอักษรเปล่าพร้อมขอบเส้นตัดทึบคมชัด */
 .puppet-name-stroke {
   paint-order: stroke fill;
-  -webkit-text-stroke: 3.2px #1F1612;
+  -webkit-text-stroke: 2px #1F1612;
   text-shadow:
-    -1.5px -1.5px 0 #1F1612,
-     1.5px -1.5px 0 #1F1612,
-    -1.5px  1.5px 0 #1F1612,
-     1.5px  1.5px 0 #1F1612,
-     0px    2px   4px rgba(0, 0, 0, 0.55);
+    -1px -1px 0 #1F1612,
+     1px -1px 0 #1F1612,
+    -1px  1px 0 #1F1612,
+     1px  1px 0 #1F1612,
+     0px  1.5px 3px rgba(0, 0, 0, 0.52);
 }
 
 /* แท่นยืนใต้ตัวละครเรืองแสงสีเขียวชัดเจนเมื่อถึงตา */

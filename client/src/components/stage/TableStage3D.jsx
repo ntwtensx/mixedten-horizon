@@ -601,7 +601,7 @@ export default function TableStage3D({
             >
               <div className="billboard-upright flex flex-col items-center">
                 <div className="w-20 h-20 rounded-full bg-[#FFFDF9]/95 border-4 border-[#D98A4E] shadow-2xl flex flex-col items-center justify-center animate-bounce">
-                  <span className="text-[10px] font-bold text-[#7D6C5E] leading-none">แจกไพ่ใน</span>
+                  <span className="text-[10px] font-bold text-[#7D6C5E] leading-none">แจกการ์ดใน</span>
                   <span className="text-3xl font-extrabold text-[#D98A4E] leading-none mt-0.5">
                     {countdownSec}
                   </span>
@@ -641,7 +641,7 @@ export default function TableStage3D({
               sideColor="#E6D7C3"
               borderRadius={14}
               onClick={onDrawDeck}
-              title={canDrawDeck ? 'กดเพื่อจั่วไพ่ 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
+              title={canDrawDeck ? 'กดเพื่อจั่วการ์ด 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
               className={canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''}
             >
               <div
@@ -710,7 +710,7 @@ export default function TableStage3D({
               sideColor={discardSuit ? discardSuit.shadowRim : '#D7C8B4'}
               borderRadius={14}
               onClick={onTakeDiscard}
-              title={canTakeDiscard ? 'กดเพื่อเก็บไพ่ใบล่าสุดขึ้นมือ' : 'กองไพ่ทิ้งล่าสุด'}
+              title={canTakeDiscard ? 'กดเพื่อเก็บการ์ดใบล่าสุดขึ้นมือ' : 'กองการ์ดทิ้งล่าสุด'}
               className={
                 canTakeDiscard
                   ? discardHint?.canKnockWithIt
@@ -931,7 +931,7 @@ export default function TableStage3D({
                           playCeramicTap();
                           onSelectPeekTarget?.(seat.seatIndex);
                         }}
-                        title={`ส่องไพ่ในมือ ${seat.name} (2 ใบ นาน 5 วิ)`}
+                        title={`ส่องการ์ดในมือ ${seat.name} (2 ใบ นาน 5 วิ)`}
                         className="peek-head-float pointer-events-auto mb-1.5 px-2.5 py-1 rounded-full liquid-glass-dark border border-[#7DD3FC] text-[#E0F2FE] shadow-[0_0_22px_rgba(56,189,248,0.75)] flex items-center gap-1 text-[10px] sm:text-xs font-extrabold cursor-pointer hover:scale-110 active:scale-95 transition-transform disabled:opacity-50"
                       >
                         <RuneIcon type="astral_peek" size={16} className="shrink-0" />
@@ -947,7 +947,7 @@ export default function TableStage3D({
                       {seat.occupied && (
                         <span
                           title={seat.online ? 'ออนไลน์' : 'หลุดการเชื่อมต่อชั่วคราว'}
-                          className={`inline-block w-2 h-2 rounded-full shrink-0 border border-[#1F1612] ${
+                          className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 border border-[#1F1612] ${
                             seat.online
                               ? 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.95)]'
                               : 'bg-[#F59E0B] shadow-[0_0_6px_rgba(245,158,11,0.85)]'
@@ -955,7 +955,7 @@ export default function TableStage3D({
                         />
                       )}
                       <span
-                        className={`puppet-name-stroke text-xs sm:text-[13px] font-black tracking-wide leading-none ${
+                        className={`puppet-name-stroke text-[9.5px] sm:text-[10.5px] font-extrabold tracking-normal leading-none ${
                           isMe ? 'text-[#FEF08A]' : 'text-white'
                         }`}
                       >

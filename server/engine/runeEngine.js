@@ -655,7 +655,7 @@ async function resolveActiveRuneEvent() {
     syncGoldenFlags();
 
     const dirLabel = ev.direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
-    toastText = `วงเวียนสลับไพ่หมุนวน${dirLabel} ส่งไพ่ข้ามโต๊ะครบทุกคนแล้ว!`;
+    toastText = `วงเวียนหมุน${dirLabel} สลับการ์ดทุกคนแล้ว!`;
     vfxPayload = {
       id: evId,
       type: 'carousel',
@@ -731,7 +731,7 @@ async function resolveActiveRuneEvent() {
     room.deckCount = room.deck.length;
     syncGoldenFlags();
 
-    toastText = `หลุมดำกลืนไพ่ ${entries.length} ใบยำรวมกับกองจั่วแล้วยิงไพ่ใหม่คืนทุกคนแล้ว!`;
+    toastText = `หลุมดำกลืน ${entries.length} ใบ ยิงการ์ดใหม่คืนทุกคน!`;
     vfxPayload = {
       id: evId,
       type: 'black_hole',
