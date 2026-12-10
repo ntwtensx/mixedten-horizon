@@ -1,63 +1,4 @@
-import fs from 'fs';
-import path from 'path';
-import { execSync } from 'child_process';
-
-const root = process.cwd();
-
-function readFile(relPath) {
-  const full = path.join(root, relPath);
-  if (!fs.existsSync(full)) throw new Error('ไม่พบไฟล์ ' + relPath);
-  return fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
-}
-
-function writeFile(relPath, content) {
-  const full = path.join(root, relPath);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content.replace(/\r\n/g, '\n'), 'utf8');
-  console.log('[OK] Updated ' + relPath);
-}
-
-// =============================================================================
-// 1. client/src/components/utils/soundEngine.js — เพิ่มเสียงกระดิ่งเวทนางฟ้าสีทอง
-// =============================================================================
-let soundCode = readFile('client/src/components/utils/soundEngine.js');
-if (!soundCode.includes('export function playFairyGuideChime')) {
-  const chimeBlock = `
-/**
- * เสียงกระดิ่งเวทนางฟ้าสีทองสำหรับเปลี่ยนฉากทูทอเรียลไกด์
- */
-export function playFairyGuideChime(stepIndex = 0) {
-  if (!soundEnabled) return;
-  const ctx = getContext();
-  if (!ctx || !masterGain) return;
-  const now = ctx.currentTime;
-  const notes = stepIndex === 4 ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 739.99, 880];
-
-  notes.forEach((freq, idx) => {
-    const t0 = now + idx * 0.065;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(jitter(freq, 0.012), t0);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.14, t0 + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.34);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(t0);
-    osc.stop(t0 + 0.36);
-  });
-}
-`;
-  soundCode = soundCode + '\n' + chimeBlock;
-  writeFile('client/src/components/utils/soundEngine.js', soundCode);
-}
-
-// =============================================================================
-// 2. client/src/components/modals/TutorialGuideModal.jsx (ไฟล์ใหม่)
-//    เวที Animated Infographic & Locked-Seed Stage Player ครบ 7 บท
-// =============================================================================
-const tutorialModalCode = `import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -116,7 +57,7 @@ function MiniBerryCard({
   if (faceDown) {
     return (
       <div
-        className={\`relative \${dims} border-2 border-[#FEF3C7] shadow-md flex flex-col items-center justify-center select-none shrink-0 \${className}\`}
+        className={`relative ${dims} border-2 border-[#FEF3C7] shadow-md flex flex-col items-center justify-center select-none shrink-0 ${className}`}
         style={{ background: 'linear-gradient(145deg, #D98A4E 0%, #B45309 100%)' }}
       >
         <div className="w-[82%] h-[82%] rounded-[7px] border border-white/60 bg-white/15 flex items-center justify-center">
@@ -128,9 +69,9 @@ function MiniBerryCard({
 
   return (
     <div
-      className={\`relative \${dims} border-2 flex flex-col justify-between shadow-md select-none shrink-0 transition-all \${
+      className={`relative ${dims} border-2 flex flex-col justify-between shadow-md select-none shrink-0 transition-all ${
         highlighted ? 'ring-2 ring-[#F59E0B] shadow-[0_0_18px_rgba(245,158,11,0.5)]' : ''
-      } \${dimmed ? 'opacity-45' : ''} \${className}\`}
+      } ${dimmed ? 'opacity-45' : ''} ${className}`}
       style={{
         background: meta.cardBg,
         borderColor: highlighted ? '#F59E0B' : meta.borderColor
@@ -147,9 +88,9 @@ function MiniBerryCard({
 
       <div className="flex items-center justify-between leading-none">
         <span
-          className={\`font-black tracking-tighter \${
+          className={`font-black tracking-tighter ${
             size === 'xs' ? 'text-[10px] sm:text-xs' : size === 'sm' ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
-          }\`}
+          }`}
           style={{ color: meta.color }}
         >
           {rank}
@@ -194,20 +135,20 @@ function SceneCoreDeck({ tick }) {
     <div className="w-full space-y-2">
       <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] sm:text-xs font-extrabold">
         <span
-          className={\`px-2.5 py-1 rounded-full border transition-all \${
+          className={`px-2.5 py-1 rounded-full border transition-all ${
             !focusSameFace
               ? 'bg-[#DCF5F0] border-[#2A9D8F] text-[#0F766E] scale-105 shadow-sm'
               : 'bg-white/70 border-[#E7DCCE] text-[#7D6C5E]'
-          }\`}
+          }`}
         >
           กลุ่มตัวเลข A(1)–9 ➔ บวกกันได้ 10
         </span>
         <span
-          className={\`px-2.5 py-1 rounded-full border transition-all \${
+          className={`px-2.5 py-1 rounded-full border transition-all ${
             focusSameFace
               ? 'bg-[#FEF3C7] border-[#D97706] text-[#92400E] scale-105 shadow-sm'
               : 'bg-white/70 border-[#E7DCCE] text-[#7D6C5E]'
-          }\`}
+          }`}
         >
           กลุ่มหน้าเหมือน 10, J, Q, K ➔ คู่หน้าเดียวกัน
         </span>
@@ -234,7 +175,7 @@ function SceneCoreDeck({ tick }) {
                   const isActiveGroup = focusSameFace ? isFaceGroup : !isFaceGroup;
                   return (
                     <motion.div
-                      key={\`\${suitKey}-\${rank}\`}
+                      key={`${suitKey}-${rank}`}
                       initial={{ opacity: 0, y: 10, scale: 0.85 }}
                       animate={{
                         opacity: isActiveGroup ? 1 : 0.45,
@@ -271,11 +212,11 @@ function ScenePairingRules({ tick }) {
     <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-2.5">
       {/* ฝั่งซ้าย: คู่บวกได้ 10 */}
       <div
-        className={\`rounded-2xl p-3 border-2 transition-all \${
+        className={`rounded-2xl p-3 border-2 transition-all ${
           !showSameFaceFocus
             ? 'bg-[#F0FDFA]/90 border-[#2A9D8F] shadow-md'
             : 'bg-white/75 border-white/90 opacity-85'
-        }\`}
+        }`}
       >
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs sm:text-sm font-black text-[#0F766E]">
@@ -307,11 +248,11 @@ function ScenePairingRules({ tick }) {
 
       {/* ฝั่งขวา: คู่หน้าเหมือน 10, J, Q, K */}
       <div
-        className={\`rounded-2xl p-3 border-2 transition-all \${
+        className={`rounded-2xl p-3 border-2 transition-all ${
           showSameFaceFocus
             ? 'bg-[#FFFBEB]/95 border-[#D97706] shadow-md'
             : 'bg-white/75 border-white/90 opacity-85'
-        }\`}
+        }`}
       >
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs sm:text-sm font-black text-[#B45309]">
@@ -362,11 +303,11 @@ function SceneDealAndFirstTurn({ tick }) {
           return (
             <div
               key={p.id}
-              className={\`rounded-2xl p-2 border-2 flex flex-col items-center gap-1 transition-all \${
+              className={`rounded-2xl p-2 border-2 flex flex-col items-center gap-1 transition-all ${
                 isFirst
                   ? 'bg-[#FFFBEB]/95 border-[#F59E0B] shadow-md'
                   : 'bg-white/80 border-white/95'
-              }\`}
+              }`}
             >
               <div className="flex items-center gap-1 text-[11px] font-black text-[#3B312B]">
                 <span>{p.avatar}</span>
@@ -375,7 +316,7 @@ function SceneDealAndFirstTurn({ tick }) {
               <div className="flex items-center -space-x-3 py-0.5">
                 {Array.from({ length: cardCount }, (_, ci) => (
                   <motion.div
-                    key={\`\${p.id}-\${ci}\`}
+                    key={`${p.id}-${ci}`}
                     initial={{ opacity: 0, y: -16, scale: 0.6 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ delay: ci * 0.05 + idx * 0.08 }}
@@ -385,9 +326,9 @@ function SceneDealAndFirstTurn({ tick }) {
                 ))}
               </div>
               <span
-                className={\`px-2 py-0.5 rounded-full text-[9.5px] font-black \${
+                className={`px-2 py-0.5 rounded-full text-[9.5px] font-black ${
                   isFirst ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#F3ECE2] text-[#6B5B4E]'
-                }\`}
+                }`}
               >
                 {cardCount} ใบ {isFirst && subPhase < 2 ? '(เริ่มก่อน)' : ''}
               </span>
@@ -467,11 +408,11 @@ function SceneDrawVsDiscard({ tick }) {
       {/* เปรียบเทียบ 2 ทางเลือกชัดเจน */}
       <div className="grid grid-cols-2 gap-2.5">
         <div
-          className={\`rounded-2xl p-2.5 border-2 flex items-center gap-2.5 transition-all \${
+          className={`rounded-2xl p-2.5 border-2 flex items-center gap-2.5 transition-all ${
             subPhase === 0
               ? 'bg-[#FFF7ED] border-[#D98A4E] shadow-md'
               : 'bg-white/80 border-white/90'
-          }\`}
+          }`}
         >
           <MiniBerryCard faceDown size="sm" />
           <div className="min-w-0 text-left">
@@ -486,11 +427,11 @@ function SceneDrawVsDiscard({ tick }) {
         </div>
 
         <div
-          className={\`rounded-2xl p-2.5 border-2 flex items-center gap-2.5 transition-all \${
+          className={`rounded-2xl p-2.5 border-2 flex items-center gap-2.5 transition-all ${
             subPhase >= 1
               ? 'bg-[#F0FDFA] border-[#2A9D8F] shadow-md'
               : 'bg-white/80 border-white/90'
-          }\`}
+          }`}
         >
           <motion.div animate={{ scale: subPhase === 1 ? [1, 1.08, 1] : 1 }} transition={{ duration: 0.9, repeat: Infinity }}>
             <MiniBerryCard
@@ -669,7 +610,7 @@ function SceneMysterySpecialCards() {
             style={{
               background: card.bg,
               borderColor: card.border,
-              boxShadow: \`0 0 18px \${card.colorA}55, 0 8px 18px rgba(15, 10, 30, 0.25)\`
+              boxShadow: `0 0 18px ${card.colorA}55, 0 8px 18px rgba(15, 10, 30, 0.25)`
             }}
           >
             <div className="w-full flex items-center justify-between">
@@ -683,11 +624,11 @@ function SceneMysterySpecialCards() {
 
             <div className="w-full text-center">
               <span
-                className={\`inline-block px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black whitespace-nowrap \${
+                className={`inline-block px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black whitespace-nowrap ${
                   card.kind === 'golden_wild'
                     ? 'bg-white/85 text-[#8B5804]'
                     : 'bg-black/45 text-white border border-white/25'
-                }\`}
+                }`}
               >
                 {card.name}
               </span>
@@ -989,7 +930,7 @@ export default function TutorialGuideModal({
           <div className="h-1 w-full bg-[#EFE6D8] shrink-0 overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-[#F59E0B] via-[#D98A4E] to-[#2A9D8F] transition-all duration-100"
-              style={{ width: \`\${isPlayingAuto ? autoProgress : 0}%\` }}
+              style={{ width: `${isPlayingAuto ? autoProgress : 0}%` }}
             />
           </div>
 
@@ -1015,11 +956,11 @@ export default function TutorialGuideModal({
                 disabled={!canControl}
                 onClick={toggleAutoPlay}
                 title={isPlayingAuto ? 'หยุดเล่นอัตโนมัติ' : 'เล่นสไลด์อัตโนมัติ'}
-                className={\`px-2.5 py-1 rounded-full text-[10.5px] font-black inline-flex items-center gap-1 border disabled:opacity-45 cursor-pointer \${
+                className={`px-2.5 py-1 rounded-full text-[10.5px] font-black inline-flex items-center gap-1 border disabled:opacity-45 cursor-pointer ${
                   isPlayingAuto
                     ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#B45309]'
                     : 'bg-white border-[#D6C5B0] text-[#7D6C5E]'
-                }\`}
+                }`}
               >
                 {isPlayingAuto ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                 <span className="hidden sm:inline">{isPlayingAuto ? 'อัตโนมัติ' : 'หยุดนิ่ง'}</span>
@@ -1036,11 +977,11 @@ export default function TutorialGuideModal({
                       goToStep(idx);
                     }}
                     title={s.title}
-                    className={\`h-2.5 rounded-full transition-all cursor-pointer disabled:cursor-default \${
+                    className={`h-2.5 rounded-full transition-all cursor-pointer disabled:cursor-default ${
                       idx === currentStepIdx
                         ? 'w-6 bg-gradient-to-r from-[#D97706] to-[#F59E0B]'
                         : 'w-2.5 bg-[#D6C5B0] hover:bg-[#B49F89]'
-                    }\`}
+                    }`}
                   />
                 ))}
               </div>
@@ -1081,449 +1022,3 @@ export default function TutorialGuideModal({
 
   return createPortal(content, document.body);
 }
-`;
-writeFile('client/src/components/modals/TutorialGuideModal.jsx', tutorialModalCode);
-
-// =============================================================================
-// 3. client/src/components/hud/RoundControlBar.jsx
-//    เพิ่มปุ่มกดพิเศษสีทอง "✨ วิธีเล่น" พร้อมเมนูกดเลือก (ฉายพร้อมกันทั้งโต๊ะ / ดูส่วนตัว)
-// =============================================================================
-const updatedRoundControlBarCode = `import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Play, RotateCcw, Users, Sparkles, BookOpen } from 'lucide-react';
-import { buildGradientCss } from '../utils/theme';
-import { playCeramicTap } from '../utils/soundEngine';
-
-export default function RoundControlBar({
-  snapshot,
-  player,
-  mySeat,
-  onToggleReady,
-  onStartRound,
-  onResetLobby,
-  onOpenRoomTutorial,
-  onOpenSoloTutorial,
-  busy
-}) {
-  const [guideMenuOpen, setGuideMenuOpen] = useState(false);
-
-  if (!player) return null;
-
-  const status = snapshot?.status || 'waiting';
-  const roundNumber = snapshot?.roundNumber || 1;
-  const summary = snapshot?.readySummary || {
-    occupiedCount: 0,
-    readyCount: 0,
-    minPlayers: 2,
-    allReady: false,
-    canStart: false
-  };
-  const countdownSec = snapshot?.countdownSec;
-  const seats = snapshot?.seats || [];
-  const activeSeat = seats.find((s) => s.seatIndex === snapshot?.activeSeatIndex);
-  const isSeated = Boolean(mySeat && mySeat.occupied);
-  const isReady = Boolean(mySeat?.ready);
-  const myGradient = buildGradientCss(player.theme);
-  const canRoomWatch = status === 'waiting';
-
-  return (
-    <div className="fixed inset-x-0 z-40 px-3 flex justify-center pointer-events-none bottom-[calc(70px_+_env(safe-area-inset-bottom,0px))] sm:bottom-5">
-      <motion.div
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="pointer-events-auto relative w-full max-w-[430px] sm:w-auto sm:max-w-[94vw]"
-      >
-        {/* เมนูเลือกโหมดทูทอเรียลนางฟ้าสีทอง */}
-        <AnimatePresence>
-          {guideMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.94 }}
-              className="absolute bottom-[calc(100%+10px)] right-0 sm:right-2 w-[250px] cozy-glass rounded-2xl p-2 shadow-2xl border-2 border-[#FEF08A] flex flex-col gap-1.5 z-50"
-            >
-              <p className="px-2 pt-0.5 text-[10.5px] font-black text-[#B45309] flex items-center gap-1">
-                <Sparkles className="w-3 h-3" />
-                <span>ทูทอเรียลนางฟ้าสีทอง</span>
-              </p>
-
-              {canRoomWatch && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playCeramicTap();
-                    setGuideMenuOpen(false);
-                    onOpenRoomTutorial?.();
-                  }}
-                  className="w-full px-3 py-2 rounded-xl bg-gradient-to-r from-[#D97706] to-[#F59E0B] hover:brightness-105 text-white text-left shadow cursor-pointer transition-transform active:scale-95"
-                >
-                  <div className="flex items-center gap-1.5 text-xs font-black">
-                    <Users className="w-3.5 h-3.5 shrink-0" />
-                    <span>ฉายพร้อมกันทั้งโต๊ะ</span>
-                  </div>
-                  <p className="text-[9.5px] text-white/90 font-semibold mt-0.5">
-                    ทุกคนในห้องเห็นฉากล็อกผลเดียวกัน
-                  </p>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  playCeramicTap();
-                  setGuideMenuOpen(false);
-                  onOpenSoloTutorial?.();
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF4EB] hover:bg-[#F3E7D7] text-[#3B312B] border border-[#E6DAC8] text-left cursor-pointer transition-transform active:scale-95"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-black">
-                  <BookOpen className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
-                  <span>ดูเฉพาะหน้าจอฉัน</span>
-                </div>
-                <p className="text-[9.5px] text-[#7D6C5E] font-semibold mt-0.5">
-                  เปิดดูแบบส่วนตัว ไม่รบกวนเพื่อน
-                </p>
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <div className="cozy-glass rounded-[22px] sm:rounded-[26px] p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 sm:gap-2.5 shadow-xl">
-          {/* แถวสถานะรอบเกม */}
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-xl sm:rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB]">
-            {status === 'playing' ? (
-              <>
-                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2A9D8F] shrink-0" />
-                <div className="text-[11px] sm:text-xs leading-tight text-center">
-                  <span className="font-extrabold text-[#3B312B]">รอบ {roundNumber}</span>
-                  {activeSeat && (
-                    <span className="ml-1.5 text-[#2A9D8F] font-bold">
-                      • ถึงตา {activeSeat.avatar} {activeSeat.name} ({activeSeat.cardCount} ใบ)
-                    </span>
-                  )}
-                </div>
-              </>
-            ) : status === 'starting' ? (
-              <>
-                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] animate-spin shrink-0" />
-                <span className="text-[11px] sm:text-xs font-extrabold text-[#D98A4E]">
-                  พร้อมครบแล้ว! เริ่มรอบ {roundNumber} ใน {countdownSec} วิ...
-                </span>
-              </>
-            ) : (
-              <>
-                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] shrink-0" />
-                <div className="text-[11px] sm:text-xs font-bold text-[#5B4D42]">
-                  รอบ {roundNumber} • พร้อม{' '}
-                  <span className="text-[#2A9D8F]">
-                    {summary.readyCount}/{summary.occupiedCount}
-                  </span>
-                  {summary.occupiedCount < summary.minPlayers && (
-                    <span className="ml-1 text-[10px] sm:text-[11px] font-medium text-[#8C7A6B]">
-                      (รอขั้นต่ำ {summary.minPlayers} คน)
-                    </span>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* แถวปุ่มโต้ตอบหลัก + ปุ่มพิเศษวิธีเล่น */}
-          {status !== 'playing' ? (
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {isSeated ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={onToggleReady}
-                    className={\`flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-60 cursor-pointer \${
-                      isReady
-                        ? 'bg-[#DCF5F0] text-[#2A9D8F] border border-[#2A9D8F]/40 hover:bg-[#c9efe7]'
-                        : 'text-white border border-white/60 hover:brightness-105'
-                    }\`}
-                    style={isReady ? undefined : { background: myGradient }}
-                  >
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{isReady ? 'พร้อมแล้ว ✓' : 'กดพร้อม (Ready)'}</span>
-                  </button>
-
-                  {summary.canStart && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={onStartRound}
-                      className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-[#2A9D8F] hover:bg-[#23867a] shadow-md flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-60 cursor-pointer"
-                    >
-                      <Play className="w-4 h-4 fill-current shrink-0" />
-                      <span>เริ่มรอบทันที</span>
-                    </button>
-                  )}
-                </>
-              ) : (
-                <span className="text-center px-3 py-1.5 rounded-xl bg-[#FDECD8] text-[#B0642B] text-xs font-bold">
-                  โหมดผู้ชม
-                </span>
-              )}
-
-              {/* ปุ่มพิเศษสีทองเปิดไกด์นางฟ้าสีทอง */}
-              <button
-                type="button"
-                onClick={() => {
-                  playCeramicTap();
-                  setGuideMenuOpen((v) => !v);
-                }}
-                title="เปิดทูทอเรียลไกด์นางฟ้าสีทอง (สอนวิธีเล่นแบบแอนิเมชัน)"
-                className="justify-center px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-[#D49A2A] via-[#F59E0B] to-[#D97706] border border-[#FEF08A] shadow-[0_0_16px_rgba(245,158,11,0.45)] flex items-center gap-1.5 hover:brightness-105 active:scale-95 transition-all cursor-pointer shrink-0"
-              >
-                <BookOpen className="w-4 h-4 shrink-0" />
-                <span>วิธีเล่น</span>
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onResetLobby}
-              className="justify-center px-3.5 py-2 rounded-xl sm:rounded-2xl text-xs font-extrabold bg-[#DC2626] hover:bg-[#B91C1C] text-white border border-white/40 shadow-md flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-white" />
-              <span>เริ่มรอบใหม่</span>
-            </button>
-          )}
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-`;
-writeFile('client/src/components/hud/RoundControlBar.jsx', updatedRoundControlBarCode);
-
-// =============================================================================
-// 4. client/src/components/hud/AmbienceControlHud.jsx
-//    เพิ่มปุ่มไอคอนไกด์สีทองเล็กกะทัดรัดข้างฟันเฟือง (เปิดดูส่วนตัวได้ตลอดแม้ระหว่างแข่ง)
-// =============================================================================
-let ambCode = readFile('client/src/components/hud/AmbienceControlHud.jsx');
-if (!ambCode.includes('onOpenGuide')) {
-  ambCode = ambCode
-    .replace(
-      "import { Settings, Sparkles, Volume2, VolumeX, RotateCcw } from 'lucide-react';",
-      "import { Settings, Sparkles, Volume2, VolumeX, RotateCcw, BookOpen } from 'lucide-react';"
-    )
-    .replace(
-      "  resetBusy = false\n}) {",
-      "  resetBusy = false,\n  onOpenGuide\n}) {"
-    )
-    .replace(
-      `        <button
-          type="button"
-          onClick={() => {
-            playCeramicTap();
-            setOpen((v) => !v);
-          }}`,
-      `        {onOpenGuide && (
-          <button
-            type="button"
-            onClick={() => {
-              playCeramicTap();
-              onOpenGuide();
-            }}
-            title="คู่มือวิธีเล่น (นางฟ้าสีทอง)"
-            aria-label="เปิดคู่มือวิธีเล่น"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#D97706] border border-[#FEF08A] text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-90 transition-transform cursor-pointer"
-          >
-            <BookOpen className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => {
-            playCeramicTap();
-            setOpen((v) => !v);
-          }}`
-    );
-  writeFile('client/src/components/hud/AmbienceControlHud.jsx', ambCode);
-}
-
-// =============================================================================
-// 5. client/src/App.jsx
-//    - Import TutorialGuideModal
-//    - State & Handlers สำหรับโหมด Watch Together (Room-Sync) และ Solo Mode
-//    - ปุ่มลอย "กลับเข้าดูไกด์กับเพื่อน" หากซ่อนเฉพาะหน้าจอตัวเองขณะที่ห้องยังฉายอยู่
-// =============================================================================
-let appCode = readFile('client/src/App.jsx');
-
-if (!appCode.includes('TutorialGuideModal')) {
-  // 5.1 Import TutorialGuideModal
-  const resetImportLine = "import ResetVoteModal from './components/modals/ResetVoteModal';";
-  if (!appCode.includes(resetImportLine)) {
-    throw new Error('ไม่พบ import ResetVoteModal ใน client/src/App.jsx');
-  }
-  appCode = appCode.replace(
-    resetImportLine,
-    `${resetImportLine}\nimport TutorialGuideModal from './components/modals/TutorialGuideModal';`
-  );
-
-  // 5.2 เพิ่ม state สำหรับ Tutorial Guide ใกล้ๆ const [paletteOpen, setPaletteOpen] = useState(false);
-  const paletteStateLine = '  const [paletteOpen, setPaletteOpen] = useState(false);';
-  if (!appCode.includes(paletteStateLine)) {
-    throw new Error('ไม่พบ paletteOpen state ใน client/src/App.jsx');
-  }
-  appCode = appCode.replace(
-    paletteStateLine,
-    `${paletteStateLine}
-  const [soloTutorialOpen, setSoloTutorialOpen] = useState(false);
-  const [dismissedTutorialId, setDismissedTutorialId] = useState(null);`
-  );
-
-  // 5.3 เพิ่ม Handlers ก่อน return (
-  const closePeekAnchor = '  const handleClosePeekSession = useCallback(() => {';
-  if (!appCode.includes(closePeekAnchor)) {
-    throw new Error('ไม่พบ handleClosePeekSession ใน client/src/App.jsx');
-  }
-
-  const tutorialHandlersBlock = `  const activeRoomTutorial = snapshot?.tutorialShow?.active ? snapshot.tutorialShow : null;
-  const isRoomTutorialVisible = Boolean(
-    activeRoomTutorial && dismissedTutorialId !== activeRoomTutorial.id
-  );
-  const tutorialModalOpen = isRoomTutorialVisible || soloTutorialOpen;
-  const tutorialModalMode = isRoomTutorialVisible ? 'sync' : 'solo';
-
-  const canControlRoomTutorial = (() => {
-    if (!activeRoomTutorial) return true;
-    if (activeRoomTutorial.hostPlayerId === player?.playerId) return true;
-    const hostOnline = (snapshot?.seats || []).some(
-      (s) => s.occupied && s.online && s.playerId === activeRoomTutorial.hostPlayerId
-    );
-    return !hostOnline;
-  })();
-
-  const handleOpenRoomTutorial = useCallback(() => {
-    if (!player?.playerId || !socketRef.current?.connected) {
-      setSoloTutorialOpen(true);
-      return;
-    }
-    setDismissedTutorialId(null);
-    setSoloTutorialOpen(false);
-    socketRef.current.emit(
-      'tutorial:open',
-      {
-        playerId: player.playerId,
-        playerName: player.name,
-        playerAvatar: player.avatar
-      },
-      (res) => {
-        if (res && !res.ok && res.error) {
-          showToast(res.error, '#D49A2A');
-          setSoloTutorialOpen(true);
-        }
-      }
-    );
-  }, [player?.playerId, player?.name, player?.avatar, showToast]);
-
-  const handleSyncTutorialStep = useCallback(
-    ({ stepIndex, isPlayingAuto }) => {
-      if (!player?.playerId || !socketRef.current?.connected) return;
-      socketRef.current.emit(
-        'tutorial:sync_step',
-        { playerId: player.playerId, stepIndex, isPlayingAuto },
-        (res) => {
-          if (res && !res.ok && res.error) {
-            showToast(res.error, '#D49A2A');
-          }
-        }
-      );
-    },
-    [player?.playerId, showToast]
-  );
-
-  const handleCloseRoomTutorialForAll = useCallback(() => {
-    if (!player?.playerId || !socketRef.current?.connected) {
-      setSoloTutorialOpen(false);
-      return;
-    }
-    socketRef.current.emit('tutorial:close', { playerId: player.playerId }, (res) => {
-      if (res && !res.ok && res.error) {
-        showToast(res.error, '#D49A2A');
-      }
-    });
-  }, [player?.playerId, showToast]);
-
-  const handleHideLocalTutorial = useCallback(() => {
-    if (activeRoomTutorial) {
-      setDismissedTutorialId(activeRoomTutorial.id);
-    }
-    setSoloTutorialOpen(false);
-  }, [activeRoomTutorial]);
-
-`;
-  appCode = appCode.replace(closePeekAnchor, tutorialHandlersBlock + closePeekAnchor);
-
-  // 5.4 ส่ง onOpenGuide เข้า AmbienceControlHud
-  appCode = appCode.replace(
-    '        resetBusy={actionBusy}\n      />',
-    `        resetBusy={actionBusy}
-        onOpenGuide={() => setSoloTutorialOpen(true)}
-      />`
-  );
-
-  // 5.5 ส่ง onOpenRoomTutorial & onOpenSoloTutorial เข้า RoundControlBar
-  appCode = appCode.replace(
-    '          onResetLobby={handleRequestReset}\n          busy={actionBusy}\n        />',
-    `          onResetLobby={handleRequestReset}
-          onOpenRoomTutorial={handleOpenRoomTutorial}
-          onOpenSoloTutorial={() => setSoloTutorialOpen(true)}
-          busy={actionBusy}
-        />`
-  );
-
-  // 5.6 เรนเดอร์ TutorialGuideModal + ปุ่มลอยกลับเข้าดูไกด์พร้อมเพื่อนหลัง ResetVoteModal
-  const resetModalEndAnchor = `        onVote={handleVoteReset}
-      />`;
-  if (!appCode.includes(resetModalEndAnchor)) {
-    throw new Error('ไม่พบ ResetVoteModal ใน client/src/App.jsx');
-  }
-  const tutorialRenderBlock = `${resetModalEndAnchor}
-
-      {/* ปุ่มลอยกลับเข้าดูทูทอเรียลพร้อมเพื่อน (แสดงเมื่อกดซ่อนไว้ขณะที่โต๊ะยังฉายอยู่) */}
-      {activeRoomTutorial && dismissedTutorialId === activeRoomTutorial.id && (
-        <div className="fixed top-[106px] sm:top-[64px] left-1/2 -translate-x-1/2 z-[48]">
-          <button
-            type="button"
-            onClick={() => {
-              playCeramicTap();
-              setDismissedTutorialId(null);
-            }}
-            className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] border border-[#FEF08A] text-white text-[11px] sm:text-xs font-black shadow-lg inline-flex items-center gap-1.5 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>กลับเข้าดูไกด์กับ {activeRoomTutorial.hostName}</span>
-          </button>
-        </div>
-      )}
-
-      {/* หน้าต่างทูทอเรียลไกด์นางฟ้าสีทอง 7 บท (รองรับ Watch Together ซิงก์ทั้งโต๊ะ และ Solo Mode) */}
-      <TutorialGuideModal
-        open={tutorialModalOpen}
-        mode={tutorialModalMode}
-        syncState={activeRoomTutorial}
-        myPlayerId={player?.playerId}
-        canControl={tutorialModalMode === 'sync' ? canControlRoomTutorial : true}
-        onSyncStep={handleSyncTutorialStep}
-        onCloseForAll={handleCloseRoomTutorialForAll}
-        onHideLocal={handleHideLocalTutorial}
-      />`;
-
-  appCode = appCode.replace(resetModalEndAnchor, tutorialRenderBlock);
-  writeFile('client/src/App.jsx', appCode);
-} else {
-  console.log('[SKIP] client/src/App.jsx already wired to TutorialGuideModal');
-}
-
-// =============================================================================
-// 6. สั่ง Production Build ฝั่ง Client ยืนยัน 100%
-// =============================================================================
-console.log('[BUILD] Running npm run build --prefix client...');
-execSync('npm run build --prefix client', { stdio: 'inherit' });
-console.log('[DONE] Batch 2/2 Golden Fairy Tutorial Guide & Room-Sync Watch Party built cleanly!');

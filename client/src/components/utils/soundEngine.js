@@ -1378,3 +1378,30 @@ export function playNewRuneFxSound(type = '') {
     });
   }
 }
+
+
+/**
+ * เสียงกระดิ่งเวทนางฟ้าสีทองสำหรับเปลี่ยนฉากทูทอเรียลไกด์
+ */
+export function playFairyGuideChime(stepIndex = 0) {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+  const notes = stepIndex === 4 ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 739.99, 880];
+
+  notes.forEach((freq, idx) => {
+    const t0 = now + idx * 0.065;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(jitter(freq, 0.012), t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.14, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.34);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.36);
+  });
+}

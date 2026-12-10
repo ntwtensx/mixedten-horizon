@@ -3,6 +3,7 @@ import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BlackCatBanner from './components/modals/BlackCatBanner';
 import ResetVoteModal from './components/modals/ResetVoteModal';
+import TutorialGuideModal from './components/modals/TutorialGuideModal';
 import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
 import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
 import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
@@ -150,6 +151,8 @@ export default function App() {
   const [mySeatIndex, setMySeatIndex] = useState(-1);
   const [authReady, setAuthReady] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [soloTutorialOpen, setSoloTutorialOpen] = useState(false);
+  const [dismissedTutorialId, setDismissedTutorialId] = useState(null);
 
   useEffect(() => {
     mySeatIndexRef.current = mySeatIndex;
@@ -1755,6 +1758,80 @@ export default function App() {
     [player?.playerId, runeBusy, showToast]
   );
 
+  const activeRoomTutorial = snapshot?.tutorialShow?.active ? snapshot.tutorialShow : null;
+  const isRoomTutorialVisible = Boolean(
+    activeRoomTutorial && dismissedTutorialId !== activeRoomTutorial.id
+  );
+  const tutorialModalOpen = isRoomTutorialVisible || soloTutorialOpen;
+  const tutorialModalMode = isRoomTutorialVisible ? 'sync' : 'solo';
+
+  const canControlRoomTutorial = (() => {
+    if (!activeRoomTutorial) return true;
+    if (activeRoomTutorial.hostPlayerId === player?.playerId) return true;
+    const hostOnline = (snapshot?.seats || []).some(
+      (s) => s.occupied && s.online && s.playerId === activeRoomTutorial.hostPlayerId
+    );
+    return !hostOnline;
+  })();
+
+  const handleOpenRoomTutorial = useCallback(() => {
+    if (!player?.playerId || !socketRef.current?.connected) {
+      setSoloTutorialOpen(true);
+      return;
+    }
+    setDismissedTutorialId(null);
+    setSoloTutorialOpen(false);
+    socketRef.current.emit(
+      'tutorial:open',
+      {
+        playerId: player.playerId,
+        playerName: player.name,
+        playerAvatar: player.avatar
+      },
+      (res) => {
+        if (res && !res.ok && res.error) {
+          showToast(res.error, '#D49A2A');
+          setSoloTutorialOpen(true);
+        }
+      }
+    );
+  }, [player?.playerId, player?.name, player?.avatar, showToast]);
+
+  const handleSyncTutorialStep = useCallback(
+    ({ stepIndex, isPlayingAuto }) => {
+      if (!player?.playerId || !socketRef.current?.connected) return;
+      socketRef.current.emit(
+        'tutorial:sync_step',
+        { playerId: player.playerId, stepIndex, isPlayingAuto },
+        (res) => {
+          if (res && !res.ok && res.error) {
+            showToast(res.error, '#D49A2A');
+          }
+        }
+      );
+    },
+    [player?.playerId, showToast]
+  );
+
+  const handleCloseRoomTutorialForAll = useCallback(() => {
+    if (!player?.playerId || !socketRef.current?.connected) {
+      setSoloTutorialOpen(false);
+      return;
+    }
+    socketRef.current.emit('tutorial:close', { playerId: player.playerId }, (res) => {
+      if (res && !res.ok && res.error) {
+        showToast(res.error, '#D49A2A');
+      }
+    });
+  }, [player?.playerId, showToast]);
+
+  const handleHideLocalTutorial = useCallback(() => {
+    if (activeRoomTutorial) {
+      setDismissedTutorialId(activeRoomTutorial.id);
+    }
+    setSoloTutorialOpen(false);
+  }, [activeRoomTutorial]);
+
   const handleClosePeekSession = useCallback(() => {
     setPeekSession((curr) => {
       if (curr?.id) dismissedPeekIdsRef.current.add(curr.id);
@@ -1922,6 +1999,35 @@ export default function App() {
         onVote={handleVoteReset}
       />
 
+      {/* ปุ่มลอยกลับเข้าดูทูทอเรียลพร้อมเพื่อน (แสดงเมื่อกดซ่อนไว้ขณะที่โต๊ะยังฉายอยู่) */}
+      {activeRoomTutorial && dismissedTutorialId === activeRoomTutorial.id && (
+        <div className="fixed top-[106px] sm:top-[64px] left-1/2 -translate-x-1/2 z-[48]">
+          <button
+            type="button"
+            onClick={() => {
+              playCeramicTap();
+              setDismissedTutorialId(null);
+            }}
+            className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] border border-[#FEF08A] text-white text-[11px] sm:text-xs font-black shadow-lg inline-flex items-center gap-1.5 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>กลับเข้าดูไกด์กับ {activeRoomTutorial.hostName}</span>
+          </button>
+        </div>
+      )}
+
+      {/* หน้าต่างทูทอเรียลไกด์นางฟ้าสีทอง 7 บท (รองรับ Watch Together ซิงก์ทั้งโต๊ะ และ Solo Mode) */}
+      <TutorialGuideModal
+        open={tutorialModalOpen}
+        mode={tutorialModalMode}
+        syncState={activeRoomTutorial}
+        myPlayerId={player?.playerId}
+        canControl={tutorialModalMode === 'sync' ? canControlRoomTutorial : true}
+        onSyncStep={handleSyncTutorialStep}
+        onCloseForAll={handleCloseRoomTutorialForAll}
+        onHideLocal={handleHideLocalTutorial}
+      />
+
       {/* หน้าต่างลับเลือกพรนางฟ้า 8.5 วิ + ป้ายนิมิตใสบลูเบอร์รี */}
       <BerryFairyPickModal
         pickState={privateFairyPick}
@@ -1985,6 +2091,7 @@ export default function App() {
         showResetButton={isPlaying && Boolean(mySeat?.occupied)}
         onResetLobby={handleRequestReset}
         resetBusy={actionBusy}
+        onOpenGuide={() => setSoloTutorialOpen(true)}
       />
       </div>
 
@@ -2000,6 +2107,8 @@ export default function App() {
             emitGameAction('game:start_round');
           }}
           onResetLobby={handleRequestReset}
+          onOpenRoomTutorial={handleOpenRoomTutorial}
+          onOpenSoloTutorial={() => setSoloTutorialOpen(true)}
           busy={actionBusy}
         />
       )}

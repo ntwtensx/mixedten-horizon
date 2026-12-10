@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, Sparkles, Volume2, VolumeX, RotateCcw } from 'lucide-react';
+import { Settings, Sparkles, Volume2, VolumeX, RotateCcw, BookOpen } from 'lucide-react';
 import { playCeramicTap } from '../utils/soundEngine';
 
 export default function AmbienceControlHud({
@@ -10,7 +10,8 @@ export default function AmbienceControlHud({
   onToggleSound,
   showResetButton = false,
   onResetLobby,
-  resetBusy = false
+  resetBusy = false,
+  onOpenGuide
 }) {
   const [open, setOpen] = useState(false);
 
@@ -79,6 +80,21 @@ export default function AmbienceControlHud({
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span className="whitespace-nowrap">เริ่มรอบใหม่</span>
+          </button>
+        )}
+
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={() => {
+              playCeramicTap();
+              onOpenGuide();
+            }}
+            title="คู่มือวิธีเล่น (นางฟ้าสีทอง)"
+            aria-label="เปิดคู่มือวิธีเล่น"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#D97706] border border-[#FEF08A] text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-90 transition-transform cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
           </button>
         )}
 
