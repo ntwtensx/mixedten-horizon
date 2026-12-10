@@ -9,13 +9,12 @@ import {
   Pause,
   Users,
   EyeOff,
-  Crown,
   Sparkles,
-  Layers,
-  Hand,
   HelpCircle,
   Zap,
-  Wind
+  Wind,
+  Layers,
+  Hand
 } from 'lucide-react';
 import GoldenGuideFairy from '../utils/GoldenGuideFairy';
 import BerryIcon from '../utils/BerryIcon';
@@ -23,697 +22,270 @@ import WitchIcon from '../utils/WitchIcon';
 import FairyIcon from '../utils/FairyIcon';
 import BlackCatIcon from '../utils/BlackCatIcon';
 import RuneIcon from '../utils/RuneIcon';
-import { SUIT_META, PAIR_BADGE_THEMES } from '../utils/cardHelpers';
+import { SUIT_META } from '../utils/cardHelpers';
 import {
   ALL_RANKS,
   ALL_SUITS,
   PAIR_EXAMPLES,
-  LOCKED_DEMO_TABLE,
-  LOCKED_WINNING_HAND,
   MYSTERY_SPECIAL_CARDS,
   TUTORIAL_RUNE_GROUPS,
   TUTORIAL_STEPS
 } from '../tutorial/tutorialScriptData';
 import { playCeramicTap, playFairyGuideChime } from '../utils/soundEngine';
 
-function MiniBerryCard({
-  rank,
-  suit,
-  size = 'md',
-  highlighted = false,
-  pairTag = null,
-  dimmed = false,
-  faceDown = false,
-  className = ''
-}) {
+function MiniDeckCard({ rank, suit, highlighted = false }) {
   const meta = SUIT_META[suit] || SUIT_META.hearts;
-  const dims =
-    size === 'xs'
-      ? 'w-[34px] h-[48px] sm:w-[40px] sm:h-[56px] rounded-[8px] p-1'
-      : size === 'sm'
-        ? 'w-[54px] h-[76px] sm:w-[64px] sm:h-[90px] rounded-[11px] p-1.5'
-        : 'w-[68px] h-[96px] sm:w-[78px] sm:h-[110px] rounded-[13px] p-1.5';
-
-  if (faceDown) {
-    return (
-      <div
-        className={`relative ${dims} border-2 border-[#FEF3C7] shadow-md flex flex-col items-center justify-center select-none shrink-0 ${className}`}
-        style={{ background: 'linear-gradient(145deg, #D98A4E 0%, #B45309 100%)' }}
-      >
-        <div className="w-[82%] h-[82%] rounded-[7px] border border-white/60 bg-white/15 flex items-center justify-center">
-          <Sparkles className="w-4 h-4 text-[#FEF08A]" />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
-      className={`relative ${dims} border-2 flex flex-col justify-between shadow-md select-none shrink-0 transition-all ${
-        highlighted ? 'ring-2 ring-[#F59E0B] shadow-[0_0_18px_rgba(245,158,11,0.5)]' : ''
-      } ${dimmed ? 'opacity-45' : ''} ${className}`}
-      style={{
-        background: meta.cardBg,
-        borderColor: highlighted ? '#F59E0B' : meta.borderColor
-      }}
+      className={`w-[32px] h-[44px] sm:w-[38px] sm:h-[52px] rounded-[7px] p-1 border flex flex-col justify-between shadow-sm select-none shrink-0 ${
+        highlighted ? 'ring-2 ring-[#F59E0B]' : ''
+      }`}
+      style={{ background: meta.cardBg, borderColor: highlighted ? '#F59E0B' : meta.borderColor }}
     >
-      {pairTag && (
-        <span
-          className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[8px] font-black text-white shadow whitespace-nowrap z-20"
-          style={{ background: 'linear-gradient(120deg, #D98A4E, #2A9D8F)' }}
-        >
-          ✨ {pairTag}
-        </span>
-      )}
-
-      <div className="flex items-center justify-between leading-none">
-        <span
-          className={`font-black tracking-tighter ${
-            size === 'xs' ? 'text-[10px] sm:text-xs' : size === 'sm' ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
-          }`}
-          style={{ color: meta.color }}
-        >
-          {rank}
-        </span>
-        {size !== 'xs' && <BerryIcon suit={suit} size={size === 'sm' ? 11 : 13} />}
+      <span className="text-[9.5px] sm:text-[11px] font-black leading-none" style={{ color: meta.color }}>
+        {rank}
+      </span>
+      <div className="my-auto flex justify-center">
+        <BerryIcon suit={suit} size={17} />
       </div>
+    </div>
+  );
+}
 
-      <div className="my-auto flex flex-col items-center justify-center">
-        <BerryIcon
-          suit={suit}
-          size={size === 'xs' ? 18 : size === 'sm' ? 26 : 34}
-          className="drop-shadow-sm"
-        />
-        {size === 'md' && (
+/* แผงโปร่งแสงเฉพาะบท 0 (เรียง 52 ใบ), บท 1 (สูตรจับคู่), บท 5 (5 การ์ดพิเศษปริศนา) และแถบช่วยเล็กๆ บท 3/4/6 */
+function FloatingStageOverlay({ stepIndex, beatIndex }) {
+  // บท 0: แผงเรียงการ์ดหลัก 52 ใบครบ 4 เบอร์รี่ A–K
+  if (stepIndex === 0) {
+    const focusSameFace = beatIndex % 2 === 1;
+    return (
+      <motion.div
+        key="ov-core-deck"
+        initial={{ opacity: 0, y: 16, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+        className="pointer-events-auto cozy-glass rounded-[24px] p-3 sm:p-4 w-full max-w-[700px] border-2 border-[#FEF08A]/90 shadow-2xl space-y-2"
+      >
+        <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] sm:text-xs font-black">
           <span
-            className="text-[7.5px] sm:text-[8.5px] font-extrabold leading-none mt-0.5 whitespace-nowrap"
-            style={{ color: meta.darkColor }}
+            className={`px-2.5 py-0.5 rounded-full border ${
+              !focusSameFace ? 'bg-[#DCF5F0] border-[#2A9D8F] text-[#0F766E]' : 'bg-white/70 border-[#E6DAC8] text-[#7D6C5E]'
+            }`}
           >
-            {meta.name}
+            กลุ่มเลข A(1)–9 ➔ บวกกันได้ 10
           </span>
-        )}
-      </div>
-
-      {size !== 'xs' && (
-        <div className="flex justify-end leading-none">
-          <span className="text-[9px] sm:text-[10px] font-black opacity-85" style={{ color: meta.color }}>
-            {rank}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* =========================================================================
- * บทที่ 1: เรียงการ์ดหลัก 52 ใบ (A–K ทั้ง 4 เบอร์รี่)
- * ========================================================================= */
-function SceneCoreDeck({ tick }) {
-  const focusSameFace = tick % 2 === 1;
-
-  return (
-    <div className="w-full space-y-2">
-      <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] sm:text-xs font-extrabold">
-        <span
-          className={`px-2.5 py-1 rounded-full border transition-all ${
-            !focusSameFace
-              ? 'bg-[#DCF5F0] border-[#2A9D8F] text-[#0F766E] scale-105 shadow-sm'
-              : 'bg-white/70 border-[#E7DCCE] text-[#7D6C5E]'
-          }`}
-        >
-          กลุ่มตัวเลข A(1)–9 ➔ บวกกันได้ 10
-        </span>
-        <span
-          className={`px-2.5 py-1 rounded-full border transition-all ${
-            focusSameFace
-              ? 'bg-[#FEF3C7] border-[#D97706] text-[#92400E] scale-105 shadow-sm'
-              : 'bg-white/70 border-[#E7DCCE] text-[#7D6C5E]'
-          }`}
-        >
-          กลุ่มหน้าเหมือน 10, J, Q, K ➔ คู่หน้าเดียวกัน
-        </span>
-      </div>
-
-      <div className="bg-white/75 rounded-2xl p-2 sm:p-2.5 border border-white/95 shadow-inner space-y-1.5 overflow-x-auto">
-        {ALL_SUITS.map((suitKey, sIdx) => {
-          const sMeta = SUIT_META[suitKey];
-          return (
-            <div key={suitKey} className="flex items-center gap-1.5 min-w-[530px]">
-              <div
-                className="w-[82px] shrink-0 px-1.5 py-1 rounded-xl flex items-center gap-1 border"
-                style={{ background: sMeta.softBg, borderColor: sMeta.borderColor }}
-              >
-                <BerryIcon suit={suitKey} size={16} className="shrink-0" />
-                <span className="text-[10px] font-black truncate" style={{ color: sMeta.darkColor }}>
-                  {sMeta.name}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1 flex-1">
-                {ALL_RANKS.map((rank, rIdx) => {
-                  const isFaceGroup = ['10', 'J', 'Q', 'K'].includes(rank);
-                  const isActiveGroup = focusSameFace ? isFaceGroup : !isFaceGroup;
-                  return (
-                    <motion.div
-                      key={`${suitKey}-${rank}`}
-                      initial={{ opacity: 0, y: 10, scale: 0.85 }}
-                      animate={{
-                        opacity: isActiveGroup ? 1 : 0.45,
-                        y: isActiveGroup ? -1.5 : 0,
-                        scale: isActiveGroup ? 1 : 0.94
-                      }}
-                      transition={{ duration: 0.25, delay: Math.min(0.4, (sIdx * 13 + rIdx) * 0.008) }}
-                    >
-                      <MiniBerryCard
-                        rank={rank}
-                        suit={suitKey}
-                        size="xs"
-                        highlighted={isActiveGroup && (rank === 'A' || rank === '10' || rank === 'K')}
-                      />
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* =========================================================================
- * บทที่ 2: กติกาการจับคู่ (บวกได้ 10 + 10/J/Q/K คู่เหมือน)
- * ========================================================================= */
-function ScenePairingRules({ tick }) {
-  const showSameFaceFocus = tick % 2 === 1;
-
-  return (
-    <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-2.5">
-      {/* ฝั่งซ้าย: คู่บวกได้ 10 */}
-      <div
-        className={`rounded-2xl p-3 border-2 transition-all ${
-          !showSameFaceFocus
-            ? 'bg-[#F0FDFA]/90 border-[#2A9D8F] shadow-md'
-            : 'bg-white/75 border-white/90 opacity-85'
-        }`}
-      >
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs sm:text-sm font-black text-[#0F766E]">
-            1) เลข A–9 บวกกันให้ได้ 10
-          </span>
-          <span className="px-2 py-0.5 rounded-full bg-[#CCFBF1] text-[#0F766E] text-[10px] font-extrabold">
-            ต่างเบอร์รี่คู่กันได้!
+          <span
+            className={`px-2.5 py-0.5 rounded-full border ${
+              focusSameFace ? 'bg-[#FEF3C7] border-[#D97706] text-[#92400E]' : 'bg-white/70 border-[#E6DAC8] text-[#7D6C5E]'
+            }`}
+          >
+            กลุ่มหน้าเหมือน 10, J, Q, K ➔ คู่หน้าเดียวกัน
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {PAIR_EXAMPLES.sumTen.map((pair, idx) => (
-            <motion.div
-              key={pair.formula}
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: idx * 0.08 }}
-              className="flex flex-col items-center gap-1 bg-white/90 rounded-xl px-2 py-1.5 border border-[#99F6E4] shadow-sm"
-            >
-              <div className="flex items-center -space-x-2">
-                <MiniBerryCard rank={pair.a.rank} suit={pair.a.suit} size="xs" />
-                <MiniBerryCard rank={pair.b.rank} suit={pair.b.suit} size="xs" />
-              </div>
-              <span className="text-[9.5px] font-black text-[#0F766E]">{pair.formula}</span>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-
-      {/* ฝั่งขวา: คู่หน้าเหมือน 10, J, Q, K */}
-      <div
-        className={`rounded-2xl p-3 border-2 transition-all ${
-          showSameFaceFocus
-            ? 'bg-[#FFFBEB]/95 border-[#D97706] shadow-md'
-            : 'bg-white/75 border-white/90 opacity-85'
-        }`}
-      >
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs sm:text-sm font-black text-[#B45309]">
-            2) 10, J, Q, K คู่การ์ดหน้ามันเอง
-          </span>
-          <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-extrabold">
-            ต้องหน้าเดียวกัน!
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          {PAIR_EXAMPLES.sameFace.map((pair, idx) => (
-            <motion.div
-              key={pair.formula}
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.1 + idx * 0.08 }}
-              className="flex flex-col items-center gap-1 bg-white/90 rounded-xl px-2 py-1.5 border border-[#FDE68A] shadow-sm"
-            >
-              <div className="flex items-center -space-x-2">
-                <MiniBerryCard rank={pair.a.rank} suit={pair.a.suit} size="xs" highlighted={showSameFaceFocus} />
-                <MiniBerryCard rank={pair.b.rank} suit={pair.b.suit} size="xs" highlighted={showSameFaceFocus} />
-              </div>
-              <span className="text-[10px] font-black text-[#B45309]">{pair.formula}</span>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* =========================================================================
- * บทที่ 3: แจกการ์ด 5-6 ใบ & เทิร์นคนแรก (ทิ้ง 1 ใบลงกองทิ้ง)
- * ========================================================================= */
-function SceneDealAndFirstTurn({ tick }) {
-  // subPhase: 0 = แจกการ์ดวนรอบโต๊ะ | 1 = เช็กมือคนแรก 6 ใบ | 2 = ทิ้ง J ลงกองทิ้งจบเทิร์น
-  const subPhase = tick % 3;
-  const { players, firstPlayerSixHand, discardedByFirst } = LOCKED_DEMO_TABLE;
-
-  return (
-    <div className="w-full space-y-2.5">
-      {/* เวทีจำลองผู้เล่น 3 คนบนโต๊ะ */}
-      <div className="grid grid-cols-3 gap-2">
-        {players.map((p, idx) => {
-          const isFirst = idx === 0;
-          const cardCount = isFirst ? (subPhase === 2 ? 5 : 6) : 5;
-          return (
-            <div
-              key={p.id}
-              className={`rounded-2xl p-2 border-2 flex flex-col items-center gap-1 transition-all ${
-                isFirst
-                  ? 'bg-[#FFFBEB]/95 border-[#F59E0B] shadow-md'
-                  : 'bg-white/80 border-white/95'
-              }`}
-            >
-              <div className="flex items-center gap-1 text-[11px] font-black text-[#3B312B]">
-                <span>{p.avatar}</span>
-                <span className="truncate">{p.name}</span>
-              </div>
-              <div className="flex items-center -space-x-3 py-0.5">
-                {Array.from({ length: cardCount }, (_, ci) => (
-                  <motion.div
-                    key={`${p.id}-${ci}`}
-                    initial={{ opacity: 0, y: -16, scale: 0.6 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ delay: ci * 0.05 + idx * 0.08 }}
-                  >
-                    <MiniBerryCard faceDown size="xs" className="w-[22px] h-[32px] sm:w-[26px] sm:h-[38px]" />
-                  </motion.div>
-                ))}
-              </div>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[9.5px] font-black ${
-                  isFirst ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#F3ECE2] text-[#6B5B4E]'
-                }`}
-              >
-                {cardCount} ใบ {isFirst && subPhase < 2 ? '(เริ่มก่อน)' : ''}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ซูมมือคนแรก 6 ใบ -> เลือกทิ้ง J สตรอเบอร์รี่ ลงกองทิ้ง */}
-      <div className="bg-white/85 rounded-2xl p-2.5 sm:p-3 border border-white shadow-inner flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex flex-col items-center gap-1.5 flex-1">
-          <span className="text-[11px] font-extrabold text-[#5B4D42]">
-            {subPhase === 0 && '1) แจกการ์ดวนรอบโต๊ะ: คนแรก (มีนา) ได้ 6 ใบ คนอื่นได้ 5 ใบ'}
-            {subPhase === 1 && '2) มือคนแรกมี 2 คู่ (A+9, 4+6) ยังไม่ครบ 3 คู่ ➔ เลือกทิ้งเศษ 1 ใบ'}
-            {subPhase === 2 && '3) ทิ้ง J สตรอเบอร์รี่ ลงกองทิ้ง! จบเทิร์นที่ 5 ใบเป๊ะ'}
-          </span>
-
-          <div className="flex items-end justify-center gap-1 sm:gap-1.5 pt-2">
-            {firstPlayerSixHand.map((card) => {
-              const isDiscardedNow = Boolean(card.willDiscard && subPhase === 2);
-              const isSelectedToDiscard = Boolean(card.willDiscard && subPhase === 1);
-              return (
-                <motion.div
-                  key={card.id}
-                  animate={{
-                    y: isSelectedToDiscard ? -12 : isDiscardedNow ? -28 : 0,
-                    opacity: isDiscardedNow ? 0.22 : 1,
-                    scale: isSelectedToDiscard ? 1.08 : 1
-                  }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-                >
-                  <MiniBerryCard
-                    rank={card.rank}
-                    suit={card.suit}
-                    size="sm"
-                    pairTag={card.pairTag}
-                    highlighted={isSelectedToDiscard}
-                  />
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* กองทิ้งจำลองด้านขวา */}
-        <div className="flex flex-col items-center gap-1 px-3 py-2 rounded-2xl bg-[#F7F1E8] border border-[#E6DAC8] shrink-0">
-          <span className="text-[10px] font-black text-[#7D6C5E]">กองทิ้งกลางโต๊ะ</span>
-          {subPhase === 2 ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.7, x: -30 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-            >
-              <MiniBerryCard rank={discardedByFirst.rank} suit={discardedByFirst.suit} size="sm" highlighted />
-            </motion.div>
-          ) : (
-            <div className="w-[54px] h-[76px] sm:w-[64px] sm:h-[90px] rounded-[11px] border-2 border-dashed border-[#D6C5B0] flex items-center justify-center text-[9.5px] font-bold text-[#9A8877] text-center px-1">
-              รอใบทิ้งแรก
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* =========================================================================
- * บทที่ 4: จังหวะเทิร์นใหม่ — กองจั่ว (คว่ำ) vs กองทิ้ง (หงาย)
- * ========================================================================= */
-function SceneDrawVsDiscard({ tick }) {
-  // subPhase: 0 = เทียบ 2 ทางเลือก | 1 = ไฮไลต์กองทิ้ง J | 2 = เก็บ J ขึ้นมือเข้าคู่ J-J ทันที!
-  const subPhase = tick % 3;
-  const { secondPlayerFiveHand, discardedByFirst } = LOCKED_DEMO_TABLE;
-
-  return (
-    <div className="w-full space-y-2.5">
-      {/* เปรียบเทียบ 2 ทางเลือกชัดเจน */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div
-          className={`rounded-2xl p-2.5 border-2 flex items-center gap-2.5 transition-all ${
-            subPhase === 0
-              ? 'bg-[#FFF7ED] border-[#D98A4E] shadow-md'
-              : 'bg-white/80 border-white/90'
-          }`}
-        >
-          <MiniBerryCard faceDown size="sm" />
-          <div className="min-w-0 text-left">
-            <div className="flex items-center gap-1 text-xs font-black text-[#B86424]">
-              <Hand className="w-3.5 h-3.5 shrink-0" />
-              <span>กองจั่ว (สำรับเดิม)</span>
-            </div>
-            <p className="text-[10px] sm:text-[11px] font-semibold text-[#5B4D42] leading-snug mt-0.5">
-              จั่วการ์ดใหม่แบบสุ่มจากสำรับเดิม ลุ้นใบใหม่ + ลุ้นรูนลับแนบมา
-            </p>
-          </div>
-        </div>
-
-        <div
-          className={`rounded-2xl p-2.5 border-2 flex items-center gap-2.5 transition-all ${
-            subPhase >= 1
-              ? 'bg-[#F0FDFA] border-[#2A9D8F] shadow-md'
-              : 'bg-white/80 border-white/90'
-          }`}
-        >
-          <motion.div animate={{ scale: subPhase === 1 ? [1, 1.08, 1] : 1 }} transition={{ duration: 0.9, repeat: Infinity }}>
-            <MiniBerryCard
-              rank={discardedByFirst.rank}
-              suit={discardedByFirst.suit}
-              size="sm"
-              highlighted={subPhase === 1}
-              dimmed={subPhase === 2}
-            />
-          </motion.div>
-          <div className="min-w-0 text-left">
-            <div className="flex items-center gap-1 text-xs font-black text-[#0F766E]">
-              <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span>กองทิ้ง (ใบคนก่อน)</span>
-            </div>
-            <p className="text-[10px] sm:text-[11px] font-semibold text-[#5B4D42] leading-snug mt-0.5">
-              เก็บการ์ดใบล่าสุดที่คนก่อนเพิ่งทิ้งมา รู้หน้าการ์ดชัวร์ๆ เข้าคู่ได้ทันที!
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* มือคนที่ 2 (ก้อง ถือ 5 ใบ มี J โพดำรออยู่ -> เก็บ J สตรอเบอร์รี่มาเข้าคู่!) */}
-      <div className="bg-white/85 rounded-2xl p-2.5 border border-white shadow-inner flex flex-col items-center gap-1.5">
-        <span className="text-[11px] font-extrabold text-[#3B312B]">
-          {subPhase === 0 && '🐻 เทิร์นก้อง (ถือ 5 ใบ): เลือกจั่วจาก "กองจั่ว" หรือเก็บจาก "กองทิ้ง" 1 ใบ'}
-          {subPhase === 1 && '✨ ก้องมี J แบล็กเบอร์รี่ รออยู่พอดี ➔ กดเก็บ J สตรอเบอร์รี่ จากกองทิ้ง!'}
-          {subPhase === 2 && '🎉 เก็บ J เข้ามือเป็น 6 ใบ ➔ จับคู่ครบ 3 คู่เต็ม (2+8, 10+10, J+J) น็อกได้เลย!'}
-        </span>
-
-        <div className="flex items-end justify-center gap-1 sm:gap-1.5 pt-2">
-          {secondPlayerFiveHand.map((card) => (
-            <MiniBerryCard
-              key={card.id}
-              rank={card.rank}
-              suit={card.suit}
-              size="sm"
-              pairTag={subPhase === 2 && card.matchesDiscard ? 'คู่ 3!' : card.pairTag}
-              highlighted={Boolean(card.matchesDiscard && subPhase >= 1)}
-            />
-          ))}
-
-          <AnimatePresence>
-            {subPhase === 2 && (
-              <motion.div
-                key="taken-j-heart"
-                initial={{ opacity: 0, y: -36, scale: 0.7 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.7 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-              >
-                <MiniBerryCard
-                  rank={discardedByFirst.rank}
-                  suit={discardedByFirst.suit}
-                  size="sm"
-                  pairTag="คู่ 3!"
-                  highlighted
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* =========================================================================
- * บทที่ 5: การชนะ & กดปุ่มประกาศน็อก + กติกาปั่นเสริมบนโต๊ะ
- * ========================================================================= */
-function SceneWinningKnock({ tick }) {
-  const pulseKnock = tick % 2 === 1;
-
-  return (
-    <div className="w-full space-y-2.5">
-      <div className="bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF5] to-[#FEF3C7] rounded-2xl p-3 border-2 border-[#F59E0B] shadow-md flex flex-col items-center gap-2.5">
-        {/* แยกโชว์ 3 คู่ชัดเจน */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pt-1">
-          {[0, 1, 2].map((pIdx) => {
-            const pairCards = LOCKED_WINNING_HAND.filter((c) => c.pairIndex === pIdx);
-            const theme = PAIR_BADGE_THEMES[pIdx];
+        <div className="space-y-1.5 overflow-x-auto pb-0.5">
+          {ALL_SUITS.map((suitKey) => {
+            const sMeta = SUIT_META[suitKey];
             return (
-              <motion.div
-                key={pIdx}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: pIdx * 0.12 }}
-                className="flex flex-col items-center gap-1 rounded-2xl p-1.5 border bg-white/85 shadow-sm"
-                style={{ borderColor: theme.border }}
-              >
-                <div className="flex items-center -space-x-2">
-                  {pairCards.map((c) => (
-                    <MiniBerryCard key={c.id} rank={c.rank} suit={c.suit} size="sm" highlighted />
-                  ))}
-                </div>
-                <span
-                  className="px-2 py-0.5 rounded-full text-[9.5px] font-black"
-                  style={{ background: theme.bg, color: theme.text }}
+              <div key={suitKey} className="flex items-center gap-1.5 min-w-[500px]">
+                <div
+                  className="w-[78px] shrink-0 px-1.5 py-1 rounded-xl flex items-center gap-1 border"
+                  style={{ background: sMeta.softBg, borderColor: sMeta.borderColor }}
                 >
-                  ✨ {pairCards[0]?.pairLabel}
-                </span>
-              </motion.div>
+                  <BerryIcon suit={suitKey} size={15} className="shrink-0" />
+                  <span className="text-[9.5px] font-black truncate" style={{ color: sMeta.darkColor }}>
+                    {sMeta.name}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  {ALL_RANKS.map((rank) => {
+                    const isFace = ['10', 'J', 'Q', 'K'].includes(rank);
+                    const active = focusSameFace ? isFace : !isFace;
+                    return (
+                      <div key={`${suitKey}-${rank}`} className={`transition-all duration-300 ${active ? 'opacity-100 -translate-y-0.5' : 'opacity-40'}`}>
+                        <MiniDeckCard rank={rank} suit={suitKey} highlighted={active && (rank === 'A' || rank === '10' || rank === 'K')} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>
+      </motion.div>
+    );
+  }
 
-        {/* ปุ่มประกาศน็อกสีทองจำลอง */}
-        <motion.div
-          animate={{ scale: pulseKnock ? [1, 1.07, 1] : 1 }}
-          transition={{ duration: 0.9, repeat: Infinity }}
-          className="px-5 py-2 rounded-full bg-gradient-to-r from-[#D49A2A] via-[#F59E0B] to-[#D97706] border-2 border-[#FEF08A] text-white font-black text-xs sm:text-sm shadow-[0_0_24px_rgba(245,158,11,0.65)] flex items-center gap-1.5"
-        >
-          <Crown className="w-4 h-4 shrink-0" />
-          <span>ประกาศน็อก! (ครบ 3 คู่ • รับเหรียญรางวัล)</span>
-        </motion.div>
-      </div>
-
-      {/* เสริมกติกาปั่นบนโต๊ะ 2 อย่าง */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-[#F5F3FF]/90 border border-[#C4B5FD] px-3 py-2 flex items-center gap-2 text-left">
-          <div className="w-8 h-8 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0 shadow">
-            <Zap className="w-4 h-4" />
-          </div>
-          <div className="text-[10.5px] leading-snug">
-            <p className="font-black text-[#4C1D95]">ดวลพลังเวทเป่ายิ้งฉุบ</p>
-            <p className="font-semibold text-[#5B4D42]">วางเลขเดียวกับใบล่าสุดของเพื่อน = เปิดศึกแย่งการ์ด!</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-[#FFF1F2]/90 border border-[#FECDD3] px-3 py-2 flex items-center gap-2 text-left">
-          <div className="w-8 h-8 rounded-xl bg-[#E11D48] text-white flex items-center justify-center shrink-0 shadow">
-            <Wind className="w-4 h-4" />
-          </div>
-          <div className="text-[10.5px] leading-snug">
-            <p className="font-black text-[#881337]">พายุหมุนเบอร์รี่ 3 ครั้งติด</p>
-            <p className="font-semibold text-[#5B4D42]">ทิ้งเบอร์รี่ชนิดเดียวกัน 3 เทิร์นติด = ยำเบอร์รี่นั้นทั้งโต๊ะ!</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* =========================================================================
- * บทที่ 6: โชว์เฉพาะหน้าตาการ์ดพิเศษ 5 กลุ่ม (ห้ามเฉลยอีเวนต์!)
- * ========================================================================= */
-function SceneMysterySpecialCards() {
-  const renderArt = (kind) => {
-    if (kind === 'golden_wild') return <BerryIcon suit="golden" size={44} className="drop-shadow-md" />;
-    if (kind === 'rainbow_burn') {
-      return (
-        <span className="text-4xl drop-shadow-[0_0_12px_rgba(255,255,255,0.85)]" aria-hidden="true">
-          🔥
-        </span>
-      );
-    }
-    if (kind === 'berry_witch') return <WitchIcon suit="spades" size={44} className="drop-shadow-md" />;
-    if (kind === 'berry_fairy') return <FairyIcon suit="hearts" size={44} className="drop-shadow-md" />;
-    return <BlackCatIcon size={44} className="drop-shadow-[0_0_10px_rgba(253,224,71,0.7)]" />;
-  };
-
-  return (
-    <div className="w-full space-y-2.5">
-      <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 py-1">
-        {MYSTERY_SPECIAL_CARDS.map((card, idx) => (
-          <motion.div
-            key={card.id}
-            initial={{ opacity: 0, y: 18, rotateY: 50 }}
-            animate={{ opacity: 1, y: [0, -5, 0], rotateY: 0 }}
-            transition={{
-              opacity: { duration: 0.35, delay: idx * 0.1 },
-              rotateY: { duration: 0.45, delay: idx * 0.1 },
-              y: { duration: 2.6 + idx * 0.2, repeat: Infinity, ease: 'easeInOut' }
-            }}
-            className="relative w-[88px] h-[126px] sm:w-[104px] sm:h-[146px] rounded-[16px] border-2 p-2 flex flex-col items-center justify-between shadow-xl select-none"
-            style={{
-              background: card.bg,
-              borderColor: card.border,
-              boxShadow: `0 0 18px ${card.colorA}55, 0 8px 18px rgba(15, 10, 30, 0.25)`
-            }}
-          >
-            <div className="w-full flex items-center justify-between">
-              <span className="px-1.5 py-0.5 rounded-full bg-black/45 border border-white/40 text-[9px] font-black text-[#FEF08A]">
-                {card.badge}
+  // บท 1: แผงสูตรจับคู่ขนาดกะทัดรัด (ด้านล่างแสดงมือ 6 ใบจริงเปล่งออร่าอยู่พร้อมกัน!)
+  if (stepIndex === 1) {
+    return (
+      <motion.div
+        key="ov-pairing"
+        initial={{ opacity: 0, y: 12, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.95 }}
+        className="pointer-events-none cozy-glass rounded-[22px] px-3.5 py-2.5 w-full max-w-[600px] border-2 border-[#FEF08A]/85 shadow-xl grid grid-cols-1 sm:grid-cols-2 gap-2"
+      >
+        <div className="rounded-xl bg-[#F0FDFA]/90 border border-[#2A9D8F]/50 px-2.5 py-1.5 text-center">
+          <p className="text-[11px] font-black text-[#0F766E]">1) บวกกันให้ได้ 10 (ต่างเบอร์รี่คู่ได้)</p>
+          <div className="flex flex-wrap justify-center gap-1 mt-1">
+            {PAIR_EXAMPLES.sumTen.map((p) => (
+              <span key={p.formula} className="px-2 py-0.5 rounded-full bg-white border border-[#99F6E4] text-[10px] font-black text-[#0F766E]">
+                {p.formula}
               </span>
-              <HelpCircle className="w-3.5 h-3.5 text-white/85" />
-            </div>
+            ))}
+          </div>
+        </div>
 
-            <div className="my-auto flex items-center justify-center">{renderArt(card.kind)}</div>
+        <div className="rounded-xl bg-[#FFFBEB]/90 border border-[#D97706]/50 px-2.5 py-1.5 text-center">
+          <p className="text-[11px] font-black text-[#B45309]">2) 10, J, Q, K คู่หน้าเดียวกัน</p>
+          <div className="flex flex-wrap justify-center gap-1 mt-1">
+            {PAIR_EXAMPLES.sameFace.map((p) => (
+              <span key={p.formula} className="px-2 py-0.5 rounded-full bg-white border border-[#FDE68A] text-[10px] font-black text-[#B45309]">
+                {p.formula}
+              </span>
+            ))}
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
 
-            <div className="w-full text-center">
+  // บท 3: แถบเทียบ กองจั่ว vs กองทิ้ง แบบไม่บังโต๊ะ 3D
+  if (stepIndex === 3) {
+    return (
+      <motion.div
+        key="ov-draw-compare"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 8 }}
+        className="pointer-events-none flex flex-wrap items-center justify-center gap-2 max-w-[620px]"
+      >
+        <div className="cozy-glass rounded-full px-3 py-1.5 border border-[#D98A4E]/70 shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold text-[#9A4D16]">
+          <Hand className="w-3.5 h-3.5 text-[#D98A4E] shrink-0" />
+          <span>กองจั่ว = สุ่มการ์ดใหม่จากสำรับเดิม</span>
+        </div>
+        <div className="cozy-glass rounded-full px-3 py-1.5 border border-[#2A9D8F]/70 shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold text-[#0F766E]">
+          <Layers className="w-3.5 h-3.5 text-[#2A9D8F] shrink-0" />
+          <span>กองทิ้ง = เก็บใบล่าสุดที่คนก่อนเพิ่งทิ้ง</span>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // บท 4 จังหวะสุดท้าย: แสดงการ์ดเสริมสั้นๆ ดวลเวท & พายุเบอร์รี่ (ไม่บังมือที่กำลังโชว์ปุ่มน็อก)
+  if (stepIndex === 4 && beatIndex === 2) {
+    return (
+      <motion.div
+        key="ov-extra-rules"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 8 }}
+        className="pointer-events-none flex flex-wrap items-center justify-center gap-2 max-w-[640px]"
+      >
+        <div className="cozy-glass rounded-full px-3 py-1.5 border border-[#8B5CF6]/70 shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold text-[#4C1D95]">
+          <Zap className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+          <span>ทิ้งเลขชนเพื่อน = ดวลเวทเป่ายิ้งฉุบ</span>
+        </div>
+        <div className="cozy-glass rounded-full px-3 py-1.5 border border-[#F43F5E]/70 shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold text-[#881337]">
+          <Wind className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
+          <span>ทิ้งเบอร์รี่ซ้ำ 3 ครั้งติด = พายุเบอร์รี่ทั้งโต๊ะ</span>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // บท 5: การ์ดพิเศษปริศนา 5 กลุ่มลอยเหนือกลางโต๊ะ 3D (ห้ามเฉลยอีเวนต์!)
+  if (stepIndex === 5) {
+    const renderArt = (kind) => {
+      if (kind === 'golden_wild') return <BerryIcon suit="golden" size={42} className="drop-shadow-md" />;
+      if (kind === 'rainbow_burn') return <span className="text-4xl drop-shadow">🔥</span>;
+      if (kind === 'berry_witch') return <WitchIcon suit="spades" size={42} className="drop-shadow-md" />;
+      if (kind === 'berry_fairy') return <FairyIcon suit="hearts" size={42} className="drop-shadow-md" />;
+      return <BlackCatIcon size={42} className="drop-shadow-[0_0_10px_rgba(253,224,71,0.7)]" />;
+    };
+
+    return (
+      <motion.div
+        key="ov-mystery"
+        initial={{ opacity: 0, scale: 0.92 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.94 }}
+        className="pointer-events-none flex flex-col items-center gap-2.5 max-w-[680px]"
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+          {MYSTERY_SPECIAL_CARDS.map((card, idx) => (
+            <motion.div
+              key={card.id}
+              initial={{ opacity: 0, y: 18, rotateY: 55 }}
+              animate={{ opacity: 1, y: [0, -6, 0], rotateY: 0 }}
+              transition={{
+                opacity: { duration: 0.35, delay: idx * 0.09 },
+                rotateY: { duration: 0.45, delay: idx * 0.09 },
+                y: { duration: 2.5 + idx * 0.2, repeat: Infinity, ease: 'easeInOut' }
+              }}
+              className="relative w-[84px] h-[120px] sm:w-[100px] sm:h-[140px] rounded-[16px] border-2 p-2 flex flex-col items-center justify-between shadow-2xl"
+              style={{
+                background: card.bg,
+                borderColor: card.border,
+                boxShadow: `0 0 22px ${card.colorA}66, 0 10px 22px rgba(12, 8, 28, 0.32)`
+              }}
+            >
+              <div className="w-full flex items-center justify-between">
+                <span className="px-1.5 py-0.5 rounded-full bg-black/45 border border-white/40 text-[9px] font-black text-[#FEF08A]">
+                  ???
+                </span>
+                <HelpCircle className="w-3.5 h-3.5 text-white/85" />
+              </div>
+              <div className="my-auto flex items-center justify-center">{renderArt(card.kind)}</div>
               <span
-                className={`inline-block px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black whitespace-nowrap ${
+                className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black whitespace-nowrap ${
                   card.kind === 'golden_wild'
-                    ? 'bg-white/85 text-[#8B5804]'
-                    : 'bg-black/45 text-white border border-white/25'
+                    ? 'bg-white/90 text-[#8B5804]'
+                    : 'bg-black/50 text-white border border-white/25'
                 }`}
               >
                 {card.name}
               </span>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      <p className="text-center text-[11px] font-extrabold text-[#7D6C5E]">
-        🤫 ความสามารถลับของทั้ง 5 กลุ่มถูกเก็บไว้เป็นปริศนา — ลองไปจั่วเจอกันเองบนโต๊ะจริงนะ!
-      </p>
-    </div>
-  );
-}
-
-/* =========================================================================
- * บทที่ 7: ระบบรูนอักขระ & กระเป๋ารูน 3 ช่อง + 9 รูนแบ่งความหายาก
- * ========================================================================= */
-function SceneRuneSystem() {
-  return (
-    <div className="w-full grid grid-cols-1 md:grid-cols-[138px_1fr] gap-2.5 items-stretch">
-      {/* ฝั่งซ้าย: จำลองดาวสี่แฉก + กระเป๋ารูน 3 ช่อง */}
-      <div className="rounded-2xl bg-gradient-to-b from-[#1E1436] to-[#311B5C] border-2 border-[#C4B5FD]/70 p-2.5 flex flex-row md:flex-col items-center justify-center gap-2 text-white shadow-lg">
-        <div className="flex flex-col items-center gap-1">
-          <div className="w-9 h-9 rounded-full bg-white/15 border border-[#FEF08A] flex items-center justify-center shadow-[0_0_16px_rgba(254,240,138,0.65)] animate-pulse">
-            <Sparkles className="w-5 h-5 text-[#FEF08A]" />
-          </div>
-          <span className="text-[9px] font-black text-[#FEF08A] text-center leading-tight">
-            ดาวเตือนรูนใหญ่
-          </span>
-        </div>
-
-        <div className="flex flex-row md:flex-col gap-1.5 bg-white/10 rounded-xl p-1.5 border border-white/25">
-          {['sticky_honey', 'inferno_chili', 'news_owl'].map((rt) => (
-            <div
-              key={rt}
-              className="w-9 h-9 rounded-lg bg-white/15 border border-white/50 flex items-center justify-center shadow"
-            >
-              <RuneIcon type={rt} size={22} />
-            </div>
+            </motion.div>
           ))}
         </div>
+        <span className="cozy-glass px-3.5 py-1 rounded-full text-[11px] font-black text-[#5B4D42] shadow-md">
+          🤫 ขออุบอีเวนต์ไว้เป็นความลับ — ไปลุ้นจั่วเจอจริงบนโต๊ะกันนะ!
+        </span>
+      </motion.div>
+    );
+  }
 
-        <div className="text-center">
-          <span className="inline-block px-2 py-0.5 rounded-full bg-[#F59E0B]/30 border border-[#FEF08A]/60 text-[9px] font-black text-[#FEF08A]">
-            สูงสุด 3 ช่อง • ไม่ซ้ำ!
-          </span>
-        </div>
-      </div>
-
-      {/* ฝั่งขวา: 9 รูนแบ่งตามระดับความหายาก */}
-      <div className="rounded-2xl bg-white/85 border border-white p-2.5 space-y-2 shadow-inner">
-        {TUTORIAL_RUNE_GROUPS.map((group) => (
-          <div key={group.rarity} className="space-y-1">
-            <div className="flex items-center gap-1.5">
-              <span
-                className="px-2 py-0.5 rounded-full text-[9.5px] font-black"
-                style={{ background: group.badgeBg, color: group.badgeColor }}
-              >
-                {group.label}
+  // บท 6 จังหวะแรก: แถบสรุปความหายาก 9 รูนแบบบางๆ (ไม่บังโหลน้ำผึ้งและนกฮูกบนโต๊ะ 3D)
+  if (stepIndex === 6 && beatIndex === 0) {
+    return (
+      <motion.div
+        key="ov-rune-rarity"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 8 }}
+        className="pointer-events-none cozy-glass rounded-2xl px-3 py-2 border border-[#FEF08A]/85 shadow-xl flex flex-wrap items-center justify-center gap-2 max-w-[650px]"
+      >
+        {TUTORIAL_RUNE_GROUPS.map((g) => (
+          <div key={g.rarity} className="flex items-center gap-1 bg-white/80 rounded-full px-2 py-1 border border-[#EAE0D3]">
+            <span
+              className="px-1.5 py-0.5 rounded-full text-[9px] font-black"
+              style={{ background: g.badgeBg, color: g.badgeColor }}
+            >
+              {g.label}
+            </span>
+            {g.items.map((it) => (
+              <span key={it.type} title={it.name} className="inline-flex items-center">
+                <RuneIcon type={it.type} size={17} />
               </span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {group.items.map((item) => (
-                <div
-                  key={item.type}
-                  className="rounded-xl bg-[#FAF6F0] border border-[#EAE0D3] px-2 py-1.5 flex items-center gap-1.5 min-w-0"
-                >
-                  <RuneIcon type={item.type} size={22} className="shrink-0" />
-                  <div className="min-w-0 text-left">
-                    <p className="text-[10px] font-black text-[#3B312B] truncate leading-tight">
-                      {item.name}
-                    </p>
-                    <p className="text-[8.5px] font-bold text-[#7D6C5E] truncate leading-tight">
-                      {item.short}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
         ))}
-      </div>
-    </div>
-  );
+      </motion.div>
+    );
+  }
+
+  return null;
 }
 
 export default function TutorialGuideModal({
@@ -722,302 +294,250 @@ export default function TutorialGuideModal({
   syncState = null,
   myPlayerId = null,
   canControl = true,
-  onSyncStep,
+  activeStepIndex = 0,
+  beatIndex = 0,
+  beatBanner = '',
+  onChangeStep,
+  onToggleAuto,
+  isPlayingAuto = true,
   onCloseForAll,
   onHideLocal
 }) {
-  const [localStep, setLocalStep] = useState(0);
-  const [localAuto, setLocalAuto] = useState(true);
-  const [sceneTick, setSceneTick] = useState(0);
   const [autoProgress, setAutoProgress] = useState(0);
 
   const isSync = mode === 'sync' && Boolean(syncState?.active);
-  const currentStepIdx = isSync ? Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, syncState.stepIndex || 0)) : localStep;
-  const isPlayingAuto = isSync ? Boolean(syncState.isPlayingAuto) : localAuto;
+  const currentStepIdx = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, activeStepIndex));
   const step = TUTORIAL_STEPS[currentStepIdx] || TUTORIAL_STEPS[0];
 
-  // รีเซ็ตจังหวะแอนิเมชันย่อยและเล่นเสียงกระดิ่งทุกครั้งที่เปลี่ยนบท
   useEffect(() => {
     if (!open) return;
-    setSceneTick(0);
     setAutoProgress(0);
     playFairyGuideChime(currentStepIdx);
   }, [open, currentStepIdx]);
 
-  // ลูปแอนิเมชันย่อยภายในแต่ละบท (เปลี่ยนจังหวะทุก 2.4 วิ)
-  useEffect(() => {
-    if (!open) return undefined;
-    const id = setInterval(() => {
-      setSceneTick((t) => t + 1);
-    }, 2400);
-    return () => clearInterval(id);
-  }, [open, currentStepIdx]);
-
-  const goToStep = (nextIdx, nextAuto = isPlayingAuto) => {
-    const clamped = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, nextIdx));
-    if (isSync) {
-      if (!canControl) return;
-      onSyncStep?.({ stepIndex: clamped, isPlayingAuto: nextAuto });
-    } else {
-      setLocalStep(clamped);
-      setLocalAuto(nextAuto);
-    }
-  };
-
-  const toggleAutoPlay = () => {
-    playCeramicTap();
-    if (isSync) {
-      if (!canControl) return;
-      onSyncStep?.({ stepIndex: currentStepIdx, isPlayingAuto: !isPlayingAuto });
-    } else {
-      setLocalAuto((v) => !v);
-    }
-  };
-
-  // ตัวนับเวลา Auto-Play (เฉพาะผู้ควบคุมสไลด์เป็นคนสั่งเปลี่ยนบทในโหมด Sync)
+  // หลอดเวลา Auto-Play
   useEffect(() => {
     if (!open || !isPlayingAuto) {
       setAutoProgress(0);
       return undefined;
     }
-    const duration = step.autoDurationMs || 9000;
+    const duration = step.autoDurationMs || 9600;
     const startedAt = Date.now();
     const timer = setInterval(() => {
       const elapsed = Date.now() - startedAt;
-      const pct = Math.min(100, (elapsed / duration) * 100);
-      setAutoProgress(pct);
-
+      setAutoProgress(Math.min(100, (elapsed / duration) * 100));
       if (elapsed >= duration) {
         clearInterval(timer);
-        if (currentStepIdx < TUTORIAL_STEPS.length - 1) {
-          if (!isSync || canControl) {
-            goToStep(currentStepIdx + 1, true);
+        if (!isSync || canControl) {
+          if (currentStepIdx < TUTORIAL_STEPS.length - 1) {
+            onChangeStep?.(currentStepIdx + 1, true);
+          } else {
+            onToggleAuto?.(false);
           }
-        } else if (!isSync || canControl) {
-          goToStep(currentStepIdx, false);
         }
       }
     }, 80);
-
     return () => clearInterval(timer);
-  }, [open, isPlayingAuto, currentStepIdx, isSync, canControl, step.autoDurationMs]);
+  }, [open, isPlayingAuto, currentStepIdx, isSync, canControl, step.autoDurationMs, onChangeStep, onToggleAuto]);
 
   if (!open || typeof document === 'undefined') return null;
 
   const isHost = isSync && syncState?.hostPlayerId === myPlayerId;
+  const isPureLiveScene = currentStepIdx === 2 || currentStepIdx === 3 || currentStepIdx === 4 || currentStepIdx === 6;
 
   const content = (
-    <AnimatePresence>
+    <div className="fixed inset-0 z-[92] pointer-events-none flex flex-col items-center justify-between p-2 sm:p-3">
+      {/* แถบผู้กำกับนางฟ้าสีทองด้านบน (กะทัดรัด ไม่บังโต๊ะ 3D ตรงกลางและไม่บังการ์ดในมือ!) */}
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[115] bg-[#1E1510]/60 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4"
+        initial={{ opacity: 0, y: -18, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -14, scale: 0.96 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+        className="pointer-events-auto cozy-glass w-full max-w-[600px] rounded-[22px] sm:rounded-[26px] border-2 border-[#FEF08A]/95 shadow-[0_14px_38px_rgba(32,18,8,0.28)] overflow-hidden"
+        style={{
+          background:
+            'linear-gradient(160deg, rgba(255,253,247,0.95) 0%, rgba(254,247,232,0.93) 100%)'
+        }}
       >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 18 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 12 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-          className="cozy-glass relative w-full max-w-[780px] max-h-[94dvh] rounded-[26px] sm:rounded-[32px] border-2 border-[#FEF08A]/90 shadow-[0_24px_60px_rgba(32,18,8,0.45)] flex flex-col overflow-hidden"
-          style={{
-            background: 'linear-gradient(160deg, rgba(255,253,247,0.97) 0%, rgba(253,246,232,0.96) 55%, rgba(248,239,246,0.97) 100%)'
-          }}
-        >
-          {/* หัวหน้าต่าง: ป้ายโหมดซิงก์ + ป้ายบทเรียน + ปุ่มปิด/ซ่อน */}
-          <div className="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-[#EADBC8] flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-white text-[10px] sm:text-xs font-black shadow-sm whitespace-nowrap">
-                {step.badge}
+        {/* แถวหัวข้อ + โหมดซิงก์ + ปุ่มปิด */}
+        <div className="px-3 pt-2 pb-1.5 border-b border-[#EADBC8]/80 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-white text-[9.5px] sm:text-[10.5px] font-black shadow-sm whitespace-nowrap">
+              {step.badge}
+            </span>
+            {isSync ? (
+              <span className="px-2 py-0.5 rounded-full bg-[#DCF5F0] border border-[#2A9D8F]/40 text-[#0F766E] text-[9.5px] sm:text-[10.5px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
+                <Users className="w-3 h-3 shrink-0" />
+                <span>{syncState.hostName} ฉายสดทั้งโต๊ะ</span>
               </span>
-              {isSync ? (
-                <span className="px-2.5 py-1 rounded-full bg-[#DCF5F0] border border-[#2A9D8F]/40 text-[#0F766E] text-[10px] sm:text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
-                  <Users className="w-3 h-3 shrink-0" />
-                  <span>
-                    {syncState.hostAvatar} {syncState.hostName} ฉายให้ดูพร้อมกันทั้งโต๊ะ
-                  </span>
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-full bg-[#F3ECE2] text-[#7D6C5E] text-[10px] sm:text-xs font-bold whitespace-nowrap">
-                  โหมดดูส่วนตัว
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {isSync && !isHost && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playCeramicTap();
-                    onHideLocal?.();
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl bg-black/5 hover:bg-black/10 text-[#5B4D42] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <EyeOff className="w-3.5 h-3.5" />
-                  <span>ซ่อนเฉพาะจอฉัน</span>
-                </button>
-              )}
-
-              {(!isSync || canControl) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playCeramicTap();
-                    if (isSync) onCloseForAll?.();
-                    else onHideLocal?.();
-                  }}
-                  title={isSync ? 'ปิดทูทอเรียลของทั้งโต๊ะ' : 'ปิดทูทอเรียล'}
-                  className="px-2.5 py-1.5 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  <span>{isSync ? 'ปิดทั้งโต๊ะ' : 'ปิด'}</span>
-                </button>
-              )}
-            </div>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[9.5px] font-black whitespace-nowrap">
+                ✨ สาธิตสดบนโต๊ะ 3D
+              </span>
+            )}
           </div>
 
-          {/* เนื้อหาหลัก (เลื่อนได้บนจอมือถือเล็ก) */}
-          <div className="flex-1 overflow-y-auto cozy-scroll px-4 sm:px-6 py-3 space-y-3">
-            {/* นางฟ้าสีทอง + กล่องคำพูดอธิบาย */}
-            <div className="flex items-center gap-2.5 sm:gap-4 bg-white/80 rounded-2xl p-2.5 sm:p-3 border border-[#FDE68A] shadow-sm">
-              <GoldenGuideFairy mood={step.mood} size={86} className="w-[72px] h-[72px] sm:w-[92px] sm:h-[92px]" />
-              <div className="min-w-0 flex-1 text-left">
-                <h2 className="text-sm sm:text-lg font-black text-[#3B312B] leading-tight">
-                  {step.title}
-                </h2>
-                <p className="text-[10.5px] sm:text-xs font-bold text-[#B45309] mt-0.5">
-                  {step.subtitle}
-                </p>
-                <p className="text-[11.5px] sm:text-[13px] font-semibold text-[#4A3D34] leading-relaxed mt-1.5">
-                  “{step.fairySpeech}”
-                </p>
-              </div>
-            </div>
-
-            {/* เวทีแอนิเมชัน & อินโฟกราฟิกของแต่ละบท */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={step.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.25 }}
-                className="w-full"
+          <div className="flex items-center gap-1 shrink-0">
+            {isSync && !isHost && (
+              <button
+                type="button"
+                onClick={() => {
+                  playCeramicTap();
+                  onHideLocal?.();
+                }}
+                className="px-2 py-1 rounded-lg bg-black/5 hover:bg-black/10 text-[#5B4D42] text-[10px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
               >
-                {currentStepIdx === 0 && <SceneCoreDeck tick={sceneTick} />}
-                {currentStepIdx === 1 && <ScenePairingRules tick={sceneTick} />}
-                {currentStepIdx === 2 && <SceneDealAndFirstTurn tick={sceneTick} />}
-                {currentStepIdx === 3 && <SceneDrawVsDiscard tick={sceneTick} />}
-                {currentStepIdx === 4 && <SceneWinningKnock tick={sceneTick} />}
-                {currentStepIdx === 5 && <SceneMysterySpecialCards />}
-                {currentStepIdx === 6 && <SceneRuneSystem />}
-              </motion.div>
-            </AnimatePresence>
+                <EyeOff className="w-3 h-3" />
+                <span>ซ่อนจอฉัน</span>
+              </button>
+            )}
+            {(!isSync || canControl) && (
+              <button
+                type="button"
+                onClick={() => {
+                  playCeramicTap();
+                  if (isSync) onCloseForAll?.();
+                  else onHideLocal?.();
+                }}
+                className="px-2 py-1 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] text-[10px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+                <span>{isSync ? 'ปิดทั้งโต๊ะ' : 'จบการสอน'}</span>
+              </button>
+            )}
+          </div>
+        </div>
 
-            {/* จุดสรุปสั้นๆ ท้ายฉาก */}
-            <div className="rounded-2xl bg-[#FAF4EB]/90 border border-[#EAE0D3] px-3.5 py-2.5 space-y-1 text-left">
-              {step.highlights.map((line, idx) => (
-                <div key={idx} className="flex items-start gap-2 text-[11px] sm:text-xs font-semibold text-[#4A3D34]">
-                  <span className="text-[#D97706] font-black leading-snug shrink-0">✦</span>
-                  <span className="leading-snug">{line}</span>
-                </div>
+        {/* ตัวนางฟ้าสีทอง + คำบรรยาย + ป้ายสถานะเหตุการณ์สด */}
+        <div className="px-3 py-2 flex items-center gap-2.5 sm:gap-3">
+          <GoldenGuideFairy
+            mood={step.mood}
+            size={66}
+            className="w-[56px] h-[56px] sm:w-[68px] sm:h-[68px]"
+          />
+          <div className="min-w-0 flex-1 text-left">
+            <h2 className="text-xs sm:text-sm font-black text-[#3B312B] leading-tight">
+              {step.title}
+            </h2>
+            <p className="text-[10.5px] sm:text-xs font-semibold text-[#4A3D34] leading-snug mt-0.5">
+              “{step.fairySpeech}”
+            </p>
+            {beatBanner && (
+              <motion.div
+                key={beatBanner}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FEF08A] text-[9.5px] sm:text-[10.5px] font-extrabold max-w-full"
+              >
+                <span className="truncate">{beatBanner}</span>
+              </motion.div>
+            )}
+          </div>
+        </div>
+
+        {/* หลอดเวลา Auto-Play */}
+        <div className="h-1 w-full bg-[#EFE6D8] overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-[#F59E0B] via-[#D98A4E] to-[#2A9D8F] transition-all duration-100"
+            style={{ width: `${isPlayingAuto ? autoProgress : 0}%` }}
+          />
+        </div>
+
+        {/* แถบควบคุมสไลด์ขนาดกะทัดรัด */}
+        <div className="px-3 py-1.5 bg-white/80 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={!canControl || currentStepIdx === 0}
+            onClick={() => {
+              playCeramicTap();
+              onChangeStep?.(currentStepIdx - 1, isPlayingAuto);
+            }}
+            className="px-2.5 py-1 rounded-lg bg-[#F3ECE2] hover:bg-[#E7DAC9] text-[#4A3D34] text-[11px] font-extrabold inline-flex items-center gap-0.5 disabled:opacity-40 cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">ก่อนหน้า</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!canControl}
+              onClick={() => {
+                playCeramicTap();
+                onToggleAuto?.(!isPlayingAuto);
+              }}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 border disabled:opacity-45 cursor-pointer ${
+                isPlayingAuto
+                  ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#B45309]'
+                  : 'bg-white border-[#D6C5B0] text-[#7D6C5E]'
+              }`}
+            >
+              {isPlayingAuto ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+              <span>{isPlayingAuto ? 'เล่นอัตโนมัติ' : 'หยุดนิ่ง'}</span>
+            </button>
+
+            <div className="flex items-center gap-1">
+              {TUTORIAL_STEPS.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  disabled={!canControl}
+                  onClick={() => {
+                    playCeramicTap();
+                    onChangeStep?.(idx, isPlayingAuto);
+                  }}
+                  title={s.title}
+                  className={`h-2 rounded-full transition-all cursor-pointer disabled:cursor-default ${
+                    idx === currentStepIdx
+                      ? 'w-5 bg-gradient-to-r from-[#D97706] to-[#F59E0B]'
+                      : 'w-2 bg-[#D6C5B0] hover:bg-[#B49F89]'
+                  }`}
+                />
               ))}
             </div>
           </div>
 
-          {/* หลอดเวลา Auto-Play */}
-          <div className="h-1 w-full bg-[#EFE6D8] shrink-0 overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-[#F59E0B] via-[#D98A4E] to-[#2A9D8F] transition-all duration-100"
-              style={{ width: `${isPlayingAuto ? autoProgress : 0}%` }}
-            />
-          </div>
-
-          {/* แถบควบคุมสไลด์ด้านล่าง */}
-          <div className="px-4 sm:px-5 py-2.5 bg-white/85 border-t border-[#EADBC8] flex items-center justify-between gap-2 shrink-0">
+          {currentStepIdx < TUTORIAL_STEPS.length - 1 ? (
             <button
               type="button"
-              disabled={!canControl || currentStepIdx === 0}
+              disabled={!canControl}
               onClick={() => {
                 playCeramicTap();
-                goToStep(currentStepIdx - 1);
+                onChangeStep?.(currentStepIdx + 1, isPlayingAuto);
               }}
-              className="px-3 py-1.5 rounded-xl bg-[#F3ECE2] hover:bg-[#E7DAC9] text-[#4A3D34] text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-gradient-to-r from-[#D98A4E] to-[#F59E0B] hover:brightness-105 text-white text-[11px] font-black shadow inline-flex items-center gap-0.5 disabled:opacity-45 cursor-pointer"
             >
-              <ChevronLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">ย้อนกลับ</span>
+              <span>ถัดไป</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
-
-            {/* จุดข้ามบท 1–7 + ปุ่ม Auto-Play */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={!canControl}
-                onClick={toggleAutoPlay}
-                title={isPlayingAuto ? 'หยุดเล่นอัตโนมัติ' : 'เล่นสไลด์อัตโนมัติ'}
-                className={`px-2.5 py-1 rounded-full text-[10.5px] font-black inline-flex items-center gap-1 border disabled:opacity-45 cursor-pointer ${
-                  isPlayingAuto
-                    ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#B45309]'
-                    : 'bg-white border-[#D6C5B0] text-[#7D6C5E]'
-                }`}
-              >
-                {isPlayingAuto ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                <span className="hidden sm:inline">{isPlayingAuto ? 'อัตโนมัติ' : 'หยุดนิ่ง'}</span>
-              </button>
-
-              <div className="flex items-center gap-1.5">
-                {TUTORIAL_STEPS.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    disabled={!canControl}
-                    onClick={() => {
-                      playCeramicTap();
-                      goToStep(idx);
-                    }}
-                    title={s.title}
-                    className={`h-2.5 rounded-full transition-all cursor-pointer disabled:cursor-default ${
-                      idx === currentStepIdx
-                        ? 'w-6 bg-gradient-to-r from-[#D97706] to-[#F59E0B]'
-                        : 'w-2.5 bg-[#D6C5B0] hover:bg-[#B49F89]'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {currentStepIdx < TUTORIAL_STEPS.length - 1 ? (
-              <button
-                type="button"
-                disabled={!canControl}
-                onClick={() => {
-                  playCeramicTap();
-                  goToStep(currentStepIdx + 1);
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#D98A4E] to-[#F59E0B] hover:brightness-105 text-white text-xs font-black shadow inline-flex items-center gap-1 disabled:opacity-45 cursor-pointer"
-              >
-                <span>ถัดไป</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  playCeramicTap();
-                  if (isSync && canControl) onCloseForAll?.();
-                  else onHideLocal?.();
-                }}
-                className="px-4 py-1.5 rounded-xl bg-[#2A9D8F] hover:bg-[#23867a] text-white text-xs font-black shadow inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>เข้าใจแล้ว ลุยเลย!</span>
-              </button>
-            )}
-          </div>
-        </motion.div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                playCeramicTap();
+                if (isSync && canControl) onCloseForAll?.();
+                else onHideLocal?.();
+              }}
+              className="px-3 py-1 rounded-lg bg-[#2A9D8F] hover:bg-[#23867a] text-white text-[11px] font-black shadow inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>เริ่มเล่นเลย!</span>
+            </button>
+          )}
+        </div>
       </motion.div>
-    </AnimatePresence>
+
+      {/* พื้นที่กลางจอสำหรับแผงช่วยโปร่งแสง (บท 2,3,4,6 เปิดโล่งให้เห็นโต๊ะ 3D เต็มตา!) */}
+      <div
+        className={`w-full flex-1 flex flex-col items-center ${
+          isPureLiveScene ? 'justify-start pt-2' : 'justify-center'
+        } pb-[200px] sm:pb-[240px]`}
+      >
+        <AnimatePresence mode="wait">
+          <FloatingStageOverlay stepIndex={currentStepIdx} beatIndex={beatIndex} />
+        </AnimatePresence>
+      </div>
+    </div>
   );
 
   return createPortal(content, document.body);

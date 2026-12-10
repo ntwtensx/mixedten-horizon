@@ -1,0 +1,650 @@
+import {
+  playDealFan,
+  playDrawWarp,
+  playDiscardDissolve,
+  playPairSparkle,
+  playRuneArm,
+  playNewRuneFxSound
+} from '../utils/soundEngine';
+
+const FALLBACK_ACTORS = [
+  {
+    playerId: 'demo_actor_1',
+    name: 'มีนา (เพื่อนจำลอง)',
+    avatar: '🦊',
+    outfit: 'mage-robe',
+    staff: 'berry-wand',
+    theme: { start: '#2A9D8F', end: '#3B9AB2', angle: 135 }
+  },
+  {
+    playerId: 'demo_actor_2',
+    name: 'ก้อง (เพื่อนจำลอง)',
+    avatar: '🐻',
+    outfit: 'berry-knight',
+    staff: 'crescent-moon',
+    theme: { start: '#8A6BC1', end: '#C46D8A', angle: 140 }
+  }
+];
+
+function makeCard(id, rank, suit, extra = {}) {
+  return { id, rank, suit, ...extra };
+}
+
+/**
+ * สร้างที่นั่งบนโต๊ะ 3D สำหรับโหมดสาธิต:
+ * - ใช้ตัวละครจริงของเรากับเพื่อนที่นั่งในห้องอยู่แล้ว
+ * - ถ้าในห้องมีคนเดียว จะเติมเพื่อนจำลองมานั่งฝั่งตรงข้ามให้ครบ 2 คนอัตโนมัติ
+ */
+function buildDemoSeats(realSnapshot, player) {
+  const realSeats = Array.isArray(realSnapshot?.seats) ? realSnapshot.seats : [];
+  const myPlayerId = player?.playerId || 'demo_me';
+
+  const seats = Array.from({ length: 4 }, (_, idx) => {
+    const src = realSeats[idx];
+    if (src && src.occupied) {
+      return {
+        ...src,
+        online: true,
+        ready: true,
+        waitingNextRound: false,
+        hasGoldenWild: false,
+        cardCount: 5
+      };
+    }
+    return {
+      seatIndex: idx,
+      occupied: false,
+      online: false,
+      ready: false,
+      playerId: null,
+      name: 'ที่นั่งว่าง',
+      avatar: '🪑',
+      avatarImage: '',
+      outfit: 'mage-robe',
+      staff: 'crystal-orb',
+      wins: 0,
+      coins: 500,
+      cardCount: 0,
+      waitingNextRound: false,
+      hasGoldenWild: false,
+      theme: { start: '#2A9D8F', end: '#3B9AB2', angle: 135 }
+    };
+  });
+
+  // หาที่นั่งของเรา ถ้ายังไม่ได้นั่งให้ลงที่นั่ง 0
+  let mySeatIndex = seats.findIndex((s) => s.occupied && s.playerId === myPlayerId);
+  if (mySeatIndex < 0) {
+    mySeatIndex = 0;
+    seats[0] = {
+      ...seats[0],
+      seatIndex: 0,
+      occupied: true,
+      online: true,
+      ready: true,
+      playerId: myPlayerId,
+      name: player?.name || 'คุณ',
+      avatar: player?.avatar || '✨',
+      avatarImage: player?.avatarImage || '',
+      outfit: player?.outfit || 'mage-robe',
+      staff: player?.staff || 'crystal-orb',
+      wins: player?.wins ?? 0,
+      coins: player?.coins ?? 500,
+      cardCount: 5,
+      theme: player?.theme || { start: '#D98A4E', end: '#D49A2A', angle: 135 }
+    };
+  }
+
+  // หาที่นั่งคู่แข่งฝั่งตรงข้าม (ถ้ามีเพื่อนจริงใช้เพื่อนจริง ถ้ายังไม่มีเติมเพื่อนจำลอง)
+  let oppSeatIndex = seats.findIndex((s) => s.occupied && s.seatIndex !== mySeatIndex);
+  if (oppSeatIndex < 0) {
+    oppSeatIndex = (mySeatIndex + 2) % 4;
+    const actor = FALLBACK_ACTORS[0];
+    seats[oppSeatIndex] = {
+      ...seats[oppSeatIndex],
+      seatIndex: oppSeatIndex,
+      occupied: true,
+      online: true,
+      ready: true,
+      playerId: actor.playerId,
+      name: actor.name,
+      avatar: actor.avatar,
+      avatarImage: '',
+      outfit: actor.outfit,
+      staff: actor.staff,
+      wins: 6,
+      coins: 920,
+      cardCount: 5,
+      theme: actor.theme
+    };
+  }
+
+  return {
+    seats,
+    mySeatIndex,
+    oppSeatIndex,
+    myPlayerId,
+    mySeat: seats[mySeatIndex],
+    oppSeat: seats[oppSeatIndex]
+  };
+}
+
+/**
+ * สร้างเฟรมข้อมูลสดสำหรับสวมลง TableStage3D และ CardHandTray ในแต่ละบท (0..6) และแต่ละจังหวะย่อย (0..2)
+ */
+export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot = null, player = null }) {
+  const { seats, mySeatIndex, oppSeatIndex, myPlayerId, mySeat, oppSeat } = buildDemoSeats(
+    realSnapshot,
+    player
+  );
+  const beat = Math.max(0, Math.min(2, beatIndex));
+
+  // ค่าเริ่มต้นของโต๊ะจำลอง
+  let status = 'playing';
+  let activeSeatIndex = mySeatIndex;
+  let turnPhase = 'discard';
+  let deckCount = 41;
+  let discardTop = null;
+  let discardCount = 0;
+  let myCards = [];
+  let canDrawDeck = false;
+  let canTakeDiscard = false;
+  let canDiscard = false;
+  let canKnock = false;
+  let newlyDrawnCardId = null;
+  let recentRuneId = null;
+  let secretRuneCardReveal = null;
+  let tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null };
+  let playerCurses = {};
+  let runeOrbStatus = 'idle';
+  let runeBag = [];
+  let runeArmed = [];
+  let tableRing = {
+    id: `demo-ring-${stepIndex}-${beat}`,
+    state: 'spinning',
+    colorA: mySeat.theme?.start || '#D98A4E',
+    colorB: mySeat.theme?.end || '#FEF5D6',
+    seatIndex: mySeatIndex,
+    updatedAt: stepIndex * 10 + beat
+  };
+  let beatBanner = '';
+  let vfxCue = null;
+
+  // -------------------------------------------------------------------------
+  // บท 0: รู้จักการ์ดหลัก 52 ใบ (โต๊ะ 3D สงบเป็นฉากหลัง + แผงเรียง 52 ใบ)
+  // -------------------------------------------------------------------------
+  if (stepIndex === 0) {
+    status = 'waiting';
+    tableRing = null;
+    myCards = [];
+    beatBanner =
+      beat % 2 === 0
+        ? 'สำรับหลัก 52 ใบ ครบ 4 เบอร์รี่ — กลุ่มเลข A(1)–9 บวกกันให้ได้ 10'
+        : 'กลุ่มหน้าเหมือน 10, J, Q, K ต้องจับคู่กับหน้าการ์ดเดียวกันเท่านั้น';
+  }
+
+  // -------------------------------------------------------------------------
+  // บท 1: กติกาการจับคู่ — โชว์การ์ดจริง 6 ใบเข้าคู่เปล่งออร่าบนมือผู้เล่นเลย!
+  // -------------------------------------------------------------------------
+  else if (stepIndex === 1) {
+    status = 'playing';
+    activeSeatIndex = mySeatIndex;
+    deckCount = 40;
+    discardTop = makeCard('demo-s1-disc', '5', 'diamonds');
+    discardCount = 2;
+    myCards = [
+      makeCard('demo-s1-1', 'A', 'hearts'),
+      makeCard('demo-s1-2', '9', 'clubs'),
+      makeCard('demo-s1-3', '4', 'diamonds'),
+      makeCard('demo-s1-4', '6', 'spades'),
+      makeCard('demo-s1-5', '10', 'hearts'),
+      makeCard('demo-s1-6', '10', 'clubs')
+    ];
+    seats[mySeatIndex].cardCount = 6;
+    seats[oppSeatIndex].cardCount = 5;
+    beatBanner =
+      beat % 2 === 0
+        ? 'ดูที่มือด้านล่าง! A+9=10, 4+6=10 และ 10+10 เปล่งออร่าจับคู่อัตโนมัติ'
+        : 'จำง่ายๆ: A–9 บวกได้ 10 • ส่วน 10, J, Q, K คู่หน้าเดียวกัน (ต่างเบอร์รี่คู่ได้!)';
+    if (beat === 1) vfxCue = { type: 'pair_sparkle' };
+  }
+
+  // -------------------------------------------------------------------------
+  // บท 2: แจกการ์ดจริง & เทิร์นคนแรก (ได้ 6 ใบ -> ทิ้ง J สตรอเบอร์รี่ ลงกองทิ้ง 3D)
+  // -------------------------------------------------------------------------
+  else if (stepIndex === 2) {
+    status = 'playing';
+    activeSeatIndex = mySeatIndex;
+    seats[oppSeatIndex].cardCount = 5;
+
+    const handSix = [
+      makeCard('demo-fp-1', 'A', 'hearts'),
+      makeCard('demo-fp-2', '9', 'clubs'),
+      makeCard('demo-fp-3', '4', 'diamonds'),
+      makeCard('demo-fp-4', '6', 'spades'),
+      makeCard('demo-fp-5', '8', 'diamonds'),
+      makeCard('demo-fp-6', 'J', 'hearts')
+    ];
+
+    if (beat === 0) {
+      deckCount = 41;
+      myCards = handSix;
+      seats[mySeatIndex].cardCount = 6;
+      discardTop = null;
+      discardCount = 0;
+      beatBanner = '▶ แจกการ์ดจริงบนโต๊ะ! คุณเริ่มคนแรกได้ 6 ใบ • เพื่อนฝั่งตรงข้ามได้ 5 ใบ';
+      vfxCue = { type: 'deal' };
+    } else if (beat === 1) {
+      deckCount = 41;
+      myCards = handSix;
+      seats[mySeatIndex].cardCount = 6;
+      discardTop = null;
+      discardCount = 0;
+      beatBanner = '▶ ในมือมี 2 คู่ (A+9, 4+6) ยังไม่ครบ 3 คู่ ➔ คนแรกไม่ต้องจั่ว เลือกทิ้งเศษ J สตรอเบอร์รี่!';
+    } else {
+      deckCount = 41;
+      myCards = handSix.slice(0, 5);
+      seats[mySeatIndex].cardCount = 5;
+      discardTop = makeCard('demo-fp-6', 'J', 'hearts');
+      discardCount = 1;
+      activeSeatIndex = oppSeatIndex;
+      tableRing = {
+        ...tableRing,
+        state: 'reversing',
+        colorA: '#D94B5A',
+        colorB: '#FF9AA8',
+        seatIndex: mySeatIndex
+      };
+      beatBanner = '▶ ทิ้ง J สตรอเบอร์รี่ ลงกองทิ้ง 3D แล้ว! มือคุณเหลือ 5 ใบ ➔ ส่งเทิร์นให้เพื่อน';
+      vfxCue = { type: 'my_discard', suit: 'hearts', cardId: 'demo-fp-6' };
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // บท 3: เทิร์นเพื่อน — กองจั่ว (สำรับเดิม) vs กองทิ้ง (ใบล่าสุดคนก่อน)
+  // -------------------------------------------------------------------------
+  else if (stepIndex === 3) {
+    status = 'playing';
+    activeSeatIndex = oppSeatIndex;
+    turnPhase = beat === 0 ? 'draw' : beat === 1 ? 'discard' : 'draw';
+    myCards = [
+      makeCard('demo-w-1', 'A', 'hearts'),
+      makeCard('demo-w-2', '9', 'clubs'),
+      makeCard('demo-w-3', '3', 'diamonds'),
+      makeCard('demo-w-4', '7', 'spades'),
+      makeCard('demo-w-5', 'Q', 'hearts')
+    ];
+    seats[mySeatIndex].cardCount = 5;
+    tableRing = {
+      ...tableRing,
+      colorA: oppSeat.theme?.start || '#2A9D8F',
+      colorB: oppSeat.theme?.end || '#3B9AB2',
+      seatIndex: oppSeatIndex
+    };
+
+    if (beat === 0) {
+      deckCount = 41;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = makeCard('demo-fp-6', 'J', 'hearts');
+      discardCount = 1;
+      beatBanner = `▶ ถึงตา ${oppSeat.name}: เลือกได้ 2 ทาง — จั่วใบใหม่จาก [กองจั่ว] หรือเก็บ [J บนกองทิ้ง]`;
+    } else if (beat === 1) {
+      deckCount = 40;
+      seats[oppSeatIndex].cardCount = 6;
+      discardTop = makeCard('demo-fp-6', 'J', 'hearts');
+      discardCount = 1;
+      beatBanner = `▶ ${oppSeat.name} เลือกจั่วจาก [กองจั่วกลาง 3D]! การ์ดพุ่งเข้ามือเป็น 6 ใบ`;
+      vfxCue = { type: 'opp_draw', oppSeatIndex, theme: oppSeat.theme };
+    } else {
+      deckCount = 40;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = makeCard('demo-opp-q', 'Q', 'clubs');
+      discardCount = 2;
+      activeSeatIndex = mySeatIndex;
+      tableRing = {
+        ...tableRing,
+        state: 'reversing',
+        colorA: '#3B7FB8',
+        colorB: '#7FD1FF',
+        seatIndex: oppSeatIndex
+      };
+      beatBanner = `▶ ${oppSeat.name} ทิ้ง [Q บลูเบอร์รี่] ลงกองทิ้ง 3D! ใบนี้ตรงกับ Q ในมือคุณพอดี!`;
+      vfxCue = { type: 'opp_discard', oppSeatIndex, suit: 'clubs' };
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // บท 4: เก็บการ์ดกองทิ้ง -> ครบ 3 คู่เต็ม -> ปุ่มสีทอง "ประกาศน็อก!" เด้งจริง!
+  // -------------------------------------------------------------------------
+  else if (stepIndex === 4) {
+    status = 'playing';
+    activeSeatIndex = mySeatIndex;
+    deckCount = 40;
+    seats[oppSeatIndex].cardCount = 5;
+
+    const baseFive = [
+      makeCard('demo-w-1', 'A', 'hearts'),
+      makeCard('demo-w-2', '9', 'clubs'),
+      makeCard('demo-w-3', '3', 'diamonds'),
+      makeCard('demo-w-4', '7', 'spades'),
+      makeCard('demo-w-5', 'Q', 'hearts')
+    ];
+
+    if (beat === 0) {
+      turnPhase = 'draw';
+      myCards = baseFive;
+      seats[mySeatIndex].cardCount = 5;
+      discardTop = makeCard('demo-opp-q', 'Q', 'clubs');
+      discardCount = 2;
+      canDrawDeck = true;
+      canTakeDiscard = true;
+      beatBanner = '▶ ถึงตาคุณ! กองทิ้ง 3D มี Q บลูเบอร์รี่ — แท่นกองทิ้งเรืองแสงทองแจ้งว่า "เก็บแล้วน็อกเลย!"';
+    } else {
+      turnPhase = 'discard';
+      myCards = [...baseFive, makeCard('demo-opp-q', 'Q', 'clubs')];
+      seats[mySeatIndex].cardCount = 6;
+      discardTop = makeCard('demo-fp-6', 'J', 'hearts');
+      discardCount = 1;
+      newlyDrawnCardId = beat === 1 ? 'demo-opp-q' : null;
+      canKnock = true;
+      canDiscard = false; // ปิดลากทิ้งในโหมดสาธิตเพื่อโชว์ปุ่มน็อกสีทองเด่นๆ
+      tableRing = {
+        ...tableRing,
+        colorA: '#D49A2A',
+        colorB: '#FEF08A',
+        seatIndex: mySeatIndex
+      };
+      beatBanner =
+        beat === 1
+          ? '👑 เก็บ Q บลูเบอร์รี่ เข้ามือ! ครบ 3 คู่เต็ม (A+9, 3+7, Q+Q) ➔ ปุ่มสีทอง "ประกาศน็อก!" เด้งขึ้นแล้ว!'
+          : '🎉 กดปุ่มน็อกสีทองปิดรอบรับเหรียญ! (เสริม: ทิ้งเลขชนเพื่อน = ดวลเวท • ทิ้งเบอร์รี่ซ้ำ 3 ครั้ง = พายุเบอร์รี่)';
+      if (beat === 1) {
+        vfxCue = { type: 'my_take_discard_knock', suit: 'clubs' };
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // บท 5: การ์ดพิเศษปริศนา 5 กลุ่ม (No Spoiler — โต๊ะ 3D สงบเป็นฉากหลัง)
+  // -------------------------------------------------------------------------
+  else if (stepIndex === 5) {
+    status = 'waiting';
+    tableRing = null;
+    myCards = [];
+    beatBanner = '🤫 การ์ดลับ 5 กลุ่มซ่อนอยู่ในกองจั่ว — ขออุบความสามารถไว้ให้ไปลุ้นเจอกันเองนะ!';
+  }
+
+  // -------------------------------------------------------------------------
+  // บท 6: ระบบรูนอักขระ & โชว์แอนิเมชันสด (โหลน้ำผึ้งหยุดเท + นกฮูกบินวนรอบโต๊ะ 3D!)
+  // -------------------------------------------------------------------------
+  else if (stepIndex === 6) {
+    status = 'playing';
+    activeSeatIndex = mySeatIndex;
+    deckCount = 38;
+    discardTop = makeCard('demo-r-disc', '7', 'hearts');
+    discardCount = 4;
+    seats[mySeatIndex].cardCount = 5;
+    seats[oppSeatIndex].cardCount = 5;
+    myCards = [
+      makeCard('demo-r-1', '2', 'hearts'),
+      makeCard('demo-r-2', '8', 'clubs'),
+      makeCard('demo-r-3', '5', 'diamonds'),
+      makeCard('demo-r-4', 'K', 'spades'),
+      makeCard('demo-r-5', '9', 'hearts')
+    ];
+
+    runeBag = [
+      { id: 'demo-rune-honey', type: 'sticky_honey', name: 'น้ำผึ้งสุดเหนียว', tier: '4', armed: beat === 1 },
+      { id: 'demo-rune-chili', type: 'inferno_chili', name: 'พริกปีศาจเผาปาก', tier: '4' },
+      { id: 'demo-rune-owl', type: 'news_owl', name: 'นกฮูกบอกข่าว', tier: '4', armed: beat === 2 }
+    ];
+    runeOrbStatus = beat >= 1 ? 'armed' : 'idle';
+    recentRuneId = beat === 0 ? 'demo-rune-honey' : null;
+
+    if (beat === 0) {
+      secretRuneCardReveal = {
+        cardId: 'demo-r-5',
+        rune: { id: 'demo-rune-honey', type: 'sticky_honey', colorA: '#F59E0B', colorB: '#FEF08A' }
+      };
+      beatBanner = '▶ จั่วการ์ดปกติมีโอกาสแอบแนบรูนเข้ากระเป๋าขวา (สูงสุด 3 ช่อง • ไม่มีทางซ้ำชนิดกัน!)';
+      vfxCue = { type: 'rune_attach' };
+    } else if (beat === 1) {
+      runeArmed = [{ id: 'demo-rune-honey', type: 'sticky_honey', tier: '4' }];
+      tableTraps = {
+        stickyHoney: {
+          id: 'demo-trap-honey',
+          suit: 'hearts',
+          suitName: 'สตรอเบอร์รี่',
+          casterName: mySeat.name,
+          createdAt: Date.now()
+        },
+        acidDeck: null,
+        acidDiscard: null
+      };
+      beatBanner = '🍯 ตัวอย่างรูนสดบนโต๊ะ 3D: โหลน้ำผึ้งสุดเหนียวหยุดเทราดลงบนกองจั่วให้ทุกคนเห็น!';
+      vfxCue = { type: 'honey_pour', mySeatIndex, suit: 'hearts' };
+    } else {
+      runeArmed = [{ id: 'demo-rune-owl', type: 'news_owl', tier: '4' }];
+      tableTraps = {
+        stickyHoney: {
+          id: 'demo-trap-honey',
+          suit: 'hearts',
+          suitName: 'สตรอเบอร์รี่',
+          casterName: mySeat.name,
+          createdAt: Date.now()
+        },
+        acidDeck: null,
+        acidDiscard: null
+      };
+      beatBanner = '🦉 ตัวอย่างรูนตำนานสด: นกฮูกบอกข่าวกางปีกบินวนรอบโต๊ะ 3D โฉบส่องครบทุกใบ!';
+      vfxCue = { type: 'owl_orbit', oppSeatIndex };
+    }
+  }
+
+  const demoSnapshot = {
+    ...(realSnapshot || {}),
+    status,
+    roundNumber: realSnapshot?.roundNumber || 1,
+    activeSeatIndex,
+    firstPlayerSeatIndex: mySeatIndex,
+    turnPhase,
+    tableRing,
+    duel: null,
+    activeRuneEvent: null,
+    activeFairyPick: null,
+    banishedWitches: [],
+    banishedFairies: [],
+    tableTraps,
+    playerCurses,
+    eventState: {
+      ...(realSnapshot?.eventState || {}),
+      runeOrb: { status: runeOrbStatus, locked: false }
+    },
+    berryStreak: { suit: null, count: 0 },
+    lastAction: null,
+    lastRoundResult: null,
+    deckCount,
+    discardTop,
+    discardCount,
+    seats
+  };
+
+  const demoPrivateHand = {
+    cards: myCards,
+    isMyTurn: activeSeatIndex === mySeatIndex && status === 'playing',
+    waitingNextRound: false,
+    turnPhase: activeSeatIndex === mySeatIndex ? turnPhase : null,
+    canDrawDeck,
+    canTakeDiscard,
+    canDiscard,
+    canKnock,
+    winningPairs: null,
+    lastDrawnCardId: newlyDrawnCardId,
+    myDuelChoice: null,
+    activeChiliDeadline: null,
+    phantomBloomActive: false,
+    hasMischiefTea: false,
+    stickySuit: null
+  };
+
+  const demoRuneState = {
+    bag: runeBag,
+    armed: runeArmed,
+    peekSession: null,
+    activePickCardId: null,
+    maxSlots: 3
+  };
+
+  return {
+    snapshot: demoSnapshot,
+    privateHand: demoPrivateHand,
+    runeState: demoRuneState,
+    newlyDrawnCardId,
+    recentRuneId,
+    secretRuneCardReveal,
+    beatBanner,
+    vfxCue,
+    meta: {
+      mySeatIndex,
+      oppSeatIndex,
+      myPlayerId
+    }
+  };
+}
+
+function getAnchorCenterSafe(selector, fallbackX, fallbackY) {
+  if (typeof document === 'undefined') return { x: fallbackX, y: fallbackY };
+  const el = document.querySelector(selector);
+  if (!el) return { x: fallbackX, y: fallbackY };
+  const r = el.getBoundingClientRect();
+  if (!r || (r.width === 0 && r.height === 0)) return { x: fallbackX, y: fallbackY };
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/**
+ * สั่งยิงแอนิเมชัน Canvas VFX + เสียง SFX จริงบนโต๊ะ 3D ตามคิวของแต่ละจังหวะ
+ */
+export function fireTutorialBeatVfx(vfxCue, meta, vfxRef) {
+  if (!vfxCue || typeof window === 'undefined') return;
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const cx = w * 0.5;
+  const cy = h * 0.44;
+  const deckPos = getAnchorCenterSafe('[data-vfx-anchor="deck"]', cx - 64, cy);
+  const discPos = getAnchorCenterSafe('[data-vfx-anchor="discard"]', cx + 64, cy - 14);
+  const handPos = getAnchorCenterSafe('[data-vfx-anchor="hand"]', cx, h * 0.82);
+
+  if (vfxCue.type === 'deal') {
+    playDealFan();
+    return;
+  }
+
+  if (vfxCue.type === 'pair_sparkle') {
+    playPairSparkle(3);
+    return;
+  }
+
+  if (vfxCue.type === 'rune_attach') {
+    playRuneArm();
+    return;
+  }
+
+  if (vfxCue.type === 'my_discard') {
+    playDiscardDissolve(false);
+    vfxRef?.current?.triggerDiscardDissolve({
+      rect: null,
+      fromX: handPos.x + 70,
+      fromY: handPos.y - 16,
+      toX: discPos.x,
+      toY: discPos.y,
+      targetSelector: '[data-vfx-anchor="discard"]',
+      color: '#D94B5A',
+      sparkColor: '#FF9AA8'
+    });
+    return;
+  }
+
+  if (vfxCue.type === 'opp_draw') {
+    const oppSelector = `[data-seat-orbit="${vfxCue.oppSeatIndex}"]`;
+    const oppPos = getAnchorCenterSafe(
+      oppSelector,
+      getAnchorCenterSafe(`[data-seat-index="${vfxCue.oppSeatIndex}"]`, cx, h * 0.24).x,
+      h * 0.24
+    );
+    playDrawWarp(true);
+    vfxRef?.current?.triggerDeckWarp({
+      fromX: deckPos.x,
+      fromY: deckPos.y,
+      toX: oppPos.x,
+      toY: oppPos.y,
+      targetSelector: oppSelector,
+      skipOriginFlash: false,
+      colorA: vfxCue.theme?.start || '#2A9D8F',
+      colorB: vfxCue.theme?.end || '#DCF5F0'
+    });
+    return;
+  }
+
+  if (vfxCue.type === 'opp_discard') {
+    const oppSelector = `[data-seat-orbit="${vfxCue.oppSeatIndex}"]`;
+    const oppPos = getAnchorCenterSafe(
+      oppSelector,
+      getAnchorCenterSafe(`[data-seat-index="${vfxCue.oppSeatIndex}"]`, cx, h * 0.24).x,
+      h * 0.24
+    );
+    playDiscardDissolve(true);
+    vfxRef?.current?.triggerDiscardDissolve({
+      rect: null,
+      fromX: oppPos.x,
+      fromY: oppPos.y,
+      toX: discPos.x,
+      toY: discPos.y,
+      targetSelector: '[data-vfx-anchor="discard"]',
+      color: '#3B7FB8',
+      sparkColor: '#7FD1FF'
+    });
+    return;
+  }
+
+  if (vfxCue.type === 'my_take_discard_knock') {
+    playDrawWarp(false);
+    vfxRef?.current?.triggerDeckWarp({
+      fromX: discPos.x,
+      fromY: discPos.y,
+      toX: handPos.x,
+      toY: handPos.y,
+      targetSelector: '[data-vfx-anchor="hand"]',
+      skipOriginFlash: true,
+      colorA: '#D49A2A',
+      colorB: '#FEF08A'
+    });
+    setTimeout(() => playPairSparkle(3), 480);
+    return;
+  }
+
+  if (vfxCue.type === 'honey_pour') {
+    const myPos = getAnchorCenterSafe(`[data-seat-index="${vfxCue.mySeatIndex}"]`, cx, h * 0.65);
+    playNewRuneFxSound('sticky_honey_place');
+    vfxRef?.current?.triggerNewRuneFx({
+      type: 'sticky_honey_place',
+      suit: vfxCue.suit || 'hearts',
+      fromX: myPos.x,
+      fromY: myPos.y,
+      toX: deckPos.x,
+      toY: deckPos.y
+    });
+    return;
+  }
+
+  if (vfxCue.type === 'owl_orbit') {
+    const oppPos = getAnchorCenterSafe(`[data-seat-index="${vfxCue.oppSeatIndex}"]`, cx, h * 0.24);
+    playNewRuneFxSound('news_owl_peek');
+    vfxRef?.current?.triggerNewRuneFx({
+      type: 'news_owl_peek',
+      fromX: cx,
+      fromY: h * 0.8,
+      toX: oppPos.x,
+      toY: oppPos.y
+    });
+  }
+}

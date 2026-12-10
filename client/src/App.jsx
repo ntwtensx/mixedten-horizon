@@ -4,6 +4,7 @@ import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BlackCatBanner from './components/modals/BlackCatBanner';
 import ResetVoteModal from './components/modals/ResetVoteModal';
 import TutorialGuideModal from './components/modals/TutorialGuideModal';
+import { buildDemoStageFrame, fireTutorialBeatVfx } from './components/tutorial/liveTableChoreography';
 import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
 import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
 import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
@@ -153,6 +154,9 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [soloTutorialOpen, setSoloTutorialOpen] = useState(false);
   const [dismissedTutorialId, setDismissedTutorialId] = useState(null);
+  const [soloTutorialStep, setSoloTutorialStep] = useState(0);
+  const [soloTutorialAuto, setSoloTutorialAuto] = useState(true);
+  const [tutorialBeatIndex, setTutorialBeatIndex] = useState(0);
 
   useEffect(() => {
     mySeatIndexRef.current = mySeatIndex;
@@ -1832,6 +1836,98 @@ export default function App() {
     setSoloTutorialOpen(false);
   }, [activeRoomTutorial]);
 
+  const activeTutorialStep =
+    tutorialModalMode === 'sync' ? activeRoomTutorial?.stepIndex || 0 : soloTutorialStep;
+  const activeTutorialAuto =
+    tutorialModalMode === 'sync' ? Boolean(activeRoomTutorial?.isPlayingAuto) : soloTutorialAuto;
+
+  // รีเซ็ตจังหวะ Beat 0 ทุกครั้งที่เปิดไกด์หรือเปลี่ยนบท และเดิน Beat 0 -> 1 -> 2 อัตโนมัติ
+  useEffect(() => {
+    if (!tutorialModalOpen) {
+      setTutorialBeatIndex(0);
+      return undefined;
+    }
+    setTutorialBeatIndex(0);
+    const t1 = setTimeout(() => setTutorialBeatIndex(1), 3000);
+    const t2 = setTimeout(() => setTutorialBeatIndex(2), 6200);
+    let loopTimer = null;
+    if (!activeTutorialAuto) {
+      loopTimer = setInterval(() => {
+        setTutorialBeatIndex((b) => (b + 1) % 3);
+      }, 3400);
+    }
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (loopTimer) clearInterval(loopTimer);
+    };
+  }, [tutorialModalOpen, activeTutorialStep, activeTutorialAuto]);
+
+  const demoStage = useMemo(() => {
+    if (!tutorialModalOpen) return null;
+    return buildDemoStageFrame({
+      stepIndex: activeTutorialStep,
+      beatIndex: tutorialBeatIndex,
+      realSnapshot: snapshot,
+      player
+    });
+  }, [tutorialModalOpen, activeTutorialStep, tutorialBeatIndex, snapshot, player]);
+
+  // ยิงแอนิเมชัน Canvas VFX และเสียง SFX จริงบนโต๊ะ 3D เมื่อเข้าแต่ละจังหวะ Beat
+  useEffect(() => {
+    if (!demoStage?.vfxCue) return undefined;
+    const raf = requestAnimationFrame(() => {
+      fireTutorialBeatVfx(demoStage.vfxCue, demoStage.meta, vfxRef);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [tutorialModalOpen, activeTutorialStep, tutorialBeatIndex]);
+
+  const effectiveSnapshot = demoStage ? demoStage.snapshot : snapshot;
+  const effectiveMyPlayerId = demoStage ? demoStage.meta.myPlayerId : player?.playerId;
+  const effectivePrivateHand = demoStage ? demoStage.privateHand : privateHand;
+  const effectiveDiscardHint = useMemo(() => {
+    if (!demoStage) return discardHint;
+    return checkDiscardMatchHint(
+      demoStage.privateHand?.cards || [],
+      demoStage.snapshot?.discardTop || null
+    );
+  }, [demoStage, discardHint]);
+  const effectiveRuneState = demoStage ? demoStage.runeState : runeState;
+  const effectiveRuneOrb = demoStage ? demoStage.snapshot?.eventState?.runeOrb : runeOrb;
+  const effectiveNewlyDrawnCardId = demoStage ? demoStage.newlyDrawnCardId : newlyDrawnCardId;
+  const effectiveRecentRuneId = demoStage ? demoStage.recentRuneId : recentRuneId;
+  const effectiveSecretRuneCardReveal = demoStage
+    ? demoStage.secretRuneCardReveal
+    : secretRuneCardReveal;
+
+  const handleDemoInteractiveNotice = useCallback(() => {
+    playCeramicTap();
+    showToast('✨ กำลังเล่นสาธิตอัตโนมัติบนโต๊ะ 3D — กด "จบการสอน" เพื่อลงเล่นจริงได้เลย!', '#D49A2A');
+  }, [showToast]);
+
+  const handleTutorialChangeStep = useCallback(
+    (nextIdx, nextAuto) => {
+      if (tutorialModalMode === 'sync') {
+        handleSyncTutorialStep({ stepIndex: nextIdx, isPlayingAuto: nextAuto });
+      } else {
+        setSoloTutorialStep(nextIdx);
+        if (typeof nextAuto === 'boolean') setSoloTutorialAuto(nextAuto);
+      }
+    },
+    [tutorialModalMode, handleSyncTutorialStep]
+  );
+
+  const handleTutorialToggleAuto = useCallback(
+    (nextAuto) => {
+      if (tutorialModalMode === 'sync') {
+        handleSyncTutorialStep({ stepIndex: activeTutorialStep, isPlayingAuto: nextAuto });
+      } else {
+        setSoloTutorialAuto(nextAuto);
+      }
+    },
+    [tutorialModalMode, activeTutorialStep, handleSyncTutorialStep]
+  );
+
   const handleClosePeekSession = useCallback(() => {
     setPeekSession((curr) => {
       if (curr?.id) dismissedPeekIdsRef.current.add(curr.id);
@@ -1926,17 +2022,17 @@ export default function App() {
       </AnimatePresence>
 
       <TableStage3D
-        snapshot={snapshot}
-        myPlayerId={player?.playerId}
-        privateHand={privateHand}
-        discardHint={discardHint}
-        activeBerryStorm={activeBerryStorm}
-        activeRuneEvent={activeRuneEvent}
-        peekSession={!hasActiveDuel && !activeRuneEvent && !activeBerryStorm && !roundResult ? peekSession : null}
+        snapshot={effectiveSnapshot}
+        myPlayerId={effectiveMyPlayerId}
+        privateHand={effectivePrivateHand}
+        discardHint={effectiveDiscardHint}
+        activeBerryStorm={demoStage ? null : activeBerryStorm}
+        activeRuneEvent={demoStage ? null : activeRuneEvent}
+        peekSession={!demoStage && !hasActiveDuel && !activeRuneEvent && !activeBerryStorm && !roundResult ? peekSession : null}
         runeBusy={runeBusy}
-        onSelectPeekTarget={handleSelectPeekTarget}
-        onDrawDeck={handleDrawDeck}
-        onTakeDiscard={handleTakeDiscard}
+        onSelectPeekTarget={demoStage ? handleDemoInteractiveNotice : handleSelectPeekTarget}
+        onDrawDeck={demoStage ? handleDemoInteractiveNotice : handleDrawDeck}
+        onTakeDiscard={demoStage ? handleDemoInteractiveNotice : handleTakeDiscard}
         onInspectSeat={(seat, isMe) => {
           playCeramicTap();
           if (isMe) {
@@ -2023,7 +2119,12 @@ export default function App() {
         syncState={activeRoomTutorial}
         myPlayerId={player?.playerId}
         canControl={tutorialModalMode === 'sync' ? canControlRoomTutorial : true}
-        onSyncStep={handleSyncTutorialStep}
+        activeStepIndex={activeTutorialStep}
+        beatIndex={tutorialBeatIndex}
+        beatBanner={demoStage?.beatBanner || ''}
+        isPlayingAuto={activeTutorialAuto}
+        onChangeStep={handleTutorialChangeStep}
+        onToggleAuto={handleTutorialToggleAuto}
         onCloseForAll={handleCloseRoomTutorialForAll}
         onHideLocal={handleHideLocalTutorial}
       />
@@ -2091,12 +2192,12 @@ export default function App() {
         showResetButton={isPlaying && Boolean(mySeat?.occupied)}
         onResetLobby={handleRequestReset}
         resetBusy={actionBusy}
-        onOpenGuide={() => setSoloTutorialOpen(true)}
+        onOpenGuide={() => { setSoloTutorialStep(0); setSoloTutorialAuto(true); setSoloTutorialOpen(true); }}
       />
       </div>
 
       {/* แถบกดพร้อม */}
-      {!isPlaying && (
+      {!isPlaying && !demoStage && (
         <RoundControlBar
           snapshot={snapshot}
           player={player}
@@ -2108,39 +2209,39 @@ export default function App() {
           }}
           onResetLobby={handleRequestReset}
           onOpenRoomTutorial={handleOpenRoomTutorial}
-          onOpenSoloTutorial={() => setSoloTutorialOpen(true)}
+          onOpenSoloTutorial={() => { setSoloTutorialStep(0); setSoloTutorialAuto(true); setSoloTutorialOpen(true); }}
           busy={actionBusy}
         />
       )}
 
       {/* ถาดการ์ด 5-6 ใบ */}
-      {!hasActiveDuel && !activeRuneEvent && (
+      {(Boolean(demoStage) || (!hasActiveDuel && !activeRuneEvent)) && (
         <CardHandTray
-          snapshot={snapshot}
-          privateHand={privateHand}
-          discardHint={discardHint}
-          newlyDrawnCardId={newlyDrawnCardId}
+          snapshot={effectiveSnapshot}
+          privateHand={effectivePrivateHand}
+          discardHint={effectiveDiscardHint}
+          newlyDrawnCardId={effectiveNewlyDrawnCardId}
           activeBurnVisual={activeBurnVisual}
           activeStormVisual={activeStormVisual}
           activeWitchVisual={activeWitchVisual}
           activeBlackCatWarp={activeBlackCatWarp}
-          runeState={runeState}
-          recentRuneId={recentRuneId}
-          secretRuneCardReveal={secretRuneCardReveal}
+          runeState={effectiveRuneState}
+          recentRuneId={effectiveRecentRuneId}
+          secretRuneCardReveal={effectiveSecretRuneCardReveal}
           runeOrb={snapshot?.status === 'playing' ? runeOrb : null}
           activeBossEvent={activeBossEvent}
           tier3OrbLocked={tier3OrbLocked}
-          onArmRune={handleArmRune}
-          onCancelArmRune={handleCancelArmRune}
+          onArmRune={demoStage ? handleDemoInteractiveNotice : handleArmRune}
+          onCancelArmRune={demoStage ? handleDemoInteractiveNotice : handleCancelArmRune}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
           busy={actionBusy}
-          onDrawDeck={handleDrawDeck}
-          onTakeDiscard={handleTakeDiscard}
-          onDiscardCard={handleDiscardCard}
+          onDrawDeck={demoStage ? handleDemoInteractiveNotice : handleDrawDeck}
+          onTakeDiscard={demoStage ? handleDemoInteractiveNotice : handleTakeDiscard}
+          onDiscardCard={demoStage ? handleDemoInteractiveNotice : handleDiscardCard}
           onBlockedDiscard={showToast}
-          onDeclareKnock={handleDeclareKnock}
-          onResetLobby={handleRequestReset}
+          onDeclareKnock={demoStage ? handleDemoInteractiveNotice : handleDeclareKnock}
+          onResetLobby={demoStage ? handleDemoInteractiveNotice : handleRequestReset}
         />
       )}
 
