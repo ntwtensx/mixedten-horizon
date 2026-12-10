@@ -445,7 +445,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         } else if (fx.kind === 'berry_storm') {
           renderBerryStormEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         } else if (fx.kind === 'new_rune_fx') {
-          renderNewRuneFxEffect(ctx, fx);
+          renderNewRuneFxEffect(ctx, fx, now);
         } else if (fx.kind === 'rune_carousel') {
           renderRuneCarouselEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
         } else if (fx.kind === 'rune_black_hole') {

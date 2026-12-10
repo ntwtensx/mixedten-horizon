@@ -413,9 +413,6 @@ io.on('connection', async (socket) => {
       if (result.runeFxList?.length) {
         for (const fx of result.runeFxList) io.emit('rune:fx', fx);
       }
-      if (result.runeFxList?.length) {
-        for (const fx of result.runeFxList) io.emit('rune:fx', fx);
-      }
       if (result.runeTrigger?.activatedPeeks?.length) {
         emitActivatedPeeks(result.runeTrigger.activatedPeeks);
       }
@@ -510,6 +507,9 @@ io.on('connection', async (socket) => {
         io.emit('blackcat:discarded', result.blackCatEventPayload);
       }
 
+      if (result.runeFxList?.length) {
+        for (const fx of result.runeFxList) io.emit('rune:fx', fx);
+      }
       if (result.runeTrigger?.activatedPeeks?.length) {
         emitActivatedPeeks(result.runeTrigger.activatedPeeks);
       }

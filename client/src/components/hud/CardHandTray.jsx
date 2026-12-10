@@ -62,7 +62,8 @@ export default function CardHandTray({
   const prevPairCountRef = useRef(0);
   const prevRoundNumberRef = useRef(null);
 
-  const rawCards = privateHand?.cards || [];
+  const rawCards = useMemo(() => (Array.isArray(privateHand?.cards) ? privateHand.cards : []), [privateHand?.cards]);
+  const rawCardIdsKey = useMemo(() => rawCards.map((c) => c?.id || '').join('|'), [rawCards]);
   const isMyTurn = Boolean(privateHand?.isMyTurn);
   const canDrawDeck = Boolean(privateHand?.canDrawDeck);
   const canTakeDiscard = Boolean(privateHand?.canTakeDiscard);
@@ -79,7 +80,7 @@ export default function CardHandTray({
   // นับถอยหลัง 🌶️ พริกปีศาจเผาปาก 5 วินาทีแบบเรียลไทม์
   useEffect(() => {
     if (!activeChiliDeadline || !isMyTurn || !canDiscard) {
-      setChiliRemainingMs(0);
+      setChiliRemainingMs((prev) => (prev === 0 ? prev : 0));
       return undefined;
     }
     const tick = () => {
@@ -93,9 +94,10 @@ export default function CardHandTray({
   // 🥀 ดอกไม้หลอนประสาท: สุ่มสลับตำแหน่งการ์ดวิ่งไปมาทั้งเทิร์นทุก 620ms จนกว่าจะกดทิ้งโดน 1 ใบ
   useEffect(() => {
     if (!isPhantomBloomActive || rawCards.length < 2) {
-      setPhantomOrder([]);
+      setPhantomOrder((prev) => (prev.length === 0 ? prev : []));
       return undefined;
     }
+    const currentIds = rawCards.map((c) => c.id);
     const shuffleIds = (ids) => {
       const next = [...ids];
       for (let i = next.length - 1; i > 0; i -= 1) {
@@ -104,16 +106,15 @@ export default function CardHandTray({
       }
       return next;
     };
-    setPhantomOrder(shuffleIds(rawCards.map((c) => c.id)));
+    setPhantomOrder(shuffleIds(currentIds));
     const id = setInterval(() => {
       setPhantomOrder((prev) => {
-        const currentIds = rawCards.map((c) => c.id);
         const base = prev.length === currentIds.length ? prev : currentIds;
         return shuffleIds(base);
       });
     }, 620);
     return () => clearInterval(id);
-  }, [isPhantomBloomActive, rawCards]);
+  }, [isPhantomBloomActive, rawCardIdsKey]);
 
   const discardTop = snapshot?.discardTop || null;
   const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
