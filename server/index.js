@@ -413,6 +413,14 @@ io.on('connection', async (socket) => {
       if (result.runeFxList?.length) {
         for (const fx of result.runeFxList) io.emit('rune:fx', fx);
       }
+      if (result.privateAcidPayload?.playerId) {
+        const sids = getSocketsForPlayer(result.privateAcidPayload.playerId);
+        for (const sid of sids) io.to(sid).emit('rune:acid_private', result.privateAcidPayload);
+      }
+      if (result.privateTeaPayload?.playerId) {
+        const sids = getSocketsForPlayer(result.privateTeaPayload.playerId);
+        for (const sid of sids) io.to(sid).emit('rune:tea_private', result.privateTeaPayload);
+      }
       if (result.runeTrigger?.activatedPeeks?.length) {
         emitActivatedPeeks(result.runeTrigger.activatedPeeks);
       }
@@ -453,6 +461,14 @@ io.on('connection', async (socket) => {
 
       if (result.runeFxList?.length) {
         for (const fx of result.runeFxList) io.emit('rune:fx', fx);
+      }
+      if (result.privateAcidPayload?.playerId) {
+        const sids = getSocketsForPlayer(result.privateAcidPayload.playerId);
+        for (const sid of sids) io.to(sid).emit('rune:acid_private', result.privateAcidPayload);
+      }
+      if (result.privateTeaPayload?.playerId) {
+        const sids = getSocketsForPlayer(result.privateTeaPayload.playerId);
+        for (const sid of sids) io.to(sid).emit('rune:tea_private', result.privateTeaPayload);
       }
       if (result.runeTrigger?.activatedPeeks?.length) {
         emitActivatedPeeks(result.runeTrigger.activatedPeeks);
@@ -509,6 +525,14 @@ io.on('connection', async (socket) => {
 
       if (result.runeFxList?.length) {
         for (const fx of result.runeFxList) io.emit('rune:fx', fx);
+      }
+      if (result.privateAcidPayload?.playerId) {
+        const sids = getSocketsForPlayer(result.privateAcidPayload.playerId);
+        for (const sid of sids) io.to(sid).emit('rune:acid_private', result.privateAcidPayload);
+      }
+      if (result.privateTeaPayload?.playerId) {
+        const sids = getSocketsForPlayer(result.privateTeaPayload.playerId);
+        for (const sid of sids) io.to(sid).emit('rune:tea_private', result.privateTeaPayload);
       }
       if (result.runeTrigger?.activatedPeeks?.length) {
         emitActivatedPeeks(result.runeTrigger.activatedPeeks);
@@ -647,16 +671,18 @@ io.on('connection', async (socket) => {
       }
       emitPrivateRuneState(playerId);
 
-      io.emit('rune:astral_presence', {
-        id: `ap_peek_${Date.now()}`,
-        intensity: 'intense',
-        durationMs: session?.mode === 'news_owl' ? 6200 : 5600
-      });
       if (session?.mode === 'news_owl') {
         io.emit('rune:fx', {
           id: `owl_fx_${Date.now()}`,
           type: 'news_owl_peek',
-          targetSeatIndex: session.targetSeatIndex
+          targetSeatIndex: session.targetSeatIndex,
+          durationMs: 6000
+        });
+      } else {
+        io.emit('rune:astral_presence', {
+          id: `ap_peek_${Date.now()}`,
+          intensity: 'intense',
+          durationMs: 5600
         });
       }
 

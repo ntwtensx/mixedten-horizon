@@ -131,7 +131,7 @@ function resolveTableCenter(resolveAnchor, now) {
 }
 
 // =============================================================================
-// 1) วงเวียนสลับการ์ด (Arcane Carousel — 2.28 วิ)
+// 1) วงเวียนสลับการ์ด (Grand Ornate Arcane Carousel — 3.20 วิ มองทันชัดทุกใบ)
 // =============================================================================
 export function createRuneCarouselEffect({
   direction = 'cw',
@@ -141,13 +141,13 @@ export function createRuneCarouselEffect({
   isMobile = false
 } = {}) {
   const dirSign = direction === 'cw' ? 1 : -1;
-  const moteCount = isMobile ? 24 : 38;
+  const moteCount = isMobile ? 28 : 46;
   const motes = Array.from({ length: moteCount }, (_, i) => ({
     startAng: (Math.PI * 2 * i) / moteCount,
-    speed: dirSign * (2.6 + (i % 4) * 0.55),
-    rScale: 0.72 + (i % 5) * 0.11,
+    speed: dirSign * (1.8 + (i % 4) * 0.45),
+    rScale: 0.64 + (i % 6) * 0.09,
     size: 3.2 + (i % 3) * 1.8,
-    color: i % 3 === 0 ? '#FFF5D6' : i % 2 === 0 ? '#D49A2A' : '#2A9D8F'
+    color: i % 3 === 0 ? '#FFFBEB' : i % 2 === 0 ? '#F59E0B' : '#34D399'
   }));
 
   const items = transfers.map((tr, idx) => {
@@ -172,7 +172,7 @@ export function createRuneCarouselEffect({
   return {
     kind: 'rune_carousel',
     startTime: performance.now(),
-    duration: 2280,
+    duration: 3200,
     dirSign,
     items,
     motes,
@@ -194,51 +194,104 @@ export function renderRuneCarouselEffect(
   const { dirSign, items, motes, isMobile } = fx;
   const tSec = elapsed / 1000;
 
-  const rx = Math.min(window.innerWidth * 0.37, isMobile ? 165 : 275);
-  const ry = Math.min(window.innerHeight * 0.22, isMobile ? 115 : 165);
+  const rx = Math.min(window.innerWidth * 0.39, isMobile ? 172 : 292);
+  const ry = Math.min(window.innerHeight * 0.23, isMobile ? 120 : 176);
 
-  const ringIn = easeOutCubic(Math.min(1, elapsed / 260));
-  const ringOut = elapsed > 1820 ? Math.max(0, 1 - (elapsed - 1820) / 460) : 1;
+  const ringIn = easeOutCubic(Math.min(1, elapsed / 420));
+  const ringOut = elapsed > 2620 ? Math.max(0, 1 - (elapsed - 2620) / 580) : 1;
   const ringAlpha = ringIn * ringOut;
 
   if (ringAlpha > 0.01) {
     bgCtx.save();
     bgCtx.globalCompositeOperation = 'lighter';
-    drawGlowSprite(bgCtx, cx, cy, rx * 0.92, '#2A9D8F', ringAlpha * 0.26, '#FEF5D6');
+    drawGlowSprite(bgCtx, cx, cy, rx * 1.05, '#2A9D8F', ringAlpha * 0.32, '#FEF5D6');
+    drawGlowSprite(bgCtx, cx, cy, rx * 0.62, '#D49A2A', ringAlpha * 0.26, '#FFFFFF');
     bgCtx.restore();
 
     frontCtx.save();
     frontCtx.globalCompositeOperation = 'lighter';
 
-    frontCtx.strokeStyle = '#D49A2A';
-    frontCtx.lineWidth = isMobile ? 3 : 4;
-    frontCtx.globalAlpha = ringAlpha * 0.82;
+    // 1) วงแหวนทองคำคู่ด้านนอกสุด (Outer Double Filigree Ring)
+    frontCtx.strokeStyle = '#FEF08A';
+    frontCtx.lineWidth = isMobile ? 3.2 : 4.4;
+    frontCtx.globalAlpha = ringAlpha * 0.88;
     frontCtx.beginPath();
-    frontCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    frontCtx.ellipse(cx, cy, rx * 1.04, ry * 1.04, 0, 0, Math.PI * 2);
     frontCtx.stroke();
 
-    frontCtx.strokeStyle = '#4DE1B0';
-    frontCtx.lineWidth = 2.4;
-    frontCtx.globalAlpha = ringAlpha * 0.72;
-    for (let seg = 0; seg < 6; seg += 1) {
-      const a0 = tSec * dirSign * 3.1 + (seg * Math.PI) / 3;
+    frontCtx.strokeStyle = '#D49A2A';
+    frontCtx.lineWidth = isMobile ? 2 : 2.6;
+    frontCtx.globalAlpha = ringAlpha * 0.78;
+    frontCtx.beginPath();
+    frontCtx.ellipse(cx, cy, rx * 0.94, ry * 0.94, 0, 0, Math.PI * 2);
+    frontCtx.stroke();
+
+    // 2) ขีดอักขระ 24 ซี่หมุนตามทิศระหว่างวงแหวนคู่
+    frontCtx.strokeStyle = '#FFFDF5';
+    frontCtx.lineWidth = 1.8;
+    frontCtx.globalAlpha = ringAlpha * 0.68;
+    for (let i = 0; i < 24; i += 1) {
+      const a = tSec * dirSign * 0.75 + (Math.PI * 2 * i) / 24;
       frontCtx.beginPath();
-      frontCtx.ellipse(cx, cy, rx * 0.84, ry * 0.84, 0, a0, a0 + 0.62);
+      frontCtx.moveTo(cx + Math.cos(a) * rx * 0.94, cy + Math.sin(a) * ry * 0.94);
+      frontCtx.lineTo(cx + Math.cos(a) * rx * 1.04, cy + Math.sin(a) * ry * 1.04);
       frontCtx.stroke();
     }
+
+    // 3) ดาวเวท 8 แฉกหมุนสวนทางด้านใน (Counter-Rotating Arcane Star)
+    frontCtx.strokeStyle = '#34D399';
+    frontCtx.lineWidth = 2;
+    frontCtx.globalAlpha = ringAlpha * 0.6;
+    for (let sq = 0; sq < 2; sq += 1) {
+      frontCtx.beginPath();
+      for (let v = 0; v <= 4; v += 1) {
+        const a = -tSec * dirSign * 0.9 + (sq * Math.PI) / 4 + (v * Math.PI) / 2;
+        const px = cx + Math.cos(a) * rx * 0.74;
+        const py = cy + Math.sin(a) * ry * 0.74;
+        if (v === 0) frontCtx.moveTo(px, py);
+        else frontCtx.lineTo(px, py);
+      }
+      frontCtx.stroke();
+    }
+
+    // 4) เส้นโค้งมรกต 6 ช่วง + หัวลูกศรชี้ทิศหมุนชัดเจนบนวงแหวน
+    frontCtx.strokeStyle = '#4DE1B0';
+    frontCtx.lineWidth = 3;
+    frontCtx.lineCap = 'round';
+    frontCtx.globalAlpha = ringAlpha * 0.86;
+    for (let seg = 0; seg < 6; seg += 1) {
+      const a0 = tSec * dirSign * 2.1 + (seg * Math.PI) / 3;
+      const a1 = a0 + dirSign * 0.56;
+      frontCtx.beginPath();
+      frontCtx.ellipse(cx, cy, rx * 0.84, ry * 0.84, 0, Math.min(a0, a1), Math.max(a0, a1));
+      frontCtx.stroke();
+
+      // หัวลูกศรเรืองแสงตรงปลายเส้นโค้ง
+      const tipX = cx + Math.cos(a1) * rx * 0.84;
+      const tipY = cy + Math.sin(a1) * ry * 0.84;
+      drawStarSprite(frontCtx, tipX, tipY, 13 * ringAlpha, '#FEF08A', ringAlpha * 0.9, tSec * 3);
+    }
+
+    // 5) วงแหวนใจกลางโต๊ะ
+    frontCtx.strokeStyle = '#FEF08A';
+    frontCtx.lineWidth = 2;
+    frontCtx.globalAlpha = ringAlpha * 0.7;
+    frontCtx.beginPath();
+    frontCtx.ellipse(cx, cy, rx * 0.42, ry * 0.42, 0, 0, Math.PI * 2);
+    frontCtx.stroke();
 
     for (const m of motes) {
       const a = m.startAng + tSec * m.speed;
       const mx = cx + Math.cos(a) * rx * m.rScale;
       const my = cy + Math.sin(a) * ry * m.rScale;
-      drawGlowSprite(frontCtx, mx, my, m.size * 2.4, m.color, ringAlpha * 0.88);
+      drawGlowSprite(frontCtx, mx, my, m.size * 2.5, m.color, ringAlpha * 0.9);
     }
 
     frontCtx.restore();
   }
 
-  const cardW = isMobile ? 38 : 48;
-  const cardH = isMobile ? 54 : 68;
+  const cardW = isMobile ? 40 : 50;
+  const cardH = isMobile ? 56 : 72;
 
   for (const item of items) {
     const src = resolveAnchor(item.fromSelector, window.innerWidth * 0.5, item.fromFallbackY, now);
@@ -261,57 +314,57 @@ export function renderRuneCarouselEffect(
     const orbEndX = cx + Math.cos(startAng + deltaAng) * rx;
     const orbEndY = cy + Math.sin(startAng + deltaAng) * ry;
 
-    if (elapsed <= 1980) {
+    if (elapsed <= 2780) {
       let x;
       let y;
       let alpha = 1;
       let scale = 1;
       let rot = 0;
 
-      if (elapsed < 340) {
-        const lp = easeOutCubic(elapsed / 340);
+      if (elapsed < 480) {
+        const lp = easeOutCubic(elapsed / 480);
         x = src.x + (orbStartX - src.x) * lp;
-        y = src.y + (orbStartY - src.y) * lp - Math.sin(lp * Math.PI) * 32;
-        scale = 0.78 + lp * 0.24;
+        y = src.y + (orbStartY - src.y) * lp - Math.sin(lp * Math.PI) * 34;
+        scale = 0.8 + lp * 0.25;
         rot = dirSign * lp * 0.35;
-      } else if (elapsed <= 1620) {
-        const op = easeInOutCubic((elapsed - 340) / 1280);
+      } else if (elapsed <= 2320) {
+        const op = easeInOutCubic((elapsed - 480) / 1840);
         const curAng = startAng + deltaAng * op;
         x = cx + Math.cos(curAng) * rx;
-        y = cy + Math.sin(curAng) * ry - Math.sin(op * Math.PI) * 18;
-        scale = 0.94 + Math.sin(op * Math.PI) * 0.16;
+        y = cy + Math.sin(curAng) * ry - Math.sin(op * Math.PI) * 20;
+        scale = 0.96 + Math.sin(op * Math.PI) * 0.18;
         rot = Math.cos(curAng) * 0.35;
 
         frontCtx.save();
         frontCtx.globalCompositeOperation = 'lighter';
-        frontCtx.strokeStyle = item.idx % 2 === 0 ? '#D49A2A' : '#4DE1B0';
-        frontCtx.lineWidth = 6.5;
+        frontCtx.strokeStyle = item.idx % 2 === 0 ? '#FEF08A' : '#4DE1B0';
+        frontCtx.lineWidth = 7;
         frontCtx.lineCap = 'round';
-        frontCtx.globalAlpha = 0.78;
+        frontCtx.globalAlpha = 0.82;
         frontCtx.beginPath();
-        const trailSteps = 8;
+        const trailSteps = 10;
         for (let s = 0; s <= trailSteps; s += 1) {
-          const sp = Math.max(0, op - (s * 0.08) / trailSteps);
+          const sp = Math.max(0, op - (s * 0.085) / trailSteps);
           const sa = startAng + deltaAng * sp;
           const tx = cx + Math.cos(sa) * rx;
-          const ty = cy + Math.sin(sa) * ry - Math.sin(sp * Math.PI) * 18;
+          const ty = cy + Math.sin(sa) * ry - Math.sin(sp * Math.PI) * 20;
           if (s === 0) frontCtx.moveTo(tx, ty);
           else frontCtx.lineTo(tx, ty);
         }
         frontCtx.stroke();
         frontCtx.restore();
       } else {
-        const dp = easeInOutCubic((elapsed - 1620) / 360);
+        const dp = easeInOutCubic((elapsed - 2320) / 460);
         x = orbEndX + (dst.x - orbEndX) * dp;
-        y = orbEndY + (dst.y - orbEndY) * dp - Math.sin(dp * Math.PI) * 28;
-        scale = 1.02 - dp * 0.2;
+        y = orbEndY + (dst.y - orbEndY) * dp - Math.sin(dp * Math.PI) * 30;
+        scale = 1.04 - dp * 0.2;
         alpha = dp > 0.8 ? (1 - dp) / 0.2 : 1;
         rot = (1 - dp) * 0.25;
       }
 
       frontCtx.save();
       frontCtx.globalCompositeOperation = 'lighter';
-      drawGlowSprite(frontCtx, x, y, cardW * 0.92 * scale, '#D49A2A', alpha * 0.62, '#FFFFFF');
+      drawGlowSprite(frontCtx, x, y, cardW * 0.95 * scale, '#D49A2A', alpha * 0.65, '#FFFFFF');
       frontCtx.restore();
 
       drawRuneCard(
@@ -323,20 +376,20 @@ export function renderRuneCarouselEffect(
         'carousel',
         alpha,
         rot,
-        0.55 + 0.45 * Math.abs(Math.cos(tSec * 4 + item.idx)),
+        0.58 + 0.42 * Math.abs(Math.cos(tSec * 3.2 + item.idx)),
         1
       );
     }
 
-    if (elapsed >= 1860) {
+    if (elapsed >= 2620) {
       frontCtx.save();
       frontCtx.globalCompositeOperation = 'lighter';
       drawCrispFlashBlink(
         frontCtx,
         dst.x,
         dst.y,
-        (elapsed - 1860) / 400,
-        88,
+        (elapsed - 2620) / 520,
+        92,
         '#D49A2A',
         '#4DE1B0'
       );

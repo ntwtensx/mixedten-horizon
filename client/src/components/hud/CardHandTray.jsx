@@ -28,6 +28,8 @@ import {
 import { playCeramicTap, playPairSparkle } from '../utils/soundEngine';
 
 export default function CardHandTray({
+  activeTeaVisual = null,
+  activeAcidVisual = null,
   snapshot,
   privateHand,
   discardHint,
@@ -128,10 +130,33 @@ export default function CardHandTray({
     }
   }, [rawCards, selectedCardId]);
 
-  const baseDisplayCards = useMemo(
-    () => (autoSorted ? sortCardsByPairs(rawCards) : rawCards),
-    [rawCards, autoSorted]
-  );
+  const teaStage = activeTeaVisual?.stage || null;
+
+  const baseDisplayCards = useMemo(() => {
+    const sourceCards =
+      (teaStage === 'turning_green' || teaStage === 'bouncing_out') &&
+      Array.isArray(activeTeaVisual?.oldCards) &&
+      activeTeaVisual.oldCards.length > 0
+        ? activeTeaVisual.oldCards
+        : rawCards;
+
+    const sorted = autoSorted && !teaStage ? sortCardsByPairs(sourceCards) : [...sourceCards];
+
+    if (activeAcidVisual?.dissolvedCard) {
+      const alreadyThere = sorted.some((c) => c?.id === activeAcidVisual.dissolvedCard.id);
+      if (!alreadyThere) {
+        const insIdx = Math.max(
+          0,
+          Math.min(sorted.length, Number(activeAcidVisual.dissolvedIndex) || 0)
+        );
+        sorted.splice(insIdx, 0, {
+          ...activeAcidVisual.dissolvedCard,
+          __acidMelting: true
+        });
+      }
+    }
+    return sorted;
+  }, [rawCards, autoSorted, teaStage, activeTeaVisual, activeAcidVisual]);
 
   const displayCards = useMemo(() => {
     if (!isPhantomBloomActive || phantomOrder.length === 0) return baseDisplayCards;
@@ -274,6 +299,18 @@ export default function CardHandTray({
       style={{ bottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}
     >
       {/* ป้ายคำชี้แจงเหนือการ์ดในมือ */}
+      {/* ขอบจอสีเขียวมรกตตลอดตั้งแต่โดนวางยา 🍵 ชาเขียวจนจบแอนิเมชัน */}
+      {(hasMischiefTea || Boolean(activeTeaVisual)) && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className={`tea-screen-vignette fixed inset-0 z-[54] pointer-events-none ${
+              activeTeaVisual ? 'tea-screen-vignette-active' : ''
+            }`}
+          />,
+          document.body
+        )}
+
       {/* ขอบจอลุกไฟสีแดงส้มทั่วหน้าจอเมื่อโดน 🌶️ พริกปีศาจเผาปาก */}
       {chiliRemainingMs > 0 && typeof document !== 'undefined' &&
         createPortal(
@@ -311,17 +348,20 @@ export default function CardHandTray({
 
         {/* แถบเตือน 🥀 ดอกไม้หลอนประสาท */}
         {isPhantomBloomActive && (
-          <div className="px-3.5 py-1 rounded-full bg-gradient-to-r from-[#581C87]/95 via-[#9D174D]/95 to-[#581C87]/95 border border-[#F5D0FE] text-[#FDF4FF] text-[11px] sm:text-xs font-extrabold shadow-lg flex items-center gap-1.5">
-            <span>🥀</span>
-            <span>ดอกไม้หลอนประสาท! คลิกจับการ์ดที่วิ่งอยู่ 1 ใบเพื่อทิ้งและคลายคำสาป</span>
+          <div className="max-w-[min(94vw,520px)] px-3.5 py-1.5 rounded-2xl sm:rounded-full bg-gradient-to-r from-[#4C1D95]/95 via-[#881337]/95 to-[#4C1D95]/95 border border-[#F5D0FE] text-white text-[11px] sm:text-xs font-extrabold shadow-xl flex items-center justify-center gap-1.5 text-center leading-snug">
+            <span className="shrink-0">🥀</span>
+            <span>ดอกไม้หลอนประสาท! แตะจับการ์ดที่วิ่งอยู่ 1 ใบเพื่อทิ้งและคลายคำสาป</span>
           </div>
         )}
 
-        {/* แถบเตือน 🍵 ชาสมุนไพรปั่นป่วน */}
-        {hasMischiefTea && isMyTurn && (
-          <div className="px-3 py-0.5 rounded-full bg-[#065F46]/92 border border-[#6EE7B7] text-[#ECFDF5] text-[10px] sm:text-[11px] font-extrabold shadow flex items-center gap-1">
-            <span>🍵</span>
-            <span>ติดชาปั่นป่วน • ทันทีที่ทิ้งการ์ด มือทั้ง 5 ใบจะถูกสับจั่วใหม่ยกชุด!</span>
+        {/* แถบเตือน 🍵 ชาสมุนไพรปั่นป่วน (พื้นหลังเข้มตัวหนังสือสว่าง อ่านชัด 100%) */}
+        {hasMischiefTea && (
+          <div className="max-w-[min(94vw,520px)] px-3.5 py-1.5 rounded-2xl sm:rounded-full bg-[#042F2E]/95 border-2 border-[#34D399] text-[#FFFFFF] text-[11px] sm:text-xs font-black shadow-[0_6px_20px_rgba(4,47,46,0.55)] flex items-center justify-center gap-1.5 text-center leading-snug">
+            <span className="shrink-0">🍵</span>
+            <span>
+              ติดชาสมุนไพรปั่นป่วน •{' '}
+              <span className="text-[#6EE7B7]">ทันทีที่ทิ้งการ์ด มือทั้ง 5 ใบจะถูกสับจั่วใหม่ยกชุด!</span>
+            </span>
           </div>
         )}
         {isMyTurn ? (
@@ -507,7 +547,26 @@ export default function CardHandTray({
                   ? SUIT_META[activeStormVisual.suit] || suit
                   : suit;
 
-                const hidePairAura = isBurningThisCard || isStormLifting || isStormOrbiting || isPhantomBloomActive;
+                const isAcidMeltingCard = Boolean(card?.__acidMelting);
+                const acidStage = isAcidMeltingCard ? activeAcidVisual?.stage || 'pouring' : null;
+                const isTeaAnimatingCard = Boolean(teaStage);
+                const teaCardMotionClass =
+                  teaStage === 'bouncing_out'
+                    ? 'tea-card-bounce-out'
+                    : teaStage === 'returning_green'
+                      ? 'tea-card-bounce-in'
+                      : '';
+                const teaCardDelayStyle =
+                  teaStage === 'bouncing_out' || teaStage === 'returning_green'
+                    ? { animationDelay: `${idx * 195}ms` }
+                    : undefined;
+                const hidePairAura =
+                  isBurningThisCard ||
+                  isStormLifting ||
+                  isStormOrbiting ||
+                  isPhantomBloomActive ||
+                  isAcidMeltingCard ||
+                  isTeaAnimatingCard;
                 const pairInfo = !hidePairAura
                   ? analysis.cardPairDetails[card.id] || null
                   : null;
@@ -525,7 +584,7 @@ export default function CardHandTray({
                 const needRank = getNeededRankLabel(renderedCard.rank);
 
                 const isLockedByVfx =
-                  isBurningThisCard || isStormLifting || isStormOrbiting || (isGoldenWild && !isPhantomBloomActive);
+                  isBurningThisCard || isStormLifting || isStormOrbiting || isAcidMeltingCard || isTeaAnimatingCard || (isGoldenWild && !isPhantomBloomActive);
 
                 const mid = (displayCards.length - 1) / 2;
                 const distFromMid = idx - mid;
@@ -566,7 +625,9 @@ export default function CardHandTray({
                   <motion.div
                     key={card.id}
                     data-card-id={card.id}
-                    layout
+                    layout={!isTeaAnimatingCard && !isAcidMeltingCard}
+                    className={`${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away' : ''}`}
+                    style={teaCardDelayStyle}
                     initial={
                       isNewlyWarped
                         ? { opacity: 1, y: 0, scale: 0.96 }
@@ -808,7 +869,55 @@ export default function CardHandTray({
                       </>
                     )}
 
-                    {/* 🍯 คราบน้ำผึ้งสุดเหนียวไหลเยิ้มเกาะการ์ด */}
+                    {/* 🍵 โอเวอร์เลย์การ์ดสีเขียวมรกตสวยงาม + ประกายแสงสีเขียวของชาปั่นป่วน */}
+                    {isTeaAnimatingCard && (
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 z-[36] rounded-[14px] sm:rounded-[20px] overflow-hidden ${
+                          teaStage === 'reverting' ? 'tea-card-glaze-revert' : 'tea-card-glaze-emerald'
+                        }`}
+                      >
+                        {(teaStage === 'returning_green' || teaStage === 'turning_green') && (
+                          <>
+                            <span className="tea-sparkle-dot absolute top-2 left-2.5 w-2.5 h-2.5 rounded-full bg-[#A7F3D0] shadow-[0_0_10px_#6EE7B7]" />
+                            <span className="tea-sparkle-dot absolute bottom-3 right-2.5 w-2 h-2 rounded-full bg-[#FEF08A] shadow-[0_0_10px_#34D399]" style={{ animationDelay: '0.25s' }} />
+                            <span className="tea-sparkle-dot absolute top-1/2 left-1/2 w-3 h-3 rounded-full bg-white/90 shadow-[0_0_14px_#34D399]" style={{ animationDelay: '0.45s' }} />
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 🧪 โอเวอร์เลย์น้ำยากรดสีเขียวราดลงหน้าการ์ดใบนั้น (ไม่แตกเป็นละออง) */}
+                    {isAcidMeltingCard && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-[38] rounded-[14px] sm:rounded-[20px] overflow-hidden"
+                      >
+                        <div className="acid-pour-coat absolute inset-0">
+                          <svg viewBox="0 0 100 130" preserveAspectRatio="none" className="w-full h-full">
+                            <defs>
+                              <linearGradient id="acidPourGradCard" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#D9F99D" stopOpacity="0.96" />
+                                <stop offset="45%" stopColor="#84CC16" stopOpacity="0.92" />
+                                <stop offset="100%" stopColor="#15803D" stopOpacity="0.94" />
+                              </linearGradient>
+                            </defs>
+                            <path
+                              d="M0 0 H100 V92 C92 92 90 124 81 124 C72 124 71 96 61 96 C52 96 50 128 40 128 C30 128 29 94 20 94 C11 94 9 116 0 116 Z"
+                              fill="url(#acidPourGradCard)"
+                            />
+                            <circle cx="28" cy="36" r="5" fill="#ECFCCB" opacity="0.85" />
+                            <circle cx="66" cy="54" r="4" fill="#ECFCCB" opacity="0.8" />
+                            <circle cx="48" cy="82" r="6" fill="#BEF264" opacity="0.82" />
+                          </svg>
+                        </div>
+                        <span className="absolute top-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#14532D]/95 border border-[#BEF264] text-[#ECFCCB] text-[8.5px] font-black whitespace-nowrap shadow">
+                          🧪 {acidStage === 'melting' ? 'กำลังละลาย...' : 'โดนกรดราด!'}
+                        </span>
+                      </div>
+                    )}
+
+{/* 🍯 คราบน้ำผึ้งสุดเหนียวไหลเยิ้มเกาะการ์ด */}
                     {card?.sticky && !isPhantomBloomActive && (
                       <>
                         <span

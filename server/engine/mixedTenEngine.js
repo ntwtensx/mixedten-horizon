@@ -1007,6 +1007,7 @@ export async function performDrawFromDeck(playerId) {
       secretRune,
       reshuffled,
       acidTriggered: true,
+      privateAcidPayload: acidRes.privateAcidPayload || null,
       runeTrigger,
       runeFxList,
       log,
@@ -1120,6 +1121,7 @@ export async function performTakeLatestDiscard(playerId) {
       nextSeat,
       takenCard,
       acidTriggered: true,
+      privateAcidPayload: acidRes.privateAcidPayload || null,
       runeTrigger,
       runeFxList,
       log,
@@ -1551,6 +1553,7 @@ export async function performDiscardCard(playerId, cardId) {
       privateBerryStormPayloads: [],
       runeTrigger,
       isBlackCatDiscard: true,
+      privateTeaPayload: catTeaRes?.privateTeaPayload || null,
       blackCatEventPayload: catDiscRes.blackCatEventPayload,
       privateBlackCatPayload: catDiscRes.privateBlackCatPayload,
       runeFxList: [...discardRuneFxList, ...(runeTrigger?.runeFxList || [])],
@@ -1866,6 +1869,7 @@ export async function performDiscardCard(playerId, cardId) {
       berryStormEvent,
       privateBerryStormPayloads,
       runeFxList: discardRuneFxList,
+      privateTeaPayload: teaRes?.privateTeaPayload || null,
       log,
       toastText: `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
     };
@@ -1912,6 +1916,7 @@ export async function performDiscardCard(playerId, cardId) {
     privateBerryStormPayloads,
     runeTrigger,
     runeFxList: [...discardRuneFxList, ...(runeTrigger?.runeFxList || [])],
+    privateTeaPayload: teaRes?.privateTeaPayload || null,
     log,
     toastText: berryStormEvent
       ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มการ์ด${berryStormEvent.fruitName}ทั้งมือและกองทิ้งรวม ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`

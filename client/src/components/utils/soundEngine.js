@@ -5,6 +5,8 @@
  */
 
 const SOUND_STORAGE_KEY = 'phasomsib_sfx_enabled';
+const SOUND_VOLUME_KEY = 'phasomsib_sfx_volume';
+const MAX_MASTER_GAIN = 0.56;
 
 let audioCtx = null;
 let masterGain = null;
@@ -14,6 +16,16 @@ let unlockedListenersBound = false;
 let activeBeamLoop = null;
 let beamLoopDesired = false;
 let beamLoopBalance = 0;
+
+let soundVolume = (() => {
+  try {
+    const raw = Number(localStorage.getItem(SOUND_VOLUME_KEY));
+    if (Number.isFinite(raw)) return Math.max(0, Math.min(1, raw));
+    return 0.75;
+  } catch {
+    return 0.75;
+  }
+})();
 
 let soundEnabled = (() => {
   try {
@@ -43,7 +55,7 @@ function getContext() {
     compressor.release.setValueAtTime(0.18, audioCtx.currentTime);
 
     masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(soundEnabled ? 0.42 : 0, audioCtx.currentTime);
+    masterGain.gain.setValueAtTime(soundEnabled ? soundVolume * MAX_MASTER_GAIN : 0, audioCtx.currentTime);
 
     masterGain.connect(compressor);
     compressor.connect(audioCtx.destination);
@@ -464,7 +476,7 @@ export function setSoundEnabled(next) {
   }
 
   if (audioCtx && masterGain) {
-    masterGain.gain.setTargetAtTime(soundEnabled ? 0.42 : 0, audioCtx.currentTime, 0.02);
+    masterGain.gain.setTargetAtTime(soundEnabled ? soundVolume * MAX_MASTER_GAIN : 0, audioCtx.currentTime, 0.02);
   }
 
   if (!soundEnabled) {
@@ -1347,8 +1359,11 @@ export function playNewRuneFxSound(type = '') {
     });
     tone(440, 392, 0.2, 'sine', 0.24, 0.35);
     tone(415, 329, 0.46, 'sine', 0.26, 0.62);
-    tone(987, 1568, 0.35, 'triangle', 0.14, 2.22);
-    tone(1318, 1975, 0.32, 'sine', 0.12, 2.34);
+    tone(987, 1568, 0.35, 'triangle', 0.14, 2.28);
+    tone(440, 349, 0.38, 'sine', 0.22, 8.15);
+    [8.2, 8.55, 8.95, 9.3].forEach((d) => {
+      noiseBurst('bandpass', 520, 240, 0.22, 0.14, d);
+    });
   } else if (type === 'acidic_brew_place') {
     tone(380, 260, 0.18, 'sine', 0.16, 0.12);
     noiseBurst('highpass', 2400, 950, 0.95, 0.24, 0.48);
@@ -1373,8 +1388,11 @@ export function playNewRuneFxSound(type = '') {
     noiseBurst('bandpass', 1800, 480, 0.55, 0.16, 0.06);
   } else if (type.startsWith('mischief_tea')) {
     noiseBurst('bandpass', 850, 2800, 0.55, 0.2, 0);
-    [440, 523, 659, 784, 987, 784].forEach((f, idx) => {
-      tone(f, f * 1.08, 0.18, 'triangle', 0.16, idx * 0.08);
+    [523, 587, 659, 784, 880].forEach((f, idx) => {
+      tone(f, f * 0.85, 0.18, 'triangle', 0.14, 0.72 + idx * 0.19);
+    });
+    [523, 587, 659, 784, 1046].forEach((f, idx) => {
+      tone(f, f * 1.12, 0.22, 'sine', 0.15, 2.05 + idx * 0.19);
     });
   }
 }
@@ -1404,4 +1422,36 @@ export function playFairyGuideChime(stepIndex = 0) {
     osc.start(t0);
     osc.stop(t0 + 0.36);
   });
+}
+
+
+export function getSoundVolume() {
+  return soundVolume;
+}
+
+export function setSoundVolume(nextVolume) {
+  const clamped = Math.max(0, Math.min(1, Number(nextVolume) || 0));
+  soundVolume = clamped;
+  try {
+    localStorage.setItem(SOUND_VOLUME_KEY, String(clamped));
+  } catch {}
+
+  if (clamped === 0 && soundEnabled) {
+    soundEnabled = false;
+    try {
+      localStorage.setItem(SOUND_STORAGE_KEY, 'false');
+    } catch {}
+  } else if (clamped > 0 && !soundEnabled) {
+    soundEnabled = true;
+    try {
+      localStorage.setItem(SOUND_STORAGE_KEY, 'true');
+    } catch {}
+  }
+
+  if (audioCtx && masterGain) {
+    const target = soundEnabled ? soundVolume * MAX_MASTER_GAIN : 0;
+    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.02);
+  }
+  return { volume: soundVolume, enabled: soundEnabled };
 }

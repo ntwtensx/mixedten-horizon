@@ -2178,3 +2178,157 @@ body,
   border-radius: 16px;
   animation: tutorialCardLiftGlow 0.9s ease-in-out infinite;
 }
+
+
+/* =====================================================================
+ * Cozy Volume Slider & Responsive Fluid UI Polish (Mobile & Desktop)
+ * ===================================================================== */
+.cozy-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 7px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #D98A4E 0%, #F59E0B 100%);
+  outline: none;
+}
+
+.cozy-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #FFFDF9;
+  border: 2.5px solid #D97706;
+  box-shadow: 0 2px 6px rgba(59, 49, 43, 0.35);
+  transition: transform 0.15s ease;
+}
+
+.cozy-volume-slider::-webkit-slider-thumb:hover,
+.cozy-volume-slider::-webkit-slider-thumb:active {
+  transform: scale(1.16);
+}
+
+.cozy-volume-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #FFFDF9;
+  border: 2.5px solid #D97706;
+  box-shadow: 0 2px 6px rgba(59, 49, 43, 0.35);
+}
+
+/* ปรับกรอบแจ้งเตือนและเมนูให้ยืดหดพอดีจอเล็ก/จอสั้น */
+@media (max-width: 640px) {
+  .cozy-glass {
+    max-width: calc(100vw - 16px);
+  }
+}
+
+
+/* =====================================================================
+ * Mischief Tea Green Vignette & Left-to-Right Emerald Card Choreography
+ * ===================================================================== */
+@keyframes teaVignettePulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 54px rgba(16, 185, 129, 0.56),
+      inset 0 0 115px rgba(5, 150, 105, 0.34);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 78px rgba(52, 211, 153, 0.78),
+      inset 0 0 150px rgba(4, 120, 87, 0.48);
+  }
+}
+
+.tea-screen-vignette {
+  animation: teaVignettePulse 1.5s ease-in-out infinite;
+}
+
+.tea-screen-vignette-active {
+  animation: teaVignettePulse 0.75s ease-in-out infinite;
+}
+
+.tea-card-glaze-emerald {
+  background: linear-gradient(150deg, rgba(110, 231, 183, 0.78) 0%, rgba(16, 185, 129, 0.82) 52%, rgba(6, 95, 70, 0.78) 100%);
+  box-shadow: inset 0 0 22px rgba(209, 250, 229, 0.9), 0 0 20px rgba(16, 185, 129, 0.85);
+  transition: opacity 0.45s ease;
+}
+
+@keyframes teaGlazeFadeOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.tea-card-glaze-revert {
+  background: linear-gradient(150deg, rgba(110, 231, 183, 0.78) 0%, rgba(16, 185, 129, 0.82) 52%, rgba(6, 95, 70, 0.78) 100%);
+  animation: teaGlazeFadeOut 0.92s ease-out forwards;
+}
+
+@keyframes teaCardBounceOut {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  32% { transform: translateY(-28px) scale(1.09); opacity: 1; }
+  100% { transform: translateY(-96px) scale(0.45); opacity: 0; }
+}
+
+.tea-card-bounce-out {
+  animation: teaCardBounceOut 0.46s cubic-bezier(0.36, 0, 0.66, -0.45) both;
+}
+
+@keyframes teaCardBounceIn {
+  0% { transform: translateY(-88px) scale(0.48); opacity: 0; }
+  62% { transform: translateY(10px) scale(1.09); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.tea-card-bounce-in {
+  animation: teaCardBounceIn 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes teaSparklePop {
+  0%, 100% { transform: scale(0.6); opacity: 0.45; }
+  50% { transform: scale(1.45); opacity: 1; }
+}
+
+.tea-sparkle-dot {
+  animation: teaSparklePop 0.75s ease-in-out infinite;
+}
+
+/* =====================================================================
+ * Acidic Brew Card Pour & Viscous Downward Melt (NO particle dust)
+ * ===================================================================== */
+@keyframes acidPourCoatDown {
+  0% { transform: translateY(-100%); opacity: 0.9; }
+  100% { transform: translateY(0%); opacity: 1; }
+}
+
+.acid-pour-coat {
+  animation: acidPourCoatDown 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes acidCardMeltAway {
+  0% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+    clip-path: inset(0% 0% 0% 0% round 16px);
+    filter: hue-rotate(0deg) saturate(1.1);
+    opacity: 1;
+  }
+  38% {
+    transform: translateY(14px) scaleX(1.08) scaleY(1.14);
+    clip-path: inset(18% 0% 0% 0% round 16px);
+    filter: hue-rotate(14deg) saturate(1.6);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(58px) scaleX(1.26) scaleY(0.18);
+    clip-path: inset(94% 0% 0% 0% round 16px);
+    filter: hue-rotate(24deg) saturate(1.9);
+    opacity: 0;
+  }
+}
+
+.acid-card-melt-away {
+  transform-origin: bottom center !important;
+  animation: acidCardMeltAway 1.48s cubic-bezier(0.42, 0, 0.9, 0.65) forwards !important;
+}

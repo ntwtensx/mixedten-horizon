@@ -34,6 +34,8 @@ import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers
 import {
   initAudioUnlock,
   isSoundEnabled,
+  getSoundVolume,
+  setSoundVolume,
   setSoundEnabled,
   playCeramicTap,
   playReadyToggle,
@@ -134,6 +136,9 @@ export default function App() {
   const [activeWitchVisual, setActiveWitchVisual] = useState(null);
   const [blackCatBannerInfo, setBlackCatBannerInfo] = useState(null);
   const [activeBlackCatWarp, setActiveBlackCatWarp] = useState(null);
+  const [activeTeaVisual, setActiveTeaVisual] = useState(null);
+  const [activeAcidVisual, setActiveAcidVisual] = useState(null);
+  const [activeOwlBackdrop, setActiveOwlBackdrop] = useState(null);
   const blackCatTimersRef = useRef([]);
   const latestBlackCatPrivateRef = useRef(null);
   const [privateFairyPick, setPrivateFairyPick] = useState(null);
@@ -914,14 +919,67 @@ export default function App() {
         to = seatPos(fx.seatIndex);
       }
 
+      if (fx.type === 'news_owl_peek') {
+        const owlBgId = fx.id || `owl_bg_${Date.now()}`;
+        setActiveOwlBackdrop({ id: owlBgId });
+        setTimeout(() => {
+          setActiveOwlBackdrop((curr) => (curr?.id === owlBgId ? null : curr));
+        }, 3800 + (Number(fx.durationMs) || 6000));
+      }
+
       vfxRef.current?.triggerNewRuneFx({
         type: fx.type,
         suit: fx.suit,
+        discardedCount: fx.discardedCount || 2,
+        targetSeatIndex: fx.targetSeatIndex,
+        durationMs: fx.durationMs || 6000,
         fromX: from.x,
         fromY: from.y,
         toX: to.x,
         toY: to.y
       });
+    });
+
+    // 🍵 แอนิเมชันชาเขียวเฉพาะมือเหยื่อ: เขียว -> เด้งหายซ้ายไปขวา -> เด้งกลับประกายเขียว -> คืนสภาพปกติ
+    socket.on('rune:tea_private', (payload) => {
+      if (!payload) return;
+      const tid = payload.id || `tea_${Date.now()}`;
+      setActiveTeaVisual({
+        id: tid,
+        stage: 'turning_green',
+        oldCards: payload.oldCards || [],
+        newCards: payload.newCards || []
+      });
+      setTimeout(() => {
+        setActiveTeaVisual((curr) => (curr?.id === tid ? { ...curr, stage: 'bouncing_out' } : curr));
+      }, 750);
+      setTimeout(() => {
+        setActiveTeaVisual((curr) => (curr?.id === tid ? { ...curr, stage: 'returning_green' } : curr));
+      }, 2050);
+      setTimeout(() => {
+        setActiveTeaVisual((curr) => (curr?.id === tid ? { ...curr, stage: 'reverting' } : curr));
+      }, 3400);
+      setTimeout(() => {
+        setActiveTeaVisual((curr) => (curr?.id === tid ? null : curr));
+      }, 4350);
+    });
+
+    // 🧪 แอนิเมชันน้ำยากรดเฉพาะมือเหยื่อ: น้ำยาเขียวราดหน้าการ์ดใบนั้น -> ย้วยละลายหายลงไป
+    socket.on('rune:acid_private', (payload) => {
+      if (!payload?.dissolvedCard) return;
+      const aid = payload.id || `acid_${Date.now()}`;
+      setActiveAcidVisual({
+        id: aid,
+        stage: 'pouring',
+        dissolvedCard: payload.dissolvedCard,
+        dissolvedIndex: payload.dissolvedIndex ?? 0
+      });
+      setTimeout(() => {
+        setActiveAcidVisual((curr) => (curr?.id === aid ? { ...curr, stage: 'melting' } : curr));
+      }, 1150);
+      setTimeout(() => {
+        setActiveAcidVisual((curr) => (curr?.id === aid ? null : curr));
+      }, 2700);
     });
 
     socket.on('rune:vfx', (payload) => {
@@ -2005,7 +2063,45 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* พื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะเมื่อมีคนเปิดเนตรคริสตัล (ไม่ระบุตัวตน) */}
+      {/* พื้นหลังเปลี่ยนสีอ่อนๆ ทั่วโต๊ะขณะเกิดอีเวนต์ 🌀 วงเวียนสลับการ์ด */}
+      <AnimatePresence>
+        {activeRuneEvent?.type === 'carousel' && (
+          <motion.div
+            key={`carousel-sky-${activeRuneEvent.id}`}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.55 }}
+            className="fixed inset-0 z-[3] pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 45%, rgba(42, 157, 143, 0.22) 0%, rgba(212, 154, 42, 0.18) 48%, rgba(16, 42, 40, 0.36) 100%)'
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* พื้นหลังเปลี่ยนสีสนธยาอบอุ่นทั่วโต๊ะขณะ 🦉 นกฮูกบอกข่าวบินวนและเกาะส่อง */}
+      <AnimatePresence>
+        {activeOwlBackdrop && (
+          <motion.div
+            key={`owl-sky-${activeOwlBackdrop.id}`}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6 }}
+            className="fixed inset-0 z-[3] pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 38%, rgba(245, 158, 11, 0.16) 0%, rgba(30, 41, 82, 0.28) 58%, rgba(15, 23, 42, 0.42) 100%)'
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+            {/* พื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะเมื่อมีคนเปิดเนตรคริสตัล (ไม่ระบุตัวตน) */}
       <AstralPresenceBg presence={!hasActiveDuel && !activeBerryStorm && activeRuneEvent?.type !== 'black_hole' && !roundResult ? astralPresence : null} />
       {/* ย้ายดาวสี่แฉกแจ้งเตือนอีเวนต์ไปไว้เหนือสล็อตรูนแล้ว */}
 
@@ -2063,8 +2159,8 @@ export default function App() {
 
       <CardMagicVfxLayer ref={vfxRef} />
 
-      {/* กึ่งกลางด้านบน: Animated Toast Banner */}
-      <div className="fixed top-[76px] sm:top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[calc(100vw-24px)] sm:w-auto max-w-[420px] sm:max-w-[90vw] flex justify-center">
+      {/* กึ่งกลางด้านบน: Animated Toast Banner (ปรับยืดหดสมดุลทั้งมือถือและคอม อ่านครบไม่ตัดคำ) */}
+      <div className="fixed top-[66px] sm:top-4 left-1/2 -translate-x-1/2 z-[62] pointer-events-none w-[min(92vw,440px)] sm:w-auto sm:max-w-[min(86vw,560px)] flex justify-center px-1">
         <AnimatePresence mode="wait">
           {toast && (
             <motion.div
@@ -2073,10 +2169,19 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-              className="liquid-glass-pill px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full flex items-center gap-2 text-[11px] sm:text-sm font-semibold text-[#3B312B]"
+              className="liquid-glass-pill px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-2xl sm:rounded-full flex items-center gap-2 text-[11.5px] sm:text-[13.5px] font-bold text-[#2D241E] leading-snug shadow-xl border border-white/85"
+              style={{
+                borderLeftWidth: toast.accent ? '4px' : undefined,
+                borderLeftColor: toast.accent || undefined
+              }}
             >
-              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D98A4E] shrink-0" />
-              <span className="truncate sm:whitespace-normal">{toast.text}</span>
+              <Sparkles
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+                style={{ color: toast.accent || '#D98A4E' }}
+              />
+              <span className="whitespace-normal break-words text-left sm:text-center">
+                {toast.text}
+              </span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -2199,11 +2304,12 @@ export default function App() {
             setVfxEnabled((v) => !v);
           }}
           onToggleSound={handleToggleSound}
-        showResetButton={isPlaying && Boolean(mySeat?.occupied)}
-        onResetLobby={handleRequestReset}
-        resetBusy={actionBusy}
-        onOpenGuide={() => { setSoloTutorialStep(0); setSoloTutorialAuto(true); setSoloTutorialOpen(true); }}
-      />
+          soundVolume={soundVolume}
+          onChangeSoundVolume={handleChangeSoundVolume}
+          showResetButton={isPlaying && Boolean(mySeat?.occupied)}
+          onResetLobby={handleRequestReset}
+          resetBusy={actionBusy}
+        />
       </div>
 
       {/* แถบกดพร้อม */}
@@ -2235,6 +2341,8 @@ export default function App() {
           activeStormVisual={activeStormVisual}
           activeWitchVisual={activeWitchVisual}
           activeBlackCatWarp={activeBlackCatWarp}
+          activeTeaVisual={demoStage ? null : activeTeaVisual}
+          activeAcidVisual={demoStage ? null : activeAcidVisual}
           runeState={effectiveRuneState}
           recentRuneId={effectiveRecentRuneId}
           secretRuneCardReveal={effectiveSecretRuneCardReveal}

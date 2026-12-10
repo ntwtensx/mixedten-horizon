@@ -1003,8 +1003,16 @@ export function applyAcidicBrewOnAcquire(seat, pile, acquiredCard) {
     accent: '#65A30D'
   });
 
+  const cleanDissolved = stripTransientCardFlags(dissolved);
   return {
-    dissolvedCard: stripTransientCardFlags(dissolved),
+    dissolvedCard: cleanDissolved,
+    privateAcidPayload: {
+      id: makeRuneId('acid_priv'),
+      playerId: seat.playerId,
+      pile,
+      dissolvedCard: cleanDissolved,
+      dissolvedIndex: chosenIdx
+    },
     toast: { text: msg, accent: '#65A30D' },
     fx: {
       id: makeRuneId('acid_hit'),
@@ -1207,6 +1215,7 @@ async function resolveInfernoChiliTimeout(playerId, expectedCurseId) {
     syncHands: true,
     syncRunes: true,
     runeFxList: fxList,
+    privateTeaPayload: teaRes?.privateTeaPayload || null,
     activatedPeeks: runeTrigger?.activatedPeeks || []
   });
 }
@@ -1266,6 +1275,12 @@ export function triggerMischiefTeaAfterDiscard(seat) {
 
   return {
     toast: { text: msg, accent: '#0D9488' },
+    privateTeaPayload: {
+      id: makeRuneId('tea_priv'),
+      playerId: seat.playerId,
+      oldCards: cleanedReturn,
+      newCards: newHand.map(stripTransientCardFlags)
+    },
     fx: {
       id: makeRuneId('tea_hit'),
       type: 'mischief_tea_trigger',
@@ -1587,7 +1602,7 @@ async function resolveActiveRuneEvent() {
     privateRuneEventPayloads: privatePayloads
   });
 
-  scheduleRuneTimer(evType === 'black_hole' ? 5600 : 2350, 'rune:close_event', async () => {
+  scheduleRuneTimer(evType === 'black_hole' ? 5600 : 3300, 'rune:close_event', async () => {
     const curr = memoryStore.room.activeRuneEvent;
     if (!curr || curr.id !== evId) return;
 
