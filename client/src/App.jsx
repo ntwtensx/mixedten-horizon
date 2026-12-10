@@ -10,7 +10,7 @@ import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
 import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, RefreshCw } from 'lucide-react';
 
 import AtmosphereCanvas from './components/vfx/AtmosphereCanvas';
 import CardMagicVfxLayer from './components/vfx/CardMagicVfxLayer';
@@ -72,6 +72,12 @@ import {
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
+
+const CLIENT_BUILD_INFO = {
+  buildId: typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev-local',
+  commit: typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : 'local',
+  builtAt: typeof __APP_BUILT_AT__ !== 'undefined' ? __APP_BUILT_AT__ : ''
+};
 
 function getAnchorCenter(selector, fallbackX, fallbackY) {
   const el = document.querySelector(selector);
@@ -150,6 +156,9 @@ export default function App() {
 
   const [vfxEnabled, setVfxEnabled] = useState(true);
   const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled());
+  const [soundVolume, setSoundVolumeState] = useState(() => getSoundVolume());
+  const [availableUpdate, setAvailableUpdate] = useState(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [toast, setToast] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
 
@@ -218,6 +227,99 @@ export default function App() {
       set.delete(oldest);
     }
   }, []);
+
+  const handleChangeSoundVolume = useCallback((vol) => {
+    const res = setSoundVolume(vol);
+    setSoundVolumeState(res.volume);
+    setSoundEnabledState(res.enabled);
+  }, []);
+
+  const applyServerBuildInfo = useCallback((info, manualCheck = false) => {
+    if (!info?.buildId) return;
+    const clientIsDev = !CLIENT_BUILD_INFO.buildId || CLIENT_BUILD_INFO.buildId.startsWith('dev');
+    const serverIsDev = info.buildId.startsWith('dev');
+    if (clientIsDev || serverIsDev) {
+      if (manualCheck) {
+        setToast({
+          id: Date.now(),
+          text: `แพชปัจจุบัน (#${CLIENT_BUILD_INFO.commit}) เป็นโหมดทดสอบแล้ว`,
+          accent: '#2A9D8F'
+        });
+      }
+      return;
+    }
+    if (info.buildId !== CLIENT_BUILD_INFO.buildId) {
+      setAvailableUpdate(info);
+      if (manualCheck) {
+        setToast({
+          id: Date.now(),
+          text: `✨ พบแพชใหม่ (#${info.commit}) พร้อมรีเฟรชแล้ว!`,
+          accent: '#D97706'
+        });
+      }
+    } else if (manualCheck) {
+      setToast({
+        id: Date.now(),
+        text: `✓ หน้าเว็บเป็นแพชล่าสุดแล้ว (#${CLIENT_BUILD_INFO.commit})`,
+        accent: '#2A9D8F'
+      });
+    }
+  }, []);
+
+  const checkLatestVersion = useCallback(
+    async (manual = false) => {
+      if (manual) setCheckingUpdate(true);
+      try {
+        const res = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const info = await res.json();
+        applyServerBuildInfo(info, manual);
+      } catch {
+        if (manual) {
+          setToast({
+            id: Date.now(),
+            text: 'ไม่สามารถเช็กแพชจากเซิร์ฟเวอร์ได้ในขณะนี้',
+            accent: '#C95B49'
+          });
+        }
+      } finally {
+        if (manual) setCheckingUpdate(false);
+      }
+    },
+    [applyServerBuildInfo]
+  );
+
+  const handleReloadForUpdate = useCallback(() => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('_patch', availableUpdate?.buildId || String(Date.now()));
+      window.location.replace(url.toString());
+    } catch {
+      window.location.reload();
+    }
+  }, [availableUpdate?.buildId]);
+
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('_patch')) {
+        url.searchParams.delete('_patch');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {}
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        checkLatestVersion(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    const interval = setInterval(() => checkLatestVersion(false), 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      clearInterval(interval);
+    };
+  }, [checkLatestVersion]);
 
   const handleToggleSound = useCallback(() => {
     setSoundEnabledState((prev) => setSoundEnabled(!prev));
@@ -1127,6 +1229,17 @@ export default function App() {
       setPrivateSwapInfo(swapPayload);
       if (swapPayload?.receivedCard?.id) {
         setNewlyDrawnCardId(swapPayload.receivedCard.id);
+      }
+    });
+
+    socket.on('server:version', (info) => {
+      if (!info?.buildId) return;
+      if (
+        !CLIENT_BUILD_INFO.buildId.startsWith('dev') &&
+        !info.buildId.startsWith('dev') &&
+        info.buildId !== CLIENT_BUILD_INFO.buildId
+      ) {
+        setAvailableUpdate(info);
       }
     });
 
@@ -2159,6 +2272,41 @@ export default function App() {
 
       <CardMagicVfxLayer ref={vfxRef} />
 
+      {/* แถบแจ้งเตือนเมื่อมีแพชใหม่อัปเดตลงเว็บแล้ว */}
+      <AnimatePresence>
+        {availableUpdate && (
+          <motion.div
+            data-patch-update-banner="true"
+            initial={{ opacity: 0, y: -18, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -14, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+            className="fixed top-2.5 left-1/2 -translate-x-1/2 z-[95] px-2 w-[min(94vw,480px)] sm:w-auto flex justify-center pointer-events-none"
+          >
+            <div className="pointer-events-auto cozy-glass rounded-2xl sm:rounded-full px-3.5 py-2 border-2 border-[#F59E0B] bg-[#FFFBEB]/95 shadow-[0_12px_30px_rgba(180,83,9,0.32)] flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 text-center">
+              <div className="flex items-center gap-1.5 text-[11.5px] sm:text-xs font-extrabold text-[#78350F]">
+                <Sparkles className="w-4 h-4 text-[#D97706] shrink-0 animate-pulse" />
+                <span>
+                  มีแพชใหม่อัปเดตลงเว็บแล้ว (#{availableUpdate.commit})
+                  {isPlaying ? ' • จบตานี้หรือกดรีเฟรชได้เลย' : ''}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playCeramicTap();
+                  handleReloadForUpdate();
+                }}
+                className="px-3 py-1 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] hover:brightness-105 text-white text-[11px] font-black shadow inline-flex items-center gap-1 active:scale-95 transition-transform cursor-pointer shrink-0"
+              >
+                <RefreshCw className="w-3 h-3 shrink-0" />
+                <span>รีเฟรชรับแพชใหม่</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* กึ่งกลางด้านบน: Animated Toast Banner (ปรับยืดหดสมดุลทั้งมือถือและคอม อ่านครบไม่ตัดคำ) */}
       <div className="fixed top-[66px] sm:top-4 left-1/2 -translate-x-1/2 z-[62] pointer-events-none w-[min(92vw,440px)] sm:w-auto sm:max-w-[min(86vw,560px)] flex justify-center px-1">
         <AnimatePresence mode="wait">
@@ -2309,6 +2457,11 @@ export default function App() {
           showResetButton={isPlaying && Boolean(mySeat?.occupied)}
           onResetLobby={handleRequestReset}
           resetBusy={actionBusy}
+          buildInfo={CLIENT_BUILD_INFO}
+          availableUpdate={availableUpdate}
+          checkingUpdate={checkingUpdate}
+          onCheckUpdate={checkLatestVersion}
+          onReloadUpdate={handleReloadForUpdate}
         />
       </div>
 

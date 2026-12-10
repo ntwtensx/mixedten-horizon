@@ -1,7 +1,27 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, Sparkles, Volume2, Volume1, VolumeX, RotateCcw } from 'lucide-react';
+import {
+  Settings,
+  Sparkles,
+  Volume2,
+  Volume1,
+  VolumeX,
+  RotateCcw,
+  RefreshCw,
+  CheckCircle2
+} from 'lucide-react';
 import { playCeramicTap } from '../utils/soundEngine';
+
+function formatPatchTime(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
 
 export default function AmbienceControlHud({
   vfxEnabled,
@@ -12,19 +32,37 @@ export default function AmbienceControlHud({
   onChangeSoundVolume,
   showResetButton = false,
   onResetLobby,
-  resetBusy = false
+  resetBusy = false,
+  buildInfo = null,
+  availableUpdate = null,
+  checkingUpdate = false,
+  onCheckUpdate,
+  onReloadUpdate
 }) {
   const [open, setOpen] = useState(false);
 
-  const effectivePct = soundEnabled ? Math.round(Math.max(0, Math.min(1, soundVolume)) * 100) : 0;
-  const VolumeIcon = !soundEnabled || effectivePct === 0 ? VolumeX : effectivePct < 45 ? Volume1 : Volume2;
+  const safeVol = Number.isFinite(Number(soundVolume))
+    ? Math.max(0, Math.min(1, Number(soundVolume)))
+    : 0.75;
+  const effectivePct = soundEnabled ? Math.round(safeVol * 100) : 0;
+  const VolumeIcon =
+    !soundEnabled || effectivePct === 0 ? VolumeX : effectivePct < 45 ? Volume1 : Volume2;
+  const patchTime = formatPatchTime(buildInfo?.builtAt);
+  const patchTag = buildInfo?.commit ? `#${buildInfo.commit}` : 'local';
+
+  const handleToggleMuteSafe = () => {
+    if (!soundEnabled && safeVol <= 0.01) {
+      onChangeSoundVolume?.(0.75);
+      return;
+    }
+    onToggleSound?.();
+  };
 
   return (
     <div
       className="fixed right-2.5 sm:right-4 z-50 flex flex-col items-end gap-2"
       style={{ bottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
-      {/* ลิ้นชักตั้งค่า: VFX, ปรับระดับเสียง 0-100%, และปุ่มเริ่มรอบใหม่ */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -32,7 +70,7 @@ export default function AmbienceControlHud({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.92 }}
             transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className="liquid-glass rounded-[22px] p-2.5 sm:p-3 flex flex-col gap-2 shadow-2xl w-[224px] sm:w-[244px] max-w-[calc(100vw-20px)] border border-white/80"
+            className="liquid-glass rounded-[22px] p-2.5 sm:p-3 flex flex-col gap-2 shadow-2xl w-[232px] sm:w-[252px] max-w-[calc(100vw-20px)] border border-white/80"
           >
             <div className="flex items-center justify-between px-1">
               <span className="text-[11px] sm:text-xs font-black text-[#3B312B] tracking-tight">
@@ -41,7 +79,6 @@ export default function AmbienceControlHud({
               <span className="text-[9.5px] font-bold text-[#7D6C5E]">SFX / VFX</span>
             </div>
 
-            {/* ปุ่มสลับเอฟเฟกต์ VFX */}
             <button
               type="button"
               onClick={onToggleVfx}
@@ -59,12 +96,11 @@ export default function AmbienceControlHud({
               <span className="text-[10.5px] font-black">{vfxEnabled ? 'เปิด' : 'ปิด'}</span>
             </button>
 
-            {/* กล่องควบคุมเสียง + สไลเดอร์ปรับลดระดับเสียง 0-100% */}
             <div className="rounded-xl bg-white/75 border border-[#E8DDD0] p-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={onToggleSound}
+                  onClick={handleToggleMuteSafe}
                   className={`px-2 py-1 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                     soundEnabled && effectivePct > 0
                       ? 'bg-[#FDECD8] text-[#B86424]'
@@ -97,7 +133,50 @@ export default function AmbienceControlHud({
               />
             </div>
 
-            {/* ปุ่มเริ่มรอบใหม่ (ซ่อนอยู่ภายในตั้งค่าเมื่อกำลังเล่น) */}
+            <div className="rounded-xl bg-white/70 border border-[#E8DDD0] px-2.5 py-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[10px] font-bold text-[#6B5B4E] inline-flex items-center gap-1 truncate">
+                  {availableUpdate ? (
+                    <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-3 h-3 text-[#2A9D8F] shrink-0" />
+                  )}
+                  <span className="truncate">
+                    แพช {patchTag}
+                    {patchTime ? ` • ${patchTime}` : ''}
+                  </span>
+                </span>
+
+                <button
+                  type="button"
+                  disabled={checkingUpdate}
+                  onClick={() => {
+                    playCeramicTap();
+                    onCheckUpdate?.(true);
+                  }}
+                  title="เช็กว่าเซิร์ฟเวอร์มีแพชใหม่หรือยัง"
+                  className="px-1.5 py-0.5 rounded-md bg-[#F3ECE2] hover:bg-[#E7DAC9] text-[#5B4D42] text-[9.5px] font-extrabold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer shrink-0"
+                >
+                  <RefreshCw className={`w-2.5 h-2.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                  <span>เช็กแพช</span>
+                </button>
+              </div>
+
+              {availableUpdate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playCeramicTap();
+                    onReloadUpdate?.();
+                  }}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#D97706] to-[#F59E0B] hover:brightness-105 text-white text-[11px] font-black shadow inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3 shrink-0" />
+                  <span>มีแพชใหม่ (#{availableUpdate.commit}) • รีเฟรชเลย</span>
+                </button>
+              )}
+            </div>
+
             {showResetButton && onResetLobby && (
               <div className="pt-1 border-t border-[#E6D9C9]">
                 <button
@@ -120,19 +199,34 @@ export default function AmbienceControlHud({
         )}
       </AnimatePresence>
 
-      {/* ปุ่มฟันเฟืองตั้งค่าเพียงปุ่มเดียวที่มุมขวาล่าง */}
       <button
         type="button"
         onClick={() => {
           playCeramicTap();
           setOpen((v) => !v);
         }}
-        title="ตั้งค่าเกม เสียง เอฟเฟกต์ และเริ่มรอบใหม่"
+        title={
+          availableUpdate
+            ? 'มีแพชใหม่พร้อมอัปเดต! กดเพื่อดูหรือรีเฟรช'
+            : 'ตั้งค่าเกม เสียง เอฟเฟกต์ และเริ่มรอบใหม่'
+        }
         aria-label="เปิดเมนูตั้งค่า"
-        className={`liquid-glass w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[#3B312B] shadow-lg transition-transform active:scale-90 cursor-pointer ${
-          open ? 'ring-2 ring-[#D98A4E]' : 'hover:scale-105'
+        className={`relative liquid-glass w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[#3B312B] shadow-lg transition-transform active:scale-90 cursor-pointer ${
+          open ? 'ring-2 ring-[#D98A4E]' : availableUpdate ? 'ring-2 ring-[#F59E0B]' : 'hover:scale-105'
         }`}
       >
+        {availableUpdate && (
+          <>
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#F59E0B] border-2 border-white shadow animate-ping"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#F59E0B] border-2 border-white shadow"
+            />
+          </>
+        )}
         <Settings
           className={`w-5 h-5 transition-transform duration-300 ${open ? 'rotate-90 text-[#D98A4E]' : ''}`}
         />

@@ -1,3 +1,30 @@
+import { existsSync as _verExistsSync, readFileSync as _verReadFileSync } from 'node:fs';
+
+const _versionFileUrl = new URL('../client/dist/version.json', import.meta.url);
+let _cachedServerBuildInfo = null;
+
+function getServerBuildInfo() {
+  if (_cachedServerBuildInfo) return _cachedServerBuildInfo;
+  try {
+    if (_verExistsSync(_versionFileUrl)) {
+      const parsed = JSON.parse(_verReadFileSync(_versionFileUrl, 'utf8'));
+      if (parsed && parsed.buildId) {
+        _cachedServerBuildInfo = parsed;
+        return _cachedServerBuildInfo;
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️  [Version] Failed to read dist/version.json:', err.message);
+  }
+  const commit = (process.env.RENDER_GIT_COMMIT || 'dev').slice(0, 7);
+  _cachedServerBuildInfo = {
+    buildId: process.env.RENDER_GIT_COMMIT ? `${commit}-srv` : 'dev-local',
+    commit,
+    builtAt: new Date().toISOString()
+  };
+  return _cachedServerBuildInfo;
+}
+
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
@@ -253,6 +280,7 @@ registerFairyNotifier(
 );
 
 io.on('connection', async (socket) => {
+  socket.emit('server:version', getServerBuildInfo());
   onlineSockets += 1;
 
   const initialLeaderboard = await getLeaderboard(getOnlinePlayerIds());
@@ -957,6 +985,13 @@ io.on('connection', async (socket) => {
       broadcastTableState(res.snapshot, leaderboard, null, false);
     }
   });
+});
+
+app.get('/api/version', (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  res.json(getServerBuildInfo());
 });
 
 if (fs.existsSync(CLIENT_DIST)) {
