@@ -4,7 +4,7 @@ export default function RuneIcon({ type = 'rune_stone', size = 24, className = '
   const uid = useId().replace(/:/g, '');
 
   if (type === 'carousel') {
-    // ไอคอนวงเวียนสลับไพ่: วงแหวนทอง-มรกตพร้อมลูกศรหมุนคู่และผลึกกลาง
+    // ไอคอนวงเวียนสลับการ์ด: วงแหวนทอง-มรกตพร้อมลูกศรหมุนคู่และผลึกกลาง
     return (
       <svg
         width={size}
@@ -110,7 +110,7 @@ export default function RuneIcon({ type = 'rune_stone', size = 24, className = '
   }
 
   if (type === 'black_hole') {
-    // ไอคอนหลุมดำดูดไพ่: ทรงกลม Event Horizon สีดำสนิทพร้อมวงแหวน Accretion Disk 3 มิติ
+    // ไอคอนหลุมดำดูดการ์ด: ทรงกลม Event Horizon สีดำสนิทพร้อมวงแหวน Accretion Disk 3 มิติ
     return (
       <svg
         width={size}

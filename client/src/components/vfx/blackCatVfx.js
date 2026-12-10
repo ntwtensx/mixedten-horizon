@@ -626,7 +626,7 @@ export function renderBlackCatEffect(
       }
     }
 
-    // 1C) แมววิญญาณเงากระโดดพุ่งเข้ามือพร้อมเงาติดตา 3 ร่าง + ไพ่เก่าโดนดูดวาร์ปกลับกอง (560 - 1880ms)
+    // 1C) แมววิญญาณเงากระโดดพุ่งเข้ามือพร้อมเงาติดตา 3 ร่าง + การ์ดเก่าโดนดูดวาร์ปกลับกอง (560 - 1880ms)
     if (safeElapsed >= 540 && safeElapsed <= 1920) {
       const p = easeInOutCubic((safeElapsed - 540) / 1060);
       const ctrlX = (showX + actorPos.x) * 0.5 + (actorPos.x >= showX ? 96 : -96);
@@ -670,7 +670,7 @@ export function renderBlackCatEffect(
         }
       }
 
-      // ไพ่เก่าที่ถูกสลัด: วาร์ปเป็นลูกแก้วเงาดำขอบทองพุ่งกลับกองจั่ว (สวนทาง)
+      // การ์ดเก่าที่ถูกสลัด: วาร์ปเป็นลูกแก้วเงาดำขอบทองพุ่งกลับกองจั่ว (สวนทาง)
       if (safeElapsed >= 680 && safeElapsed <= 1620) {
         const shedP = easeOutCubic((safeElapsed - 680) / 880);
         const shedCtrlX = (actorPos.x + deckPos.x) * 0.5 - 98;
@@ -704,7 +704,7 @@ export function renderBlackCatEffect(
       frontCtx.restore();
     }
 
-    // 1D) จุดวาร์ปสีดำ + แสงระเบิดสีทอง + ประทับอุ้งเท้าแมวดำตรงไพ่ใบใหม่ที่แมวสุ่มมาให้! (200 - 1650ms)
+    // 1D) จุดวาร์ปสีดำ + แสงระเบิดสีทอง + ประทับอุ้งเท้าแมวดำตรงการ์ดใบใหม่ที่แมวสุ่มมาให้! (200 - 1650ms)
     if (safeElapsed >= 180) {
       renderCardDarkWarpGoldBurst(
         frontCtx,
@@ -719,7 +719,7 @@ export function renderBlackCatEffect(
   }
 
   // =========================================================================
-  // โหมด 2: จังหวะสลัดแมวดำทิ้ง (On Discard — กระโดดกลับหลุมมิติ + วาร์ปดำระเบิดทองสลับไพ่)
+  // โหมด 2: จังหวะสลัดแมวดำทิ้ง (On Discard — กระโดดกลับหลุมมิติ + วาร์ปดำระเบิดทองสลับการ์ด)
   // =========================================================================
   const swapAnchor = swapSource === 'deck' ? deckPos : discardPos;
 
@@ -770,7 +770,7 @@ export function renderBlackCatEffect(
     }
   }
 
-  // 2B) รอยเท้าแมวดำขอบทองประทับสลับไพ่ 2 ทาง (มือ <-> กองทิ้ง/กองจั่ว) (220 - 2200ms)
+  // 2B) รอยเท้าแมวดำขอบทองประทับสลับการ์ด 2 ทาง (มือ <-> กองทิ้ง/กองจั่ว) (220 - 2200ms)
   if (safeElapsed >= 220 && safeElapsed <= 2240) {
     const local = safeElapsed - 220;
     const p = clamp01(local / 1180);
@@ -787,7 +787,7 @@ export function renderBlackCatEffect(
       drawCursedBlackPawprint(frontCtx, px, py, isMobile ? 12 : 16, angle, appear * fadeOut * 0.95);
     }
 
-    // หลุมวาร์ปสีดำ 2 ลูกสวนทางกัน (ไพ่เก่าไปกองทิ้ง <-> ไพ่ใหม่วาร์ปเข้ามือ)
+    // หลุมวาร์ปสีดำ 2 ลูกสวนทางกัน (การ์ดเก่าไปกองทิ้ง <-> การ์ดใหม่วาร์ปเข้ามือ)
     if (local <= 1120) {
       const sp = easeInOutCubic(local / 1020);
       const midX = (actorPos.x + swapAnchor.x) * 0.5;
@@ -820,7 +820,7 @@ export function renderBlackCatEffect(
     }
   }
 
-  // 2C) เอฟเฟกต์วาร์ปสีดำ + แสงระเบิดสีทอง + ประทับอุ้งเท้าแมวดำตรงไพ่ใบใหม่ที่สลับเข้ามาในมือ (160 - 1650ms)
+  // 2C) เอฟเฟกต์วาร์ปสีดำ + แสงระเบิดสีทอง + ประทับอุ้งเท้าแมวดำตรงการ์ดใบใหม่ที่สลับเข้ามาในมือ (160 - 1650ms)
   if (safeElapsed >= 160) {
     renderCardDarkWarpGoldBurst(
       frontCtx,

@@ -52,7 +52,7 @@ export const GAME_CONFIG = {
     TYPES: ['carousel', 'astral_peek', 'black_hole']
   },
   DUEL: {
-    // สุ่มจริงทุกใบ ไม่ล็อกผล แต่เพิ่มน้ำหนักให้ไพ่ที่มีคู่ของคู่อริขึ้นเล็กน้อย
+    // สุ่มจริงทุกใบ ไม่ล็อกผล แต่เพิ่มน้ำหนักให้การ์ดที่มีคู่ของคู่อริขึ้นเล็กน้อย
     SWAP_PAIRED_WEIGHT: 1.35,
     SWAP_UNPAIRED_WEIGHT: 1.0
   },
@@ -80,7 +80,7 @@ export const GAME_CONFIG = {
   STAFFS: ['crystal-orb', 'crescent-moon', 'berry-wand', 'star-scepter']
 };
 
-// 52 ใบผลไม้ปกติ + 1 ไพ่เบอร์รี่ทองคำ (Wild) + 4 ไพ่เวทเพลิงสีรุ้ง = 57 ใบ
+// 52 ใบผลไม้ปกติ + 1 การ์ดเบอร์รี่ทองคำ (Wild) + 4 การ์ดเวทเพลิงสีรุ้ง = 57 ใบ
 export const FULL_DECK_SIZE =
   52 +
   GAME_CONFIG.SPECIAL_CARDS.GOLDEN_WILD_COUNT +
@@ -88,7 +88,7 @@ export const FULL_DECK_SIZE =
 
 export function isValidMixedTenPair(rankA, rankB) {
   if (!rankA || !rankB) return false;
-  // ไพ่เบอร์รี่ทองคำ (WILD) จับคู่กับไพ่หน้าไหนก็ได้
+  // การ์ดเบอร์รี่ทองคำ (WILD) จับคู่กับการ์ดหน้าไหนก็ได้
   if (rankA === 'WILD' || rankB === 'WILD') return true;
 
   const { SUM_VALUES, SAME_RANK_ONLY, TARGET_SUM } = GAME_CONFIG.CARDS;

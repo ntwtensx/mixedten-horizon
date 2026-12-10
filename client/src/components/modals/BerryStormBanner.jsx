@@ -65,7 +65,7 @@ export default function BerryStormBanner({ stormInfo }) {
                   <BerryIcon suit={stormInfo.suit} size={18} />
                   <span>
                     {isRevealed
-                      ? `พายุสงบ! สลับไพ่${stormInfo.fruitName}เรียบร้อย`
+                      ? `พายุสงบ! สลับการ์ด${stormInfo.fruitName}เรียบร้อย`
                       : `พายุทอนาโด${stormInfo.fruitName}กำลังโหมกระหน่ำ!`}
                   </span>
                   <Sparkles
@@ -77,7 +77,7 @@ export default function BerryStormBanner({ stormInfo }) {
                 {!isRevealed ? (
                   <div className="space-y-2">
                     <p className="text-[11px] font-semibold text-[#D6DDF2] leading-snug">
-                      {stormInfo.triggeredByAvatar} {stormInfo.triggeredByName} ปลุกพายุหมุนยักษ์! กำลังกวาดไพ่{stormInfo.fruitName}ทั้งมือและกองทิ้งรวม{' '}
+                      {stormInfo.triggeredByAvatar} {stormInfo.triggeredByName} ปลุกพายุหมุนยักษ์! กำลังกวาดการ์ด{stormInfo.fruitName}ทั้งมือและกองทิ้งรวม{' '}
                       <span className="font-extrabold text-white">
                         {stormInfo.totalCardsScrambled || 0} ใบ
                       </span>{' '}
@@ -104,7 +104,7 @@ export default function BerryStormBanner({ stormInfo }) {
                     className="space-y-2"
                   >
                     <p className="text-[11px] font-semibold text-[#5B4D42] leading-snug">
-                      อนูเวทส่งไพ่{stormInfo.fruitName}ที่ยำสุ่มแล้ว ({stormInfo.totalCardsScrambled || 0} ใบ{stormInfo.discardScrambledCount ? ` • รวมกองทิ้ง ${stormInfo.discardScrambledCount} ใบ` : ''}) คืนเข้ามือและกองทิ้งตามจำนวนเดิมครบแล้ว!
+                      อนูเวทส่งการ์ด{stormInfo.fruitName}ที่ยำสุ่มแล้ว ({stormInfo.totalCardsScrambled || 0} ใบ{stormInfo.discardScrambledCount ? ` • รวมกองทิ้ง ${stormInfo.discardScrambledCount} ใบ` : ''}) คืนเข้ามือและกองทิ้งตามจำนวนเดิมครบแล้ว!
                     </p>
 
                     {hasMyCards ? (
@@ -138,7 +138,7 @@ export default function BerryStormBanner({ stormInfo }) {
                       </div>
                     ) : (
                       <p className="text-[10px] font-bold text-[#7D6C5E]">
-                        มือคุณไม่มีไพ่{stormInfo.fruitName} จึงไม่ได้รับผลกระทบจากพายุรอบนี้
+                        มือคุณไม่มีการ์ด{stormInfo.fruitName} จึงไม่ได้รับผลกระทบจากพายุรอบนี้
                       </p>
                     )}
                   </motion.div>

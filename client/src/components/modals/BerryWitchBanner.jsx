@@ -60,7 +60,7 @@ export default function BerryWitchBanner({ witchInfo }) {
                 className="text-[10.5px] sm:text-xs font-semibold truncate"
                 style={{ color: theme.subColor }}
               >
-                กำลังร่ายมนตร์เปลี่ยนไพ่ด้วยพลัง{fruit}...
+                กำลังร่ายมนตร์เปลี่ยนการ์ดด้วยพลัง{fruit}...
               </p>
             </div>
           </motion.div>

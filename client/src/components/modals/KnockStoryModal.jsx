@@ -60,11 +60,11 @@ export default function KnockStoryModal({ result, onClose, onPrepareNextRound, b
             </div>
 
             <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto cozy-scroll">
-              {/* หงายไพ่เบอร์รี่ทั้ง 3 คู่บนโต๊ะ */}
+              {/* หงายการ์ดเบอร์รี่ทั้ง 3 คู่บนโต๊ะ */}
               <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-3.5">
                 <p className="text-[11px] font-bold text-[#7D6C5E] mb-2.5 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#D98A4E]" />
-                  <span>หงายไพ่ทั้ง 3 คู่ตรวจสอบบนโต๊ะ</span>
+                  <span>หงายการ์ดทั้ง 3 คู่ตรวจสอบบนโต๊ะ</span>
                 </p>
 
                 <div className="grid grid-cols-3 gap-2">

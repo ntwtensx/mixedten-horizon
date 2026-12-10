@@ -54,7 +54,7 @@ export const memoryStore = {
       type: 'system',
       actorName: 'โต๊ะจับคู่ผสมสิบ',
       actorAvatar: '🎴',
-      message: 'เปิดโต๊ะกลมจับคู่ผสมสิบแล้ว เข้าระบบและกดพร้อมเพื่อเริ่มแจกไพ่ได้เลย',
+      message: 'เปิดโต๊ะกลมจับคู่ผสมสิบแล้ว เข้าระบบและกดพร้อมเพื่อเริ่มแจกการ์ดได้เลย',
       accent: '#D98A4E',
       createdAt: new Date().toISOString()
     }

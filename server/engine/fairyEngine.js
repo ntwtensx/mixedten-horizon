@@ -10,7 +10,7 @@ export const BERRY_FAIRY_CATALOG = {
     title: 'Strawberry Fairy',
     fruitName: 'สตรอว์เบอร์รี',
     blessingName: 'พรแห่งของขวัญ (Sweet Gift)',
-    blessingDesc: 'เลือกไพ่สตรอว์เบอร์รี 1 ใบเข้ามือ + รับรูนอักขระสุ่มฟรี 1 ชิ้นทันที',
+    blessingDesc: 'เลือกการ์ดสตรอว์เบอร์รี 1 ใบเข้ามือ + รับรูนอักขระสุ่มฟรี 1 ชิ้นทันที',
     emoji: '\uD83C\uDF53',
     colorA: '#F43F5E',
     colorB: '#FDA4AF'
@@ -21,7 +21,7 @@ export const BERRY_FAIRY_CATALOG = {
     title: 'Blueberry Fairy',
     fruitName: 'บลูเบอร์รี',
     blessingName: 'พรแห่งนิมิตใส (Crystal Foresight)',
-    blessingDesc: 'เลือกไพ่บลูเบอร์รี 1 ใบเข้ามือ • ใบที่ไม่ได้เลือกจะวางไว้ใบบนสุดกองจั่ว (รู้คนเดียว)',
+    blessingDesc: 'เลือกการ์ดบลูเบอร์รี 1 ใบเข้ามือ • ใบที่ไม่ได้เลือกจะวางไว้ใบบนสุดกองจั่ว (รู้คนเดียว)',
     emoji: '\uD83E\uDED0',
     colorA: '#0EA5E9',
     colorB: '#7DD3FC'
@@ -32,7 +32,7 @@ export const BERRY_FAIRY_CATALOG = {
     title: 'Raspberry Fairy',
     fruitName: 'ราสป์เบอร์รี',
     blessingName: 'พรแห่งการแลกเปลี่ยน (Twin Exchange)',
-    blessingDesc: 'เลือก 1 ใบ หรือหยิบเข้ามือทั้ง 2 ใบแล้วส่งไพ่ในมือ 1 ใบสับคืนกองจั่วแทน',
+    blessingDesc: 'เลือก 1 ใบ หรือหยิบเข้ามือทั้ง 2 ใบแล้วส่งการ์ดในมือ 1 ใบสับคืนกองจั่วแทน',
     emoji: '\uD83C\uDF47',
     colorA: '#EC4899',
     colorB: '#F9A8D4'
@@ -43,7 +43,7 @@ export const BERRY_FAIRY_CATALOG = {
     title: 'Blackberry Fairy',
     fruitName: 'แบล็กเบอร์รี',
     blessingName: 'พรแห่งม่านเงา (Phantom Veil)',
-    blessingDesc: 'เลือกไพ่แบล็กเบอร์รี 1 ใบเข้ามือ พร้อมเกราะม่านเงา 1 รอบเทิร์นกันถูกดูด/ส่อง',
+    blessingDesc: 'เลือกการ์ดแบล็กเบอร์รี 1 ใบเข้ามือ พร้อมเกราะม่านเงา 1 รอบเทิร์นกันถูกดูด/ส่อง',
     emoji: '\uD83D\uDDA4',
     colorA: '#8B5CF6',
     colorB: '#DDD6FE'
@@ -343,7 +343,7 @@ export async function startBerryFairyPick(casterSeat, fairyCard, { drawsFromEnd 
       .catch((err) => console.warn('[FairyTimer] auto_pick_timeout:', err.message));
   }, FAIRY_PICK_TIMEOUT_MS);
 
-  const openMsg = `${meta.name} โบยบินออกมา! ${casterSeat.name} กำลังเลือกพรไพ่${meta.fruitName}จาก 2 ใบ...`;
+  const openMsg = `${meta.name} โบยบินออกมา! ${casterSeat.name} กำลังเลือกพรการ์ด${meta.fruitName}จาก 2 ใบ...`;
   const log = await pushActivityLog({
     type: 'system',
     actorName: meta.name,

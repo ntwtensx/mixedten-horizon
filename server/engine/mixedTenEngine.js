@@ -60,7 +60,7 @@ function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
 
     duelAsyncNotifier?.({
       toast: activeSeat
-        ? { text: `พายุสงบแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
+        ? { text: `พายุสงบแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
         : null,
       syncHands: true,
       syncRunes: true,
@@ -80,7 +80,7 @@ function scheduleBerryWitchUnlock(witchEventId, durationMs = 3800) {
     const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
     duelAsyncNotifier?.({
       toast: activeSeat
-        ? { text: `มือถูกเสกครบแล้ว • ${activeSeat.name} จั่วไพ่ต่อได้เลย!`, accent: '#8A6BC1' }
+        ? { text: `มือถูกเสกครบแล้ว • ${activeSeat.name} จั่วการ์ดต่อได้เลย!`, accent: '#8A6BC1' }
         : null,
       syncHands: true,
       syncRunes: false
@@ -168,7 +168,7 @@ export function isGoldenWildCard(card) {
 export function formatCardLabel(card) {
   if (!card) return '';
   if (card.type === 'black_cat') return '🐈‍⬛ แมวดำตามติด';
-  if (card.type === 'rainbow_burn') return 'ไพ่เวทเพลิงสีรุ้งเผาการ์ด';
+  if (card.type === 'rainbow_burn') return 'การ์ดเวทเพลิงสีรุ้งเผาการ์ด';
   if (isGoldenWildCard(card)) return '✨ เบอร์รี่ทองคำ (Wild)';
   return `${card.rank} ${BERRY_LABEL[card.suit] || ''}`.trim();
 }
@@ -487,9 +487,9 @@ function assertMyTurn(playerId, expectedPhase) {
 
   if (expectedPhase && room.turnPhase !== expectedPhase) {
     if (expectedPhase === 'draw') {
-      throw new Error('คุณหยิบไพ่ครบ 6 ใบแล้ว กรุณาทิ้งไพ่ 1 ใบหรือประกาศน็อก');
+      throw new Error('คุณหยิบการ์ดครบ 6 ใบแล้ว กรุณาทิ้งการ์ด 1 ใบหรือประกาศน็อก');
     }
-    throw new Error('กรุณาจั่วจากกองกลางหรือเก็บไพ่ทิ้งล่าสุดก่อนทิ้งไพ่');
+    throw new Error('กรุณาจั่วจากกองกลางหรือเก็บการ์ดทิ้งล่าสุดก่อนทิ้งการ์ด');
   }
 
   return seat;
@@ -514,9 +514,9 @@ function ensureDeckHasCards() {
 }
 
 /**
- * Revamp พายุหมุนเบอร์รี่ (เมื่อทิ้งไพ่ผลไม้ชนิดเดียวกันติดกันครบ 3 ครั้ง):
- * - รวบรวมไพ่เบอร์รี่ชนิดนั้น "ทุกใบจากมือทุกคนบนโต๊ะ" มารวมกองแล้ว "ยำสุ่ม"
- * - แจกกลับคืนเข้ามือผู้เล่นแต่ละคนตามจำนวนไพ่เบอร์รี่เดิมที่ถืออยู่เป๊ะ
+ * Revamp พายุหมุนเบอร์รี่ (เมื่อทิ้งการ์ดผลไม้ชนิดเดียวกันติดกันครบ 3 ครั้ง):
+ * - รวบรวมการ์ดเบอร์รี่ชนิดนั้น "ทุกใบจากมือทุกคนบนโต๊ะ" มารวมกองแล้ว "ยำสุ่ม"
+ * - แจกกลับคืนเข้ามือผู้เล่นแต่ละคนตามจำนวนการ์ดเบอร์รี่เดิมที่ถืออยู่เป๊ะ
  *   (เช่น คนที่ 1 มี 2 ใบ, คนที่ 2 มี 1 ใบ, คนที่ 3 มี 3 ใบ -> ยำรวม 6 ใบแล้วคืน 2 / 1 / 3 ใบ)
  */
 async function executeBerryStormScramble(triggerSeat, targetSuit) {
@@ -529,7 +529,7 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
   const discardSlots = [];
   const stormPool = [];
 
-  // 1) เก็บไพ่เบอร์รี่ชนิดนั้นทุกใบจากมือของผู้เล่นทุกคน
+  // 1) เก็บการ์ดเบอร์รี่ชนิดนั้นทุกใบจากมือของผู้เล่นทุกคน
   for (const s of activeSeats) {
     const hand = room.hands[s.playerId] || [];
     const matchedIndices = [];
@@ -556,7 +556,7 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
     }
   }
 
-  // 2) เก็บไพ่เบอร์รี่ชนิดนั้นทั้งหมดในกองทิ้งมาร่วมยำสุ่มด้วย
+  // 2) เก็บการ์ดเบอร์รี่ชนิดนั้นทั้งหมดในกองทิ้งมาร่วมยำสุ่มด้วย
   room.discardPile.forEach((card, pileIdx) => {
     if (card.suit === targetSuit) {
       discardSlots.push({
@@ -622,13 +622,13 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
   if (discardScrambledCount > 0) {
     summaryParts.push(`กองทิ้ง (${discardScrambledCount} ใบ)`);
   }
-  const summaryText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'ไม่มีไพ่ชนิดนี้';
+  const summaryText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'ไม่มีการ์ดชนิดนี้';
 
   await pushActivityLog({
     type: 'system',
     actorName: triggerSeat.name,
     actorAvatar: '🌪️',
-    message: `🌪️ พายุทอนาโด${fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${fruitName}ทั้งมือและกองทิ้งรวม ${stormPool.length} ใบคืนตามจำนวนเดิม (${summaryText})`,
+    message: `🌪️ พายุทอนาโด${fruitName}ครบ 3 ครั้ง! ยำสุ่มการ์ด${fruitName}ทั้งมือและกองทิ้งรวม ${stormPool.length} ใบคืนตามจำนวนเดิม (${summaryText})`,
     accent: BERRY_COLORS[targetSuit]?.colorA || '#D94B5A'
   });
 
@@ -739,7 +739,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
     type: 'system',
     actorName: drawerSeat.name,
     actorAvatar: '🌈',
-    message: `🔥🌈 ${drawerSeat.name} จั่วเจอไพ่เวทเพลิงสีรุ้ง! เผาไพ่ทุกคน 1 ใบสับคืนกองและรับใบใหม่ทันที — ${drawerSeat.name} จั่วใหม่อีกรอบ!`,
+    message: `🔥🌈 ${drawerSeat.name} จั่วเจอการ์ดเวทเพลิงสีรุ้ง! เผาการ์ดทุกคน 1 ใบสับคืนกองและรับใบใหม่ทันที — ${drawerSeat.name} จั่วใหม่อีกรอบ!`,
     accent: '#8A6BC1'
   });
 
@@ -759,7 +759,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
     },
     privateBurnPayloads,
     log,
-    toastText: `🔥🌈 ไพ่เวทเพลิงสีรุ้งทำงาน! เผาและเปลี่ยนไพ่ทุกคน 1 ใบ • ${drawerSeat.name} จั่วใหม่อีกรอบ!`
+    toastText: `🔥🌈 การ์ดเวทเพลิงสีรุ้งทำงาน! เผาและเปลี่ยนการ์ดทุกคน 1 ใบ • ${drawerSeat.name} จั่วใหม่อีกรอบ!`
   };
 }
 
@@ -769,12 +769,12 @@ export async function performDrawFromDeck(playerId) {
   const hand = room.hands[playerId] || [];
 
   if (hand.length !== 5) {
-    throw new Error('จำนวนไพ่ในมือไม่ถูกต้องสำหรับการจั่ว');
+    throw new Error('จำนวนการ์ดในมือไม่ถูกต้องสำหรับการจั่ว');
   }
 
   const reshuffled = ensureDeckHasCards();
   if (room.deck.length === 0) {
-    throw new Error('ไม่มีไพ่เหลือในกองจั่วแล้ว กรุณาเก็บไพ่ทิ้งล่าสุด');
+    throw new Error('ไม่มีการ์ดเหลือในกองจั่วแล้ว กรุณาเก็บการ์ดทิ้งล่าสุด');
   }
 
   const drawnCard = room.deck.pop();
@@ -910,10 +910,10 @@ export async function performDrawFromDeck(playerId) {
     actorName: seat.name,
     actorAvatar: isWild ? '✨' : seat.avatar,
     message: isWild
-      ? `✨ ${seat.name} จั่วได้ไพ่เบอร์รี่ทองคำ (Wild) จากกองกลาง! ไพ่สีทองเรืองแสงรอบตัวแล้ว`
+      ? `✨ ${seat.name} จั่วได้การ์ดเบอร์รี่ทองคำ (Wild) จากกองกลาง! การ์ดสีทองเรืองแสงรอบตัวแล้ว`
       : reshuffled
-        ? `${seat.name} สับกองไพ่เก่าแล้วจั่วไพ่ 1 ใบจากกองกลาง`
-        : `${seat.name} จั่วไพ่ 1 ใบจากกองกลาง`,
+        ? `${seat.name} สับกองการ์ดเก่าแล้วจั่วการ์ด 1 ใบจากกองกลาง`
+        : `${seat.name} จั่วการ์ด 1 ใบจากกองกลาง`,
     accent: isWild ? '#D49A2A' : '#D98A4E'
   });
 
@@ -928,10 +928,10 @@ export async function performDrawFromDeck(playerId) {
     reshuffled,
     log,
     toastText: isWild
-      ? `✨ ${seat.name} จั่วได้ไพ่เบอร์รี่ทองคำ (Wild)!`
+      ? `✨ ${seat.name} จั่วได้การ์ดเบอร์รี่ทองคำ (Wild)!`
       : reshuffled
-        ? `กองจั่วหมด! สับกองไพ่ทิ้งกลับมาแล้ว • ${seat.name} จั่วไพ่ 1 ใบ`
-        : `${seat.name} จั่วไพ่จากกองกลาง`
+        ? `กองจั่วหมด! สับกองทิ้งการ์ดกลับมาแล้ว • ${seat.name} จั่วการ์ด 1 ใบ`
+        : `${seat.name} จั่วการ์ดจากกองกลาง`
   };
 }
 
@@ -942,10 +942,10 @@ export async function performTakeLatestDiscard(playerId) {
   const hand = room.hands[playerId] || [];
 
   if (hand.length !== 5) {
-    throw new Error('จำนวนไพ่ในมือไม่ถูกต้องสำหรับการเก็บไพ่');
+    throw new Error('จำนวนการ์ดในมือไม่ถูกต้องสำหรับการเก็บการ์ด');
   }
   if (room.discardPile.length === 0) {
-    throw new Error('ยังไม่มีไพ่ทิ้งให้เก็บ กรุณาจั่วจากกองกลาง');
+    throw new Error('ยังไม่มีการ์ดทิ้งให้เก็บ กรุณาจั่วจากกองกลาง');
   }
 
   const rawTaken = room.discardPile.pop();
@@ -989,7 +989,7 @@ export async function performTakeLatestDiscard(playerId) {
     type: 'take',
     actorName: seat.name,
     actorAvatar: seat.avatar,
-    message: `${seat.name} เก็บไพ่ทิ้งล่าสุด [${label}] ขึ้นมือ`,
+    message: `${seat.name} เก็บการ์ดทิ้งล่าสุด [${label}] ขึ้นมือ`,
     accent: '#2A9D8F'
   });
 
@@ -998,7 +998,7 @@ export async function performTakeLatestDiscard(playerId) {
     seat,
     takenCard,
     log,
-    toastText: `${seat.name} เก็บไพ่ [${label}] จากกองทิ้ง!`
+    toastText: `${seat.name} เก็บการ์ด [${label}] จากกองทิ้ง!`
   };
 }
 
@@ -1121,7 +1121,7 @@ async function resolveBothDuelChoices() {
         type: 'system',
         actorName: curr.challengerName,
         actorAvatar: '💥',
-        message: `💥 ${curr.challengerName} ชนะดวลพลังเวท (${curr.scores.challenger}-${curr.scores.defender})! กำลังเลือกไพ่ในมือสลับกับ ${curr.defenderName}`,
+        message: `💥 ${curr.challengerName} ชนะดวลพลังเวท (${curr.scores.challenger}-${curr.scores.defender})! กำลังเลือกการ์ดในมือสลับกับ ${curr.defenderName}`,
         accent: '#D49A2A'
       });
 
@@ -1156,7 +1156,7 @@ async function resolveBothDuelChoices() {
         type: 'system',
         actorName: curr.defenderName,
         actorAvatar: '🛡️',
-        message: `🛡️ ${curr.defenderName} กันพลังเวทสำเร็จ (${curr.scores.defender}-${curr.scores.challenger})! ${curr.challengerName} ดวลแพ้ จึงไม่มีการสลับไพ่`,
+        message: `🛡️ ${curr.defenderName} กันพลังเวทสำเร็จ (${curr.scores.defender}-${curr.scores.challenger})! ${curr.challengerName} ดวลแพ้ จึงไม่มีการสลับการ์ด`,
         accent: '#5A9A6E'
       });
 
@@ -1229,10 +1229,10 @@ async function executeWinnerCardSwap(playerId, cardId) {
   const room = memoryStore.room;
   const duel = room.duel;
   if (!duel || duel.phase !== 'picking_swap') {
-    throw new Error('ไม่ได้อยู่ในช่วงเลือกไพ่สลับจากการดวล');
+    throw new Error('ไม่ได้อยู่ในช่วงเลือกการ์ดสลับจากการดวล');
   }
   if (playerId !== duel.winnerId) {
-    throw new Error('เฉพาะผู้ชนะการดวลเท่านั้นที่มีสิทธิ์เลือกไพ่สลับ');
+    throw new Error('เฉพาะผู้ชนะการดวลเท่านั้นที่มีสิทธิ์เลือกการ์ดสลับ');
   }
 
   const winnerHand = room.hands[duel.winnerId] || [];
@@ -1240,10 +1240,10 @@ async function executeWinnerCardSwap(playerId, cardId) {
 
   const chosenIdx = winnerHand.findIndex((c) => c.id === cardId);
   if (chosenIdx < 0) {
-    throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
+    throw new Error('ไม่พบการ์ดใบนี้ในมือของคุณ');
   }
   if (loserHand.length === 0) {
-    throw new Error('คู่อริไม่มีไพ่ในมือให้สลับ');
+    throw new Error('คู่อริไม่มีการ์ดในมือให้สลับ');
   }
 
   clearDuelTimers();
@@ -1271,8 +1271,8 @@ async function executeWinnerCardSwap(playerId, cardId) {
     actorName: duel.winnerName,
     actorAvatar: stoleGolden ? '✨' : '🔄',
     message: stoleGolden
-      ? `✨🔄 ${duel.winnerName} ชนะดวลและแย่งไพ่เบอร์รี่ทองคำ (Wild) จากมือ ${duel.loserName} ไปได้สำเร็จ!`
-      : `🔄 ${duel.winnerName} เลือกสลับไพ่ 1 ใบในมือกับไพ่สุ่มของ ${duel.loserName} สำเร็จ!`,
+      ? `✨🔄 ${duel.winnerName} ชนะดวลและแย่งการ์ดเบอร์รี่ทองคำ (Wild) จากมือ ${duel.loserName} ไปได้สำเร็จ!`
+      : `🔄 ${duel.winnerName} เลือกสลับการ์ด 1 ใบในมือกับการ์ดสุ่มของ ${duel.loserName} สำเร็จ!`,
     accent: '#D49A2A'
   });
 
@@ -1330,19 +1330,19 @@ export async function performDiscardCard(playerId, cardId) {
   const hand = room.hands[playerId] || [];
 
   if (hand.length !== 6) {
-    throw new Error('ต้องมีไพ่ 6 ใบในมือก่อนทิ้งไพ่');
+    throw new Error('ต้องมีการ์ด 6 ใบในมือก่อนทิ้งการ์ด');
   }
 
   const cardIdx = hand.findIndex((c) => c.id === cardId);
   if (cardIdx < 0) {
-    throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
+    throw new Error('ไม่พบการ์ดใบนี้ในมือของคุณ');
   }
 
   if (isGoldenWildCard(hand[cardIdx])) {
-    throw new Error('ห้ามทิ้งไพ่เบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+    throw new Error('ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
   }
 
-  // จังหวะสลัดแมวดำทิ้ง: กระโดดกลับกองจั่ว + ทิ้งรอยเท้าอาถรรพ์สลับไพ่ 1 ใบ -> เปิดหน้าต่างรูน
+  // จังหวะสลัดแมวดำทิ้ง: กระโดดกลับกองจั่ว + ทิ้งรอยเท้าอาถรรพ์สลับการ์ด 1 ใบ -> เปิดหน้าต่างรูน
   if (isBlackCatCard(hand[cardIdx])) {
     const [catCard] = hand.splice(cardIdx, 1);
     room.hands[playerId] = hand;
@@ -1380,7 +1380,7 @@ export async function performDiscardCard(playerId, cardId) {
       at: Date.now()
     };
 
-    // เปิดหน้าต่างรูนหลังแมวดำกระโดดกลับกองจั่วและสลับไพ่รอยเท้าอาถรรพ์เสร็จเรียบร้อยแล้ว
+    // เปิดหน้าต่างรูนหลังแมวดำกระโดดกลับกองจั่วและสลับการ์ดรอยเท้าอาถรรพ์เสร็จเรียบร้อยแล้ว
     const runeTrigger = await processRunesAfterCleanDiscard();
 
     return {
@@ -1413,7 +1413,7 @@ export async function performDiscardCard(playerId, cardId) {
     discardedBySeatIndex: seat.seatIndex
   });
 
-  // นับคอมโบพายุเบอร์รี่ (ทิ้งผลไม้ชนิดเดียวกันติดกันครบ 3 ครั้ง -> ยำสุ่มไพ่เบอร์รี่ชนิดนั้นของทุกคนคืนตามจำนวนเดิม)
+  // นับคอมโบพายุเบอร์รี่ (ทิ้งผลไม้ชนิดเดียวกันติดกันครบ 3 ครั้ง -> ยำสุ่มการ์ดเบอร์รี่ชนิดนั้นของทุกคนคืนตามจำนวนเดิม)
   const streakTarget = GAME_CONFIG.SPECIAL_CARDS?.BERRY_STORM_STREAK ?? 3;
   if (room.berryStreak?.suit === discarded.suit) {
     room.berryStreak = {
@@ -1573,7 +1573,7 @@ export async function performDiscardCard(playerId, cardId) {
     type: 'discard',
     actorName: seat.name,
     actorAvatar: seat.avatar,
-    message: `${seat.name} ทิ้งไพ่ [${label}] ➔ ถึงตา ${nextSeat?.name || 'คนถัดไป'}`,
+    message: `${seat.name} ทิ้งการ์ด [${label}] ➔ ถึงตา ${nextSeat?.name || 'คนถัดไป'}`,
     accent: '#3B9AB2'
   });
 
@@ -1596,7 +1596,7 @@ export async function performDiscardCard(playerId, cardId) {
     runeTrigger,
     log,
     toastText: berryStormEvent
-      ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มไพ่${berryStormEvent.fruitName}ทั้งมือและกองทิ้งรวม ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
+      ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มการ์ด${berryStormEvent.fruitName}ทั้งมือและกองทิ้งรวม ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
       : `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
   };
 }
@@ -1642,7 +1642,7 @@ export async function performDeclareKnock(playerId) {
 
   const winningPairs = findWinningPairs(hand);
   if (!winningPairs) {
-    throw new Error('ไพ่ในมือยังไม่ครบ 3 คู่ที่ถูกต้องตามกติกาผสมสิบ');
+    throw new Error('การ์ดในมือยังไม่ครบ 3 คู่ที่ถูกต้องตามกติกาผสมสิบ');
   }
 
   const isInstantKnock = room.lastDrawSource === 'initial';
@@ -1655,7 +1655,7 @@ export async function performDeclareKnock(playerId) {
     knockBadge = 'น็อกทันทีตั้งแต่แจก 6 ใบ!';
   } else if (isDiscardKnock) {
     rewardCoins += GAME_CONFIG.SCORING.TAKE_DISCARD_KNOCK_BONUS;
-    knockBadge = 'เก็บไพ่ทิ้งแล้วน็อก!';
+    knockBadge = 'เก็บการ์ดทิ้งแล้วน็อก!';
   }
 
   const consolationCoins = GAME_CONFIG.SCORING.LOSER_CONSOLATION_COINS;
@@ -1691,12 +1691,12 @@ export async function performDeclareKnock(playerId) {
   });
 
   const step1Text = isInstantKnock
-    ? `${seat.name} เปิดไพ่เริ่มต้นทั้ง 6 ใบในมือแรกแล้วจับคู่ลงตัวครบทุกใบโดยไม่ต้องรอจั่ว!`
+    ? `${seat.name} เปิดการ์ดเริ่มต้นทั้ง 6 ใบในมือแรกแล้วจับคู่ลงตัวครบทุกใบโดยไม่ต้องรอจั่ว!`
     : isDiscardKnock
-      ? `${seat.name} ตาไวคว้าไพ่ทิ้งล่าสุด [${formatCardLabel(room.lastDrawCard)}] ขึ้นมือเป็นจิ๊กซอว์ชิ้นสุดท้าย`
-      : `${seat.name} ลุ้นจั่วไพ่ใบเด็ดจากกองกลางได้ [${formatCardLabel(room.lastDrawCard)}] เข้าชุดพอดีเป๊ะ`;
+      ? `${seat.name} ตาไวคว้าการ์ดทิ้งล่าสุด [${formatCardLabel(room.lastDrawCard)}] ขึ้นมือเป็นจิ๊กซอว์ชิ้นสุดท้าย`
+      : `${seat.name} ลุ้นจั่วการ์ดใบเด็ดจากกองกลางได้ [${formatCardLabel(room.lastDrawCard)}] เข้าชุดพอดีเป๊ะ`;
 
-  const step2Text = `หงายไพ่ครบ 3 คู่บนโต๊ะกลม: ${pairDescriptions.join(' • ')}`;
+  const step2Text = `หงายการ์ดครบ 3 คู่บนโต๊ะกลม: ${pairDescriptions.join(' • ')}`;
 
   const step3Text = `${seat.name} ชนะรอบที่ ${room.roundNumber} รับรางวัล +${rewardCoins} เหรียญ (เพื่อนร่วมโต๊ะรับกำลังใจคนละ +${consolationCoins} เหรียญ)`;
 

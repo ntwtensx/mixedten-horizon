@@ -445,7 +445,7 @@ function sampleWitchPosition(elapsed, deckPos, isMobile) {
 }
 
 /**
- * หาจุดศูนย์กลางของไพ่เป้าหมายเรียงจากซ้ายไปขวาจริงบนหน้าจอ
+ * หาจุดศูนย์กลางของการ์ดเป้าหมายเรียงจากซ้ายไปขวาจริงบนหน้าจอ
  */
 function resolveTargetCardSlots(fx, now, resolveAnchor) {
   const { casterIsMe, casterSelector, transformedCardIds, transformedCount, isMobile } = fx;
@@ -552,14 +552,14 @@ export function renderBerryWitchEffect(
   }
 
   // =========================================================================
-  // 2) คำนวณตำแหน่งแม่มด (360 - 3850ms) + เส้นแสงร่ายเวทลงไพ่เป้าหมาย
+  // 2) คำนวณตำแหน่งแม่มด (360 - 3850ms) + เส้นแสงร่ายเวทลงการ์ดเป้าหมาย
   // =========================================================================
   let witchPos = null;
   if (safeElapsed >= 360) {
     witchPos = sampleWitchPosition(safeElapsed, deckPos, isMobile);
   }
 
-  // 2A) เฟส 1 (300 - 1050ms): ออร่าเรืองแสงเตือนที่ไพ่เป้าหมายแต่ละใบ
+  // 2A) เฟส 1 (300 - 1050ms): ออร่าเรืองแสงเตือนที่การ์ดเป้าหมายแต่ละใบ
   if (safeElapsed >= 300 && safeElapsed <= 1100) {
     const p = clamp01((safeElapsed - 300) / 500);
     const pulse = 0.65 + 0.35 * Math.sin(tSec * 14);
@@ -579,7 +579,7 @@ export function renderBerryWitchEffect(
     frontCtx.restore();
   }
 
-  // 2B) เฟส 2 (1000 - 2240ms): แม่มดเสกเวท + ลำแสงร่ายมนตร์ + ไพ่หมุนพลิกสุ่ม
+  // 2B) เฟส 2 (1000 - 2240ms): แม่มดเสกเวท + ลำแสงร่ายมนตร์ + การ์ดหมุนพลิกสุ่ม
   if (safeElapsed >= 1000 && safeElapsed <= 2280 && witchPos) {
     const spinCard = getSpinMiniCardSprite(suit);
     const fadeIn = clamp01((safeElapsed - 1000) / 180);
@@ -599,7 +599,7 @@ export function renderBerryWitchEffect(
     frontCtx.stroke();
     frontCtx.setLineDash([]);
 
-    // เส้นลำแสงเวทจากปลายคทาแม่มดพุ่งไปยังไพ่แต่ละใบ
+    // เส้นลำแสงเวทจากปลายคทาแม่มดพุ่งไปยังการ์ดแต่ละใบ
     const wandX = witchPos.x + (witchPos.facingRight ? 36 : -36);
     const wandY = witchPos.y - 12;
     for (let i = 0; i < slots.length; i += 1) {

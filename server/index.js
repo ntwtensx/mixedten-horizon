@@ -463,7 +463,7 @@ io.on('connection', async (socket) => {
       const isStormDuel = Boolean(result.triggeredDuel && result.berryStormEvent);
       const primaryToast = isStormDuel
         ? {
-            text: `⛈️⚡ ดวลพลังเวทกลางพายุทอนาโด${result.berryStormEvent.fruitName}! ไพ่ในมือจะถูกยำสุ่มระหว่างดวล!`,
+            text: `⛈️⚡ ดวลพลังเวทกลางพายุทอนาโด${result.berryStormEvent.fruitName}! การ์ดในมือจะถูกยำสุ่มระหว่างดวล!`,
             accent: '#8A6BC1'
           }
         : result.berryStormEvent

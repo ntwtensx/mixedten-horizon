@@ -87,8 +87,8 @@ export function distributeSpecialCardsEvenly(
 }
 
 /**
- * คืนไพ่กลับเข้ากองจั่วและสับใหม่โดยยังคงช่วง Stratified Bucket ของการ์ดพิเศษที่เหลือไว้
- * - ล้างธง veilProtected ออกจากไพ่ที่ถูกส่งคืนเข้ากอง
+ * คืนการ์ดกลับเข้ากองจั่วและสับใหม่โดยยังคงช่วง Stratified Bucket ของการ์ดพิเศษที่เหลือไว้
+ * - ล้างธง veilProtected ออกจากการ์ดที่ถูกส่งคืนเข้ากอง
  * - รองรับ keepBlackCatAwayFromTop เพื่อกันแมวดำโผล่หัวกองทันที (deck.pop() จั่วจากท้ายอาร์เรย์)
  */
 export function reinsertCardsPreservingSpecialSpacing(

@@ -7,11 +7,11 @@ import { playRuneArm, playCeramicTap } from '../utils/soundEngine';
 const RUNE_UI_META = {
   carousel: {
     shortName: 'วงเวียน',
-    name: 'วงเวียนสลับไพ่',
+    name: 'วงเวียนสลับการ์ด',
     tier: '3',
     grad: 'linear-gradient(135deg, #D49A2A, #2A9D8F)',
     border: '#F6E0A8',
-    tip: 'ทุกคนส่งไพ่ 1 ใบวนตามทิศสุ่ม (พักจั่ว)'
+    tip: 'ทุกคนส่งการ์ด 1 ใบวนตามทิศสุ่ม (พักจั่ว)'
   },
   astral_peek: {
     shortName: 'เนตรส่อง',
@@ -19,15 +19,15 @@ const RUNE_UI_META = {
     tier: '4',
     grad: 'linear-gradient(135deg, #4C2A96, #0284C7)',
     border: '#BAE6FD',
-    tip: 'แตะไอคอนบนหัวเพื่อนเพื่อส่องไพ่ 2 ใบ 5 วิ (ไม่พักจั่ว)'
+    tip: 'แตะไอคอนบนหัวเพื่อนเพื่อส่องการ์ด 2 ใบ 5 วิ (ไม่พักจั่ว)'
   },
   black_hole: {
     shortName: 'หลุมดำ',
-    name: 'หลุมดำดูดไพ่',
+    name: 'หลุมดำดูดการ์ด',
     tier: '3',
     grad: 'linear-gradient(135deg, #2E1065, #A21CAF)',
     border: '#F0ABFC',
-    tip: 'โยนไพ่ 1 ใบยำรวมกองจั่วแล้วคายใบใหม่ (พักจั่ว)'
+    tip: 'โยนการ์ด 1 ใบยำรวมกองจั่วแล้วคายใบใหม่ (พักจั่ว)'
   }
 };
 
@@ -206,7 +206,7 @@ export default function RuneSlotBar({
             return (
               <div
                 key={`empty-slot-${slotIdx}`}
-                title={`ช่องเก็บรูนที่ ${slotIdx + 1} (ว่าง — สุ่มแนบมากับการจั่วไพ่)`}
+                title={`ช่องเก็บรูนที่ ${slotIdx + 1} (ว่าง — สุ่มแนบมากับการจั่วการ์ด)`}
                 className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border-2 border-dashed border-white/65 bg-white/25 flex flex-col items-center justify-center text-[#8B7B6E]"
               >
                 <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60" />

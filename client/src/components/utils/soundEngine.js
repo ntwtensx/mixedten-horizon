@@ -801,8 +801,8 @@ export function playRainbowBurn() {
 
 /**
  * 16) Revamp พายุหมุนเบอร์รี่ (ซิงค์ 2.75 วิ):
- * - 0.00s - 1.50s: ลมพายุหมุนรอบโต๊ะสเตอริโอซ้าย-ขวา พร้อมผลเบอร์รี่และไพ่ลอยว่อน
- * - 1.50s - 2.00s: ไพ่ลอยขึ้นรวมกันเหนือโต๊ะ -> ระเบิดสลายเป็นอนูเวท (1.92s)
+ * - 0.00s - 1.50s: ลมพายุหมุนรอบโต๊ะสเตอริโอซ้าย-ขวา พร้อมผลเบอร์รี่และการ์ดลอยว่อน
+ * - 1.50s - 2.00s: การ์ดลอยขึ้นรวมกันเหนือโต๊ะ -> ระเบิดสลายเป็นอนูเวท (1.92s)
  * - 2.00s - 2.65s: อนูเวทพุ่งกลับเข้ามือทุกคนตามจำนวนเดิมและประกอบเป็นการ์ด
  */
 export function playBerryStorm() {
@@ -847,7 +847,7 @@ export function playBerryStorm() {
   playNoise({ delay: 1.15, duration: 0.95, gain: 0.18, attack: 0.02, filterType: 'lowpass', startFreq: 900, endFreq: 180, q: 0.8 });
   playTone({ delay: 2.85, duration: 0.85, freq: 92, endFreq: 34, type: 'triangle', gain: 0.2, attack: 0.03 });
 
-  // เสียงผลเบอร์รี่และไพ่หมุนกังวานรอบโต๊ะ
+  // เสียงผลเบอร์รี่และการ์ดหมุนกังวานรอบโต๊ะ
   [587.33, 739.99, 880, 1046.5, 1174.66, 987.77, 1318.51, 1174.66, 1567.98].forEach((f, idx) => {
     playMysticBell(jitter(f, 0.02), {
       delay: 0.25 + idx * 0.38,
@@ -919,7 +919,7 @@ export function playBerryStorm() {
 // 17) เสียงระบบรูนอักขระ (Arcane Rune Audio)
 // =============================================================================
 
-/** ได้รับรูนลับแนบมากับไพ่ตอนจั่ว (ได้ยินเฉพาะเจ้าตัวแบบนุ่มลึกและลึกลับ) */
+/** ได้รับรูนลับแนบมากับการ์ดตอนจั่ว (ได้ยินเฉพาะเจ้าตัวแบบนุ่มลึกและลึกลับ) */
 export function playRuneSecretChime() {
   playTone({ freq: 293.66, endFreq: 440, type: 'sine', duration: 0.52, gain: 0.11, attack: 0.04 });
   playMysticBell(880, { delay: 0.06, duration: 0.58, gain: 0.13, pan: -0.28 });
@@ -934,7 +934,7 @@ export function playRuneArm() {
   playMysticBell(1567.98, { delay: 0.09, duration: 0.38, gain: 0.09 });
 }
 
-/** วงเวียนสลับไพ่ (Arcane Carousel): เสียงวงแหวนทอง-มรกตหมุนส่งไพ่ข้ามโต๊ะ */
+/** วงเวียนสลับการ์ด (Arcane Carousel): เสียงวงแหวนทอง-มรกตหมุนส่งการ์ดข้ามโต๊ะ */
 export function playRuneCarousel() {
   playTone({ freq: 196, endFreq: 392, type: 'sine', duration: 1.85, gain: 0.15, attack: 0.12 });
   [0.05, 0.45, 0.9, 1.35].forEach((d, idx) => {
@@ -963,7 +963,7 @@ export function playRuneCarousel() {
   playMysticBell(1567.98, { delay: 1.78, duration: 0.78, gain: 0.14, pan: 0.25 });
 }
 
-/** หลุมดำดูดไพ่ (Arcane Black Hole): แรงดูดความถี่ต่ำ -> เงียบวูบ -> ระเบิดคายไพ่ใหม่คืนมือ */
+/** หลุมดำดูดการ์ด (Arcane Black Hole): แรงดูดความถี่ต่ำ -> เงียบวูบ -> ระเบิดคายการ์ดใหม่คืนมือ */
 export function playRuneBlackHole() {
   // 0.00 - 4.15s: แรงดูดสุญญากาศยักษ์ความถี่ต่ำ + พายุพลาสมาหมุนรอบโต๊ะ
   playTone({ freq: 132, endFreq: 28, type: 'sine', duration: 4.15, gain: 0.38, attack: 0.18 });
@@ -1017,7 +1017,7 @@ export function playRuneBlackHole() {
     });
   });
 
-  // 4.15s: ระเบิดซูเปอร์โนวาคายไพ่ใหม่คืนมือ
+  // 4.15s: ระเบิดซูเปอร์โนวาคายการ์ดใหม่คืนมือ
   playTone({ delay: 4.14, freq: 195, endFreq: 36, type: 'sine', duration: 0.72, gain: 0.42, attack: 0.006 });
   playArcaneWhoosh({
     delay: 4.14,
@@ -1053,7 +1053,7 @@ export function playAstralPeekOpen() {
   playMysticBell(932.33, { delay: 0.28, duration: 0.9, gain: 0.11, pan: 0.55 });
 }
 
-/** เนตรคริสตัลส่องเห็นไพ่สุ่ม 2 ใบของเพื่อน */
+/** เนตรคริสตัลส่องเห็นการ์ดสุ่ม 2 ใบของเพื่อน */
 export function playAstralPeekReveal() {
   playMysticBell(783.99, { delay: 0, duration: 0.62, gain: 0.14, pan: -0.35 });
   playMysticBell(1174.66, { delay: 0.08, duration: 0.72, gain: 0.15, pan: 0.35 });
@@ -1076,7 +1076,7 @@ export function playBerryWitchAppear() {
     pan: -0.45
   });
 
-  // 0.28 - 1.35s: ทำนองกระดิ่งแม่มดซุกซนขณะบินโฉบเสกไพ่
+  // 0.28 - 1.35s: ทำนองกระดิ่งแม่มดซุกซนขณะบินโฉบเสกการ์ด
   const notes = [659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98, 1975.53];
   notes.forEach((f, idx) => {
     playMysticBell(jitter(f, 0.015), {
@@ -1087,7 +1087,7 @@ export function playBerryWitchAppear() {
     });
   });
 
-  // 1.10s: เสียงโฉบไม้กวาดรอบสองตอนส่งไพ่เข้ามือ
+  // 1.10s: เสียงโฉบไม้กวาดรอบสองตอนส่งการ์ดเข้ามือ
   playArcaneWhoosh({
     delay: 1.08,
     duration: 0.56,
@@ -1155,7 +1155,7 @@ export function playBerryFairyPick() {
 }
 
 export function playWitchCardPop(index = 0) {
-  // เสียงปุ้ม! เปลี่ยนหน้าไพ่สำเร็จทีละใบจากซ้ายไปขวา (ไล่โน้ตสดใสขึ้นทีละขั้น)
+  // เสียงปุ้ม! เปลี่ยนหน้าการ์ดสำเร็จทีละใบจากซ้ายไปขวา (ไล่โน้ตสดใสขึ้นทีละขั้น)
   const scale = [587.33, 659.25, 783.99, 987.77, 1174.66, 1318.51];
   const baseFreq = scale[index % scale.length];
   const pan = Math.max(-0.65, Math.min(0.65, -0.45 + index * 0.22));
@@ -1258,7 +1258,7 @@ export function playBlackCatWarpBurst() {
 }
 
 export function playBlackCatEscape() {
-  // เสียงแมวดำกระโดดเข้าหลุมมิติกลับกองจั่ว + รอยเท้าอาถรรพ์ประทับสลับไพ่
+  // เสียงแมวดำกระโดดเข้าหลุมมิติกลับกองจั่ว + รอยเท้าอาถรรพ์ประทับสลับการ์ด
   playArcaneWhoosh({
     delay: 0.01,
     duration: 0.48,

@@ -7,7 +7,7 @@ export default function BlackCatBanner({ catInfo }) {
   const isDiscarded = catInfo?.phase === 'discarded';
   const actorName = catInfo?.actorName || 'ผู้เล่น';
   const swapLabel =
-    catInfo?.swapSource === 'deck' ? 'สลับไพ่กับกองจั่ว 1 ใบ' : 'สลับไพ่กับกองทิ้ง 1 ใบ';
+    catInfo?.swapSource === 'deck' ? 'สลับการ์ดกับกองจั่ว 1 ใบ' : 'สลับการ์ดกับกองทิ้ง 1 ใบ';
 
   return (
     <div className="fixed inset-x-0 top-[118px] sm:top-[64px] z-[46] px-3 flex justify-center pointer-events-none">

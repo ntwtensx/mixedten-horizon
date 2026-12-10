@@ -171,7 +171,7 @@ export async function startRoundNow({ triggeredByName = 'โต๊ะจับ�
     type: 'system',
     actorName: triggeredByName,
     actorAvatar: '🎴',
-    message: `เริ่มรอบที่ ${memoryStore.room.roundNumber}! แจกไพ่แล้ว — ${firstSeat.name} เริ่มก่อน (6 ใบ) • กองจั่วเหลือ ${deckCount} ใบ`,
+    message: `เริ่มรอบที่ ${memoryStore.room.roundNumber}! แจกการ์ดแล้ว — ${firstSeat.name} เริ่มก่อน (6 ใบ) • กองจั่วเหลือ ${deckCount} ใบ`,
     accent: '#2A9D8F'
   });
 
@@ -262,7 +262,7 @@ export async function togglePlayerReady({ playerId, ready }) {
   const summary = getReadySummary();
   if (summary.canStart) {
     beginAutoCountdown();
-    toastMsg = `พร้อมครบ ${summary.readyCount} คนแล้ว! แจกไพ่รอบที่ ${memoryStore.room.roundNumber} ใน 3 วินาที...`;
+    toastMsg = `พร้อมครบ ${summary.readyCount} คนแล้ว! แจกการ์ดรอบที่ ${memoryStore.room.roundNumber} ใน 3 วินาที...`;
   } else {
     const canceled = cancelRoundCountdown('ยกเลิกการนับถอยหลังแล้ว');
     if (canceled) toastMsg = `${seat.name} ยกเลิกพร้อม — หยุดการนับถอยหลัง`;
@@ -314,7 +314,7 @@ export async function resetRoundToLobby({ playerId } = {}) {
     type: 'system',
     actorName: actor?.name || 'โต๊ะจับคู่ผสมสิบ',
     actorAvatar: actor?.avatar || '🔄',
-    message: `เตรียมโต๊ะเข้าสู่รอบที่ ${memoryStore.room.roundNumber} — กรุณากดพร้อมเพื่อแจกไพ่`,
+    message: `เตรียมโต๊ะเข้าสู่รอบที่ ${memoryStore.room.roundNumber} — กรุณากดพร้อมเพื่อแจกการ์ด`,
     accent: '#D98A4E'
   });
 

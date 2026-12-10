@@ -103,11 +103,11 @@ export default function MagicDuelModal({
                     {duel.phase === 'charging'
                       ? `✨ หน้า ${duel.triggerRank} ชนกัน! กำลังชาร์จพลังที่ปลายคทา...`
                       : duel.phase === 'picking_swap'
-                        ? `💥 ${duel.winnerName} ชนะดวล! เลือกไพ่สลับกับคู่อริ`
+                        ? `💥 ${duel.winnerName} ชนะดวล! เลือกการ์ดสลับกับคู่อริ`
                         : duel.phase === 'finished'
                           ? duel.challengerFailed
-                            ? `🛡️ ${duel.defender.name} กันเวทสำเร็จ! ไม่มีการสลับไพ่`
-                            : '🔄 สลับไพ่เสร็จสิ้น!'
+                            ? `🛡️ ${duel.defender.name} กันเวทสำเร็จ! ไม่มีการสลับการ์ด`
+                            : '🔄 สลับการ์ดเสร็จสิ้น!'
                           : `⚡ ดวลลำแสงหน้า ${duel.triggerRank} • ยก ${duel.round} (ชนะ 2/3)`}
                   </span>
                 </div>
@@ -119,7 +119,7 @@ export default function MagicDuelModal({
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold shrink-0">
-                    ชนะเลือกสลับไพ่
+                    ชนะเลือกสลับการ์ด
                   </span>
                 )}
               </div>
@@ -347,7 +347,7 @@ export default function MagicDuelModal({
                     {isSwapWinner ? (
                       <div className="space-y-2">
                         <p className="text-xs sm:text-sm font-extrabold text-[#3B312B]">
-                          แตะเลือกไพ่ <span className="text-[#D98A4E]">1 ใบในมือคุณ</span> ส่งไปสลับกับ {duel.loserName}
+                          แตะเลือกการ์ด <span className="text-[#D98A4E]">1 ใบในมือคุณ</span> ส่งไปสลับกับ {duel.loserName}
                         </p>
                         <div className="grid grid-cols-5 gap-1.5 sm:flex sm:items-center sm:justify-center sm:gap-2 py-0.5">
                           {myCards.map((card) => {
@@ -382,7 +382,7 @@ export default function MagicDuelModal({
                       <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] px-3 py-2.5 text-xs font-bold text-[#5B4D42] flex items-center justify-center gap-2">
                         <Sparkles className="w-4 h-4 text-[#D98A4E] animate-spin shrink-0" />
                         <span>
-                          กำลังรอ {duel.winnerName} เลือกไพ่ 1 ใบสลับกับ {duel.loserName}...
+                          กำลังรอ {duel.winnerName} เลือกการ์ด 1 ใบสลับกับ {duel.loserName}...
                         </span>
                       </div>
                     )}
@@ -403,33 +403,33 @@ export default function MagicDuelModal({
                           <span>{duel.defender.name} ป้องกันพลังเวทได้สำเร็จ!</span>
                         </div>
                         <p className="text-[11px] sm:text-xs font-semibold text-[#4B6B55]">
-                          ผู้เปิดศึกดวลแพ้ จึงไม่เกิดการสลับไพ่ — ไพ่ลงกองทิ้งตามปกติและส่งตาให้คนถัดไป
+                          ผู้เปิดศึกดวลแพ้ จึงไม่เกิดการสลับการ์ด — การ์ดลงกองทิ้งตามปกติและส่งตาให้คนถัดไป
                         </p>
                       </div>
                     ) : (
                       <>
                         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FEF5D6] text-[#A67212] text-xs sm:text-sm font-extrabold">
                           <Crown className="w-4 h-4" />
-                          <span>{duel.winnerName} สลับไพ่กับ {duel.loserName} สำเร็จ!</span>
+                          <span>{duel.winnerName} สลับการ์ดกับ {duel.loserName} สำเร็จ!</span>
                         </div>
 
                         {privateSwapInfo ? (
                           <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-2.5 flex items-center justify-center gap-4">
                             <div className="flex flex-col items-center gap-1">
-                              <span className="text-[10px] font-bold text-[#2A9D8F]">ไพ่ใหม่ที่ได้รับ</span>
+                              <span className="text-[10px] font-bold text-[#2A9D8F]">การ์ดใหม่ที่ได้รับ</span>
                               <MiniBerryCard card={privateSwapInfo.receivedCard} />
                             </div>
 
                             <ArrowLeftRight className="w-5 h-5 text-[#8A6BC1] animate-pulse" />
 
                             <div className="flex flex-col items-center gap-1">
-                              <span className="text-[10px] font-bold text-[#C95B49]">ไพ่ที่สลับออกไป</span>
+                              <span className="text-[10px] font-bold text-[#C95B49]">การ์ดที่สลับออกไป</span>
                               <MiniBerryCard card={privateSwapInfo.givenCard} />
                             </div>
                           </div>
                         ) : (
                           <p className="text-xs font-bold text-[#5B4D42]">
-                            🔄 {duel.winnerName} เลือกสลับไพ่ในมือกับ {duel.loserName} เรียบร้อยแล้ว
+                            🔄 {duel.winnerName} เลือกสลับการ์ดในมือกับ {duel.loserName} เรียบร้อยแล้ว
                           </p>
                         )}
                       </>

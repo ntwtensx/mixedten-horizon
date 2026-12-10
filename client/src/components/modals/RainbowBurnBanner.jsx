@@ -36,8 +36,8 @@ export default function RainbowBurnBanner({ burnInfo }) {
               </div>
               <p className="text-[10.5px] sm:text-xs font-semibold text-white/90 truncate">
                 {casterName
-                  ? `${casterName} ปลุกคลื่นเพลิงเวทสับเปลี่ยนไพ่บนโต๊ะ`
-                  : 'คลื่นเพลิงเวทกำลังเผาและสับเปลี่ยนไพ่บนโต๊ะ'}
+                  ? `${casterName} ปลุกคลื่นเพลิงเวทสับเปลี่ยนการ์ดบนโต๊ะ`
+                  : 'คลื่นเพลิงเวทกำลังเผาและสับเปลี่ยนการ์ดบนโต๊ะ'}
               </p>
             </div>
           </motion.div>

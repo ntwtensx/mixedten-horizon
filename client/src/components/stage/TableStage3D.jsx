@@ -249,7 +249,7 @@ function PersistentTabletopMagicRing({ tableRing }) {
         </svg>
       </div>
 
-      {/* ละอองแสง 24 จุดแตกสลายลอยขึ้นสูงเมื่อหมุนย้อนกลับตอนทิ้งไพ่ */}
+      {/* ละอองแสง 24 จุดแตกสลายลอยขึ้นสูงเมื่อหมุนย้อนกลับตอนทิ้งการ์ด */}
       {isReversing &&
         moteAngles.map((deg, i) => {
           const rad = (deg * Math.PI) / 180;
@@ -677,7 +677,7 @@ export default function TableStage3D({
             </div>
           </div>
 
-          {/* แท่นไพ่ทิ้งล่าสุด 3D Prism */}
+          {/* แท่นการ์ดทิ้งล่าสุด 3D Prism */}
           <div
             className="absolute preserve-3d"
             style={{
@@ -720,7 +720,7 @@ export default function TableStage3D({
               }
             >
               <div data-vfx-anchor="discard" className="relative w-full h-full rounded-[14px]">
-                {/* ลำแสงประกอบการ์ดตรงองศา 3D Isometric ของแท่นไพ่ทิ้ง */}
+                {/* ลำแสงประกอบการ์ดตรงองศา 3D Isometric ของแท่นการ์ดทิ้ง */}
                 {discardTop && discardSuit && snapshot?.lastAction?.type === 'discard' && (
                   <CardLightAssembly
                     key={`discard-asm-${snapshot.lastAction.id || discardCount}`}
@@ -773,7 +773,7 @@ export default function TableStage3D({
                     >
                       <div className="w-[62px] h-[88px] rounded-[10px] border-2 border-dashed border-[#DFD2BE] flex flex-col items-center justify-center text-[#8C7A6B]">
                         <Sparkles className="w-4 h-4 mb-1 text-[#2A9D8F]" />
-                        <span className="text-[10px] font-semibold">รอไพ่ทิ้ง</span>
+                        <span className="text-[10px] font-semibold">รอการ์ดทิ้ง</span>
                       </div>
                     </motion.div>
                   )}
@@ -812,7 +812,7 @@ export default function TableStage3D({
                   )
                 ) : (
                   <span>
-                    ไพ่ทิ้งล่าสุด{discardCount > 0 ? ` (${discardCount})` : ''}
+                    การ์ดทิ้งล่าสุด{discardCount > 0 ? ` (${discardCount})` : ''}
                     {snapshot?.berryStreak?.count >= 2 && snapshot?.berryStreak?.suit
                       ? ` • 🌪️ ${snapshot.berryStreak.count}/3`
                       : ''}

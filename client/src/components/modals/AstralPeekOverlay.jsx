@@ -180,7 +180,7 @@ export default function AstralPeekOverlay({
                 />
                 <div className="text-left min-w-0">
                   <p className="text-xs font-extrabold text-[#E0F2FE] truncate">
-                    ไพ่ในมือ {peekSession.targetName}
+                    การ์ดในมือ {peekSession.targetName}
                   </p>
                   <p className="text-[9.5px] text-[#BAE6FD]/85 font-semibold">
                     เนตรคริสตัล (เห็นเฉพาะคุณ)
@@ -200,7 +200,7 @@ export default function AstralPeekOverlay({
                     onClose?.();
                   }}
                   className="p-1 rounded-lg bg-white/15 hover:bg-white/25 text-white/85"
-                  aria-label="ปิดหน้าต่างส่องไพ่"
+                  aria-label="ปิดหน้าต่างส่องการ์ด"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

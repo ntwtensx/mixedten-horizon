@@ -10,7 +10,7 @@ const BLESSING_BADGES = {
   hearts: { icon: Gift, text: 'แถมรูนอักขระฟรี 1 ชิ้นทันที' },
   clubs: { icon: Eye, text: 'ใบที่เหลือวางบนสุดกองจั่ว (รู้คนเดียว)' },
   diamonds: { icon: Repeat, text: 'เลือก 1 ใบ หรือแลกคู่หยิบ 2 คืน 1' },
-  spades: { icon: Shield, text: 'ไพ่ที่เลือกติดเกราะม่านเงา 1 รอบ' }
+  spades: { icon: Shield, text: 'การ์ดที่เลือกติดเกราะม่านเงา 1 รอบ' }
 };
 
 const FAIRY_GLASS_THEMES = {
@@ -233,16 +233,16 @@ export default function BerryFairyPickModal({
                       }}
                     >
                       <Repeat className="w-3 h-3 shrink-0" />
-                      <span>แลกคู่: หยิบ 2 ใบ แล้วคืนไพ่ในมือ 1 ใบ</span>
+                      <span>แลกคู่: หยิบ 2 ใบ แล้วคืนการ์ดในมือ 1 ใบ</span>
                     </button>
                   )}
                 </div>
               ) : (
-                /* โหมดพิเศษนางฟ้าราสป์เบอร์รี: หยิบทั้ง 2 ใบแล้วเลือกไพ่ในมือคืน 1 ใบ */
+                /* โหมดพิเศษนางฟ้าราสป์เบอร์รี: หยิบทั้ง 2 ใบแล้วเลือกการ์ดในมือคืน 1 ใบ */
                 <div className="space-y-2">
                   <div className="rounded-2xl bg-white/55 border border-white/80 p-2 space-y-1.5">
                     <p className="text-[11px] font-extrabold text-[#9D174D]">
-                      เลือกไพ่ในมือ 1 ใบเพื่อส่งคืนกองจั่ว (รับ 2 ใบเข้ามือ):
+                      เลือกการ์ดในมือ 1 ใบเพื่อส่งคืนกองจั่ว (รับ 2 ใบเข้ามือ):
                     </p>
 
                     <div className="flex items-center justify-center gap-1.5 flex-wrap">
@@ -283,7 +283,7 @@ export default function BerryFairyPickModal({
                     }}
                     className="text-[10.5px] font-bold text-[#6E5C50] underline underline-offset-2"
                   >
-                    กลับไปเลือกไพ่ 1 ใบตามปกติ
+                    กลับไปเลือกการ์ด 1 ใบตามปกติ
                   </button>
                 </div>
               )}

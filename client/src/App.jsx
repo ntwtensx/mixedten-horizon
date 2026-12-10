@@ -444,7 +444,7 @@ export default function App() {
       playKnockFanfare();
     });
 
-    // อีเวนต์ส่วนตัวแจ้งว่าไพ่ใบไหนในมือเราถูกเผา -> เปิดแอนิเมชันไฟไหม้จริงบนตัวการ์ดนั้นก่อนสลับใบใหม่
+    // อีเวนต์ส่วนตัวแจ้งว่าการ์ดใบไหนในมือเราถูกเผา -> เปิดแอนิเมชันไฟไหม้จริงบนตัวการ์ดนั้นก่อนสลับใบใหม่
     socket.on('rainbow:burn_private', (payload) => {
       clearBurnVisualTimers();
 
@@ -468,7 +468,7 @@ export default function App() {
           replacementCard: payload.replacementCard
         });
 
-        // 1.85s: เปลี่ยนจากหน้าไพ่ที่ไหม้เป็นใบใหม่พร้อมแสงวาบพอดีกับจังหวะลำแสงแจกคืน
+        // 1.85s: เปลี่ยนจากหน้าการ์ดที่ไหม้เป็นใบใหม่พร้อมแสงวาบพอดีกับจังหวะลำแสงแจกคืน
         const t1 = setTimeout(() => {
           setActiveBurnVisual({
             stage: 'reforming',
@@ -477,7 +477,7 @@ export default function App() {
           });
         }, 1380);
 
-        // 2.25s: จบฉากเผาไพ่สมบูรณ์
+        // 2.25s: จบฉากเผาการ์ดสมบูรณ์
         const t2 = setTimeout(() => {
           setActiveBurnVisual(null);
         }, 2250);
@@ -707,7 +707,7 @@ export default function App() {
         Number(payload.transformedCount) || cardIds.length || 3
       );
 
-      // ป้าย Liquid Glass แสดงเฉพาะชื่อแม่มด (ไม่เฉลยรายละเอียดไพ่) นาน 3.9 วิ
+      // ป้าย Liquid Glass แสดงเฉพาะชื่อแม่มด (ไม่เฉลยรายละเอียดการ์ด) นาน 3.9 วิ
       setWitchBannerInfo({
         id: payload.id,
         suit: payload.suit || 'hearts',
@@ -715,7 +715,7 @@ export default function App() {
         fruitName: payload.fruitName
       });
 
-      // ลำดับแอนิเมชันไพ่ในมือสำหรับผู้ที่ถูกสาป: 0-1.0s เรืองแสง -> 1.0-2.2s พลิก 3D -> 2.2-3.8s ระเบิดปุ้มซ้ายไปขวา
+      // ลำดับแอนิเมชันการ์ดในมือสำหรับผู้ที่ถูกสาป: 0-1.0s เรืองแสง -> 1.0-2.2s พลิก 3D -> 2.2-3.8s ระเบิดปุ้มซ้ายไปขวา
       if (cardIds.length > 0) {
         setActiveWitchVisual({
           id: payload.id,
@@ -847,7 +847,7 @@ export default function App() {
       setPeekSession(session);
     });
 
-    // แจ้งผลส่วนตัวไพ่ที่ส่งออก -> ไพ่ใหม่ที่ได้รับจากวงเวียนสลับไพ่ / หลุมดำ
+    // แจ้งผลส่วนตัวการ์ดที่ส่งออก -> การ์ดใหม่ที่ได้รับจากวงเวียนสลับการ์ด / หลุมดำ
     socket.on('rune:event_private', (payload) => {
       if (!payload) return;
       latestRuneEventPrivateRef.current = payload;
@@ -859,7 +859,7 @@ export default function App() {
       runeTimersRef.current.push(tRes);
     });
 
-    // ยิง Canvas VFX วงเวียนสลับไพ่ (ทอง-มรกต) หรือ หลุมดำดูดไพ่ (ม่วงดำ) กลางโต๊ะ
+    // ยิง Canvas VFX วงเวียนสลับการ์ด (ทอง-มรกต) หรือ หลุมดำดูดการ์ด (ม่วงดำ) กลางโต๊ะ
     socket.on('rune:vfx', (payload) => {
       if (!payload) return;
       const priv = latestRuneEventPrivateRef.current;
@@ -887,7 +887,7 @@ export default function App() {
         });
       }
     });
-    // อีเวนต์ส่วนตัวแจ้งไพ่เบอร์รี่เดิม -> ใหม่ของมือเรา (ล็อกไว้ตลอด 5 วิ แล้วค่อยสลับเปิดเฉลยตอนพายุจบ)
+    // อีเวนต์ส่วนตัวแจ้งการ์ดเบอร์รี่เดิม -> ใหม่ของมือเรา (ล็อกไว้ตลอด 5 วิ แล้วค่อยสลับเปิดเฉลยตอนพายุจบ)
     socket.on('berry:storm_private', (payload) => {
       clearStormVisualTimers();
       latestStormPrivateRef.current = payload;
@@ -902,7 +902,7 @@ export default function App() {
         }
       }
 
-      // แสดงป้ายสถานะพายุกำลังโหมกระหน่ำก่อน (ยังไม่เฉลยไพ่ใหม่จนกว่าพายุ 5 วิจะจบ)
+      // แสดงป้ายสถานะพายุกำลังโหมกระหน่ำก่อน (ยังไม่เฉลยการ์ดใหม่จนกว่าพายุ 5 วิจะจบ)
       setRainbowBurnInfo(null);
       setBerryStormBannerInfo({
         ...payload,
@@ -918,7 +918,7 @@ export default function App() {
           oldCardByNewId
         });
 
-        // 0.36s: ไพ่ลอยออกจากมือเข้าสู่พายุทอนาโด (แสดงช่องกรอบแสงประที่มือ)
+        // 0.36s: การ์ดลอยออกจากมือเข้าสู่พายุทอนาโด (แสดงช่องกรอบแสงประที่มือ)
         const t1 = setTimeout(() => {
           setActiveStormVisual((curr) => (curr ? { ...curr, stage: 'orbiting' } : null));
         }, 360);
@@ -967,7 +967,7 @@ export default function App() {
         ? (priv.newCards || []).map((c) => c.id)
         : [];
 
-      // สำหรับคนที่ไม่มีไพ่เบอร์รี่ชนิดนี้ในมือ ให้แสดงป้ายพายุกำลังโหมกระหน่ำแล้วค่อยเปลี่ยนเป็นสงบตอน 4.82 วิ
+      // สำหรับคนที่ไม่มีการ์ดเบอร์รี่ชนิดนี้ในมือ ให้แสดงป้ายพายุกำลังโหมกระหน่ำแล้วค่อยเปลี่ยนเป็นสงบตอน 4.82 วิ
       if (!isMatchingPriv) {
         setRainbowBurnInfo(null);
       setBerryStormBannerInfo({ ...stormObj, revealed: false });
@@ -1276,7 +1276,7 @@ export default function App() {
   const handleDrawDeck = () => {
     if (snapshot?.status !== 'playing') {
       playCeramicTap();
-      showToast('กดพร้อมครบทุกคน (อย่างน้อย 2 คน) เพื่อเริ่มแจกไพ่');
+      showToast('กดพร้อมครบทุกคน (อย่างน้อย 2 คน) เพื่อเริ่มแจกการ์ด');
       return;
     }
 
@@ -1332,7 +1332,7 @@ export default function App() {
   const handleTakeDiscard = () => {
     if (snapshot?.status !== 'playing') {
       playCeramicTap();
-      showToast('กองไพ่ทิ้ง — เมื่อเริ่มเกมสามารถเก็บใบล่าสุดจากจุดนี้ได้');
+      showToast('กองทิ้งการ์ด — เมื่อเริ่มเกมสามารถเก็บใบล่าสุดจากจุดนี้ได้');
       return;
     }
 
@@ -1481,7 +1481,7 @@ export default function App() {
         id: `boss-rune-${activeRuneEvent.id}`,
         iconKind: 'rune',
         iconType: activeRuneEvent.type,
-        title: activeRuneEvent.name || (isHole ? 'หลุมดำดูดไพ่' : 'วงเวียนสลับไพ่'),
+        title: activeRuneEvent.name || (isHole ? 'หลุมดำดูดการ์ด' : 'วงเวียนสลับการ์ด'),
         subtitle: isHole ? 'Arcane Black Hole' : 'Arcane Carousel',
         bg: isHole
           ? 'linear-gradient(90deg, rgba(16,8,34,0.25) 0%, rgba(46,16,101,0.94) 22%, rgba(112,26,117,0.94) 78%, rgba(16,8,34,0.25) 100%)'
@@ -1680,7 +1680,7 @@ export default function App() {
         (res) => {
           setRuneBusy(false);
           if (!res?.ok) {
-            showToast(res?.error || 'เลือกไพ่สำหรับรูนไม่สำเร็จ', '#C95B49');
+            showToast(res?.error || 'เลือกการ์ดสำหรับรูนไม่สำเร็จ', '#C95B49');
           }
         }
       );
@@ -1819,7 +1819,7 @@ export default function App() {
             const statusText = isPlaying
               ? seat.waitingNextRound
                 ? 'รอรอบถัดไป'
-                : `ถือไพ่ ${seat.cardCount} ใบ`
+                : `ถือการ์ด ${seat.cardCount} ใบ`
               : seat.ready
                 ? 'พร้อมแล้ว ✓'
                 : 'รอกดพร้อม';
@@ -1853,7 +1853,7 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {/* ป้ายแจ้งผลไพ่เวทเพลิงสีรุ้งเผาการ์ด */}
+      {/* ป้ายแจ้งผลการ์ดเวทเพลิงสีรุ้งเผาการ์ด */}
       <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
 
       {/* ป้ายแจ้งผลพายุหมุนเบอร์รี่ยำสุ่มครบ 3 เทิร์น */}
@@ -1882,7 +1882,7 @@ export default function App() {
         onDismissForesight={() => setFairyForesightInfo(null)}
       />
 
-      {/* หน้าต่างเลือกไพ่ 8 วิ & สรุปผลรูนอักขระ (วงเวียนสลับไพ่ / หลุมดำดูดไพ่) */}
+      {/* หน้าต่างเลือกการ์ด 8 วิ & สรุปผลรูนอักขระ (วงเวียนสลับการ์ด / หลุมดำดูดการ์ด) */}
       <RuneEventModal
         runeEvent={activeRuneEvent}
         myPlayerId={player?.playerId}
@@ -1952,7 +1952,7 @@ export default function App() {
         />
       )}
 
-      {/* ถาดไพ่ 5-6 ใบ */}
+      {/* ถาดการ์ด 5-6 ใบ */}
       {!hasActiveDuel && !activeRuneEvent && (
         <CardHandTray
           snapshot={snapshot}

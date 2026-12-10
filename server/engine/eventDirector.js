@@ -102,7 +102,7 @@ export function getTableActionBlockReason() {
     return 'เปลวเพลิงสีรุ้งกำลังประกอบการ์ดใบใหม่ กรุณารอสักครู่';
   }
   if (dir.locks.berryWitch) {
-    return 'แม่มดเบอร์รีกำลังร่ายเวทเปลี่ยนไพ่ในมือ กรุณารอสักครู่';
+    return 'แม่มดเบอร์รีกำลังร่ายเวทเปลี่ยนการ์ดในมือ กรุณารอสักครู่';
   }
   if (room.activeFairyPick) {
     return 'กำลังอยู่ในช่วงรับพรจากนางฟ้าเบอร์รี กรุณารอสักครู่';
@@ -111,7 +111,7 @@ export function getTableActionBlockReason() {
 }
 
 // =============================================================================
-// จัดการสถานะแท่นวงกลม Tier 3 (Lock Slot — จองได้ทีละ 1 ช่องต่อรอบการวางไพ่)
+// จัดการสถานะแท่นวงกลม Tier 3 (Lock Slot — จองได้ทีละ 1 ช่องต่อรอบการวางการ์ด)
 // =============================================================================
 export function canArmTier3Orb() {
   const dir = ensureEventDirector();
@@ -203,7 +203,7 @@ export function abortTier3OrbToIdle() {
 }
 
 /**
- * รีเซ็ตแท่นวงกลมให้หายไปเมื่อผู้เล่นคนถัดไปรับไพ่เข้ามือ (จั่วกองกลาง หรือ หยิบกองทิ้ง)
+ * รีเซ็ตแท่นวงกลมให้หายไปเมื่อผู้เล่นคนถัดไปรับการ์ดเข้ามือ (จั่วกองกลาง หรือ หยิบกองทิ้ง)
  * - รีเซ็ตเฉพาะตอนที่สถานะเป็น 'awaiting_draw' (จบอีเวนต์แล้ว)
  * - หากสถานะเป็น 'armed' (เพิ่งวางรอหรือถูกข้ามมาจาก Tier 1B/2) จะไม่ลบออก
  */
@@ -247,7 +247,7 @@ export function markDuelStarted({ duelId, isStormDuel = false } = {}) {
   dir.activeTier = isStormDuel ? EVENT_TIERS.TIER_1B_2_STORM_DUEL : EVENT_TIERS.TIER_1B_DISCARD_REACTION;
   dir.activeEventType = isStormDuel ? 'storm_duel' : 'duel';
   dir.activeEventId = duelId || `duel_${Date.now()}`;
-  // หากมีรูน Tier 3 ตั้งรออยู่บนแท่น ให้เลื่อนข้ามไปรอการวางไพ่รอบถัดไปทันที
+  // หากมีรูน Tier 3 ตั้งรออยู่บนแท่น ให้เลื่อนข้ามไปรอการวางการ์ดรอบถัดไปทันที
   markTier3OrbDeferred();
 }
 
@@ -337,7 +337,7 @@ export function scheduleTier2BerryStormLock(stormId, durationMs = 5300, onUnlock
   dir.activeEventType = 'berry_storm';
   dir.activeEventId = stormId;
 
-  // หากมีรูน Tier 3 ตั้งรออยู่บนแท่น ให้เลื่อนข้ามไปรอการวางไพ่รอบถัดไปทันที
+  // หากมีรูน Tier 3 ตั้งรออยู่บนแท่น ให้เลื่อนข้ามไปรอการวางการ์ดรอบถัดไปทันที
   markTier3OrbDeferred();
 
   // ปิด session ส่องเนตรที่อาจค้างอยู่ไม่ให้บังพายุ

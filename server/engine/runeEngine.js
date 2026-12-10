@@ -18,13 +18,13 @@ export const RUNE_CATALOG = {
   carousel: {
     type: 'carousel',
     tier: EVENT_TIERS.TIER_3_ARMED_RUNE,
-    name: 'วงเวียนสลับไพ่',
+    name: 'วงเวียนสลับการ์ด',
     subtitle: 'Arcane Carousel',
     icon: '🌀',
     pausesDraw: true,
     colorA: '#D49A2A',
     colorB: '#2A9D8F',
-    description: 'ทุกคนเลือกไพ่ 1 ใบส่งวนให้คนข้างๆ ตามทิศสุ่ม (หมดเวลา 8 วิสุ่มให้)'
+    description: 'ทุกคนเลือกการ์ด 1 ใบส่งวนให้คนข้างๆ ตามทิศสุ่ม (หมดเวลา 8 วิสุ่มให้)'
   },
   astral_peek: {
     type: 'astral_peek',
@@ -35,18 +35,18 @@ export const RUNE_CATALOG = {
     pausesDraw: false,
     colorA: '#7B5CD6',
     colorB: '#48CAE4',
-    description: 'แอบส่องไพ่สุ่ม 2 ใบของเพื่อน 1 คน นาน 5 วิ แบบลับเฉพาะคุณ (ไม่พักจั่ว)'
+    description: 'แอบส่องการ์ดสุ่ม 2 ใบของเพื่อน 1 คน นาน 5 วิ แบบลับเฉพาะคุณ (ไม่พักจั่ว)'
   },
   black_hole: {
     type: 'black_hole',
     tier: EVENT_TIERS.TIER_3_ARMED_RUNE,
-    name: 'หลุมดำดูดไพ่',
+    name: 'หลุมดำดูดการ์ด',
     subtitle: 'Arcane Black Hole',
     icon: '🕳️',
     pausesDraw: true,
     colorA: '#6C3CE9',
     colorB: '#D946EF',
-    description: 'ทุกคนโยนไพ่ 1 ใบเข้าหลุมดำ (ห้ามโยนเบอร์รี่ทองคำ) ยำรวมกับกองจั่วแล้วยิงไพ่ใหม่คืน'
+    description: 'ทุกคนโยนการ์ด 1 ใบเข้าหลุมดำ (ห้ามโยนเบอร์รี่ทองคำ) ยำรวมกับกองจั่วแล้วยิงการ์ดใหม่คืน'
   }
 };
 
@@ -446,7 +446,7 @@ export function activatePendingTier4Runes() {
 }
 
 /**
- * เรียกหลังวางไพ่ทิ้งปิดเทิร์น (กรณีไม่มี Tier 1B / Tier 2 แทรก):
+ * เรียกหลังวางการ์ดทิ้งปิดเทิร์น (กรณีไม่มี Tier 1B / Tier 2 แทรก):
  * - หากแท่นวงกลม Tier 3 มีรูนวางรอไว้ -> เผยหน้าวงกลมแล้วเริ่มอีเวนต์ Tier 3 ทันที (พักจั่ว)
  * - หากไม่มี Tier 3 -> ปลุก Tier 4 ทันที (ไม่พักจั่ว)
  */
@@ -475,11 +475,11 @@ export async function processRunesAfterCleanDiscard() {
     const eventId = makeRuneId(`re_${armedTier3.type}`);
     const direction = armedTier3.type === 'carousel' ? (Math.random() < 0.5 ? 'cw' : 'ccw') : null;
 
-    // เผยหน้าแท่นวงกลมด้านบนทันทีเมื่อผู้เล่นวางไพ่ทิ้ง!
+    // เผยหน้าแท่นวงกลมด้านบนทันทีเมื่อผู้เล่นวางการ์ดทิ้ง!
     consumeAndRevealTier3Orb(eventId, meta?.name || armedTier3.type);
     removeArmedRuneFromBag(armedTier3.playerId, armedTier3.id);
 
-    // ปิด session ส่องเนตรเก่าที่อาจค้างอยู่ไม่ให้บังหน้าต่างเลือกไพ่ 8 วิ
+    // ปิด session ส่องเนตรเก่าที่อาจค้างอยู่ไม่ให้บังหน้าต่างเลือกการ์ด 8 วิ
     room.privatePeekByPlayer = {};
 
     room.activeRuneEvent = {
@@ -500,8 +500,8 @@ export async function processRunesAfterCleanDiscard() {
     const dirLabel = direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
     const openMsg =
       armedTier3.type === 'carousel'
-        ? `รูนอักขระ [วงเวียนสลับไพ่] เผยโฉม! ทุกคนเลือกไพ่ 1 ใบส่งวน${dirLabel}ภายใน 8 วิ`
-        : `รูนอักขระ [หลุมดำดูดไพ่] เผยโฉมกลางโต๊ะ! ทุกคนโยนไพ่ 1 ใบเข้าหลุมดำภายใน 8 วิ`;
+        ? `รูนอักขระ [วงเวียนสลับการ์ด] เผยโฉม! ทุกคนเลือกการ์ด 1 ใบส่งวน${dirLabel}ภายใน 8 วิ`
+        : `รูนอักขระ [หลุมดำดูดการ์ด] เผยโฉมกลางโต๊ะ! ทุกคนโยนการ์ด 1 ใบเข้าหลุมดำภายใน 8 วิ`;
 
     await pushActivityLog({
       type: 'system',
@@ -535,7 +535,7 @@ export async function submitRuneCardPick(playerId, cardId) {
   const room = ensureRuneStore();
   const ev = room.activeRuneEvent;
   if (!ev || ev.phase !== 'picking') {
-    throw new Error('ไม่ได้อยู่ในช่วงเลือกไพ่ของรูนอักขระ');
+    throw new Error('ไม่ได้อยู่ในช่วงเลือกการ์ดของรูนอักขระ');
   }
 
   const isParticipant = ev.participants.some((p) => p.playerId === playerId);
@@ -546,17 +546,17 @@ export async function submitRuneCardPick(playerId, cardId) {
   const hand = room.hands[playerId] || [];
   const card = hand.find((c) => c.id === cardId);
   if (!card) {
-    throw new Error('ไม่พบไพ่ใบนี้ในมือของคุณ');
+    throw new Error('ไม่พบการ์ดใบนี้ในมือของคุณ');
   }
 
   if (card.type === 'black_cat') {
-    throw new Error('🐈‍⬛ แมวดำตามติดไม่ยอมถูกสลับหรือดูด! ต้องสลัดทิ้งในช่วงทิ้งไพ่เท่านั้น');
+    throw new Error('🐈‍⬛ แมวดำตามติดไม่ยอมถูกสลับหรือดูด! ต้องสลัดทิ้งในช่วงทิ้งการ์ดเท่านั้น');
   }
   if (card.veilProtected) {
-    throw new Error('ไพ่ใบนี้ติดเกราะม่านเงาของนางฟ้าแบล็กเบอร์รี ป้องกันการถูกสลับหรือดูด!');
+    throw new Error('การ์ดใบนี้ติดเกราะม่านเงาของนางฟ้าแบล็กเบอร์รี ป้องกันการถูกสลับหรือดูด!');
   }
   if (ev.type === 'black_hole' && isGoldenWild(card)) {
-    throw new Error('✨ ห้ามโยนไพ่เบอร์รี่ทองคำ (Wild) ลงหลุมดำ!');
+    throw new Error('✨ ห้ามโยนการ์ดเบอร์รี่ทองคำ (Wild) ลงหลุมดำ!');
   }
 
   ev.picks[playerId] = card.id;
@@ -668,7 +668,7 @@ async function resolveActiveRuneEvent() {
 
     await pushActivityLog({
       type: 'system',
-      actorName: 'วงเวียนสลับไพ่',
+      actorName: 'วงเวียนสลับการ์ด',
       actorAvatar: '🌀',
       message: toastText,
       accent: RUNE_CATALOG.carousel.colorA
@@ -740,7 +740,7 @@ async function resolveActiveRuneEvent() {
 
     await pushActivityLog({
       type: 'system',
-      actorName: 'หลุมดำดูดไพ่',
+      actorName: 'หลุมดำดูดการ์ด',
       actorAvatar: '🕳️',
       message: toastText,
       accent: RUNE_CATALOG.black_hole.colorA
@@ -764,7 +764,7 @@ async function resolveActiveRuneEvent() {
     if (!curr || curr.id !== evId) return;
 
     memoryStore.room.activeRuneEvent = null;
-    // เปลี่ยนสถานะแท่นวงกลมเป็น awaiting_draw เพื่อรอรีเซ็ตหายไปตอนผู้เล่นคนถัดไปจั่ว/หยิบไพ่
+    // เปลี่ยนสถานะแท่นวงกลมเป็น awaiting_draw เพื่อรอรีเซ็ตหายไปตอนผู้เล่นคนถัดไปจั่ว/หยิบการ์ด
     markTier3OrbAwaitingDraw(evId);
 
     // ปลุก Tier 4 (เนตรคริสตัล) ทันทีหลัง Tier 3 จบ
@@ -773,7 +773,7 @@ async function resolveActiveRuneEvent() {
 
     runeAsyncNotifier?.({
       toast: activeSeat
-        ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วไพ่ได้เลย`, accent: '#2A9D8F' }
+        ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
         : null,
       syncHands: true,
       syncRunes: true,
@@ -808,7 +808,7 @@ export function selectAstralPeekTarget(playerId, targetSeatIndex) {
 
   const targetHand = room.hands[targetSeat.playerId] || [];
   if (targetHand.length === 0) {
-    throw new Error('เป้าหมายไม่มีไพ่ในมือให้ส่อง');
+    throw new Error('เป้าหมายไม่มีการ์ดในมือให้ส่อง');
   }
 
   const peekCount = Math.min(GAME_CONFIG.RUNES?.PEEK_CARD_COUNT ?? 2, targetHand.length);

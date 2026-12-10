@@ -196,7 +196,7 @@ export default function CardHandTray({
     !hasBlackCat && (canKnock || (canDiscard && analysis?.isCompleteKnock))
   );
 
-  // ปรับระยะซ้อนไพ่บนมือถือแคบให้ 6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
+  // ปรับระยะซ้อนการ์ดบนมือถือแคบให้ 6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
   const cardOverlapClass =
     displayCards.length >= 6
       ? '-space-x-2.5 min-[390px]:-space-x-2 sm:space-x-2'
@@ -208,7 +208,7 @@ export default function CardHandTray({
       className="fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
       style={{ bottom: 'max(10px, env(safe-area-inset-bottom, 0px))' }}
     >
-      {/* ป้ายคำชี้แจงเหนือไพ่ในมือ */}
+      {/* ป้ายคำชี้แจงเหนือการ์ดในมือ */}
       <div className="pointer-events-auto mb-2.5 sm:mb-3 w-full max-w-[760px] flex flex-col items-center gap-2">
         {isMyTurn ? (
           canDrawDeck || canTakeDiscard ? (
@@ -326,7 +326,7 @@ export default function CardHandTray({
         )}
       </div>
 
-      {/* ถาดเรียงไพ่เบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
+      {/* ถาดเรียงการ์ดเบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
       <div className="pointer-events-auto relative w-full max-w-[980px] flex items-end justify-center gap-1.5 sm:gap-3 overflow-visible">
         <div
           data-vfx-anchor="hand"
@@ -365,7 +365,7 @@ export default function CardHandTray({
             </div>
           </div>
 
-          {/* แถวไพ่เบอร์รี่ 5-6 ใบ */}
+          {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
           <div className="flex items-end justify-center -space-x-6 min-[400px]:-space-x-5 sm:-space-x-6 md:-space-x-7 pt-9 sm:pt-12 pb-2 px-3 sm:px-6 overflow-visible">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
@@ -407,7 +407,7 @@ export default function CardHandTray({
                   activeBurnVisual?.stage === 'reforming' &&
                   activeBurnVisual?.replacementCard?.id === card.id;
 
-                // เช็กรูนลับที่แอบแนบมากับการจั่วไพ่ใบนี้ (แสดงเป็นหน้ารูนก่อนแล้วเปลี่ยนเป็นหน้าไพ่ปกติ)
+                // เช็กรูนลับที่แอบแนบมากับการจั่วการ์ดใบนี้ (แสดงเป็นหน้ารูนก่อนแล้วเปลี่ยนเป็นหน้าการ์ดปกติ)
                 const isSecretRuneMorphing =
                   !stormOldCard &&
                   !isBurningThisCard &&
@@ -601,7 +601,7 @@ export default function CardHandTray({
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 z-30 rounded-[14px] sm:rounded-[20px]"
                       >
-                        {/* 1. ม่านเงาสีดำวาร์ปเข้ามาแล้วค่อยๆ จางเผยไพ่เบอร์รีปกติ */}
+                        {/* 1. ม่านเงาสีดำวาร์ปเข้ามาแล้วค่อยๆ จางเผยการ์ดเบอร์รีปกติ */}
                         <div className="blackcat-dark-veil absolute inset-0 rounded-[14px] sm:rounded-[20px] border-2 border-[#FDE047]/80" />
 
                         {/* 2. แสงระเบิดสีทอง + วงแหวนช็อกเวฟสีทอง */}
@@ -619,7 +619,7 @@ export default function CardHandTray({
                           }}
                         />
 
-                        {/* 3. ตราประทับอุ้งเท้าแมวดำขอบเรืองแสงสีทอง -> จางหายเผยไพ่เบอร์รีปกติ */}
+                        {/* 3. ตราประทับอุ้งเท้าแมวดำขอบเรืองแสงสีทอง -> จางหายเผยการ์ดเบอร์รีปกติ */}
                         <div className="blackcat-paw-stamp absolute inset-0 flex items-center justify-center">
                           <svg
                             viewBox="0 0 64 64"
@@ -735,7 +735,7 @@ export default function CardHandTray({
                         ม่านเงา
                       </span>
                     )}
-                    {/* ลำแสงประกอบการ์ดตรงองศาจริงของไพ่ใบนี้ */}
+                    {/* ลำแสงประกอบการ์ดตรงองศาจริงของการ์ดใบนี้ */}
                     {showLightAssembly && (
                       <CardLightAssembly
                         key={assemblyKey}
@@ -745,7 +745,7 @@ export default function CardHandTray({
                       />
                     )}
 
-                    {/* แอนิเมชันการ์ดแอบแนบรูน: ปรากฏเป็นหน้ารูนอักขระก่อน แล้ววาบเปลี่ยนเป็นหน้าไพ่ปกติ */}
+                    {/* แอนิเมชันการ์ดแอบแนบรูน: ปรากฏเป็นหน้ารูนอักขระก่อน แล้ววาบเปลี่ยนเป็นหน้าการ์ดปกติ */}
                     {morphRune && (
                       <div
                         key={`rune-morph-${morphRune.id}`}
@@ -771,7 +771,7 @@ export default function CardHandTray({
                       </div>
                     )}
 
-                    {/* ช่องกรอบแสงประขณะไพ่ใบนี้กำลังลอยหมุนวนอยู่ในพายุเบอร์รี่รอบโต๊ะ */}
+                    {/* ช่องกรอบแสงประขณะการ์ดใบนี้กำลังลอยหมุนวนอยู่ในพายุเบอร์รี่รอบโต๊ะ */}
                     {isStormOrbiting ? (
                       <div
                         className="card-storm-ghost relative z-10 w-full h-full rounded-[14px] sm:rounded-[20px] border-2 border-dashed flex flex-col items-center justify-center gap-1"
@@ -792,7 +792,7 @@ export default function CardHandTray({
                       </div>
                     ) : (
                       <>
-                        {/* เอฟเฟกต์ไฟสีรุ้งและแสงสีรุ้งรอบตัวการ์ดจริงเมื่อโดนไพ่เพลิงสีรุ้งเผา */}
+                        {/* เอฟเฟกต์ไฟสีรุ้งและแสงสีรุ้งรอบตัวการ์ดจริงเมื่อโดนการ์ดเพลิงสีรุ้งเผา */}
                         {isBurningThisCard && (
                           <div className="absolute -inset-2.5 pointer-events-none z-30">
                             <div
@@ -853,7 +853,7 @@ export default function CardHandTray({
                           </div>
                         )}
 
-                        {/* ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองไพ่ที่คู่กัน */}
+                        {/* ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองการ์ดที่คู่กัน */}
                         {pairInfo && (
                           <div className="absolute -inset-1.5 sm:-inset-2 pointer-events-none">
                             <div className="magic-flame-halo absolute inset-0 rounded-[20px] sm:rounded-[24px]" />
@@ -1020,7 +1020,7 @@ export default function CardHandTray({
           </div>
         </div>
 
-        {/* กระเป๋าเก็บรูน 3 ช่องแนวตั้งข้างๆ ไพ่ (กดใช้รอจบเทิร์นได้ทันที) */}
+        {/* กระเป๋าเก็บรูน 3 ช่องแนวตั้งข้างๆ การ์ด (กดใช้รอจบเทิร์นได้ทันที) */}
         <RuneSlotBar
           runeState={runeState}
           runeOrb={runeOrb}

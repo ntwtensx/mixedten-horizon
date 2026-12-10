@@ -53,15 +53,15 @@ export function createBlackCatCards(count = 1) {
 
 /**
  * จังหวะที่ 1: จั่วเจอแมวดำ (On Draw — กระโดดเข้ามือ)
- * 1.1 สลัดไพ่เก่าในมือ 1 ใบคืนเข้ากองจั่ว แล้วแมวดำเข้าแทนที่ (4 เดิม + 1 แมว = 5 ใบ)
- * 1.2 ลากไพ่ปกติสุ่มจากกองจั่วติดมือมาอีก 1 ใบ (ไม่ลากการ์ดอีเวนต์ซ้อน -> รวม 6 ใบ)
- * 1.3 บังคับเข้าช่วงทิ้งไพ่ทันที (ข้ามเช็กชนะ)
+ * 1.1 สลัดการ์ดเก่าในมือ 1 ใบคืนเข้ากองจั่ว แล้วแมวดำเข้าแทนที่ (4 เดิม + 1 แมว = 5 ใบ)
+ * 1.2 ลากการ์ดปกติสุ่มจากกองจั่วติดมือมาอีก 1 ใบ (ไม่ลากการ์ดอีเวนต์ซ้อน -> รวม 6 ใบ)
+ * 1.3 บังคับเข้าช่วงทิ้งการ์ดทันที (ข้ามเช็กชนะ)
  */
 export function resolveBlackCatDraw(seat, blackCatCard) {
   const room = memoryStore.room;
   const hand = room.hands[seat.playerId] || [];
 
-  // 1.1 เลือกไพ่เก่าในมือ 1 ใบสลัดกลับเข้ากองจั่ว (เลี่ยง Wild, เกราะม่านเงา, และแมวดำ)
+  // 1.1 เลือกการ์ดเก่าในมือ 1 ใบสลัดกลับเข้ากองจั่ว (เลี่ยง Wild, เกราะม่านเงา, และแมวดำ)
   let shedEligible = [];
   hand.forEach((c, idx) => {
     if (!isGoldenWild(c) && !c?.veilProtected && !isBlackCatCard(c)) {
@@ -90,14 +90,14 @@ export function resolveBlackCatDraw(seat, blackCatCard) {
   };
   hand.push(cleanCat);
 
-  // คืนไพ่เก่าที่ถูกสลัดกลับกองจั่วแบบรักษาช่วง Stratified Bucket
+  // คืนการ์ดเก่าที่ถูกสลัดกลับกองจั่วแบบรักษาช่วง Stratified Bucket
   if (shedCard) {
     room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, [stripTransientFlags(shedCard)], {
       allowRareDouble: false
     });
   }
 
-  // 1.2 ลากไพ่ปกติสุ่มจากกองจั่วติดมือมาอีก 1 ใบ (กันไม่ให้ลากการ์ดพิเศษซ้อน)
+  // 1.2 ลากการ์ดปกติสุ่มจากกองจั่วติดมือมาอีก 1 ใบ (กันไม่ให้ลากการ์ดพิเศษซ้อน)
   let normalDeckIndices = [];
   room.deck.forEach((c, idx) => {
     if (!isDeckSpecialEventCard(c) && !isGoldenWild(c)) {
@@ -118,7 +118,7 @@ export function resolveBlackCatDraw(seat, blackCatCard) {
     if (draggedCard) hand.push(stripTransientFlags(draggedCard));
   }
 
-  // Fallback 2: หากกองจั่วไม่มีไพ่ปกติเหลือเลย ให้ดึงไพ่ปกติจากกองทิ้ง 1 ใบเพื่อให้ครบ 6 ใบ
+  // Fallback 2: หากกองจั่วไม่มีการ์ดปกติเหลือเลย ให้ดึงการ์ดปกติจากกองทิ้ง 1 ใบเพื่อให้ครบ 6 ใบ
   if (hand.length < 6 && room.discardPile.length > 0) {
     const discardNormalIndices = [];
     room.discardPile.forEach((c, idx) => {
@@ -134,7 +134,7 @@ export function resolveBlackCatDraw(seat, blackCatCard) {
     }
   }
 
-  // 1.3 อัปเดตมือ + บังคับเข้าช่วงทิ้งไพ่ทันที
+  // 1.3 อัปเดตมือ + บังคับเข้าช่วงทิ้งการ์ดทันที
   room.hands[seat.playerId] = hand;
   seat.cardCount = hand.length;
   room.deckCount = room.deck.length;
@@ -186,8 +186,8 @@ export function resolveBlackCatDraw(seat, blackCatCard) {
 /**
  * จังหวะที่ 3: สลัดแมวดำทิ้ง (On Discard — ทิ้งรอยเท้าอาถรรพ์)
  * 3.1 ไม่ลงกองทิ้ง -> กระโดดสับกลับเข้ากองจั่วทันที (เว้นหัวกอง 3 ใบกันจั่วซ้ำทันที)
- * 3.2 รอยเท้าอาถรรพ์ -> สุ่มสลับไพ่จริงในมือ 1 ใบกับใบบนสุดกองทิ้ง
- *     (หากกองทิ้งว่างเปล่า ให้สลับกับไพ่ปกติใบบนสุดของกองจั่วแทน)
+ * 3.2 รอยเท้าอาถรรพ์ -> สุ่มสลับการ์ดจริงในมือ 1 ใบกับใบบนสุดกองทิ้ง
+ *     (หากกองทิ้งว่างเปล่า ให้สลับกับการ์ดปกติใบบนสุดของกองจั่วแทน)
  */
 export function resolveBlackCatDiscard(seat, blackCatCard) {
   const room = memoryStore.room;
@@ -207,7 +207,7 @@ export function resolveBlackCatDiscard(seat, blackCatCard) {
     keepBlackCatAwayFromTop: 3
   });
 
-  // 3.2 หาไพ่จริงในมือ 1 ใบสำหรับสลับรอยเท้าอาถรรพ์ (เลี่ยง Wild, เกราะม่านเงา, และแมวดำ)
+  // 3.2 หาการ์ดจริงในมือ 1 ใบสำหรับสลับรอยเท้าอาถรรพ์ (เลี่ยง Wild, เกราะม่านเงา, และแมวดำ)
   let swapEligible = [];
   hand.forEach((c, idx) => {
     if (!isGoldenWild(c) && !c?.veilProtected && !isBlackCatCard(c)) {
@@ -230,7 +230,7 @@ export function resolveBlackCatDiscard(seat, blackCatCard) {
     swappedOutCard = stripTransientFlags(hand[swapIdx]);
 
     if (room.discardPile.length > 0) {
-      // กรณีกองทิ้งมีไพ่: สลับกับใบบนสุดกองทิ้งทันที
+      // กรณีกองทิ้งมีการ์ด: สลับกับใบบนสุดกองทิ้งทันที
       const prevTopDiscard = room.discardPile.pop();
       receivedCard = stripTransientFlags(prevTopDiscard);
       hand[swapIdx] = receivedCard;
@@ -243,7 +243,7 @@ export function resolveBlackCatDiscard(seat, blackCatCard) {
       room.discardPile.push(placedOnDiscard);
       swapSource = 'discard';
     } else {
-      // กรณีกองทิ้งว่างเปล่า: สลับกับไพ่ปกติใบบนสุดของกองจั่ว (deck.pop() = ท้ายอาร์เรย์)
+      // กรณีกองทิ้งว่างเปล่า: สลับกับการ์ดปกติใบบนสุดของกองจั่ว (deck.pop() = ท้ายอาร์เรย์)
       let topNormalIdx = -1;
       for (let i = room.deck.length - 1; i >= 0; i -= 1) {
         if (!isDeckSpecialEventCard(room.deck[i])) {

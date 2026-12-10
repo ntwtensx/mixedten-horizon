@@ -82,7 +82,7 @@ export default function RuneEventModal({
     ? 'linear-gradient(110deg, #D49A2A 0%, #2A9D8F 100%)'
     : 'linear-gradient(110deg, #3B1278 0%, #7E22CE 52%, #C026D3 100%)';
 
-  // เลือกจำนวนคอลัมน์ให้ไพ่ 5 หรือ 6 ใบอยู่แถวเดียวพอดีบนมือถือ
+  // เลือกจำนวนคอลัมน์ให้การ์ด 5 หรือ 6 ใบอยู่แถวเดียวพอดีบนมือถือ
   const gridColsClass = myCards.length >= 6 ? 'grid-cols-6' : 'grid-cols-5';
 
   return (
@@ -100,7 +100,7 @@ export default function RuneEventModal({
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
             className="pointer-events-auto w-full max-w-[540px]"
           >
-            {/* โหมดกำลังเลือกไพ่ (8 วินาที) */}
+            {/* โหมดกำลังเลือกการ์ด (8 วินาที) */}
             {runeEvent && runeEvent.phase === 'picking' ? (
               <div className="rounded-[24px] sm:rounded-[28px] liquid-glass backdrop-blur-xl border-2 border-white shadow-2xl overflow-hidden">
                 {/* แถบหัวเรื่อง */}
@@ -114,8 +114,8 @@ export default function RuneEventModal({
                     </span>
                     <span className="text-[11px] sm:text-sm font-extrabold tracking-tight truncate">
                       {isCarousel
-                        ? 'รูนอักขระ: วงเวียนสลับไพ่! เลือกไพ่ 1 ใบส่งวน'
-                        : 'รูนอักขระ: หลุมดำดูดไพ่! โยนไพ่ 1 ใบลงหลุมดำ'}
+                        ? 'รูนอักขระ: วงเวียนสลับการ์ด! เลือกการ์ด 1 ใบส่งวน'
+                        : 'รูนอักขระ: หลุมดำดูดการ์ด! โยนการ์ด 1 ใบลงหลุมดำ'}
                     </span>
                   </div>
 
@@ -175,7 +175,7 @@ export default function RuneEventModal({
                     })}
                   </div>
 
-                  {/* พื้นที่เลือกไพ่ */}
+                  {/* พื้นที่เลือกการ์ด */}
                   {isParticipant ? (
                     iHavePicked ? (
                       <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] px-3.5 py-2.5 flex items-center justify-center gap-3">
@@ -189,7 +189,7 @@ export default function RuneEventModal({
                         <div className="text-left">
                           <p className="text-xs sm:text-sm font-extrabold text-[#3B312B] flex items-center gap-1.5">
                             <Sparkles className="w-4 h-4 text-[#8A6BC1] animate-spin shrink-0" />
-                            <span>ล็อกไพ่เรียบร้อยแล้ว!</span>
+                            <span>ล็อกการ์ดเรียบร้อยแล้ว!</span>
                           </p>
                           <p className="text-[10px] sm:text-[11px] font-semibold text-[#7D6C5E] mt-0.5">
                             รอผู้เล่นคนอื่นเลือกให้ครบ (หรือครบ 8 วิระบบจะสุ่มให้ทันที)
@@ -200,8 +200,8 @@ export default function RuneEventModal({
                       <div className="space-y-2 text-center">
                         <p className="text-[11px] sm:text-xs font-extrabold text-[#5B4D42]">
                           {isCarousel
-                            ? 'แตะเลือกไพ่ 1 ใบในมือเพื่อส่งให้เพื่อนข้างๆ (พักจั่วชั่วคราว)'
-                            : 'แตะเลือกไพ่ที่ไม่อยากเก็บ 1 ใบโยนเข้าหลุมดำ (ห้ามโยนเบอร์รี่ทองคำ)'}
+                            ? 'แตะเลือกการ์ด 1 ใบในมือเพื่อส่งให้เพื่อนข้างๆ (พักจั่วชั่วคราว)'
+                            : 'แตะเลือกการ์ดที่ไม่อยากเก็บ 1 ใบโยนเข้าหลุมดำ (ห้ามโยนเบอร์รี่ทองคำ)'}
                         </p>
 
                         <div
@@ -220,7 +220,7 @@ export default function RuneEventModal({
                                 onClick={() => {
                                   if (blocked) {
                                     playCeramicTap();
-                                    onBlockedPick?.('✨ ห้ามโยนไพ่เบอร์รี่ทองคำ (Wild) ลงหลุมดำ!');
+                                    onBlockedPick?.('✨ ห้ามโยนการ์ดเบอร์รี่ทองคำ (Wild) ลงหลุมดำ!');
                                     return;
                                   }
                                   playCeramicTap();
@@ -261,13 +261,13 @@ export default function RuneEventModal({
                     )
                   ) : (
                     <div className="rounded-2xl bg-[#F7F1E8] px-3 py-2 text-center text-xs font-bold text-[#7D6C5E]">
-                      กำลังรอผู้เล่นบนโต๊ะเลือกไพ่สำหรับรูน {runeEvent.name}...
+                      กำลังรอผู้เล่นบนโต๊ะเลือกการ์ดสำหรับรูน {runeEvent.name}...
                     </div>
                   )}
                 </div>
               </div>
             ) : (
-              /* โหมดกำลังเล่นแอนิเมชัน / สรุปไพ่เก่า -> ไพ่ใหม่แบบกะทัดรัดไม่บังกลางโต๊ะ */
+              /* โหมดกำลังเล่นแอนิเมชัน / สรุปการ์ดเก่า -> การ์ดใหม่แบบกะทัดรัดไม่บังกลางโต๊ะ */
               <div
                 className="p-[2px] rounded-[22px] shadow-2xl"
                 style={{ background: headerGradient }}
@@ -279,14 +279,14 @@ export default function RuneEventModal({
                     </span>
                     <div className="text-left min-w-0">
                       <p className="text-xs sm:text-sm font-extrabold text-[#3B312B] truncate">
-                        {isCarousel ? 'วงเวียนสลับไพ่ทำงาน!' : 'หลุมดำคายไพ่ใหม่คืนมือ!'}
+                        {isCarousel ? 'วงเวียนสลับการ์ดทำงาน!' : 'หลุมดำคายการ์ดใหม่คืนมือ!'}
                       </p>
                       <p className="text-[10px] sm:text-[11px] font-semibold text-[#7D6C5E] truncate">
                         {privateRuneResult?.fromName
-                          ? `รับไพ่จาก ${privateRuneResult.fromName} • ส่งให้ ${privateRuneResult.toName}`
+                          ? `รับการ์ดจาก ${privateRuneResult.fromName} • ส่งให้ ${privateRuneResult.toName}`
                           : isBlackHole
-                            ? 'ยำรวมกับกองจั่วแล้วยิงไพ่สุ่มคืนครบทุกคนแล้ว'
-                            : 'ส่งไพ่หมุนข้ามโต๊ะครบทุกคนแล้ว'}
+                            ? 'ยำรวมกับกองจั่วแล้วยิงการ์ดสุ่มคืนครบทุกคนแล้ว'
+                            : 'ส่งการ์ดหมุนข้ามโต๊ะครบทุกคนแล้ว'}
                       </p>
                     </div>
                   </div>
