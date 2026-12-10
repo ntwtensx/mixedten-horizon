@@ -184,6 +184,11 @@ export default function CardHandTray({
     }
   };
 
+  const hasBlackCat = rawCards.some((c) => isBlackCatCard(c));
+  const canKnockNow = Boolean(
+    !hasBlackCat && (canKnock || (canDiscard && analysis?.isCompleteKnock))
+  );
+
   // ปรับระยะซ้อนไพ่บนมือถือแคบให้ 6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
   const cardOverlapClass =
     displayCards.length >= 6
@@ -197,7 +202,7 @@ export default function CardHandTray({
       style={{ bottom: 'max(10px, env(safe-area-inset-bottom, 0px))' }}
     >
       {/* ป้ายคำชี้แจงเหนือไพ่ในมือ */}
-      <div className="pointer-events-auto mb-2.5 sm:mb-3 w-full max-w-[740px] flex flex-col items-center gap-2">
+      <div className="pointer-events-auto mb-2.5 sm:mb-3 w-full max-w-[760px] flex flex-col items-center gap-2">
         {isMyTurn ? (
           canDrawDeck || canTakeDiscard ? (
             <motion.div
@@ -220,6 +225,7 @@ export default function CardHandTray({
                   <span>จั่วไพ่จากกองกลาง</span>
                 </button>
               )}
+
               {canTakeDiscard && (
                 <button
                   type="button"
@@ -228,31 +234,54 @@ export default function CardHandTray({
                     playCeramicTap();
                     onTakeDiscard?.();
                   }}
-                  className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-[18px] text-xs sm:text-sm font-extrabold text-white bg-[#2A9D8F] hover:bg-[#23867a] shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
+                  className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-[18px] text-xs sm:text-sm font-extrabold text-white shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer ${
+                    discardHint?.canKnockWithIt
+                      ? 'bg-gradient-to-r from-[#D49A2A] to-[#F59E0B] ring-2 ring-[#FEF08A] animate-pulse'
+                      : 'bg-[#2A9D8F] hover:bg-[#23867a]'
+                  }`}
                 >
                   <Layers className="w-4 h-4 shrink-0" />
-                  <span>เก็บไพ่กองทิ้ง</span>
+                  <span>
+                    {discardTop && discardSuit
+                      ? `เก็บ ${discardTop.rank} ${discardSuit.shortName}`
+                      : 'เก็บไพ่กองทิ้ง'}
+                  </span>
+                  {discardHint?.canKnockWithIt ? (
+                    <span className="px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-black">
+                      น็อกเลย!
+                    </span>
+                  ) : discardHint?.makesPair ? (
+                    <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">
+                      เข้าคู่!
+                    </span>
+                  ) : null}
                 </button>
               )}
             </motion.div>
           ) : (
-            <div className="cozy-glass rounded-full px-4 sm:px-5 py-1.5 sm:py-2 shadow-md flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm font-bold text-[#5B4D42]">
-              <ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C95B49] shrink-0" />
-              <span>เลือกไพ่ในมือ 1 ใบเพื่อทิ้ง</span>
-              {analysis?.canKnock && (
-                <button
+            <motion.div
+              key="phase-discard-banner"
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              className="flex flex-wrap items-center justify-center gap-2"
+            >
+              {canKnockNow && (
+                <motion.button
                   type="button"
                   disabled={busy}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => {
                     playCeramicTap();
                     onDeclareKnock?.();
                   }}
-                  className="px-3.5 py-1 rounded-full bg-[#D49A2A] hover:bg-[#bc861f] text-white text-xs font-extrabold shadow inline-flex items-center gap-1 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
+                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-base font-black text-white bg-gradient-to-r from-[#D49A2A] via-[#F59E0B] to-[#D97706] border-2 border-[#FEF08A] shadow-[0_0_24px_rgba(245,158,11,0.75)] flex items-center gap-2 animate-bounce disabled:opacity-60 cursor-pointer"
                 >
-                  <Crown className="w-3.5 h-3.5 shrink-0" />
-                  <span>ประกาศน็อก!</span>
-                </button>
+                  <Crown className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                  <span>ประกาศน็อก! (ครบ 3 คู่)</span>
+                </motion.button>
               )}
+
               {canDiscard && selectedCardId && (
                 <button
                   type="button"
@@ -261,13 +290,24 @@ export default function CardHandTray({
                     const targetCard = displayCards.find((c) => c.id === selectedCardId);
                     if (targetCard) triggerDiscardWithRect(targetCard);
                   }}
-                  className="px-3.5 py-1 rounded-full bg-[#C95B49] hover:bg-[#b54c3b] text-white text-xs font-extrabold shadow inline-flex items-center gap-1 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
+                  className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-sm font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-lg flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
                 >
-                  <ArrowUp className="w-3.5 h-3.5 shrink-0" />
+                  <ArrowUp className="w-4 h-4 shrink-0" />
                   <span>ทิ้งใบที่เลือก</span>
                 </button>
               )}
-            </div>
+
+              {!canKnockNow && !selectedCardId && (
+                <div className="cozy-glass rounded-full px-4 sm:px-5 py-1.5 sm:py-2 shadow-md flex items-center gap-2 text-[11px] sm:text-sm font-bold text-[#5B4D42]">
+                  <ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C95B49] shrink-0" />
+                  <span>
+                    {hasBlackCat
+                      ? '🐈‍⬛ ติดอาถรรพ์แมวดำ (ห้ามน็อก) • แตะเลือกไพ่ 1 ใบเพื่อทิ้ง'
+                      : 'แตะเลือกไพ่ในมือ 1 ใบ (หรือปัดขึ้น) เพื่อทิ้ง'}
+                  </span>
+                </div>
+              )}
+            </motion.div>
           )
         ) : (
           <div className="cozy-glass rounded-full px-4 sm:px-5 py-1.5 sm:py-2 shadow-md flex items-center gap-2 text-[11px] sm:text-sm font-bold text-[#5B4D42]">

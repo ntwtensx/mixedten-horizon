@@ -192,7 +192,8 @@ function _analyzeHandPairsBase(cards = []) {
     cardPairMap,
     cardPairDetails,
     unpaired,
-    isCompleteKnock: cards.length === 6 && bestPairs.length === 3
+    isCompleteKnock: cards.length === 6 && bestPairs.length === 3,
+    canKnock: cards.length === 6 && bestPairs.length === 3
   };
 }
 
@@ -242,6 +243,7 @@ export function analyzeHandPairs(cards = []) {
 
   const out = {
     ...base,
+    isCompleteKnock: false,
     canKnock: false,
     isWinning: false,
     hasBlackCat: true
