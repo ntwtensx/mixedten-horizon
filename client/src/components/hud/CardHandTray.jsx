@@ -625,42 +625,49 @@ function CardHandTray({
                   <motion.div
                     key={card.id}
                     data-card-id={card.id}
-                    layout={typeof window !== 'undefined' && window.innerWidth >= 640 && !draggingCardId && !isTeaAnimatingCard && !isAcidMeltingCard}
-                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away' : ''}`}
-                    style={teaCardDelayStyle}
                     initial={
                       isNewlyWarped
                         ? { opacity: 1, y: 0, scale: 0.96 }
-                        : { opacity: 0, y: 34, scale: 0.85 }
+                        : { opacity: 0, y: 26, scale: 0.9 }
                     }
-                    onMouseEnter={() => setHoveredCardId(card.id)}
-                    onMouseLeave={() => setHoveredCardId((curr) => (curr === card.id ? null : curr))}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'mouse') setHoveredCardId(card.id);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === 'mouse') {
+                        setHoveredCardId((curr) => (curr === card.id ? null : curr));
+                      }
+                    }}
                     animate={{
                       opacity: 1,
-                      y: isRaised ? -54 : isBurningThisCard ? -14 : fanArcY,
-                      scale: isRaised ? 1.18 : isBurningThisCard ? 1.05 : 1,
+                      y: isRaised ? -32 : isBurningThisCard ? -14 : fanArcY,
+                      scale: isRaised ? 1.1 : isBurningThisCard ? 1.05 : 1,
                       rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
                     }}
                     exit={{
                       opacity: 0,
-                      scale: 1.15,
-                      y: -16,
-                      transition: { duration: 0.24 }
+                      scale: 1.08,
+                      y: -14,
+                      transition: { duration: 0.18 }
                     }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                    transition={{ type: 'tween', duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                     drag={canDiscard && !busy && !isLockedByVfx ? 'y' : false}
                     dragConstraints={{ top: -120, bottom: 8 }}
-                    dragElastic={0.22}
+                    dragElastic={0.18}
                     dragSnapToOrigin
                     onDragStart={() => {
-                      playCeramicTap();
                       setDraggingCardId(card.id);
-                      setSelectedCardId(card.id);
+                      if (selectedCardId !== card.id) {
+                        setSelectedCardId(card.id);
+                      }
                     }}
                     onDragEnd={(_, info) => {
-                      lastDragEndAtRef.current = Date.now();
+                      const movedDist = Math.abs(info.offset.y);
+                      if (movedDist > 14) {
+                        lastDragEndAtRef.current = Date.now();
+                      }
                       setDraggingCardId(null);
-                      if (canDiscard && !busy && (info.offset.y < -60 || info.velocity.y < -320)) {
+                      if (canDiscard && !busy && (info.offset.y < -56 || info.velocity.y < -300)) {
                         triggerDiscardWithRect(card);
                       }
                     }}
@@ -670,9 +677,11 @@ function CardHandTray({
                     }}
                     style={{
                       ...(auraVars || {}),
+                      ...(teaCardDelayStyle || {}),
                       '--witch-color-a': witchColorA,
                       '--witch-color-b': witchColorB,
-                      transformOrigin: '50% 124%',
+                      transformOrigin: '50% 85%',
+                      willChange: 'transform',
                       zIndex: isDragging
                         ? 90
                         : isRaised
@@ -681,9 +690,9 @@ function CardHandTray({
                             ? 45
                             : idx + 1
                     }}
-                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[86px] h-[120px] min-[400px]:w-[92px] min-[400px]:h-[128px] sm:w-[122px] sm:h-[170px] md:w-[134px] md:h-[188px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[86px] h-[120px] min-[400px]:w-[92px] min-[400px]:h-[128px] sm:w-[122px] sm:h-[170px] md:w-[134px] md:h-[188px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
-                        ? 'cursor-grab active:cursor-grabbing touch-none'
+                        ? 'cursor-grab active:cursor-grabbing'
                         : 'cursor-pointer'
                     }`}
                   >
