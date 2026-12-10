@@ -10,7 +10,7 @@ import { playCeramicTap } from '../utils/soundEngine';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
 
-const TABLE_SEAT_RADIUS_PCT = 43.2;
+const TABLE_SEAT_RADIUS_PCT = 42.5;
 
 function getSymmetricalPosition(relIdx, totalCount) {
   const safeTotal = Math.max(1, totalCount);
@@ -742,24 +742,24 @@ export default function TableStage3D({
                       style={{ borderColor: discardSuit.borderColor }}
                     >
                       <div className="flex items-center justify-between leading-none">
-                        <span className="font-black text-base" style={{ color: discardSuit.color }}>
+                        <span className="font-black text-lg tracking-tighter" style={{ color: discardSuit.color }}>
                           {discardTop.rank}
                         </span>
-                        <BerryIcon suit={discardTop.suit} size={15} />
+                        <BerryIcon suit={discardTop.suit} size={14} />
                       </div>
 
-                      <div className="flex flex-col items-center justify-center my-auto">
-                        <BerryIcon suit={discardTop.suit} size={32} className="drop-shadow-sm" />
-                      </div>
-
-                      <div className="flex items-center justify-between leading-none">
+                      <div className="flex flex-col items-center justify-center my-auto gap-0.5">
+                        <BerryIcon suit={discardTop.suit} size={42} className="drop-shadow-md" />
                         <span
-                          className="text-[9px] font-bold opacity-85"
+                          className="text-[8.5px] font-extrabold leading-none tracking-tight whitespace-nowrap"
                           style={{ color: discardSuit.darkColor }}
                         >
-                          {discardSuit.shortName}
+                          {discardSuit.name}
                         </span>
-                        <span className="font-black text-xs" style={{ color: discardSuit.color }}>
+                      </div>
+
+                      <div className="flex items-center justify-end leading-none">
+                        <span className="font-black text-sm tracking-tighter" style={{ color: discardSuit.color }}>
                           {discardTop.rank}
                         </span>
                       </div>
@@ -919,7 +919,7 @@ export default function TableStage3D({
 
                 <div
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 68 : 78}px)` }}
+                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 54 : 58}px)` }}
                 >
                   <div className="billboard-upright flex flex-col items-center">
                     {isPeekTarget && (

@@ -56,7 +56,7 @@ export default function ActivityLogHud({ logs = [] }) {
 
   return (
     <div
-      className="fixed left-3 sm:left-4 top-[68px] sm:top-[76px] z-[44] flex flex-col items-start gap-1.5 pointer-events-none"
+      className="fixed left-3 sm:left-4 top-[96px] sm:top-[158px] z-[44] flex flex-col items-start gap-1.5 pointer-events-none"
     >
       {/* แถบแคปซูลฟีดสด: ปกติเล็กกะทัดรัด โชว์เฉพาะอัปเดตล่าสุด 1 บรรทัด กดเพื่อดูประวัติ */}
       <button

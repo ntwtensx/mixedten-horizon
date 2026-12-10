@@ -206,10 +206,10 @@ export default function CardHandTray({
   return (
     <div
       className="fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
-      style={{ bottom: 'max(10px, env(safe-area-inset-bottom, 0px))' }}
+      style={{ bottom: 'max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px))' }}
     >
       {/* ป้ายคำชี้แจงเหนือการ์ดในมือ */}
-      <div className="pointer-events-auto mb-2.5 sm:mb-3 w-full max-w-[760px] flex flex-col items-center gap-2">
+      <div className="pointer-events-auto mb-1.5 sm:mb-2 w-full max-w-[760px] flex flex-col items-center gap-1.5">
         {isMyTurn ? (
           canDrawDeck || canTakeDiscard ? (
             <motion.div
@@ -250,7 +250,7 @@ export default function CardHandTray({
                   <Layers className="w-4 h-4 shrink-0" />
                   <span>
                     {discardTop && discardSuit
-                      ? `เก็บ ${discardTop.rank} ${discardSuit.shortName}`
+                      ? `เก็บ ${discardTop.rank} ${discardSuit.name}`
                       : 'เก็บการ์ดกองทิ้ง'}
                   </span>
                   {discardHint?.canKnockWithIt ? (
@@ -330,26 +330,24 @@ export default function CardHandTray({
       <div className="pointer-events-auto relative w-full max-w-[980px] flex items-end justify-center gap-1.5 sm:gap-3 overflow-visible">
         <div
           data-vfx-anchor="hand"
-          className="cozy-glass rounded-[24px] sm:rounded-[28px] px-2.5 pt-2.5 pb-2 sm:px-6 sm:pt-3.5 sm:pb-3 shadow-2xl max-w-[calc(100vw-54px)] sm:max-w-full overflow-visible"
+          className="relative px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-52px)] sm:max-w-full overflow-visible"
         >
-          {/* หัวถาด */}
-          <div className="flex items-center justify-between gap-2 mb-1.5 sm:mb-2 px-1 text-[10px] sm:text-[11px] font-bold text-[#7D6C5E]">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="px-2 py-0.5 rounded-full bg-[#F7F1E8] text-[#5B4D42]">
+          {/* แถบแคปซูลสถานะบางๆ เหนือการ์ด (ไม่มีกล่องสี่เหลี่ยมด้านหลังการ์ด) */}
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 text-[10px] sm:text-[11px] font-bold">
+            <div className="cozy-glass rounded-full px-2.5 py-1 shadow-md flex items-center gap-1.5 sm:gap-2">
+              <span className="text-[#5B4D42] font-extrabold">
                 มือคุณ {displayCards.length} ใบ
               </span>
+              <span className="text-[#D4C5B4]">•</span>
               <span
-                className={`px-2 py-0.5 rounded-full ${
+                className={`px-2 py-0.5 rounded-full font-extrabold ${
                   analysis.pairCount === 3
                     ? 'bg-[#FEF5D6] text-[#B07A16]'
-                    : 'bg-[#DCF5F0] text-[#2A9D8F]'
+                    : 'bg-[#DCF5F0] text-[#1F7F73]'
                 }`}
               >
-                จับคู่ได้ {analysis.pairCount}/3 คู่
+                จับคู่ {analysis.pairCount}/3
               </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -357,7 +355,7 @@ export default function CardHandTray({
                   onResetLobby();
                 }}
                 title="ขอเริ่มรอบใหม่ (ต้องยืนยันครบทุกคน)"
-                className="px-2.5 py-1 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[10px] sm:text-[11px] font-extrabold shadow-md inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer"
+                className="ml-0.5 px-2.5 py-0.5 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[10px] sm:text-[11px] font-extrabold shadow inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3 shrink-0" />
                 <span>เริ่มรอบใหม่</span>
@@ -366,7 +364,7 @@ export default function CardHandTray({
           </div>
 
           {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
-          <div className="flex items-end justify-center -space-x-6 min-[400px]:-space-x-5 sm:-space-x-6 md:-space-x-7 pt-9 sm:pt-12 pb-2 px-3 sm:px-6 overflow-visible">
+          <div className="flex items-end justify-center -space-x-8 min-[400px]:-space-x-9 sm:-space-x-12 md:-space-x-14 pt-10 sm:pt-14 pb-2 px-4 sm:px-8 overflow-visible">
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
@@ -448,8 +446,8 @@ export default function CardHandTray({
 
                 const mid = (displayCards.length - 1) / 2;
                 const distFromMid = idx - mid;
-                const tiltDeg = distFromMid * 5.6;
-                const fanArcY = Math.round(distFromMid * distFromMid * 4.2);
+                const tiltDeg = distFromMid * 4.2;
+                const fanArcY = Math.round(distFromMid * distFromMid * 3.2);
                 const isHovered = hoveredCardId === card.id;
                 const isVfxAnimating = isBurningThisCard || isStormLifting || isStormOrbiting;
                 const isRaised = (isSelected || isHovered) && !isVfxAnimating;
@@ -496,7 +494,7 @@ export default function CardHandTray({
                     onTouchStart={() => setHoveredCardId(card.id)}
                     animate={{
                       opacity: 1,
-                      y: isRaised ? -44 : isBurningThisCard ? -12 : fanArcY,
+                      y: isRaised ? -54 : isBurningThisCard ? -14 : fanArcY,
                       scale: isRaised ? 1.18 : isBurningThisCard ? 1.05 : 1,
                       rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
                     }}
@@ -540,7 +538,7 @@ export default function CardHandTray({
                             ? 45
                             : idx + 1
                     }}
-                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[74px] h-[104px] min-[400px]:w-[80px] min-[400px]:h-[112px] sm:w-[114px] sm:h-[160px] md:w-[126px] md:h-[176px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[86px] h-[120px] min-[400px]:w-[92px] min-[400px]:h-[128px] sm:w-[122px] sm:h-[170px] md:w-[134px] md:h-[188px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing touch-none'
                         : 'cursor-pointer'
@@ -708,16 +706,16 @@ export default function CardHandTray({
                           </div>
                           <div className="relative z-10 my-auto flex flex-col items-center justify-center gap-0.5">
                             <BlackCatIcon
-                              size={32}
-                              className="w-7 h-7 sm:w-11 sm:h-11 drop-shadow-[0_0_8px_rgba(253,224,71,0.55)]"
+                              size={56}
+                              className="w-11 h-11 sm:w-16 sm:h-16 drop-shadow-[0_0_12px_rgba(253,224,71,0.65)]"
                             />
                             <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B]/22 border border-[#FDE047]/65 text-[7px] sm:text-[9px] font-black text-[#FEF08A] leading-none whitespace-nowrap">
                               สลัดทิ้งได้
                             </span>
                           </div>
                           <div className="relative z-10 flex items-center justify-between leading-none">
-                            <span className="hidden sm:inline text-[8.5px] font-bold text-[#DDD6FE]">
-                              แมวดำ
+                            <span className="text-[8.5px] sm:text-[10px] font-extrabold text-[#DDD6FE] whitespace-nowrap">
+                              แมวดำตามติด
                             </span>
                             <span className="text-[9px] sm:text-[10px] font-black text-[#FDE047] ml-auto">
                               CURSE
@@ -951,35 +949,17 @@ export default function CardHandTray({
                             style={{ borderColor: suit.borderColor }}
                           />
 
-                          <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
+                          {/* มุมบน: ตัวเลข/ตัวอักษรใหญ่คมชัด + ป้ายเข้าคู่ (ถ้าจับคู่แล้ว) / ไอคอนเบอร์รี่ */}
+                          <div className="relative z-10 flex items-start justify-between leading-none px-1 pt-0.5">
                             <span
-                              className="text-xs sm:text-lg font-black tracking-tight"
+                              className="text-lg min-[400px]:text-xl sm:text-2xl md:text-[27px] font-black tracking-tighter leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]"
                               style={{ color: suit.color }}
                             >
                               {isGoldenWild ? '★' : renderedCard.rank}
                             </span>
-                            <BerryIcon
-                              suit={renderedCard.suit}
-                              size={14}
-                              className="sm:w-[19px] sm:h-[19px] drop-shadow-sm"
-                            />
-                          </div>
-
-                          <div className="relative z-10 flex flex-col items-center justify-center my-auto">
-                            <div
-                              className="w-7 h-7 min-[390px]:w-8 min-[390px]:h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-inner border border-white/90"
-                              style={{ background: suit.softBg }}
-                            >
-                              <BerryIcon
-                                suit={renderedCard.suit}
-                                size={22}
-                                className="min-[390px]:w-[25px] min-[390px]:h-[25px] sm:w-[36px] sm:h-[36px] drop-shadow-sm"
-                              />
-                            </div>
-
                             {pairInfo && pairTheme ? (
                               <span
-                                className="mt-1 px-1.5 py-0.5 rounded-full text-[7px] sm:text-[10px] font-extrabold leading-none text-white shadow-sm border border-white/80"
+                                className="px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-black leading-none text-white shadow-sm border border-white/80"
                                 style={{
                                   background: `linear-gradient(120deg, ${pairInfo.colorA}, ${pairInfo.colorB})`
                                 }}
@@ -987,24 +967,48 @@ export default function CardHandTray({
                                 ✨ {pairTheme.label}
                               </span>
                             ) : (
-                              <span
-                                className="mt-1 px-1.5 py-0.5 rounded-full text-[7px] sm:text-[9px] font-bold leading-none bg-white/80"
-                                style={{ color: suit.darkColor }}
-                              >
-                                คู่ {needRank}
-                              </span>
+                              <BerryIcon
+                                suit={renderedCard.suit}
+                                size={16}
+                                className="w-4 h-4 sm:w-5 sm:h-5 drop-shadow-sm opacity-90"
+                              />
                             )}
                           </div>
 
-                          <div className="relative z-10 flex items-center justify-between leading-none px-0.5">
+                          {/* กลางการ์ด: ผลเบอร์รี่ขนาดใหญ่เต็มตาพร้อมรัศมีสีผลไม้นุ่มๆ */}
+                          <div className="relative z-10 flex flex-col items-center justify-center my-auto">
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute w-14 h-14 sm:w-20 sm:h-20 rounded-full blur-md opacity-70"
+                              style={{ background: suit.softBg }}
+                            />
+                            <BerryIcon
+                              suit={renderedCard.suit}
+                              size={84}
+                              className="relative z-10 w-12 h-12 min-[400px]:w-14 min-[400px]:h-14 sm:w-[76px] sm:h-[76px] md:w-[86px] md:h-[86px] drop-shadow-[0_4px_8px_rgba(59,49,43,0.18)]"
+                            />
                             <span
-                              className="hidden sm:inline text-[9px] font-bold opacity-80"
+                              className="relative z-10 mt-0.5 sm:mt-1 px-1.5 py-0.5 rounded-full bg-white/75 text-[8.5px] min-[400px]:text-[9.5px] sm:text-[11px] font-extrabold leading-none tracking-tight whitespace-nowrap shadow-sm"
                               style={{ color: suit.darkColor }}
                             >
-                              {isGoldenWild ? 'ห้ามทิ้ง' : suit.shortName}
+                              {isGoldenWild ? 'เบอร์รี่ทองคำ' : suit.name}
                             </span>
+                          </div>
+
+                          {/* มุมล่าง: สถานะ Wild (ถ้ามี) + ตัวเลข/ตัวอักษรใหญ่คมชัดสมมาตร */}
+                          <div className="relative z-10 flex items-end justify-between leading-none px-1 pb-0.5">
+                            {isGoldenWild ? (
+                              <span
+                                className="text-[8px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#FFF4C4] border border-[#E6A817]/50"
+                                style={{ color: suit.darkColor }}
+                              >
+                                ห้ามทิ้ง
+                              </span>
+                            ) : (
+                              <span />
+                            )}
                             <span
-                              className="text-[10px] sm:text-xs font-black ml-auto opacity-85"
+                              className="text-sm min-[400px]:text-base sm:text-xl font-black tracking-tighter leading-none opacity-90"
                               style={{ color: suit.color }}
                             >
                               {isGoldenWild ? 'WILD' : renderedCard.rank}

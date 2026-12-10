@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --board-tilt-x: 66deg;
+  --board-tilt-x: 56deg;
   --board-rotate-z: 45deg;
   --parallax-x: 0deg;
   --parallax-y: 0deg;
@@ -13,41 +13,48 @@
 
 @media (max-width: 639px) {
   :root {
-    --board-scale: 0.72;
-    --board-shift-y: -26px;
+    --board-scale: 0.68;
+    --board-shift-y: -18px;
   }
   .stage-playing-layout {
-    --board-scale: 0.66;
-    --board-shift-y: -74px;
+    --board-scale: 0.56;
+    --board-shift-y: -102px;
   }
 }
 
 @media (max-width: 389px) {
   :root {
-    --board-scale: 0.64;
-    --board-shift-y: -22px;
+    --board-scale: 0.6;
+    --board-shift-y: -16px;
   }
   .stage-playing-layout {
-    --board-scale: 0.59;
-    --board-shift-y: -68px;
+    --board-scale: 0.5;
+    --board-shift-y: -96px;
   }
 }
 
 @media (min-width: 410px) and (max-width: 639px) {
   :root {
-    --board-scale: 0.78;
-    --board-shift-y: -24px;
+    --board-scale: 0.72;
+    --board-shift-y: -18px;
   }
   .stage-playing-layout {
-    --board-scale: 0.7;
-    --board-shift-y: -76px;
+    --board-scale: 0.6;
+    --board-shift-y: -106px;
   }
 }
 
 @media (min-width: 640px) {
   .stage-playing-layout {
-    --board-scale: 0.9;
-    --board-shift-y: -52px;
+    --board-scale: 0.78;
+    --board-shift-y: -108px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .stage-playing-layout {
+    --board-scale: 0.84;
+    --board-shift-y: -112px;
   }
 }
 
@@ -101,8 +108,8 @@ body,
 }
 
 .stage-viewport {
-  perspective: 1020px;
-  perspective-origin: 50% 38%;
+  perspective: 1120px;
+  perspective-origin: 50% 42%;
 }
 
 .stage-board-3d {
@@ -1808,16 +1815,16 @@ body,
 
 /* มุมกล้องต่ำเหนือหัวตัวละครและเข้าใกล้โต๊ะ (Responsive Desktop / Mobile) */
 .stage-viewport {
-  --camera-zoom-z: 86px;
-  --camera-offset-y: 18px;
+  --camera-zoom-z: 22px;
+  --camera-offset-y: 4px;
 }
 
 @media (max-width: 640px) {
   .stage-viewport {
     perspective: 960px;
     perspective-origin: 50% 40%;
-    --camera-zoom-z: 36px;
-    --camera-offset-y: 8px;
+    --camera-zoom-z: 8px;
+    --camera-offset-y: 2px;
   }
 }
 
