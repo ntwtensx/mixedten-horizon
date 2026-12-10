@@ -7,6 +7,31 @@ import {
   playNewRuneFxSound
 } from '../utils/soundEngine';
 
+const SUIT_VFX_COLORS = {
+  hearts: { color: '#D94B5A', spark: '#FF9AA8' },
+  diamonds: { color: '#C44B7D', spark: '#FF94C6' },
+  clubs: { color: '#3B7FB8', spark: '#7FD1FF' },
+  spades: { color: '#6A4FA3', spark: '#C5A6FF' }
+};
+
+/**
+ * ตารางเวลาจังหวะ Beat ของแต่ละบท (บทที่ 4 ใช้ 7 จังหวะเพื่อโชว์ครบลูป จั่ว->ทิ้ง->เพื่อน->เก็บกองทิ้ง->ทิ้ง)
+ */
+export function getTutorialStepBeatSchedule(stepIndex = 0) {
+  if (stepIndex === 3) {
+    return {
+      delaysMs: [0, 2000, 4400, 6800, 9000, 11400, 13800],
+      loopIntervalMs: 2400,
+      count: 7
+    };
+  }
+  return {
+    delaysMs: [0, 3000, 6200],
+    loopIntervalMs: 3400,
+    count: 3
+  };
+}
+
 const FALLBACK_ACTORS = [
   {
     playerId: 'demo_actor_1',
@@ -136,7 +161,8 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
     realSnapshot,
     player
   );
-  const beat = Math.max(0, Math.min(2, beatIndex));
+  const maxBeat = getTutorialStepBeatSchedule(stepIndex).count - 1;
+  const beat = Math.max(0, Math.min(maxBeat, beatIndex));
 
   // ค่าเริ่มต้นของโต๊ะจำลอง
   let status = 'playing';
@@ -260,46 +286,96 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
   }
 
   // -------------------------------------------------------------------------
-  // บท 3: เทิร์นเพื่อน — กองจั่ว (สำรับเดิม) vs กองทิ้ง (ใบล่าสุดคนก่อน)
+  // บท 3: ลูปจั่วและทิ้งจริงบนฝั่งผู้เล่นทุกคน (จั่วกองจั่ว -> ทิ้ง -> เพื่อนเล่น -> เก็บกองทิ้งล่าสุด -> ทิ้งล่าสุด)
   // -------------------------------------------------------------------------
   else if (stepIndex === 3) {
     status = 'playing';
-    activeSeatIndex = oppSeatIndex;
-    turnPhase = beat === 0 ? 'draw' : beat === 1 ? 'discard' : 'draw';
-    myCards = [
-      makeCard('demo-w-1', 'A', 'hearts'),
-      makeCard('demo-w-2', '9', 'clubs'),
-      makeCard('demo-w-3', '3', 'diamonds'),
-      makeCard('demo-w-4', '7', 'spades'),
-      makeCard('demo-w-5', 'Q', 'hearts')
+    const baseFour = [
+      makeCard('demo-s3-1', 'A', 'hearts'),
+      makeCard('demo-s3-2', '9', 'clubs'),
+      makeCard('demo-s3-3', '3', 'diamonds'),
+      makeCard('demo-s3-4', '7', 'spades')
     ];
-    seats[mySeatIndex].cardCount = 5;
-    tableRing = {
-      ...tableRing,
-      colorA: oppSeat.theme?.start || '#2A9D8F',
-      colorB: oppSeat.theme?.end || '#3B9AB2',
-      seatIndex: oppSeatIndex
-    };
+    const card8d = makeCard('demo-s3-8d', '8', 'diamonds');
+    const card5h = makeCard('demo-s3-5h', '5', 'hearts');
+    const cardQc = makeCard('demo-s3-qc', 'Q', 'clubs');
+    const cardJh = makeCard('demo-fp-6', 'J', 'hearts');
 
     if (beat === 0) {
-      deckCount = 41;
-      seats[oppSeatIndex].cardCount = 5;
-      discardTop = makeCard('demo-fp-6', 'J', 'hearts');
-      discardCount = 1;
-      beatBanner = `▶ ถึงตา ${oppSeat.name}: เลือกได้ 2 ทาง — จั่วใบใหม่จาก [กองจั่ว] หรือเก็บ [J บนกองทิ้ง]`;
-    } else if (beat === 1) {
-      deckCount = 40;
-      seats[oppSeatIndex].cardCount = 6;
-      discardTop = makeCard('demo-fp-6', 'J', 'hearts');
-      discardCount = 1;
-      beatBanner = `▶ ${oppSeat.name} เลือกจั่วจาก [กองจั่วกลาง 3D]! การ์ดพุ่งเข้ามือเป็น 6 ใบ`;
-      vfxCue = { type: 'opp_draw', oppSeatIndex, theme: oppSeat.theme };
-    } else {
-      deckCount = 40;
-      seats[oppSeatIndex].cardCount = 5;
-      discardTop = makeCard('demo-opp-q', 'Q', 'clubs');
-      discardCount = 2;
+      // จังหวะ 1: ถึงตาเรา (5 ใบ) พร้อมจั่วจากกองจั่ว
       activeSeatIndex = mySeatIndex;
+      turnPhase = 'draw';
+      deckCount = 41;
+      myCards = [...baseFour, card8d];
+      seats[mySeatIndex].cardCount = 5;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = cardJh;
+      discardCount = 1;
+      canDrawDeck = true;
+      canTakeDiscard = true;
+      beatBanner = '1/7 ▶ ถึงตาคุณ (ถือ 5 ใบ): เริ่มจากจั่วการ์ดใหม่ 1 ใบจาก [กองจั่วกลาง 3D]';
+    } else if (beat === 1) {
+      // จังหวะ 2: เราจั่ว 5 สตรอเบอร์รี่ จากกองจั่วเข้ามือ (5 -> 6 ใบ)
+      activeSeatIndex = mySeatIndex;
+      turnPhase = 'discard';
+      deckCount = 40;
+      myCards = [...baseFour, card8d, card5h];
+      newlyDrawnCardId = card5h.id;
+      seats[mySeatIndex].cardCount = 6;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = cardJh;
+      discardCount = 1;
+      beatBanner = '2/7 ▶ จั่วได้ [5 สตรอเบอร์รี่] จากกองจั่ว! มือเป็น 6 ใบ ➔ เตรียมทิ้งการ์ดเศษ 1 ใบ';
+      vfxCue = { type: 'my_draw_deck', suit: 'hearts' };
+    } else if (beat === 2) {
+      // จังหวะ 3: เราทิ้ง 8 ราสเบอร์รี่ ลงกองทิ้ง 3D (6 -> 5 ใบ) วนไปหาเพื่อน
+      activeSeatIndex = oppSeatIndex;
+      turnPhase = 'draw';
+      deckCount = 40;
+      myCards = [...baseFour, card5h];
+      seats[mySeatIndex].cardCount = 5;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = card8d;
+      discardCount = 2;
+      tableRing = {
+        ...tableRing,
+        state: 'reversing',
+        colorA: '#C44B7D',
+        colorB: '#FF94C6',
+        seatIndex: mySeatIndex
+      };
+      beatBanner = `3/7 ▶ คุณทิ้ง [8 ราสเบอร์รี่] ลงกองทิ้ง (เหลือ 5 ใบ) ➔ วนเทิร์นไปหา ${oppSeat.name}!`;
+      vfxCue = { type: 'my_discard', suit: 'diamonds' };
+    } else if (beat === 3) {
+      // จังหวะ 4: วนไปตาเพื่อน — เพื่อนจั่วจากกองจั่วกลาง (5 -> 6 ใบ)
+      activeSeatIndex = oppSeatIndex;
+      turnPhase = 'discard';
+      deckCount = 39;
+      myCards = [...baseFour, card5h];
+      seats[mySeatIndex].cardCount = 5;
+      seats[oppSeatIndex].cardCount = 6;
+      discardTop = card8d;
+      discardCount = 2;
+      tableRing = {
+        ...tableRing,
+        colorA: oppSeat.theme?.start || '#2A9D8F',
+        colorB: oppSeat.theme?.end || '#3B9AB2',
+        seatIndex: oppSeatIndex
+      };
+      beatBanner = `4/7 ▶ ตาของ ${oppSeat.name}: จั่วการ์ดจากกองจั่วกลาง (5 ➔ 6 ใบ)`;
+      vfxCue = { type: 'opp_draw', oppSeatIndex, theme: oppSeat.theme };
+    } else if (beat === 4) {
+      // จังหวะ 5: เพื่อนทิ้ง Q บลูเบอร์รี่ ลงกองทิ้ง ➔ วนกลับมาหาเรา!
+      activeSeatIndex = mySeatIndex;
+      turnPhase = 'draw';
+      deckCount = 39;
+      myCards = [...baseFour, card5h];
+      seats[mySeatIndex].cardCount = 5;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = cardQc;
+      discardCount = 3;
+      canDrawDeck = true;
+      canTakeDiscard = true;
       tableRing = {
         ...tableRing,
         state: 'reversing',
@@ -307,8 +383,46 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         colorB: '#7FD1FF',
         seatIndex: oppSeatIndex
       };
-      beatBanner = `▶ ${oppSeat.name} ทิ้ง [Q บลูเบอร์รี่] ลงกองทิ้ง 3D! ใบนี้ตรงกับ Q ในมือคุณพอดี!`;
+      beatBanner = `5/7 ▶ ${oppSeat.name} ทิ้ง [Q บลูเบอร์รี่] ลงกองทิ้ง ➔ วนกลับมาถึงตาคุณแล้ว!`;
       vfxCue = { type: 'opp_discard', oppSeatIndex, suit: 'clubs' };
+    } else if (beat === 5) {
+      // จังหวะ 6: เราเลือกเก็บ Q บลูเบอร์รี่ จากกองทิ้งล่าสุดเข้ามือ (5 -> 6 ใบ)
+      activeSeatIndex = mySeatIndex;
+      turnPhase = 'discard';
+      deckCount = 39;
+      myCards = [...baseFour, card5h, cardQc];
+      newlyDrawnCardId = cardQc.id;
+      seats[mySeatIndex].cardCount = 6;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = card8d;
+      discardCount = 2;
+      tableRing = {
+        ...tableRing,
+        colorA: '#3B7FB8',
+        colorB: '#7FD1FF',
+        seatIndex: mySeatIndex
+      };
+      beatBanner = '6/7 ▶ รอบนี้คุณเลือกเก็บ [Q บลูเบอร์รี่] จากกองทิ้งล่าสุดขึ้นมือ! (5 ➔ 6 ใบ)';
+      vfxCue = { type: 'my_take_discard', suit: 'clubs' };
+    } else {
+      // จังหวะ 7: แล้วเราทิ้ง 5 สตรอเบอร์รี่ ลงกองทิ้งล่าสุดจบเทิร์น (6 -> 5 ใบ)
+      activeSeatIndex = oppSeatIndex;
+      turnPhase = 'draw';
+      deckCount = 39;
+      myCards = [...baseFour, cardQc];
+      seats[mySeatIndex].cardCount = 5;
+      seats[oppSeatIndex].cardCount = 5;
+      discardTop = card5h;
+      discardCount = 3;
+      tableRing = {
+        ...tableRing,
+        state: 'reversing',
+        colorA: '#D94B5A',
+        colorB: '#FF9AA8',
+        seatIndex: mySeatIndex
+      };
+      beatBanner = '7/7 ✓ แล้วทิ้ง [5 สตรอเบอร์รี่] ลงกองทิ้งล่าสุด (เหลือ 5 ใบ) — ครบลูปจั่วและทิ้ง!';
+      vfxCue = { type: 'my_discard', suit: 'hearts' };
     }
   }
 
@@ -549,17 +663,50 @@ export function fireTutorialBeatVfx(vfxCue, meta, vfxRef) {
     return;
   }
 
+  if (vfxCue.type === 'my_draw_deck') {
+    const col = SUIT_VFX_COLORS[vfxCue.suit] || SUIT_VFX_COLORS.hearts;
+    playDrawWarp(false);
+    vfxRef?.current?.triggerDeckWarp({
+      fromX: deckPos.x,
+      fromY: deckPos.y,
+      toX: handPos.x + 36,
+      toY: handPos.y - 10,
+      targetSelector: '[data-vfx-anchor="hand"]',
+      skipOriginFlash: false,
+      colorA: col.color,
+      colorB: col.spark
+    });
+    return;
+  }
+
+  if (vfxCue.type === 'my_take_discard') {
+    const col = SUIT_VFX_COLORS[vfxCue.suit] || SUIT_VFX_COLORS.clubs;
+    playDrawWarp(false);
+    vfxRef?.current?.triggerDeckWarp({
+      fromX: discPos.x,
+      fromY: discPos.y,
+      toX: handPos.x + 36,
+      toY: handPos.y - 10,
+      targetSelector: '[data-vfx-anchor="hand"]',
+      skipOriginFlash: true,
+      colorA: col.color,
+      colorB: col.spark
+    });
+    return;
+  }
+
   if (vfxCue.type === 'my_discard') {
+    const col = SUIT_VFX_COLORS[vfxCue.suit] || SUIT_VFX_COLORS.hearts;
     playDiscardDissolve(false);
     vfxRef?.current?.triggerDiscardDissolve({
       rect: null,
-      fromX: handPos.x + 70,
+      fromX: handPos.x + 56,
       fromY: handPos.y - 16,
       toX: discPos.x,
       toY: discPos.y,
       targetSelector: '[data-vfx-anchor="discard"]',
-      color: '#D94B5A',
-      sparkColor: '#FF9AA8'
+      color: col.color,
+      sparkColor: col.spark
     });
     return;
   }

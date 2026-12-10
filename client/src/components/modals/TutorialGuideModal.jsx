@@ -150,23 +150,37 @@ function FloatingStageOverlay({ stepIndex, beatIndex }) {
     );
   }
 
-  // บท 3: แถบเทียบ กองจั่ว vs กองทิ้ง แบบไม่บังโต๊ะ 3D
+  // บท 3: แถบเทียบ กองจั่ว vs กองทิ้ง พร้อมไฮไลต์ตามจังหวะที่กำลังเกิดขึ้นจริง
   if (stepIndex === 3) {
+    const deckActive = beatIndex <= 1;
+    const discardActive = beatIndex === 4 || beatIndex === 5;
     return (
       <motion.div
         key="ov-draw-compare"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 8 }}
-        className="pointer-events-none flex flex-wrap items-center justify-center gap-2 max-w-[620px]"
+        className="pointer-events-none flex flex-wrap items-center justify-center gap-2 max-w-[640px]"
       >
-        <div className="cozy-glass rounded-full px-3 py-1.5 border border-[#D98A4E]/70 shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold text-[#9A4D16]">
+        <div
+          className={`cozy-glass rounded-full px-3 py-1.5 border shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold transition-all duration-300 ${
+            deckActive
+              ? 'border-[#D98A4E] bg-[#FFF7ED] text-[#9A4D16] ring-2 ring-[#F59E0B] scale-105'
+              : 'border-[#D98A4E]/50 text-[#9A4D16]/75'
+          }`}
+        >
           <Hand className="w-3.5 h-3.5 text-[#D98A4E] shrink-0" />
-          <span>กองจั่ว = สุ่มการ์ดใหม่จากสำรับเดิม</span>
+          <span>รอบ 1: จั่วจากกองจั่ว ➔ ทิ้ง 1 ใบ</span>
         </div>
-        <div className="cozy-glass rounded-full px-3 py-1.5 border border-[#2A9D8F]/70 shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold text-[#0F766E]">
+        <div
+          className={`cozy-glass rounded-full px-3 py-1.5 border shadow-lg flex items-center gap-1.5 text-[10.5px] sm:text-xs font-extrabold transition-all duration-300 ${
+            discardActive
+              ? 'border-[#2A9D8F] bg-[#F0FDFA] text-[#0F766E] ring-2 ring-[#2A9D8F] scale-105'
+              : 'border-[#2A9D8F]/50 text-[#0F766E]/75'
+          }`}
+        >
           <Layers className="w-3.5 h-3.5 text-[#2A9D8F] shrink-0" />
-          <span>กองทิ้ง = เก็บใบล่าสุดที่คนก่อนเพิ่งทิ้ง</span>
+          <span>รอบ 2: เก็บกองทิ้งล่าสุด ➔ ทิ้ง 1 ใบ</span>
         </div>
       </motion.div>
     );

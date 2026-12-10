@@ -4,7 +4,7 @@ import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BlackCatBanner from './components/modals/BlackCatBanner';
 import ResetVoteModal from './components/modals/ResetVoteModal';
 import TutorialGuideModal from './components/modals/TutorialGuideModal';
-import { buildDemoStageFrame, fireTutorialBeatVfx } from './components/tutorial/liveTableChoreography';
+import { buildDemoStageFrame, fireTutorialBeatVfx, getTutorialStepBeatSchedule } from './components/tutorial/liveTableChoreography';
 import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
 import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
 import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
@@ -1841,24 +1841,31 @@ export default function App() {
   const activeTutorialAuto =
     tutorialModalMode === 'sync' ? Boolean(activeRoomTutorial?.isPlayingAuto) : soloTutorialAuto;
 
-  // รีเซ็ตจังหวะ Beat 0 ทุกครั้งที่เปิดไกด์หรือเปลี่ยนบท และเดิน Beat 0 -> 1 -> 2 อัตโนมัติ
+  // รีเซ็ตจังหวะ Beat 0 ทุกครั้งที่เปิดไกด์หรือเปลี่ยนบท และเดินตามตาราง Beat ของบทนั้นๆ
   useEffect(() => {
     if (!tutorialModalOpen) {
       setTutorialBeatIndex(0);
       return undefined;
     }
+    const sched = getTutorialStepBeatSchedule(activeTutorialStep);
     setTutorialBeatIndex(0);
-    const t1 = setTimeout(() => setTutorialBeatIndex(1), 3000);
-    const t2 = setTimeout(() => setTutorialBeatIndex(2), 6200);
+    const timers = [];
+    for (let i = 1; i < sched.delaysMs.length; i += 1) {
+      timers.push(setTimeout(() => setTutorialBeatIndex(i), sched.delaysMs[i]));
+    }
     let loopTimer = null;
     if (!activeTutorialAuto) {
-      loopTimer = setInterval(() => {
-        setTutorialBeatIndex((b) => (b + 1) % 3);
-      }, 3400);
+      const startLoopDelay = sched.delaysMs[sched.delaysMs.length - 1] + sched.loopIntervalMs;
+      const starter = setTimeout(() => {
+        setTutorialBeatIndex(0);
+        loopTimer = setInterval(() => {
+          setTutorialBeatIndex((b) => (b + 1) % sched.count);
+        }, sched.loopIntervalMs);
+      }, startLoopDelay);
+      timers.push(starter);
     }
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
+      timers.forEach(clearTimeout);
       if (loopTimer) clearInterval(loopTimer);
     };
   }, [tutorialModalOpen, activeTutorialStep, activeTutorialAuto]);
