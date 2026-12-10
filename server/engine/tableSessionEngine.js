@@ -77,6 +77,7 @@ export function getPublicTableSnapshot() {
     berryStreak: room.berryStreak ? { ...room.berryStreak } : { suit: null, count: 0 },
     lastAction: room.lastAction,
     resetVote: getPublicResetVoteState(),
+    tutorialShow: getPublicTutorialShowState(),
     lastRoundResult: room.lastRoundResult,
     deckCount: room.deckCount,
     discardTop: topDiscard
@@ -131,6 +132,7 @@ async function emitFullSync(toastText = null, accent = '#D98A4E', syncHands = fa
 }
 
 export async function startRoundNow({ triggeredByName = 'โต๊ะจับคู่ผสมสิบ' } = {}) {
+  memoryStore.room.tutorialShow = null;
   cancelRoundCountdown();
   clearDuelTimers();
   clearEventLocks();
@@ -699,5 +701,104 @@ export function submitResetLobbyVote(playerId, approve = true) {
     cancelled: false,
     resetVote: getPublicResetVoteState(),
     toastText: `${seat.name} ยืนยันเริ่มรอบใหม่แล้ว (${approvedCount}/${rv.requiredPlayerIds.length})`
+  };
+}
+
+
+// =============================================================================
+// ระบบฉายทูทอเรียลไกด์นางฟ้าสีทองแบบซิงก์พร้อมกันทั้งโต๊ะ (Watch Together)
+// =============================================================================
+const TUTORIAL_TOTAL_STEPS = 7;
+
+export function getPublicTutorialShowState() {
+  const show = memoryStore.room.tutorialShow;
+  if (!show || !show.active) return null;
+  return {
+    id: show.id,
+    active: true,
+    hostPlayerId: show.hostPlayerId,
+    hostName: show.hostName,
+    hostAvatar: show.hostAvatar || '✨',
+    stepIndex: show.stepIndex,
+    totalSteps: show.totalSteps || TUTORIAL_TOTAL_STEPS,
+    isPlayingAuto: Boolean(show.isPlayingAuto),
+    updatedAt: show.updatedAt
+  };
+}
+
+export function openTutorialShow({ playerId, playerName, playerAvatar } = {}) {
+  const room = memoryStore.room;
+  if (room.status !== 'waiting') {
+    throw new Error('โหมดฉายพร้อมกันทั้งโต๊ะใช้ได้เฉพาะตอนรอเริ่มรอบ (กดดูแบบส่วนตัวได้ตลอดเวลา)');
+  }
+  const seat = room.seats.find((s) => s.occupied && s.playerId === playerId) || null;
+  const hostName = seat?.name || playerName || 'ผู้เล่น';
+  const hostAvatar = seat?.avatar || playerAvatar || '✨';
+
+  room.tutorialShow = {
+    id: `tut_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    active: true,
+    hostPlayerId: playerId || 'guest',
+    hostName,
+    hostAvatar,
+    stepIndex: 0,
+    totalSteps: TUTORIAL_TOTAL_STEPS,
+    isPlayingAuto: true,
+    updatedAt: Date.now()
+  };
+
+  return {
+    tutorialShow: getPublicTutorialShowState(),
+    toastText: `✨ ${hostName} เปิดทูทอเรียลนางฟ้าสีทองให้ดูพร้อมกันทั้งโต๊ะ!`
+  };
+}
+
+export function syncTutorialShowStep({ playerId, stepIndex, isPlayingAuto } = {}) {
+  const room = memoryStore.room;
+  const show = room.tutorialShow;
+  if (!show || !show.active) {
+    throw new Error('ยังไม่ได้เปิดโหมดฉายทูทอเรียลพร้อมกันทั้งโต๊ะ');
+  }
+
+  // Host คุมสไลด์ได้เสมอ หรือหาก Host ออกจากห้องไปแล้วให้คนอื่นคุมต่อได้
+  const hostStillOnline = room.seats.some(
+    (s) => s.occupied && s.online && s.playerId === show.hostPlayerId
+  );
+  if (hostStillOnline && playerId && show.hostPlayerId && playerId !== show.hostPlayerId) {
+    throw new Error(`ตอนนี้ ${show.hostName} กำลังคุมหน้าไกด์ของโต๊ะอยู่`);
+  }
+
+  const maxIdx = (show.totalSteps || TUTORIAL_TOTAL_STEPS) - 1;
+  if (typeof stepIndex === 'number' && Number.isFinite(stepIndex)) {
+    show.stepIndex = Math.max(0, Math.min(maxIdx, Math.floor(stepIndex)));
+  }
+  if (typeof isPlayingAuto === 'boolean') {
+    show.isPlayingAuto = isPlayingAuto;
+  }
+  show.updatedAt = Date.now();
+
+  return { tutorialShow: getPublicTutorialShowState() };
+}
+
+export function closeTutorialShow({ playerId } = {}) {
+  const room = memoryStore.room;
+  const show = room.tutorialShow;
+  if (!show || !show.active) {
+    return { closed: false, tutorialShow: null };
+  }
+
+  const hostStillOnline = room.seats.some(
+    (s) => s.occupied && s.online && s.playerId === show.hostPlayerId
+  );
+  if (hostStillOnline && playerId && show.hostPlayerId && playerId !== show.hostPlayerId) {
+    throw new Error(`เฉพาะ ${show.hostName} เท่านั้นที่ปิดของทั้งโต๊ะได้ (กด "ซ่อนเฉพาะจอฉัน" แทนได้เลย)`);
+  }
+
+  const hostName = show.hostName;
+  room.tutorialShow = null;
+  return {
+    closed: true,
+    tutorialShow: null,
+    toastText: `✨ ${hostName} ปิดทูทอเรียลไกด์ของโต๊ะแล้ว`
   };
 }

@@ -1,7 +1,8 @@
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
-import { fileURLToPath } from 'url';
+import {
+  fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
@@ -25,7 +26,10 @@ import {
   resetRoundToLobby
 ,
   requestResetLobbyVote,
-  submitResetLobbyVote
+  submitResetLobbyVote,
+  openTutorialShow,
+  syncTutorialShowStep,
+  closeTutorialShow
 } from './engine/tableSessionEngine.js';
 import {
   registerDuelNotifier,
@@ -730,6 +734,64 @@ io.on('connection', async (socket) => {
       io.emit('round:finished', result.roundResult);
 
       if (typeof ack === 'function') ack({ ok: true, roundResult: result.roundResult });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // Socket ระบบทูทอเรียลไกด์นางฟ้าสีทอง (Watch Together ซิงก์หน้าจอเดียวกัน)
+  // =========================================================================
+  socket.on('tutorial:open', async ({ playerId, playerName, playerAvatar } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('tutorial:open', async () => {
+        return openTutorialShow({ playerId, playerName, playerAvatar });
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(
+        getPublicTableSnapshot(),
+        leaderboard,
+        { text: result.toastText, accent: '#D49A2A' },
+        false
+      );
+
+      if (typeof ack === 'function') ack({ ok: true, tutorialShow: result.tutorialShow });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('tutorial:sync_step', async ({ playerId, stepIndex, isPlayingAuto } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('tutorial:sync_step', async () => {
+        return syncTutorialShowStep({ playerId, stepIndex, isPlayingAuto });
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(getPublicTableSnapshot(), leaderboard, null, false);
+
+      if (typeof ack === 'function') ack({ ok: true, tutorialShow: result.tutorialShow });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('tutorial:close', async ({ playerId } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('tutorial:close', async () => {
+        return closeTutorialShow({ playerId });
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(
+        getPublicTableSnapshot(),
+        leaderboard,
+        result.toastText ? { text: result.toastText, accent: '#D49A2A' } : null,
+        false
+      );
+
+      if (typeof ack === 'function') ack({ ok: true, closed: Boolean(result.closed) });
     } catch (err) {
       if (typeof ack === 'function') ack({ ok: false, error: err.message });
     }
