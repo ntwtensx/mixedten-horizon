@@ -37,7 +37,7 @@ function MiniBerryCard({ card }) {
   );
 }
 
-export default function MagicDuelModal({
+function MagicDuelModal({
   duel,
   myPlayerId,
   myCards = [],
@@ -89,7 +89,7 @@ export default function MagicDuelModal({
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
             className="pointer-events-auto w-full max-w-[540px]"
           >
-            <div className="rounded-[24px] sm:rounded-[28px] bg-[#FFFDF9]/94 backdrop-blur-xl border-2 border-white shadow-2xl overflow-hidden">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-[#FFFDF9]/98 sm:bg-[#FFFDF9]/94 sm:backdrop-blur-md border-2 border-white shadow-2xl overflow-hidden">
               {/* แถบหัวดวลพลังเวท */}
               <div
                 className="px-3.5 py-2.5 sm:px-4 sm:py-3 text-white flex items-center justify-between gap-2"
@@ -444,3 +444,5 @@ export default function MagicDuelModal({
     </div>
   );
 }
+
+export default React.memo(MagicDuelModal);

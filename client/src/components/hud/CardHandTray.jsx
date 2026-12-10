@@ -27,7 +27,7 @@ import {
 } from '../utils/cardHelpers';
 import { playCeramicTap, playPairSparkle } from '../utils/soundEngine';
 
-export default function CardHandTray({
+function CardHandTray({
   activeTeaVisual = null,
   activeAcidVisual = null,
   snapshot,
@@ -89,7 +89,7 @@ export default function CardHandTray({
       setChiliRemainingMs(Math.max(0, activeChiliDeadline - Date.now()));
     };
     tick();
-    const id = setInterval(tick, 50);
+    const id = setInterval(tick, 100);
     return () => clearInterval(id);
   }, [activeChiliDeadline, isMyTurn, canDiscard]);
 
@@ -625,8 +625,8 @@ export default function CardHandTray({
                   <motion.div
                     key={card.id}
                     data-card-id={card.id}
-                    layout={!isTeaAnimatingCard && !isAcidMeltingCard}
-                    className={`${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away' : ''}`}
+                    layout={typeof window !== 'undefined' && window.innerWidth >= 640 && !draggingCardId && !isTeaAnimatingCard && !isAcidMeltingCard}
+                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away' : ''}`}
                     style={teaCardDelayStyle}
                     initial={
                       isNewlyWarped
@@ -635,7 +635,6 @@ export default function CardHandTray({
                     }
                     onMouseEnter={() => setHoveredCardId(card.id)}
                     onMouseLeave={() => setHoveredCardId((curr) => (curr === card.id ? null : curr))}
-                    onTouchStart={() => setHoveredCardId(card.id)}
                     animate={{
                       opacity: 1,
                       y: isRaised ? -54 : isBurningThisCard ? -14 : fanArcY,
@@ -1291,3 +1290,5 @@ export default function CardHandTray({
     </div>
   );
 }
+
+export default React.memo(CardHandTray);

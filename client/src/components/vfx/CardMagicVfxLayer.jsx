@@ -407,7 +407,13 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   const ensureLoopRunning = () => {
     if (rafRef.current) return;
 
+    let lastMobileFrameAt = 0;
     const tick = (now) => {
+      if (window.innerWidth < 640 && now - lastMobileFrameAt < 30) {
+        rafRef.current = requestAnimationFrame(tick);
+        return;
+      }
+      lastMobileFrameAt = now;
       const canvas = canvasRef.current;
       if (!canvas) {
         rafRef.current = null;
