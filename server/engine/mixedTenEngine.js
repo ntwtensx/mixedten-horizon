@@ -28,6 +28,7 @@ import {
   resolveBerryWitchDraw
 } from './witchEngine.js';
 import {
+  deepCryptoShuffle,
   distributeSpecialCardsEvenly,
   reinsertCardsPreservingSpecialSpacing,
   breakNormalClumps
@@ -205,7 +206,7 @@ export function createShuffledDeck() {
       type: 'golden_wild'
     });
   }
-  return shuffleArray(deck);
+  return breakNormalClumps(deck, 2, 1);
 }
 
 export function createRainbowBurnCards() {
@@ -219,12 +220,7 @@ export function createRainbowBurnCards() {
 }
 
 export function shuffleArray(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+  return deepCryptoShuffle(arr, 3);
 }
 
 export function findWinningPairs(cards) {
@@ -402,6 +398,7 @@ export function dealRoundHands(firstSeatIndex) {
   const deck = createShuffledDeck();
   const hands = {};
 
+  const activeDealSeats = [];
   for (const seat of room.seats) {
     seat.waitingNextRound = false;
     seat.hasGoldenWild = false;
@@ -409,14 +406,57 @@ export function dealRoundHands(firstSeatIndex) {
       seat.cardCount = 0;
       continue;
     }
+    hands[seat.playerId] = [];
+    activeDealSeats.push(seat);
+  }
 
-    const dealCount =
-      seat.seatIndex === firstSeatIndex
-        ? GAME_CONFIG.TABLE.FIRST_PLAYER_HAND_SIZE
-        : GAME_CONFIG.TABLE.INITIAL_HAND_SIZE;
+  // แจกการ์ดวนรอบโต๊ะทีละใบ (Round-Robin) เริ่มจากคนเล่นคนแรก
+  activeDealSeats.sort((a, b) => {
+    const da = (a.seatIndex - firstSeatIndex + room.seats.length) % room.seats.length;
+    const db = (b.seatIndex - firstSeatIndex + room.seats.length) % room.seats.length;
+    return da - db;
+  });
 
-    const hand = deck.splice(0, dealCount);
-    hands[seat.playerId] = hand;
+  const maxRounds = Math.max(
+    GAME_CONFIG.TABLE.FIRST_PLAYER_HAND_SIZE,
+    GAME_CONFIG.TABLE.INITIAL_HAND_SIZE
+  );
+  for (let lap = 0; lap < maxRounds; lap += 1) {
+    for (const seat of activeDealSeats) {
+      const targetCount =
+        seat.seatIndex === firstSeatIndex
+          ? GAME_CONFIG.TABLE.FIRST_PLAYER_HAND_SIZE
+          : GAME_CONFIG.TABLE.INITIAL_HAND_SIZE;
+      if (hands[seat.playerId].length < targetCount && deck.length > 0) {
+        hands[seat.playerId].push(deck.pop());
+      }
+    }
+  }
+
+  // ตรวจสลายกลุ่มหนักในมือเริ่มต้น (กันได้ผลไม้ชนิดเดียวกัน 4+ ใบ หรือเลขเดียวกัน 3+ ใบ)
+  for (const seat of activeDealSeats) {
+    const hand = hands[seat.playerId];
+    for (let fix = 0; fix < 2; fix += 1) {
+      const suitCounts = {};
+      const rankCounts = {};
+      for (const c of hand) {
+        if (isGoldenWildCard(c)) continue;
+        suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1;
+        rankCounts[c.rank] = (rankCounts[c.rank] || 0) + 1;
+      }
+      const badIdx = hand.findIndex(
+        (c) => !isGoldenWildCard(c) && (suitCounts[c.suit] >= 4 || rankCounts[c.rank] >= 3)
+      );
+      if (badIdx < 0) break;
+      const swapDeckIdx = deck.findIndex(
+        (c) =>
+          !isGoldenWildCard(c) &&
+          (suitCounts[c.suit] || 0) < 2 &&
+          (rankCounts[c.rank] || 0) < 2
+      );
+      if (swapDeckIdx < 0) break;
+      [hand[badIdx], deck[swapDeckIdx]] = [deck[swapDeckIdx], hand[badIdx]];
+    }
     seat.cardCount = hand.length;
   }
 
@@ -428,8 +468,12 @@ export function dealRoundHands(firstSeatIndex) {
     ...createBerryFairyCards(),
     ...createBlackCatCards(1)
   ];
+  // วางการ์ดพิเศษกระจายสมดุล: กันหัวกอง 2 ใบแรกเป็นการ์ดปกติ + แมวดำไม่โผล่หัวกองทันทีและไม่จมก้นกอง
   const deckWithMagic = distributeSpecialCardsEvenly(deck, allSpecials, {
-    allowRareDouble: false
+    allowRareDouble: false,
+    topSafeNormals: 2,
+    keepBlackCatAwayFromTop: 4,
+    keepBlackCatWithinTopRatio: 0.72
   });
   const firstSeat = room.seats[firstSeatIndex];
 
@@ -504,7 +548,7 @@ function ensureDeckHasCards() {
     const cleaned = room.discardPile.map(({ id, rank, suit, type }) =>
       type ? { id, rank, suit, type } : { id, rank, suit }
     );
-    room.deck = shuffleArray(cleaned);
+    room.deck = breakNormalClumps(cleaned, 2, 1);
     room.discardPile = [latest];
     room.deckCount = room.deck.length;
     return true;
