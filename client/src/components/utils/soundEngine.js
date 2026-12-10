@@ -1301,7 +1301,7 @@ export function playNewRuneFxSound(type = '') {
       osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqB), t0 + dur);
     }
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.03, dur * 0.25));
+    g.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.035, dur * 0.25));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
     g.connect(masterGain);
@@ -1320,7 +1320,7 @@ export function playNewRuneFxSound(type = '') {
     flt.Q.setValueAtTime(2.2, t0);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(gainPeak, t0 + 0.025);
+    g.gain.linearRampToValueAtTime(gainPeak, t0 + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(flt);
     flt.connect(g);
@@ -1329,36 +1329,52 @@ export function playNewRuneFxSound(type = '') {
     src.stop(t0 + dur + 0.03);
   };
 
-  if (type.startsWith('sticky_honey')) {
-    tone(240, 480, 0.18, 'triangle', 0.24, 0);
-    tone(420, 210, 0.22, 'sine', 0.22, 0.12);
-    tone(520, 680, 0.11, 'sine', 0.16, 0.24);
-  } else if (type === 'inferno_chili_explode') {
-    noiseBurst('lowpass', 1800, 140, 0.55, 0.36, 0);
-    tone(190, 52, 0.42, 'sawtooth', 0.28, 0);
-    tone(660, 220, 0.28, 'triangle', 0.18, 0.05);
-  } else if (type.startsWith('inferno_chili')) {
-    noiseBurst('bandpass', 2400, 700, 0.36, 0.26, 0);
-    tone(520, 880, 0.16, 'sawtooth', 0.14, 0);
-    tone(780, 1040, 0.16, 'triangle', 0.18, 0.14);
-  } else if (type.startsWith('phantom_bloom')) {
-    tone(587, 392, 0.38, 'sine', 0.2, 0);
-    tone(698, 466, 0.42, 'triangle', 0.16, 0.08);
-    noiseBurst('bandpass', 1600, 500, 0.45, 0.14, 0.05);
-  } else if (type.startsWith('acidic_brew')) {
-    noiseBurst('highpass', 2600, 1100, 0.48, 0.26, 0);
-    tone(620, 290, 0.14, 'sine', 0.16, 0.05);
-    tone(740, 340, 0.14, 'sine', 0.16, 0.18);
-    tone(540, 210, 0.16, 'sine', 0.15, 0.3);
-  } else if (type.startsWith('mischief_tea')) {
-    noiseBurst('bandpass', 900, 2600, 0.36, 0.18, 0);
-    [440, 523, 659, 784, 659].forEach((f, idx) => {
-      tone(f, f * 1.06, 0.16, 'triangle', 0.15, idx * 0.07);
+  if (type === 'sticky_honey_place') {
+    // เสียงโหลลอยมาหยุด -> เทน้ำผึ้งข้นหยดปุ๋งๆ หลายจังหวะ
+    tone(320, 480, 0.2, 'sine', 0.18, 0.05);
+    [0.52, 0.72, 0.94, 1.16, 1.38].forEach((d, idx) => {
+      tone(210 + idx * 32, 460 + idx * 40, 0.16, 'triangle', 0.22, d);
     });
+    tone(520, 260, 0.24, 'sine', 0.16, 1.55);
+  } else if (type.startsWith('sticky_honey')) {
+    tone(240, 490, 0.18, 'triangle', 0.24, 0);
+    tone(430, 210, 0.22, 'sine', 0.22, 0.14);
+    tone(560, 740, 0.12, 'sine', 0.16, 0.28);
   } else if (type === 'news_owl_peek') {
-    // เสียงนกฮูกก้องนุ่มๆ "ฮู-ฮู่วว" + กระดิ่งทอง
-    tone(440, 392, 0.18, 'sine', 0.24, 0);
-    tone(415, 330, 0.42, 'sine', 0.26, 0.24);
-    tone(1174, 1568, 0.28, 'triangle', 0.12, 0.14);
+    // เสียงกระพือปีกบินวนรอบโต๊ะ + เสียงร้องนกฮูกก้องนุ่มๆ + ประกายทองตอนโฉบส่อง
+    [0.08, 0.42, 0.78, 1.14, 1.52, 1.9].forEach((d) => {
+      noiseBurst('bandpass', 520, 240, 0.22, 0.15, d);
+    });
+    tone(440, 392, 0.2, 'sine', 0.24, 0.35);
+    tone(415, 329, 0.46, 'sine', 0.26, 0.62);
+    tone(987, 1568, 0.35, 'triangle', 0.14, 2.22);
+    tone(1318, 1975, 0.32, 'sine', 0.12, 2.34);
+  } else if (type === 'acidic_brew_place') {
+    tone(380, 260, 0.18, 'sine', 0.16, 0.12);
+    noiseBurst('highpass', 2400, 950, 0.95, 0.24, 0.48);
+    [0.6, 0.82, 1.05, 1.28].forEach((d, idx) => {
+      tone(580 + idx * 55, 290 + idx * 25, 0.14, 'sine', 0.16, d);
+    });
+  } else if (type.startsWith('acidic_brew')) {
+    noiseBurst('highpass', 2800, 1000, 0.55, 0.28, 0);
+    tone(660, 280, 0.16, 'sine', 0.18, 0.05);
+    tone(780, 320, 0.16, 'sine', 0.18, 0.2);
+  } else if (type === 'inferno_chili_explode') {
+    noiseBurst('lowpass', 2000, 120, 0.65, 0.38, 0);
+    tone(195, 48, 0.48, 'sawtooth', 0.3, 0);
+    tone(720, 200, 0.32, 'triangle', 0.2, 0.06);
+  } else if (type.startsWith('inferno_chili')) {
+    noiseBurst('bandpass', 2400, 680, 0.42, 0.26, 0);
+    tone(520, 920, 0.18, 'sawtooth', 0.15, 0);
+    tone(820, 1120, 0.18, 'triangle', 0.18, 0.16);
+  } else if (type.startsWith('phantom_bloom')) {
+    tone(587, 370, 0.45, 'sine', 0.22, 0);
+    tone(698, 440, 0.48, 'triangle', 0.18, 0.1);
+    noiseBurst('bandpass', 1800, 480, 0.55, 0.16, 0.06);
+  } else if (type.startsWith('mischief_tea')) {
+    noiseBurst('bandpass', 850, 2800, 0.55, 0.2, 0);
+    [440, 523, 659, 784, 987, 784].forEach((f, idx) => {
+      tone(f, f * 1.08, 0.18, 'triangle', 0.16, idx * 0.08);
+    });
   }
 }
