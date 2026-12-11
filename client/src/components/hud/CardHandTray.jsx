@@ -323,7 +323,7 @@ function CardHandTray({
           document.body
         )}
 
-      <div className="pointer-events-auto relative z-30 mb-1 w-full max-w-[760px] flex flex-col items-center gap-1">
+      <div className="pointer-events-auto relative z-30 mb-2.5 w-full max-w-[760px] flex flex-col items-center gap-1">
         {/* แถบนับถอยหลัง 🌶️ พริกปีศาจเผาปาก 5 วิ */}
         {chiliRemainingMs > 0 && (
           <motion.div
@@ -671,7 +671,7 @@ function CardHandTray({
                         triggerDiscardWithRect(card);
                       }
                     }}
-                    onClick={() => {
+                    onTap={() => {
                       if (isStormLifting || isStormOrbiting || isBurningThisCard) return;
                       handleCardTap(card);
                     }}
