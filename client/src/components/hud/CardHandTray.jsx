@@ -302,7 +302,7 @@ function CardHandTray({
 
   return (
     <div
-      className="pointer-events-auto relative z-30 fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
+      className="fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
       style={{ bottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}
     >
       {/* ป้ายคำชี้แจงเหนือการ์ดในมือ */}
@@ -1307,16 +1307,18 @@ function CardHandTray({
         </div>
 
         {/* กระเป๋าเก็บรูน 3 ช่องแนวตั้งข้างๆ การ์ด (กดใช้รอจบเทิร์นได้ทันที) */}
-        <RuneSlotBar
-          runeState={runeState}
-          runeOrb={runeOrb}
-          activeBossEvent={activeBossEvent}
-          tier3OrbLocked={tier3OrbLocked}
-          recentRuneId={recentRuneId}
-          disabled={busy}
-          onArmRune={onArmRune}
-          onCancelArmRune={onCancelArmRune}
-        />
+        <div className="pointer-events-auto relative z-30 shrink-0">
+          <RuneSlotBar
+            runeState={runeState}
+            runeOrb={runeOrb}
+            activeBossEvent={activeBossEvent}
+            tier3OrbLocked={tier3OrbLocked}
+            recentRuneId={recentRuneId}
+            disabled={busy}
+            onArmRune={onArmRune}
+            onCancelArmRune={onCancelArmRune}
+          />
+        </div>
       </div>
     </div>
   );
