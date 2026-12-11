@@ -183,14 +183,14 @@ export default function App() {
   }, []);
 
   const handleSendQuickEmote = useCallback(
-    (emoji, label, reaction = 'happy') => {
-      if (mySeatIndex < 0) return;
+    (seatIdx, emoji, label, reaction = 'happy') => {
+      if (typeof seatIdx !== 'number' || seatIdx < 0) return;
       playCeramicTap();
       setEmoteMenuOpen(false);
-      showSeatEmote(mySeatIndex, { emoji, label, reaction });
-      socketRef.current?.emit('table:emote', { seatIndex: mySeatIndex, emoji, label });
+      showSeatEmote(seatIdx, { emoji, label, reaction });
+      socketRef.current?.emit('table:emote', { seatIndex: seatIdx, emoji, label });
     },
-    [mySeatIndex, showSeatEmote]
+    [showSeatEmote]
   );
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState(null);
   const [privateSwapInfo, setPrivateSwapInfo] = useState(null);
@@ -2986,7 +2986,7 @@ export default function App() {
                 <button
                   key={em.label}
                   type="button"
-                  onClick={() => handleSendQuickEmote(em.emoji, em.label, em.reaction)}
+                  onClick={() => handleSendQuickEmote(mySeatIndex, em.emoji, em.label, em.reaction)}
                   title={em.label}
                   className="w-9 h-9 rounded-xl bg-white/80 hover:bg-[#FEF3C7] active:scale-90 transition flex items-center justify-center text-lg shadow-sm cursor-pointer"
                 >
