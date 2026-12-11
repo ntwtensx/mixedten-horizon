@@ -289,8 +289,8 @@ function CardHandTray({
   // ปรับระยะซ้อนการ์ดบนมือถือแคบให้ 6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
   const cardOverlapClass =
     displayCards.length >= 6
-      ? '-space-x-2.5 min-[390px]:-space-x-2 sm:space-x-2'
-      : '-space-x-1.5 sm:space-x-2.5';
+      ? '-space-x-5 min-[400px]:-space-x-4 sm:-space-x-2 md:-space-x-1'
+      : '-space-x-3 min-[400px]:-space-x-2.5 sm:space-x-1.5 md:space-x-2.5';
 
 
   return (
@@ -323,7 +323,7 @@ function CardHandTray({
           document.body
         )}
 
-      <div className="pointer-events-auto relative z-30 mb-2.5 w-full max-w-[760px] flex flex-col items-center gap-1">
+      <div className="pointer-events-auto relative z-20 mb-2.5 w-full max-w-[760px] flex flex-col items-center gap-1">
         {/* แถบนับถอยหลัง 🌶️ พริกปีศาจเผาปาก 5 วิ */}
         {chiliRemainingMs > 0 && (
           <motion.div
@@ -481,13 +481,13 @@ function CardHandTray({
       </div>
 
       {/* ถาดเรียงการ์ดเบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
-      <div className="pointer-events-auto relative w-full max-w-[980px] flex items-end justify-center gap-1.5 sm:gap-3 overflow-visible">
+      <div className="pointer-events-auto relative z-40 w-full max-w-[980px] flex items-end justify-center gap-1.5 sm:gap-3 overflow-visible">
         <div
           data-vfx-anchor="hand"
           className="relative px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-52px)] sm:max-w-full overflow-visible"
         >
           {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
-          <div className="flex items-end justify-center -space-x-8 min-[400px]:-space-x-9 sm:-space-x-12 md:-space-x-14 pt-2 sm:pt-3 pb-1 px-4 sm:px-8 overflow-visible">
+          <div className={`flex items-end justify-center ${cardOverlapClass} pt-2 sm:pt-3 pb-1.5 px-2 sm:px-6 overflow-visible`}>
             <AnimatePresence mode="popLayout">
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
@@ -588,8 +588,8 @@ function CardHandTray({
 
                 const mid = (displayCards.length - 1) / 2;
                 const distFromMid = idx - mid;
-                const tiltDeg = distFromMid * 4.2;
-                const fanArcY = Math.round(distFromMid * distFromMid * 3.2);
+                const tiltDeg = distFromMid * 2.4;
+                const fanArcY = Math.round(distFromMid * distFromMid * 1.6);
                 const isHovered = hoveredCardId === card.id;
                 const isVfxAnimating = isBurningThisCard || isStormLifting || isStormOrbiting;
                 const isRaised = (isSelected || isHovered) && !isVfxAnimating;
@@ -690,7 +690,7 @@ function CardHandTray({
                             ? 45
                             : idx + 1
                     }}
-                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[86px] h-[120px] min-[400px]:w-[92px] min-[400px]:h-[128px] sm:w-[122px] sm:h-[170px] md:w-[134px] md:h-[188px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[78px] h-[112px] min-[400px]:w-[84px] min-[400px]:h-[120px] sm:w-[116px] sm:h-[164px] md:w-[128px] md:h-[180px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing'
                         : 'cursor-pointer'
