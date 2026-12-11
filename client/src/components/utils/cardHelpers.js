@@ -207,15 +207,34 @@ function _sortCardsByPairsBase(cards = []) {
 }
 
 export function checkDiscardMatchHint(cards = [], discardTop = null) {
-  if (!discardTop || cards.length !== 5) return { canKnockWithIt: false, makesPair: false };
-  const simulated = [...cards, discardTop];
-  const simResult = analyzeHandPairs(simulated);
-  if (simResult.isCompleteKnock) {
-    return { canKnockWithIt: true, makesPair: true };
+  if (!discardTop || cards.length !== 5) {
+    return { canKnockWithIt: false, makesPair: false, matchingCardIds: [] };
   }
   const current = analyzeHandPairs(cards);
-  const makesPair = current.unpaired.some((c) => isValidPairRank(c.rank, discardTop.rank));
-  return { canKnockWithIt: false, makesPair };
+  const matchesTop = (c) =>
+    Boolean(
+      c &&
+        !isBlackCatCard(c) &&
+        (isGoldenWildCard(c) || isGoldenWildCard(discardTop) || isValidPairRank(c.rank, discardTop.rank))
+    );
+
+  const directMatchIds = (current.unpaired || []).filter(matchesTop).map((c) => c.id);
+  const simulated = [...cards, discardTop];
+  const simResult = analyzeHandPairs(simulated);
+
+  if (simResult.isCompleteKnock) {
+    const knockMatchIds =
+      directMatchIds.length > 0
+        ? directMatchIds
+        : cards.filter(matchesTop).map((c) => c.id).slice(0, 1);
+    return { canKnockWithIt: true, makesPair: true, matchingCardIds: knockMatchIds };
+  }
+
+  return {
+    canKnockWithIt: false,
+    makesPair: directMatchIds.length > 0,
+    matchingCardIds: directMatchIds
+  };
 }
 
 export function isBlackCatCard(card) {

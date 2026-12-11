@@ -640,6 +640,16 @@ function CardHandTray({
 
                 const isGoldenWild = isGoldenWildCard(renderedCard);
                 const isSelected = selectedCardId === card.id;
+                const isDiscardWhisperCard = Boolean(
+                  canTakeDiscard &&
+                    !isDealing &&
+                    !isPhantomBloomActive &&
+                    !isBurningThisCard &&
+                    !stormOldCard &&
+                    Array.isArray(discardHint?.matchingCardIds) &&
+                    discardHint.matchingCardIds.includes(card.id)
+                );
+                const isDiscardWhisperKnock = Boolean(isDiscardWhisperCard && discardHint?.canKnockWithIt);
                 const isDragging = draggingCardId === card.id;
                 const isNewlyWarped =
                   !isBurningThisCard &&
@@ -722,7 +732,7 @@ function CardHandTray({
                     animate={{
                       opacity: 1,
                       x: partX,
-                      y: isRaised ? -34 : isBurningThisCard ? -14 : fanArcY,
+                      y: isRaised ? -34 : isBurningThisCard ? -14 : isDiscardWhisperCard ? fanArcY - 14 : fanArcY,
                       scale: isRaised ? 1.12 : isBurningThisCard ? 1.05 : 1,
                       rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
                     }}
@@ -1051,6 +1061,18 @@ function CardHandTray({
                       </div>
                     )}
 
+                    {isDiscardWhisperCard && !card?.veilProtected && !card?.sticky && !isBlackCatCard(card) && (
+                      <span
+                        className={`discard-whisper-pill pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full border text-[8px] font-black tracking-tight shadow-md whitespace-nowrap ${
+                          isDiscardWhisperKnock
+                            ? 'bg-gradient-to-r from-[#D49A2A] to-[#F59E0B] border-[#FEF08A] text-white'
+                            : 'bg-gradient-to-r from-[#0F766E] to-[#2A9D8F] border-[#CCFBF1] text-white'
+                        }`}
+                      >
+                        {isDiscardWhisperKnock ? '👑 เก็บน็อก!' : '✨ คู่กองทิ้ง'}
+                      </span>
+                    )}
+
                     {card?.veilProtected && (
                       <span
                         title="เกราะม่านเงา (นางฟ้าแบล็กเบอร์รี) กันถูกดูด/สลับ/ส่อง 1 รอบเทิร์น"
@@ -1257,6 +1279,16 @@ function CardHandTray({
                             className="absolute inset-1 rounded-[10px] sm:rounded-[14px] border pointer-events-none opacity-65"
                             style={{ borderColor: suit.borderColor }}
                           />
+
+                          {/* กองทิ้งกระซิบเรียกคู่: ขอบแสงหายใจนุ่มๆ บนไพ่ในมือที่เข้าคู่กับกองทิ้ง */}
+                          {isDiscardWhisperCard && (
+                            <div
+                              aria-hidden="true"
+                              className={`pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px] ${
+                                isDiscardWhisperKnock ? 'discard-whisper-card-gold' : 'discard-whisper-card-mint'
+                              }`}
+                            />
+                          )}
 
                           {/* แสงสะท้อนหน้าการ์ดโฮโลแกรมเวลาชี้/ยก/ลากเตรียมทิ้ง */}
                           {(isRaised || isDragging || hoveredCardId === card.id) && !isPhantomBloomActive && (

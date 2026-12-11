@@ -762,6 +762,57 @@ function TableStage3D({
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
+            {/* 🌪️ สัญญาณเตือนพายุเบอร์รี่ 2/3 รอบกองทิ้ง 3D (อีกใบเดียวพายุลง) */}
+            {status === 'playing' &&
+              snapshot?.berryStreak?.count >= 2 &&
+              snapshot?.berryStreak?.suit &&
+              (() => {
+                const stormPreVortexSuit = SUIT_META[snapshot.berryStreak.suit] || SUIT_META.hearts;
+                return (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-9 preserve-3d"
+                    style={{
+                      transform: 'translateZ(3px)',
+                      '--vortex-a': stormPreVortexSuit.color,
+                      '--vortex-b': stormPreVortexSuit.sparkColor
+                    }}
+                  >
+                    <div className="storm-pre-vortex-outer absolute inset-0 rounded-full" />
+                    <div className="storm-pre-vortex-inner absolute inset-3 rounded-full" />
+                    <span className="storm-pre-vortex-mote absolute top-1 left-1/2 w-2 h-2 rounded-full" style={{ animationDelay: '0s' }} />
+                    <span className="storm-pre-vortex-mote absolute bottom-2 left-3 w-1.5 h-1.5 rounded-full" style={{ animationDelay: '0.45s' }} />
+                    <span className="storm-pre-vortex-mote absolute top-4 right-2 w-2 h-2 rounded-full" style={{ animationDelay: '0.9s' }} />
+                    <span className="storm-pre-vortex-mote absolute bottom-3 right-4 w-1.5 h-1.5 rounded-full" style={{ animationDelay: '1.35s' }} />
+                    <div
+                      className="absolute -top-4 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full border border-white/90 text-white text-[9px] font-black tracking-tight whitespace-nowrap shadow-lg animate-pulse"
+                      style={{
+                        background: `linear-gradient(90deg, ${stormPreVortexSuit.color}, ${stormPreVortexSuit.darkColor || stormPreVortexSuit.color})`,
+                        boxShadow: `0 0 14px ${stormPreVortexSuit.color}aa`
+                      }}
+                    >
+                      🌪️ พายุ{stormPreVortexSuit.name} {snapshot.berryStreak.count}/3!
+                    </div>
+                  </div>
+                );
+              })()}
+
+            {/* ✨ กองทิ้งกระซิบเรียกคู่ (Discard Match Whisper) เมื่อเข้าคู่กับไพ่ในมือเรา */}
+            {canTakeDiscard && (discardHint?.makesPair || discardHint?.canKnockWithIt) && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-5 rounded-[26px]"
+                style={{
+                  transform: 'translateZ(4px)',
+                  '--whisper-a': discardHint?.canKnockWithIt ? '#F59E0B' : '#2A9D8F',
+                  '--whisper-b': discardHint?.canKnockWithIt ? '#FEF08A' : '#99F6E4'
+                }}
+              >
+                <div className="discard-whisper-ring absolute inset-0 rounded-[26px]" />
+                <div className="discard-whisper-ring discard-whisper-ring-delay absolute inset-1.5 rounded-[22px]" />
+              </div>
+            )}
+
             {canTakeDiscard && (
               <div
                 className="absolute -inset-3 rounded-2xl pointer-events-none animate-pulse"
