@@ -562,7 +562,7 @@ export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
     return null;
   }
 
-  const chance = GAME_CONFIG.RUNES?.DRAW_ATTACH_CHANCE ?? 0.22;
+  const chance = GAME_CONFIG.RUNES?.DRAW_ATTACH_CHANCE ?? 0.42;
   if (randomInt(0, 1000) >= Math.round(chance * 1000)) return null;
 
   const pickedType = pickWeightedUniqueRuneType(playerId);
@@ -572,7 +572,7 @@ export function maybeAttachSecretRuneOnDraw(playerId, drawnCard) {
 
   bag.push(runeItem);
   room.runesByPlayer[playerId] = bag;
-  room.runeCooldownByPlayer[playerId] = GAME_CONFIG.RUNES?.DRAW_COOLDOWN_TURNS ?? 1;
+  room.runeCooldownByPlayer[playerId] = GAME_CONFIG.RUNES?.DRAW_COOLDOWN_TURNS ?? 0;
 
   return {
     cardId: drawnCard.id,
