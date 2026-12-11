@@ -289,8 +289,8 @@ function CardHandTray({
   // ปรับระยะซ้อนการ์ดบนมือถือแคบให้ 6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
   const cardOverlapClass =
     displayCards.length >= 6
-      ? '-space-x-5 min-[400px]:-space-x-4 sm:-space-x-2 md:-space-x-1'
-      : '-space-x-3 min-[400px]:-space-x-2.5 sm:space-x-1.5 md:space-x-2.5';
+      ? '-space-x-6 min-[400px]:-space-x-6 sm:-space-x-8 md:-space-x-9'
+      : '-space-x-5 min-[400px]:-space-x-5 sm:-space-x-6 md:-space-x-7';
 
 
   return (
@@ -588,8 +588,21 @@ function CardHandTray({
 
                 const mid = (displayCards.length - 1) / 2;
                 const distFromMid = idx - mid;
-                const tiltDeg = distFromMid * 2.4;
-                const fanArcY = Math.round(distFromMid * distFromMid * 1.6);
+                const tiltDeg = distFromMid * 3.5;
+                const fanArcY = Math.round(distFromMid * distFromMid * 2.5);
+                const raisedCardIdx = displayCards.findIndex(
+                  (c) => c.id === selectedCardId || c.id === hoveredCardId
+                );
+                const partX =
+                  raisedCardIdx !== -1 &&
+                  !isTeaAnimatingCard &&
+                  !isAcidMeltingCard &&
+                  !isPhantomBloomActive &&
+                  idx !== raisedCardIdx
+                    ? idx < raisedCardIdx
+                      ? -10
+                      : 10
+                    : 0;
                 const isHovered = hoveredCardId === card.id;
                 const isVfxAnimating = isBurningThisCard || isStormLifting || isStormOrbiting;
                 const isRaised = (isSelected || isHovered) && !isVfxAnimating;
@@ -640,8 +653,9 @@ function CardHandTray({
                     }}
                     animate={{
                       opacity: 1,
-                      y: isRaised ? -32 : isBurningThisCard ? -14 : fanArcY,
-                      scale: isRaised ? 1.1 : isBurningThisCard ? 1.05 : 1,
+                      x: partX,
+                      y: isRaised ? -34 : isBurningThisCard ? -14 : fanArcY,
+                      scale: isRaised ? 1.12 : isBurningThisCard ? 1.05 : 1,
                       rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
                     }}
                     exit={{
@@ -690,12 +704,19 @@ function CardHandTray({
                             ? 45
                             : idx + 1
                     }}
-                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[78px] h-[112px] min-[400px]:w-[84px] min-[400px]:h-[120px] sm:w-[116px] sm:h-[164px] md:w-[128px] md:h-[180px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing'
                         : 'cursor-pointer'
                     }`}
                   >
+                    {isRaised && (
+                      <div
+                        data-hitbox-bridge="true"
+                        aria-hidden="true"
+                        className="absolute -bottom-9 inset-x-0 h-9 bg-transparent"
+                      />
+                    )}
                     {isWitchGlimmer && witchOldCard && witchOldSuitMeta && (
                       <div
                         aria-hidden="true"
