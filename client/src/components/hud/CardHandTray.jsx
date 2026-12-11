@@ -229,6 +229,13 @@ function CardHandTray({
     return () => timers.forEach(clearTimeout);
   }, [activeWitchVisual?.id, activeWitchVisual?.phase, witchAffectedIdsInOrder.length]);
 
+  useEffect(() => {
+    const liveIds = new Set(displayCards.map((c) => c.id));
+    setSelectedCardId((curr) => (curr && !liveIds.has(curr) ? null : curr));
+    setHoveredCardId((curr) => (curr && !liveIds.has(curr) ? null : curr));
+    setDraggingCardId((curr) => (curr && !liveIds.has(curr) ? null : curr));
+  }, [displayCards]);
+
   if (snapshot?.status !== 'playing') return null;
 
   if (rawCards.length === 0) {
@@ -481,14 +488,14 @@ function CardHandTray({
       </div>
 
       {/* ถาดเรียงการ์ดเบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
-      <div className="pointer-events-auto relative z-40 w-full max-w-[980px] flex items-end justify-center gap-3 sm:gap-5 overflow-visible">
+      <div className="pointer-events-none relative z-40 w-full max-w-[980px] flex items-end justify-center gap-3 sm:gap-5 overflow-visible">
         <div
           data-vfx-anchor="hand"
-          className="relative z-20 px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-56px)] sm:max-w-full overflow-visible"
+          className="pointer-events-none relative z-20 px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-56px)] sm:max-w-full overflow-visible"
         >
           {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
           <div className={`flex items-end justify-center ${cardOverlapClass} pt-2 sm:pt-3 pb-1.5 px-2 sm:px-6 overflow-visible`}>
-            <AnimatePresence mode="popLayout">
+            <AnimatePresence initial={false}>
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
                 const isWitchTargetCard = witchOrderIdx >= 0;
@@ -662,7 +669,8 @@ function CardHandTray({
                       opacity: 0,
                       scale: 1.08,
                       y: -14,
-                      transition: { duration: 0.18 }
+                      pointerEvents: 'none',
+                      transition: { duration: 0.14 }
                     }}
                     transition={{ type: 'tween', duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                     drag={canDiscard && !busy && !isLockedByVfx ? 'y' : false}
@@ -704,7 +712,7 @@ function CardHandTray({
                             ? 45
                             : idx + 1
                     }}
-                    className={`touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`pointer-events-auto touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing'
                         : 'cursor-pointer'
