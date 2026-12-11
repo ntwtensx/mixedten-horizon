@@ -2480,8 +2480,6 @@ export default function App() {
           onChangeSoundVolume={handleChangeSoundVolume}
           showResetButton={isPlaying && Boolean(mySeat?.occupied)}
           onResetLobby={handleRequestReset}
-          onAddBot={handleAddBot}
-          onRemoveBot={handleRemoveBot}
           resetBusy={actionBusy}
           buildInfo={CLIENT_BUILD_INFO}
           availableUpdate={availableUpdate}
@@ -2503,6 +2501,8 @@ export default function App() {
             emitGameAction('game:start_round');
           }}
           onResetLobby={handleRequestReset}
+          onAddBot={handleAddBot}
+          onRemoveBot={handleRemoveBot}
           onOpenRoomTutorial={handleOpenRoomTutorial}
           onOpenSoloTutorial={() => { setSoloTutorialStep(0); setSoloTutorialAuto(true); setSoloTutorialOpen(true); }}
           busy={actionBusy}
