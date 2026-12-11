@@ -495,7 +495,7 @@ function CardHandTray({
         >
           {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
           <div className={`flex items-end justify-center ${cardOverlapClass} pt-2 sm:pt-3 pb-1.5 px-2 sm:px-6 overflow-visible`}>
-            <AnimatePresence initial={false}>
+            
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
                 const isWitchTargetCard = witchOrderIdx >= 0;
@@ -664,13 +664,6 @@ function CardHandTray({
                       y: isRaised ? -34 : isBurningThisCard ? -14 : fanArcY,
                       scale: isRaised ? 1.12 : isBurningThisCard ? 1.05 : 1,
                       rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
-                    }}
-                    exit={{
-                      opacity: 0,
-                      scale: 1.08,
-                      y: -14,
-                      pointerEvents: 'none',
-                      transition: { duration: 0.14 }
                     }}
                     transition={{ type: 'tween', duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                     drag={canDiscard && !busy && !isLockedByVfx ? 'y' : false}
@@ -1292,7 +1285,7 @@ function CardHandTray({
                   </motion.div>
                 );
               })}
-            </AnimatePresence>
+            
           </div>
 
           {/* แถบสถานะเล็กกะทัดรัดด้านล่างการ์ดในมือ */}
