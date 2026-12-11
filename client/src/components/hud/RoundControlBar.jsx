@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Play, RotateCcw, Users, Sparkles } from 'lucide-react';
+import { CheckCircle2, Play, RotateCcw, Users, Sparkles, Bot, UserMinus } from 'lucide-react';
 import { buildGradientCss } from '../utils/theme';
 
 export default function RoundControlBar({
@@ -10,6 +10,8 @@ export default function RoundControlBar({
   onToggleReady,
   onStartRound,
   onResetLobby,
+  onAddBot,
+  onRemoveBot,
   busy
 }) {
   if (!player) return null;
@@ -28,6 +30,8 @@ export default function RoundControlBar({
   const activeSeat = seats.find((s) => s.seatIndex === snapshot?.activeSeatIndex);
   const isSeated = Boolean(mySeat && mySeat.occupied);
   const isReady = Boolean(mySeat?.ready);
+  const botCount = seats.filter((s) => s.occupied && String(s.playerId || '').startsWith('bot_')).length;
+  const canAddBot = summary.occupiedCount < 4;
   const myGradient = buildGradientCss(player.theme);
 
   return (
@@ -94,6 +98,31 @@ export default function RoundControlBar({
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{isReady ? 'พร้อมแล้ว ✓' : 'กดพร้อม (Ready)'}</span>
                   </button>
+
+                  {canAddBot && onAddBot && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={onAddBot}
+                      title="เพิ่มบอทลงที่นั่งว่าง"
+                      className="px-2.5 sm:px-3 py-2 rounded-xl sm:rounded-2xl text-xs font-extrabold bg-[#F5EFE6] hover:bg-[#EDE3D5] text-[#5B4D42] border border-[#DFD3C3] shadow-sm flex items-center gap-1 transition-all active:scale-95 disabled:opacity-60 cursor-pointer shrink-0"
+                    >
+                      <Bot className="w-3.5 h-3.5 text-[#D98A4E] shrink-0" />
+                      <span>+ บอท</span>
+                    </button>
+                  )}
+
+                  {botCount > 0 && onRemoveBot && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={onRemoveBot}
+                      title="ลบบอทออกจากโต๊ะ 1 ตัว"
+                      className="px-2.5 py-2 rounded-xl sm:rounded-2xl text-xs font-extrabold bg-[#FDECEC] hover:bg-[#FAD6D6] text-[#B91C1C] border border-[#F5B8B8] shadow-sm flex items-center gap-1 transition-all active:scale-95 disabled:opacity-60 cursor-pointer shrink-0"
+                    >
+                      <UserMinus className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
 
                   {summary.canStart && (
                     <button

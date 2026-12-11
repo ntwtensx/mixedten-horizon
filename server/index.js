@@ -38,6 +38,7 @@ import { Server as SocketIOServer } from 'socket.io';
 
 import { initDatabase, getDbStatus, memoryStore } from './models/db.js';
 import { gameActionQueue } from './engine/actionQueue.js';
+import { addBotToTable, removeBotFromTable, startBotLoop } from './engine/botEngine.js';
 import { getLeaderboard,
   getPlayerAvatarBinary
 } from './engine/playerService.js';
@@ -930,6 +931,36 @@ io.on('connection', async (socket) => {
     }
   });
 
+  socket.on('bot:add', async (_payload, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue(() => addBotToTable());
+      broadcastTableState(
+        result.snapshot,
+        result.leaderboard,
+        { text: result.toastText, accent: '#2A9D8F' },
+        false
+      );
+      ack?.({ ok: true, seatIndex: result.seatIndex });
+    } catch (err) {
+      ack?.({ ok: false, error: err.message });
+    }
+  });
+
+  socket.on('bot:remove', async (_payload, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue(() => removeBotFromTable());
+      broadcastTableState(
+        result.snapshot,
+        result.leaderboard,
+        { text: result.toastText, accent: '#8C7A6B' },
+        false
+      );
+      ack?.({ ok: true, removedName: result.removedName });
+    } catch (err) {
+      ack?.({ ok: false, error: err.message });
+    }
+  });
+
   socket.on('player:leave_table', async ({ playerId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('player:leave_table', async () => {
@@ -1025,7 +1056,20 @@ if (fs.existsSync(CLIENT_DIST)) {
 
 async function bootstrap() {
   await initDatabase();
-  server.listen(PORT, () => {
+  startBotLoop({
+  emitFullSync: async (toastText, accent = '#2A9D8F', syncHands = true) => {
+    const snapshot = getPublicTableSnapshot();
+    const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+    broadcastTableState(
+      snapshot,
+      leaderboard,
+      toastText ? { text: toastText, accent } : null,
+      syncHands
+    );
+  }
+});
+
+server.listen(PORT, () => {
     console.log(`🎴 เซิร์ฟเวอร์ "จับคู่ผสมสิบ" พร้อมใช้งานที่ http://localhost:${PORT}`);
   });
 }
