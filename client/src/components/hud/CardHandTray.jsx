@@ -481,10 +481,10 @@ function CardHandTray({
       </div>
 
       {/* ถาดเรียงการ์ดเบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
-      <div className="pointer-events-auto relative z-40 w-full max-w-[980px] flex items-end justify-center gap-1.5 sm:gap-3 overflow-visible">
+      <div className="pointer-events-auto relative z-40 w-full max-w-[980px] flex items-end justify-center gap-3 sm:gap-5 overflow-visible">
         <div
           data-vfx-anchor="hand"
-          className="relative px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-52px)] sm:max-w-full overflow-visible"
+          className="relative z-20 px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-56px)] sm:max-w-full overflow-visible"
         >
           {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
           <div className={`flex items-end justify-center ${cardOverlapClass} pt-2 sm:pt-3 pb-1.5 px-2 sm:px-6 overflow-visible`}>

@@ -63,8 +63,10 @@ export default function AmbienceControlHud({
 
   return (
     <div
-      className="fixed right-2.5 sm:right-4 z-50 flex flex-col items-end gap-2"
-      style={{ bottom: 'max(10px, env(safe-area-inset-bottom))' }}
+      className={`fixed right-2.5 sm:right-4 z-50 flex flex-col items-end gap-2 ${
+        showResetButton ? 'bottom-[142px] sm:bottom-4' : 'bottom-3 sm:bottom-4'
+      }`}
+      style={showResetButton ? undefined : { bottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
       <AnimatePresence>
         {open && (
