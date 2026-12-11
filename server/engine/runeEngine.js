@@ -149,6 +149,18 @@ export const RUNE_CATALOG = {
     colorB: '#BAE6FD',
     description: 'แช่แข็งกองทิ้ง 1 เทิร์น บังคับให้คนถัดไปห้ามเก็บกองทิ้ง ต้องจั่วจากกองกลางเท่านั้น'
   },
+  chrono_sandglass: {
+    type: 'chrono_sandglass',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'rare',
+    name: 'นาฬิกาทรายย้อนกระแส',
+    subtitle: 'Chrono Sandglass',
+    icon: '⏳',
+    pausesDraw: false,
+    colorA: '#F59E0B',
+    colorB: '#FEF08A',
+    description: 'กลับทิศทางลำดับเทิร์นทั้งโต๊ะ (ตามเข็ม ↔ ทวนเข็ม) พลิกจังหวะคนรอเก็บกองทิ้งทันที'
+  },
   news_owl: {
     type: 'news_owl',
     tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
@@ -269,6 +281,7 @@ export function resetAllRuneState() {
   room.runeCooldownByPlayer = {};
   room.tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null, sporeVeil: null, frostSeal: null };
   room.cursesByPlayer = {};
+  room.turnDirection = 1;
 }
 
 export function clearPlayerRuneState(playerId) {
@@ -895,6 +908,28 @@ export function activatePendingTier4Runes() {
         id: trap.id,
         type: 'frost_seal_place',
         casterSeatIndex: item.seatIndex
+      });
+      continue;
+    }
+
+    // 3.7) ⏳ นาฬิกาทรายย้อนกระแส — กลับทิศลำดับเทิร์นทั้งโต๊ะ
+    if (item.type === 'chrono_sandglass') {
+      room.turnDirection = room.turnDirection === -1 ? 1 : -1;
+      const dirLabel = room.turnDirection === -1 ? 'ทวนเข็มนาฬิกา ↺' : 'ตามเข็มนาฬิกา ↻';
+      const msg = `⏳ นาฬิกาทรายย้อนกระแส! ลำดับเทิร์นทั้งโต๊ะเปลี่ยนเป็น ${dirLabel}`;
+      pushActivityLog({
+        type: 'system',
+        actorName: item.playerName,
+        actorAvatar: '⏳',
+        message: msg,
+        accent: '#F59E0B'
+      });
+      extraToasts.push({ text: msg, accent: '#F59E0B' });
+      runeFxList.push({
+        id: makeRuneId('chrono'),
+        type: 'chrono_sandglass_cast',
+        casterSeatIndex: item.seatIndex,
+        direction: room.turnDirection
       });
       continue;
     }

@@ -310,8 +310,9 @@ function pickWeightedLoserCardIndex(hand) {
 export function getNextOccupiedSeatIndex(currentSeatIndex) {
   const room = memoryStore.room;
   const seats = room.seats;
+  const dir = room.turnDirection === -1 ? -1 : 1;
   for (let offset = 1; offset <= seats.length; offset += 1) {
-    const idx = (currentSeatIndex + offset) % seats.length;
+    const idx = (currentSeatIndex + offset * dir + seats.length * 4) % seats.length;
     const candidate = seats[idx];
     if (!candidate?.occupied) continue;
     if (room.status === 'playing') {
@@ -497,6 +498,7 @@ export function dealRoundHands(firstSeatIndex) {
   room.discardPile = [];
   room.hands = hands;
   room.berryStreak = { suit: null, count: 0 };
+  room.turnDirection = 1;
   room.lastDrawnCardByPlayer = {};
   room.activeSeatIndex = firstSeatIndex;
   room.turnPhase = 'discard';

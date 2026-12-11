@@ -329,6 +329,27 @@ export default function RuneIcon({ type = 'rune_stone', size = 24, className = '
     );
   }
 
+  if (type === 'chrono_sandglass') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={`chrG-${uid}`} x1="14" y1="8" x2="50" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="52%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#B45309" />
+          </linearGradient>
+        </defs>
+        <rect x="14" y="8" width="36" height="5" rx="2.5" fill={`url(#chrG-${uid})`} />
+        <rect x="14" y="51" width="36" height="5" rx="2.5" fill={`url(#chrG-${uid})`} />
+        <path d="M19 13 C19 25 27 29 32 32 C37 29 45 25 45 13 Z" fill="#FFFBEB" fillOpacity="0.22" stroke={`url(#chrG-${uid})`} strokeWidth="2.6" />
+        <path d="M19 51 C19 39 27 35 32 32 C37 35 45 39 45 51 Z" fill="#FDE047" fillOpacity="0.45" stroke={`url(#chrG-${uid})`} strokeWidth="2.6" />
+        <path d="M24 19 H40 L32 28 Z" fill="#FDE047" />
+        <path d="M25 48 H39 L32 40 Z" fill="#F59E0B" />
+        <path d="M53 24 A22 22 0 0 1 51 42" stroke="#FEF08A" strokeWidth="2.2" strokeLinecap="round" strokeDasharray="3 3" />
+      </svg>
+    );
+  }
+
   if (type === 'tornado' || type === 'storm') {
     return (
       <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">

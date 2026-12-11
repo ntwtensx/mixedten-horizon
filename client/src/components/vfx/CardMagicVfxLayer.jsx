@@ -448,6 +448,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderTurnRelayOrb(ctx, fx, elapsed, now);
         } else if (fx.kind === 'pile_ripple') {
           renderPileRipple(ctx, fx, elapsed, now);
+        } else if (fx.kind === 'magic_projectile_burst') {
+          renderMagicProjectileBurst(ctx, fx, elapsed, now);
+        } else if (fx.kind === 'knock_fireworks') {
+          renderKnockFireworks(ctx, fx, elapsed);
         } else if (fx.kind === 'discard_dissolve') {
           renderDiscardDissolve(ctx, fx, elapsed, now);
         } else if (fx.kind === 'duel_explosion') {
@@ -1516,6 +1520,102 @@ function renderPileRipple(ctx, fx, elapsed, now) {
   ctx.restore();
 }
 
+function renderMagicProjectileBurst(ctx, fx, elapsed, now) {
+  const t = Math.min(1, elapsed / fx.duration);
+  let endX = fx.toX;
+  let endY = fx.toY;
+  if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
+    const live = resolveCachedAnchor(fx.targetSelector, now);
+    if (live) {
+      endX = live.x;
+      endY = live.y;
+    }
+  }
+
+  if (fx.subKind === 'chrono_vortex') {
+    const eased = easeOutQuart(t);
+    const fade = Math.pow(1 - t, 1.25);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = fade * 0.9;
+    ctx.strokeStyle = fx.colorB;
+    ctx.lineWidth = Math.max(1.5, 4.5 * (1 - t));
+    ctx.beginPath();
+    ctx.ellipse(endX, endY, 34 + eased * 185, 22 + eased * 112, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // ละอองทรายสีทองหมุนทวนเข็มรอบโต๊ะ
+    for (const p of fx.particles || []) {
+      const ang = p.angle - t * Math.PI * 2.8 * (fx.direction || -1);
+      const r = p.radius * (0.35 + eased * 0.9);
+      const px = endX + Math.cos(ang) * r;
+      const py = endY + Math.sin(ang) * r * 0.58;
+      drawStarSprite(ctx, px, py, p.size * (1 - t * 0.35), p.color, fade * 0.95, ang);
+    }
+    ctx.restore();
+    return;
+  }
+
+  const flyP = Math.min(1, t / 0.62);
+  const easedFly = easeInOutCubic(flyP);
+  const ctrlX = (fx.fromX + endX) * 0.5 + fx.arcOffsetX;
+  const ctrlY = Math.min(fx.fromY, endY) - fx.arcLiftY;
+
+  if (t <= 0.68) {
+    const x = quadBezier(fx.fromX, ctrlX, endX, easedFly);
+    const y = quadBezier(fx.fromY, ctrlY, endY, easedFly);
+    const trailSteps = 12;
+    for (let i = trailSteps; i >= 1; i -= 1) {
+      const tt = Math.max(0, easedFly - i * 0.032);
+      const tx = quadBezier(fx.fromX, ctrlX, endX, tt);
+      const ty = quadBezier(fx.fromY, ctrlY, endY, tt);
+      const ratio = 1 - i / (trailSteps + 1);
+      drawGlowSprite(ctx, tx, ty, 14 + ratio * 22, fx.colorA, ratio * 0.65, fx.colorB);
+    }
+    drawGlowSprite(ctx, x, y, 42, fx.colorA, 0.9, fx.colorB);
+    drawStarSprite(ctx, x, y, 26, '#FFFFFF', 0.95, elapsed * 0.012);
+  }
+
+  if (t >= 0.56) {
+    const bP = Math.min(1, (t - 0.56) / 0.44);
+    const bE = easeOutQuart(bP);
+    const fade = Math.pow(1 - bP, 1.3);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = fade * 0.88;
+    ctx.strokeStyle = fx.colorB;
+    ctx.lineWidth = Math.max(1.4, 4.2 * (1 - bP));
+    ctx.beginPath();
+    ctx.ellipse(endX, endY, 18 + bE * 76, 12 + bE * 46, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (const p of fx.particles || []) {
+      const px = endX + p.dx * bE;
+      const py = endY + p.dy * bE;
+      drawStarSprite(ctx, px, py, p.size * (1 - bP * 0.4), p.color, fade * 0.95, bP * 4);
+    }
+    ctx.restore();
+  }
+}
+
+function renderKnockFireworks(ctx, fx, elapsed) {
+  const t = Math.min(1, elapsed / fx.duration);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of fx.particles || []) {
+    const localT = (elapsed - p.delay) / p.life;
+    if (localT <= 0 || localT >= 1) continue;
+    const eased = easeOutCubic(localT);
+    const fade = Math.pow(1 - localT, 1.35);
+    const px = p.ox + p.vx * eased;
+    const py = p.oy + p.vy * eased + localT * localT * 92;
+    drawGlowSprite(ctx, px, py, p.size * 1.5, p.color, fade * 0.52, '#FFFFFF');
+    drawStarSprite(ctx, px, py, p.size * (1 - localT * 0.3), p.color, fade * 0.96, localT * 6 + p.spin);
+  }
+  ctx.restore();
+  return t;
+}
+
   useImperativeHandle(ref, () => ({
     setDuelBeamState(config) {
       clearAnchorCache();
@@ -1818,6 +1918,93 @@ function renderPileRipple(ctx, fx, elapsed, now) {
         colorA,
         colorB,
         motes
+      });
+      ensureLoopRunning();
+    },
+
+    triggerMagicProjectileBurst({
+      subKind = 'beam',
+      fromX,
+      fromY,
+      toX,
+      toY,
+      targetSelector = null,
+      colorA = '#A855F7',
+      colorB = '#F5D0FE',
+      direction = -1
+    }) {
+      clearAnchorCache();
+      const particles =
+        subKind === 'chrono_vortex'
+          ? Array.from({ length: 24 }, (_, i) => ({
+              angle: (Math.PI * 2 * i) / 24,
+              radius: 56 + (i % 4) * 34,
+              size: 10 + (i % 3) * 4,
+              color: i % 2 === 0 ? colorB : colorA
+            }))
+          : Array.from({ length: 14 }, (_, i) => {
+              const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.35;
+              const dist = 34 + Math.random() * 44;
+              return {
+                dx: Math.cos(ang) * dist,
+                dy: Math.sin(ang) * dist * 0.72,
+                size: 10 + Math.random() * 7,
+                color: i % 2 === 0 ? colorB : colorA
+              };
+            });
+
+      effectsRef.current.push({
+        kind: 'magic_projectile_burst',
+        subKind,
+        startTime: performance.now(),
+        duration: subKind === 'chrono_vortex' ? 920 : 680,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        targetSelector,
+        colorA,
+        colorB,
+        direction,
+        arcOffsetX: (toX >= fromX ? 1 : -1) * 26,
+        arcLiftY: 78,
+        particles
+      });
+      ensureLoopRunning();
+    },
+
+    triggerKnockFireworks() {
+      const w = window.innerWidth || 1280;
+      const h = window.innerHeight || 720;
+      const palette = ['#FEF08A', '#F59E0B', '#F43F5E', '#EC4899', '#38BDF8', '#A855F7', '#34D399'];
+      const origins = [
+        { x: w * 0.5, y: h * 0.42, delay: 0 },
+        { x: w * 0.28, y: h * 0.34, delay: 220 },
+        { x: w * 0.72, y: h * 0.34, delay: 360 }
+      ];
+      const particles = [];
+      for (const o of origins) {
+        for (let i = 0; i < 24; i += 1) {
+          const ang = (Math.PI * 2 * i) / 24 + Math.random() * 0.25;
+          const speed = 95 + Math.random() * 175;
+          particles.push({
+            ox: o.x,
+            oy: o.y,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed - 35,
+            size: 10 + Math.random() * 10,
+            color: palette[i % palette.length],
+            delay: o.delay + Math.random() * 70,
+            life: 820 + Math.random() * 340,
+            spin: Math.random() * Math.PI
+          });
+        }
+      }
+      effectsRef.current.push({
+        kind: 'knock_fireworks',
+        startTime: performance.now(),
+        duration: 1550,
+        particles
       });
       ensureLoopRunning();
     },

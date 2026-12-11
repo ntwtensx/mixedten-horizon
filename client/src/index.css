@@ -2980,3 +2980,18 @@ body,
   0% { transform: scale(0.6); opacity: 1; }
   100% { transform: scale(1.65); opacity: 0; }
 }
+
+
+/* === CHRONO SANDGLASS REVERSE RING === */
+.chrono-reverse-table-ring {
+  border: 2px dashed rgba(245, 158, 11, 0.72);
+  box-shadow:
+    0 0 18px rgba(245, 158, 11, 0.35),
+    inset 0 0 14px rgba(254, 240, 138, 0.25);
+  animation: chronoRingReverseSpin 11s linear infinite;
+}
+
+@keyframes chronoRingReverseSpin {
+  from { transform: rotateZ(360deg); }
+  to { transform: rotateZ(0deg); }
+}

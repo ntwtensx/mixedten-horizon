@@ -261,7 +261,7 @@ function tryArmBotRune(botId) {
       (r) =>
         r &&
         !r.armed &&
-        ['sticky_honey', 'acidic_brew', 'spore_veil', 'frost_seal', 'inferno_chili', 'phantom_bloom', 'mischief_tea', 'carousel', 'black_hole'].includes(
+        ['sticky_honey', 'acidic_brew', 'spore_veil', 'frost_seal', 'chrono_sandglass', 'inferno_chili', 'phantom_bloom', 'mischief_tea', 'carousel', 'black_hole'].includes(
           r.type
         )
     );

@@ -47,6 +47,7 @@ import {
   playMythicPullImpact,
   playFoxMarketOpen,
   playFoxChestClaim,
+  playStormWindWarning,
   playDrawWarp,
   playDiscardDissolve,
   playDuelCharge,
@@ -152,6 +153,9 @@ export default function App() {
   const [frostShatterBurst, setFrostShatterBurst] = useState(false);
   const [foxClaiming, setFoxClaiming] = useState(false);
   const lastFoxMarketIdRef = useRef(null);
+  const claimedFoxChestsRef = useRef(new Set());
+  const lastStormWarnKeyRef = useRef(null);
+  const lastPublicReactActionIdRef = useRef(null);
   const fairyBgTimerRef = useRef(null);
   const knockShowcaseTimerRef = useRef(null);
   const [mythicFlash, setMythicFlash] = useState(null);
@@ -674,6 +678,7 @@ export default function App() {
       setWitchBannerInfo(null);
       setWitchBannerInfo(null);
       playKnockFanfare();
+      vfxRef.current?.triggerKnockFireworks?.();
       if (knockShowcaseTimerRef.current) clearTimeout(knockShowcaseTimerRef.current);
       setKnockShowcase(result);
       knockShowcaseTimerRef.current = setTimeout(() => {
@@ -1132,6 +1137,61 @@ export default function App() {
       if (fx.type === 'inferno_chili_trigger' && typeof fx.seatIndex === 'number') {
         showSeatEmote(fx.seatIndex, { emoji: '🥵', label: 'เผ็ด!', reaction: 'panic' });
       }
+      if (fx.type === 'acidic_brew_trigger' && typeof fx.seatIndex === 'number') {
+        showSeatEmote(fx.seatIndex, { emoji: '🧪', label: 'กรดกัด!', reaction: 'panic' });
+      }
+      if (fx.type === 'phantom_bloom_trigger' && typeof fx.seatIndex === 'number') {
+        showSeatEmote(fx.seatIndex, { emoji: '😵', label: 'มึนหัว!', reaction: 'panic' });
+      }
+      if (fx.type === 'spore_veil_place') {
+        const cPos = getAnchorCenter(`[data-seat-index="${fx.casterSeatIndex}"]`, window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const dPos = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.62, window.innerHeight * 0.44);
+        vfxRef.current?.triggerMagicProjectileBurst?.({
+          subKind: 'beam',
+          fromX: cPos.x,
+          fromY: cPos.y,
+          toX: dPos.x,
+          toY: dPos.y,
+          targetSelector: '[data-vfx-anchor="discard"]',
+          colorA: '#9333EA',
+          colorB: '#F5D0FE'
+        });
+        if (typeof fx.casterSeatIndex === 'number' && Math.random() < 0.7) {
+          showSeatEmote(fx.casterSeatIndex, { emoji: '🍄', label: 'พรางตา!', reaction: 'happy' });
+        }
+      }
+      if (fx.type === 'frost_seal_place') {
+        const cPos = getAnchorCenter(`[data-seat-index="${fx.casterSeatIndex}"]`, window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const dPos = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.62, window.innerHeight * 0.44);
+        vfxRef.current?.triggerMagicProjectileBurst?.({
+          subKind: 'beam',
+          fromX: cPos.x,
+          fromY: cPos.y,
+          toX: dPos.x,
+          toY: dPos.y,
+          targetSelector: '[data-vfx-anchor="discard"]',
+          colorA: '#0284C7',
+          colorB: '#E0F2FE'
+        });
+        if (typeof fx.casterSeatIndex === 'number' && Math.random() < 0.7) {
+          showSeatEmote(fx.casterSeatIndex, { emoji: '❄️', label: 'แช่แข็ง!', reaction: 'happy' });
+        }
+      }
+      if (fx.type === 'chrono_sandglass_cast') {
+        vfxRef.current?.triggerMagicProjectileBurst?.({
+          subKind: 'chrono_vortex',
+          fromX: window.innerWidth * 0.5,
+          fromY: window.innerHeight * 0.44,
+          toX: window.innerWidth * 0.5,
+          toY: window.innerHeight * 0.44,
+          colorA: '#F59E0B',
+          colorB: '#FEF08A',
+          direction: fx.direction || -1
+        });
+        if (typeof fx.casterSeatIndex === 'number') {
+          showSeatEmote(fx.casterSeatIndex, { emoji: '⏳', label: 'ย้อนกระแส!', reaction: 'happy' });
+        }
+      }
 
       const cx = window.innerWidth * 0.5;
       const cy = window.innerHeight * 0.46;
@@ -1377,6 +1437,12 @@ export default function App() {
     socket.on('duel:swap_arc', (payload) => {
       vfxRef.current?.triggerDuelExplosion(payload);
       playCardSwap();
+      if (typeof payload?.winnerSeatIndex === 'number') {
+        showSeatEmote(payload.winnerSeatIndex, { emoji: '😎', label: 'ชนะดวล!', reaction: 'happy' });
+      }
+      if (typeof payload?.loserSeatIndex === 'number') {
+        showSeatEmote(payload.loserSeatIndex, { emoji: '😱', label: 'โดนฉก!', reaction: 'panic' });
+      }
     });
 
     socket.on('duel:swap_private', (swapPayload) => {
@@ -1598,6 +1664,79 @@ export default function App() {
     },
     [player?.playerId, foxClaiming]
   );
+
+  // เสียงลมหวิวเบาๆ เตือนเมื่อกองทิ้งสะสมเบอร์รี่ชนิดเดียวกันครบ 2/3
+  useEffect(() => {
+    const cnt = snapshot?.berryStreak?.count || 0;
+    const st = snapshot?.berryStreak?.suit || null;
+    if (snapshot?.status !== 'playing' || cnt < 2 || !st) {
+      lastStormWarnKeyRef.current = null;
+      return;
+    }
+    const key = `${snapshot?.roundNumber}-${st}-${cnt}-${snapshot?.discardCount}`;
+    if (lastStormWarnKeyRef.current !== key) {
+      lastStormWarnKeyRef.current = key;
+      playStormWindWarning();
+    }
+  }, [snapshot?.status, snapshot?.berryStreak?.count, snapshot?.berryStreak?.suit, snapshot?.discardCount, snapshot?.roundNumber]);
+
+  // ลำแสงสีทองพุ่งจากกล่องพ่อค้าจิ้งจอกเข้าที่นั่งคนคว้า + ฟองอีโมตดีใจ
+  useEffect(() => {
+    const market = snapshot?.activeFoxMarket;
+    if (!market?.id) {
+      claimedFoxChestsRef.current.clear();
+      return;
+    }
+    const cx = window.innerWidth * 0.5;
+    const cy = window.innerHeight * 0.46;
+    for (const ch of market.chests || []) {
+      if (!ch.claimedByPlayerId) continue;
+      const key = `${market.id}-${ch.index}`;
+      if (claimedFoxChestsRef.current.has(key)) continue;
+      claimedFoxChestsRef.current.add(key);
+
+      if (typeof ch.claimedBySeatIndex === 'number') {
+        const targetSel = `[data-seat-index="${ch.claimedBySeatIndex}"]`;
+        const toPos = getAnchorCenter(targetSel, cx, cy);
+        vfxRef.current?.triggerMagicProjectileBurst?.({
+          subKind: 'beam',
+          fromX: cx,
+          fromY: cy,
+          toX: toPos.x,
+          toY: toPos.y,
+          targetSelector: targetSel,
+          colorA: '#F59E0B',
+          colorB: '#FEF08A'
+        });
+        if (ch.claimedByPlayerId !== player?.playerId) {
+          playFoxChestClaim();
+        }
+        showSeatEmote(ch.claimedBySeatIndex, {
+          emoji: '🦊',
+          label: 'คว้าทัน!',
+          reaction: 'happy'
+        });
+      }
+    }
+  }, [snapshot?.activeFoxMarket, player?.playerId, showSeatEmote]);
+
+  // รีแอ็กชันตัวละคร/บอทอัตโนมัติเฉพาะเหตุการณ์สาธารณะ (เช่น เก็บกองทิ้ง — สุ่ม 50% ดูเป็นธรรมชาติ)
+  useEffect(() => {
+    const act = snapshot?.lastAction;
+    if (!act?.id || act.id === lastPublicReactActionIdRef.current) return;
+    lastPublicReactActionIdRef.current = act.id;
+    if (act.type === 'take_discard' && typeof act.seatIndex === 'number') {
+      if (Math.random() < 0.5) {
+        const picks = [
+          { emoji: '😏', label: 'เล็งไว้แล้ว!' },
+          { emoji: '✨', label: 'เข้ามือ!' },
+          { emoji: '👏', label: 'เก็บสวย!' }
+        ];
+        const chosen = picks[Math.floor(Math.random() * picks.length)];
+        showSeatEmote(act.seatIndex, { ...chosen, reaction: 'happy' });
+      }
+    }
+  }, [snapshot?.lastAction?.id, showSeatEmote]);
 
   const privateHandRef = useRef(null);
   useEffect(() => {

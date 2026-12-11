@@ -662,6 +662,22 @@ function TableStage3D({
             }`}
           />
 
+          {/* ป้ายและวงแหวนแจ้งทิศทางเทิร์นเมื่อโดน ⏳ นาฬิกาทรายย้อนกระแส */}
+          {status === 'playing' && snapshot?.turnDirection === -1 && (
+            <>
+              <div
+                aria-hidden="true"
+                className="chrono-reverse-table-ring pointer-events-none absolute inset-[21%] rounded-full"
+              />
+              <div
+                className="chrono-reverse-badge pointer-events-none absolute left-1/2 top-[15.5%] -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-[#451A03]/90 border border-[#FEF08A] text-[#FEF08A] text-[9.5px] font-black shadow-[0_0_16px_rgba(245,158,11,0.75)] whitespace-nowrap"
+                style={{ transform: 'translate(-50%, 0) translateZ(4px)' }}
+              >
+                ⏳ ↺ ทวนเข็มนาฬิกา
+              </div>
+            </>
+          )}
+
           {/* วงแหวนมหาเวท 2 ชั้นบนหน้าโต๊ะ 3D */}
           <PersistentTabletopMagicRing tableRing={snapshot?.tableRing} />
 

@@ -66,6 +66,7 @@ export function getPublicTableSnapshot() {
     activeSeatIndex: room.activeSeatIndex,
     firstPlayerSeatIndex: room.firstPlayerSeatIndex,
     turnPhase: room.turnPhase,
+    turnDirection: room.turnDirection === -1 ? -1 : 1,
     tableRing: room.tableRing ? { ...room.tableRing } : null,
     duel: getPublicDuelState(),
     activeRuneEvent: getPublicRuneEventState(),

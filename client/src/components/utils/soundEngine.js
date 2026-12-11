@@ -1298,10 +1298,10 @@ export function playBlackCatEscape() {
  * (Sticky Honey, Inferno Chili, Phantom Bloom, Acidic Brew, Mischief Tea, News Owl)
  */
 export function playNewRuneFxSound(type = '') {
-  if (type === 'frost_seal_shatter') {
-    playFrostShatter();
-    return;
-  }
+  if (type === 'frost_seal_shatter') { playFrostShatter(); return; }
+  if (type === 'frost_seal_place') { playFrostSealCast(); return; }
+  if (type === 'spore_veil_place') { playSporeVeilCast(); return; }
+  if (type === 'chrono_sandglass_cast') { playChronoReverse(); return; }
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1571,6 +1571,118 @@ export function playFrostShatter() {
     osc.start(t0);
     osc.stop(t0 + 0.18);
   });
+}
+
+/**
+ * เสียงร่าย 🍄 หมอกสปอร์ (ฟู่เบาๆ + ระฆังลึกลับ)
+ */
+export function playSporeVeilCast() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+  [392, 466.16, 587.33].forEach((freq, i) => {
+    const t0 = now + i * 0.06;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(jitter(freq, 0.015), t0);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.9, t0 + 0.32);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.11, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.38);
+  });
+}
+
+/**
+ * เสียงร่าย ❄️ ตราผนึกน้ำแข็ง (คริสตัลเยือกแข็ง)
+ */
+export function playFrostSealCast() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+  [1318.5, 1760, 2093].forEach((freq, i) => {
+    const t0 = now + i * 0.045;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(jitter(freq, 0.01), t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.1, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.3);
+  });
+}
+
+/**
+ * เสียงร่าย ⏳ นาฬิกาทรายย้อนกระแส (ทำนองย้อนหลัง)
+ */
+export function playChronoReverse() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+  [1046.5, 880, 783.99, 659.25, 523.25].forEach((freq, i) => {
+    const t0 = now + i * 0.055;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.06, t0 + 0.16);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.11, t0 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.26);
+  });
+}
+
+/**
+ * เสียงลมพัดหวิวเบาๆ เตือนพายุเบอร์รี่สะสมครบ 2/3
+ */
+export function playStormWindWarning() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+
+  const sampleCount = Math.floor(ctx.sampleRate * 0.72);
+  const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < sampleCount; i += 1) {
+    data[i] = (Math.random() * 2 - 1) * 0.65;
+  }
+
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.setValueAtTime(4.2, now);
+  filter.frequency.setValueAtTime(340, now);
+  filter.frequency.exponentialRampToValueAtTime(920, now + 0.34);
+  filter.frequency.exponentialRampToValueAtTime(420, now + 0.7);
+
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.12, now + 0.22);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+
+  src.connect(filter);
+  filter.connect(g);
+  g.connect(masterGain);
+  src.start(now);
+  src.stop(now + 0.72);
 }
 
 export function getSoundVolume() {
