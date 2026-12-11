@@ -147,7 +147,7 @@ export function resolveBlackCatDraw(seat, blackCatCard) {
   };
 
   const eventId = `cat_draw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-  const toastText = `${seat.name} จั่วเจอแมวดำ! สลัดการ์ดคืนกอง 1 ใบ`;
+  const toastText = `🐈‍⬛ แมวดำตามติด`;
   const log = pushActivityLog({ actorAvatar: '🐈‍⬛', message: toastText, type: 'magic' });
 
   const blackCatEventPayload = {
@@ -272,10 +272,10 @@ export function resolveBlackCatDiscard(seat, blackCatCard) {
   const eventId = `cat_disc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const toastText =
     swapSource === 'discard'
-      ? `${seat.name} สลัดแมวดำคืนกอง • รอยเท้าสลับการ์ดกองทิ้ง`
+      ? `🐾 รอยเท้าอาถรรพ์`
       : swapSource === 'deck'
-        ? `${seat.name} สลัดแมวดำคืนกอง • รอยเท้าสลับการ์ดกองจั่ว`
-        : `${seat.name} สลัดแมวดำคืนกองจั่วแล้ว`;
+        ? `🐾 รอยเท้าอาถรรพ์`
+        : `🐈‍⬛ สลัดแมวดำแล้ว`;
 
   const log = pushActivityLog({ actorAvatar: '🐾', message: toastText, type: 'magic' });
 

@@ -2338,34 +2338,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* กึ่งกลางด้านบน: Animated Toast Banner (ปรับยืดหดสมดุลทั้งมือถือและคอม อ่านครบไม่ตัดคำ) */}
-      <div className="fixed top-[66px] sm:top-4 left-1/2 -translate-x-1/2 z-[62] pointer-events-none w-[min(92vw,440px)] sm:w-auto sm:max-w-[min(86vw,560px)] flex justify-center px-1">
-        <AnimatePresence mode="wait">
-          {toast && (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, y: -14, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-              className="liquid-glass-pill px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-2xl sm:rounded-full flex items-center gap-2 text-[11.5px] sm:text-[13.5px] font-bold text-[#2D241E] leading-snug shadow-xl border border-white/85"
-              style={{
-                borderLeftWidth: toast.accent ? '4px' : undefined,
-                borderLeftColor: toast.accent || undefined
-              }}
-            >
-              <Sparkles
-                className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
-                style={{ color: toast.accent || '#D98A4E' }}
-              />
-              <span className="whitespace-normal break-words text-left sm:text-center">
-                {toast.text}
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
       {/* ป้ายแจ้งผลการ์ดเวทเพลิงสีรุ้งเผาการ์ด */}
       <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
 
@@ -2474,7 +2446,7 @@ export default function App() {
 
       {/* HUD มุมล่าง (ล็อกพื้นหลังถาวร เหลือเฉพาะฟีดสด + VFX/SFX) */}
       <div>
-        <ActivityLogHud logs={snapshot?.recentLogs || []} />
+        <ActivityLogHud logs={snapshot?.recentLogs || []} toast={toast} />
         <AmbienceControlHud
           vfxEnabled={vfxEnabled}
           liteMode={liteMode}

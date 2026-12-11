@@ -752,7 +752,7 @@ export function activatePendingTier4Runes() {
         createdAt: Date.now()
       };
       room.tableTraps.stickyHoney = trap;
-      const msg = `🍯 ${item.playerName} ราดน้ำผึ้งสุดเหนียว [${suitName}] ลงบนกองจั่ว!`;
+      const msg = `🍯 วางกับดักน้ำผึ้ง [${suitName}] บนกองจั่ว`;
       pushActivityLog({
         type: 'system',
         actorName: item.playerName,
@@ -785,7 +785,7 @@ export function activatePendingTier4Runes() {
       else room.tableTraps.acidDeck = trap;
 
       const pileLabel = pile === 'discard' ? 'กองทิ้ง' : 'กองจั่ว';
-      const msg = `🧪 ${item.playerName} ราดน้ำยากรดกัดกร่อนลงบน${pileLabel}!`;
+      const msg = `🧪 วางน้ำยากรดบน${pileLabel}`;
       pushActivityLog({
         type: 'system',
         actorName: item.playerName,
@@ -824,7 +824,7 @@ export function activatePendingTier4Runes() {
           deadlineAt: null,
           durationMs: GAME_CONFIG.RUNES?.CHILI_TIMEOUT_MS ?? 5_000
         };
-        const msg = `🌶️ ${item.playerName} วางยาพริกปีศาจใส่ ${nextVictimSeat.name}! หลังจั่วต้องทิ้งใน 5 วิ`;
+        const msg = `🌶️ วางคำสาปพริกปีศาจ`;
         pushActivityLog({
           type: 'system',
           actorName: item.playerName,
@@ -847,7 +847,7 @@ export function activatePendingTier4Runes() {
           casterSeatIndex: item.seatIndex,
           stage: 'armed'
         };
-        const msg = `🥀 ${item.playerName} โปรยดอกไม้หลอนประสาทใส่ ${nextVictimSeat.name}!`;
+        const msg = `🥀 วางคำสาปดอกไม้หลอนประสาท`;
         pushActivityLog({
           type: 'system',
           actorName: item.playerName,
@@ -870,7 +870,7 @@ export function activatePendingTier4Runes() {
           casterSeatIndex: item.seatIndex,
           stage: 'armed'
         };
-        const msg = `🍵 ${item.playerName} เสิร์ฟชาสมุนไพรปั่นป่วนให้ ${nextVictimSeat.name} (ออกฤทธิ์หลังทิ้งการ์ด)!`;
+        const msg = `🍵 วางคำสาปชาสมุนไพรปั่นป่วน`;
         pushActivityLog({
           type: 'system',
           actorName: item.playerName,
@@ -915,7 +915,7 @@ export function applyStickyHoneyOnDeckDraw(seat, drawnCard) {
   }
 
   const suitName = BERRY_SUIT_NAMES[trap.suit] || trap.suit;
-  const msg = `🍯 ${seat.name} เหยียบน้ำผึ้งสุดเหนียว! การ์ด${suitName} ${stickyCount} ใบในมือติดเหนียวหนึบ!`;
+  const msg = `🍯 น้ำผึ้งสุดเหนียวทำงาน!`;
   pushActivityLog({
     type: 'system',
     actorName: seat.name,
@@ -994,7 +994,7 @@ export function applyAcidicBrewOnAcquire(seat, pile, acquiredCard) {
   clearTurnDiscardCurses(seat.playerId);
 
   const pileLabel = pile === 'discard' ? 'กองทิ้ง' : 'กองจั่ว';
-  const msg = `🧪 ${seat.name} โดนน้ำยากรดบน${pileLabel}! การ์ดในมือถูกละลายหายไป 1 ใบและจบเทิร์นทันที!`;
+  const msg = `🧪 น้ำยากรดกัดกร่อนทำงาน!`;
   pushActivityLog({
     type: 'system',
     actorName: seat.name,
@@ -1054,7 +1054,7 @@ export function activateTurnDiscardCursesOnDraw(seat) {
     c.infernoChili.deadlineAt = deadlineAt;
 
     extraToasts.push({
-      text: `🌶️ พริกปีศาจเผาปาก ${seat.name}! ต้องทิ้งการ์ดให้ทันใน 5 วินาที!`,
+      text: `🌶️ พริกปีศาจเผาปาก`,
       accent: '#EF4444'
     });
     runeFxList.push({
@@ -1188,7 +1188,7 @@ async function resolveInfernoChiliTimeout(playerId, expectedCurseId) {
     at: Date.now()
   };
 
-  const msg = `🔥🌶️ ${seat.name} ทิ้งไม่ทัน 5 วิ! พริกปีศาจระเบิดสุ่มทิ้ง 2 ใบแล้วจั่วคืน 1 ใบ • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`;
+  const msg = `🔥🌶️ พริกปีศาจระเบิด! (สุ่มทิ้ง 2 จั่ว 1)`;
   await pushActivityLog({
     type: 'system',
     actorName: seat.name,
@@ -1264,7 +1264,7 @@ export function triggerMischiefTeaAfterDiscard(seat) {
   room.deckCount = room.deck.length;
   syncGoldenFlags();
 
-  const msg = `🍵 ชาสมุนไพรปั่นป่วนออกฤทธิ์! มือของ ${seat.name} ทั้ง ${newHand.length} ใบถูกสับคืนกองและจั่วใหม่ยกชุด!`;
+  const msg = `🍵 ชาสมุนไพรปั่นป่วนทำงาน! สับมือใหม่ยกชุด`;
   pushActivityLog({
     type: 'system',
     actorName: seat.name,
@@ -1347,8 +1347,8 @@ export async function processRunesAfterCleanDiscard() {
     const dirLabel = direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
     const openMsg =
       armedTier3.type === 'carousel'
-        ? `รูนอักขระ [วงเวียนสลับการ์ด] เผยโฉม! ทุกคนเลือกการ์ด 1 ใบส่งวน${dirLabel}ภายใน 8 วิ`
-        : `รูนอักขระ [หลุมดำดูดการ์ด] เผยโฉมกลางโต๊ะ! ทุกคนโยนการ์ด 1 ใบเข้าหลุมดำภายใน 8 วิ`;
+        ? `วงเวียนสลับการ์ด (${dirLabel})`
+        : `หลุมดำดูดการ์ด`;
 
     await pushActivityLog({
       type: 'system',
@@ -1511,7 +1511,7 @@ async function resolveActiveRuneEvent() {
     syncGoldenFlags();
 
     const dirLabel = ev.direction === 'cw' ? 'ตามเข็มนาฬิกา ↻' : 'ทวนเข็มนาฬิกา ↺';
-    toastText = `วงเวียนหมุน${dirLabel} สลับการ์ดทุกคนแล้ว!`;
+    toastText = `วงเวียนสลับการ์ด`;
     vfxPayload = {
       id: evId,
       type: 'carousel',
@@ -1574,7 +1574,7 @@ async function resolveActiveRuneEvent() {
     room.deckCount = room.deck.length;
     syncGoldenFlags();
 
-    toastText = `หลุมดำกลืน ${entries.length} ใบ ยิงการ์ดใหม่คืนทุกคน!`;
+    toastText = `หลุมดำดูดการ์ด`;
     vfxPayload = {
       id: evId,
       type: 'black_hole',
@@ -1616,7 +1616,7 @@ async function resolveActiveRuneEvent() {
       toast:
         t4.extraToasts[0] ||
         (activeSeat
-          ? { text: `อีเวนต์รูนจบลงแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
+          ? { text: `ตา ${activeSeat.name}`, accent: '#2A9D8F' }
           : null),
       syncHands: true,
       syncRunes: true,

@@ -333,7 +333,7 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
     count: s.stolenCards.length
   }));
 
-  let toastText = `${meta.name} ปรากฏกายร่ายเวท${meta.fruitName}!`;
+  let toastText = `🧙‍♀️ ${meta.name}`;
 
   const log = await pushActivityLog({
     type: 'system',

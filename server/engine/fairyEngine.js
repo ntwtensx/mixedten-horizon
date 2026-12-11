@@ -343,7 +343,7 @@ export async function startBerryFairyPick(casterSeat, fairyCard, { drawsFromEnd 
       .catch((err) => console.warn('[FairyTimer] auto_pick_timeout:', err.message));
   }, FAIRY_PICK_TIMEOUT_MS);
 
-  const openMsg = `${meta.name} โบยบินออกมา! ${casterSeat.name} กำลังเลือกพรการ์ด${meta.fruitName}จาก 2 ใบ...`;
+  const openMsg = `✨ ${meta.name} มอบพรให้ ${casterSeat.name}`;
   const log = await pushActivityLog({
     type: 'system',
     actorName: meta.name,
@@ -476,18 +476,18 @@ export async function resolveFairyPick(
   room.turnPhase = hand.length >= 6 ? 'discard' : 'draw';
   syncSeatCountsLocal();
 
-  let toastText = `${pick.casterName} รับพร${meta.name}แล้ว`;
+  let toastText = `✨ ${meta.name}`;
   if (returnedHandCard) {
-    toastText = `${pick.casterName} ใช้พรแลกเปลี่ยน หยิบ 2 คืน 1 ใบ`;
+    toastText = `✨ พรแลกเปลี่ยน`;
   } else if (pick.suit === 'hearts' && bonusRune) {
-    toastText = `${pick.casterName} รับพร${meta.name} + รูน 1 ชิ้น`;
+    toastText = `✨ ${meta.name}`;
   } else if (pick.suit === 'clubs' && foresightTopCard) {
-    toastText = `${pick.casterName} รับพรนิมิตใส วางการ์ดบนกองจั่ว`;
+    toastText = `✨ พรนิมิตใส`;
   } else if (pick.suit === 'spades' && veiledCardId) {
-    toastText = `${pick.casterName} รับพร${meta.name} + เกราะม่านเงา`;
+    toastText = `✨ พรเกราะม่านเงา`;
   }
   if (autoPicked) {
-    toastText = `หมดเวลาเลือกพร • สุ่มการ์ดให้ ${pick.casterName}`;
+    toastText = `✨ ${meta.name}`;
   }
 
   await pushActivityLog({

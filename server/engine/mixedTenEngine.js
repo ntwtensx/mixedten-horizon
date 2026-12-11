@@ -70,7 +70,7 @@ function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
       toast:
         t4.extraToasts?.[0] ||
         (activeSeat
-          ? { text: `พายุสงบแล้ว • ถึงตา ${activeSeat.name} จั่วการ์ดได้เลย`, accent: '#2A9D8F' }
+          ? { text: `พายุสงบ`, accent: '#2A9D8F' }
           : null),
       syncHands: true,
       syncRunes: true,
@@ -91,7 +91,7 @@ function scheduleBerryWitchUnlock(witchEventId, durationMs = 3800) {
     const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
     duelAsyncNotifier?.({
       toast: activeSeat
-        ? { text: `มือถูกเสกครบแล้ว • ${activeSeat.name} จั่วการ์ดต่อได้เลย!`, accent: '#8A6BC1' }
+        ? { text: `แม่มดเสกครบแล้ว`, accent: '#8A6BC1' }
         : null,
       syncHands: true,
       syncRunes: false
@@ -683,7 +683,7 @@ async function executeBerryStormScramble(triggerSeat, targetSuit) {
     type: 'system',
     actorName: triggerSeat.name,
     actorAvatar: '🌪️',
-    message: `🌪️ พายุทอนาโด${fruitName}ครบ 3 ครั้ง! ยำสุ่มการ์ด${fruitName}ทั้งมือและกองทิ้งรวม ${stormPool.length} ใบคืนตามจำนวนเดิม (${summaryText})`,
+    message: `🌪️ พายุ${fruitName} ยำ ${stormPool.length} ใบ`,
     accent: BERRY_COLORS[targetSuit]?.colorA || '#D94B5A'
   });
 
@@ -794,7 +794,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
     type: 'system',
     actorName: drawerSeat.name,
     actorAvatar: '🌈',
-    message: `🔥🌈 ${drawerSeat.name} จั่วเจอการ์ดเวทเพลิงสีรุ้ง! เผาการ์ดทุกคน 1 ใบสับคืนกองและรับใบใหม่ทันที — ${drawerSeat.name} จั่วใหม่อีกรอบ!`,
+    message: `🔥🌈 เปลวเพลิงสีรุ้ง! สลับการ์ดทุกคน 1 ใบ`,
     accent: '#8A6BC1'
   });
 
@@ -814,7 +814,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
     },
     privateBurnPayloads,
     log,
-    toastText: `🔥🌈 การ์ดเวทเพลิงสีรุ้งทำงาน! เผาและเปลี่ยนการ์ดทุกคน 1 ใบ • ${drawerSeat.name} จั่วใหม่อีกรอบ!`
+    toastText: `🔥🌈 เปลวเพลิงสีรุ้ง`
   };
 }
 
@@ -965,10 +965,10 @@ export async function performDrawFromDeck(playerId) {
     actorName: seat.name,
     actorAvatar: isWild ? '✨' : seat.avatar,
     message: isWild
-      ? `✨ ${seat.name} จั่วได้การ์ดเบอร์รี่ทองคำ (Wild) จากกองกลาง! การ์ดสีทองเรืองแสงรอบตัวแล้ว`
+      ? `✨ ${seat.name} จั่วได้เบอร์รี่ทองคำ`
       : reshuffled
-        ? `${seat.name} สับกองการ์ดเก่าแล้วจั่วการ์ด 1 ใบจากกองกลาง`
-        : `${seat.name} จั่วการ์ด 1 ใบจากกองกลาง`,
+        ? `${seat.name} สับกองและจั่วการ์ด`
+        : `${seat.name} จั่วการ์ด`,
     accent: isWild ? '#D49A2A' : '#D98A4E'
   });
 
@@ -1032,10 +1032,10 @@ export async function performDrawFromDeck(playerId) {
     toastText:
       overrideToast ||
       (isWild
-        ? `✨ ${seat.name} จั่วได้การ์ดเบอร์รี่ทองคำ (Wild)!`
+        ? `✨ เบอร์รี่ทองคำ`
         : reshuffled
-          ? `กองจั่วหมด! สับกองทิ้งการ์ดกลับมาแล้ว • ${seat.name} จั่วการ์ด 1 ใบ`
-          : `${seat.name} จั่วการ์ดจากกองกลาง`)
+          ? `สับกองจั่วใหม่`
+          : `${seat.name} จั่วการ์ด`)
   };
 }
 
@@ -1093,7 +1093,7 @@ export async function performTakeLatestDiscard(playerId) {
     type: 'take',
     actorName: seat.name,
     actorAvatar: seat.avatar,
-    message: `${seat.name} เก็บการ์ดทิ้งล่าสุด [${label}] ขึ้นมือ`,
+    message: `${seat.name} เก็บ [${label}]`,
     accent: '#2A9D8F'
   });
 
@@ -1140,7 +1140,7 @@ export async function performTakeLatestDiscard(playerId) {
     takenCard,
     runeFxList,
     log,
-    toastText: overrideToast || `${seat.name} เก็บการ์ด [${label}] จากกองทิ้ง!`
+    toastText: overrideToast || `เก็บ [${label}]`
   };
 }
 
@@ -1263,7 +1263,7 @@ async function resolveBothDuelChoices() {
         type: 'system',
         actorName: curr.challengerName,
         actorAvatar: '💥',
-        message: `💥 ${curr.challengerName} ชนะดวลพลังเวท (${curr.scores.challenger}-${curr.scores.defender})! กำลังเลือกการ์ดในมือสลับกับ ${curr.defenderName}`,
+        message: `💥 ${curr.challengerName} ชนะดวล (${curr.scores.challenger}-${curr.scores.defender})`,
         accent: '#D49A2A'
       });
 
@@ -1298,7 +1298,7 @@ async function resolveBothDuelChoices() {
         type: 'system',
         actorName: curr.defenderName,
         actorAvatar: '🛡️',
-        message: `🛡️ ${curr.defenderName} กันพลังเวทสำเร็จ (${curr.scores.defender}-${curr.scores.challenger})! ${curr.challengerName} ดวลแพ้ จึงไม่มีการสลับการ์ด`,
+        message: `🛡️ ${curr.defenderName} กันเวทสำเร็จ`,
         accent: '#5A9A6E'
       });
 
@@ -1330,7 +1330,7 @@ async function resolveBothDuelChoices() {
 
         duelAsyncNotifier?.({
           toast: {
-            text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
+            text: `จบศึกดวลเวท`,
             accent: '#2A9D8F'
           },
           syncHands: true,
@@ -1358,11 +1358,11 @@ async function resolveBothDuelChoices() {
     });
   }
 
-  let toastText = '⚡ พลังเวทปะทะเสมอกัน! เลือกเป่ายิ้งฉุบยกต่อไป';
+  let toastText = '⚡ ดวลเวทเสมอ';
   if (outcome === 'challenger') {
-    toastText = `⚡ ${duel.challengerName} ดันลำแสงชนะยกที่ ${duel.round}! (${duel.scores.challenger}-${duel.scores.defender})`;
+    toastText = `⚡ ดวลเวท (${duel.scores.challenger}-${duel.scores.defender})`;
   } else if (outcome === 'defender') {
-    toastText = `⚡ ${duel.defenderName} ดันลำแสงสวนกลับยกที่ ${duel.round}! (${duel.scores.challenger}-${duel.scores.defender})`;
+    toastText = `⚡ ดวลเวท (${duel.scores.challenger}-${duel.scores.defender})`;
   }
 
   return { bothChosen: true, outcome, toastText };
@@ -1414,8 +1414,8 @@ async function executeWinnerCardSwap(playerId, cardId) {
     actorName: duel.winnerName,
     actorAvatar: stoleGolden ? '✨' : '🔄',
     message: stoleGolden
-      ? `✨🔄 ${duel.winnerName} ชนะดวลและแย่งการ์ดเบอร์รี่ทองคำ (Wild) จากมือ ${duel.loserName} ไปได้สำเร็จ!`
-      : `🔄 ${duel.winnerName} เลือกสลับการ์ด 1 ใบในมือกับการ์ดสุ่มของ ${duel.loserName} สำเร็จ!`,
+      ? `✨ ${duel.winnerName} แย่งเบอร์รี่ทองคำจาก ${duel.loserName}`
+      : `🔄 ${duel.winnerName} สลับการ์ดกับ ${duel.loserName}`,
     accent: '#D49A2A'
   });
 
@@ -1846,7 +1846,7 @@ export async function performDiscardCard(playerId, cardId) {
       type: 'system',
       actorName: seat.name,
       actorAvatar: '⚡',
-      message: `⚡ ${seat.name} วาง [${label}] ทับ [${formatCardLabel(prevTop)}] ของ ${defenderSeat.name}! เปิดศึกดวลพลังเวททันที!`,
+      message: `⚡ ${seat.name} ดวลเวท ${defenderSeat.name} (หน้า ${discarded.rank})`,
       accent: '#8A6BC1'
     });
 
@@ -1871,7 +1871,7 @@ export async function performDiscardCard(playerId, cardId) {
       runeFxList: discardRuneFxList,
       privateTeaPayload: teaRes?.privateTeaPayload || null,
       log,
-      toastText: `⚡ วางหน้า ${discarded.rank} ชนกัน! เปิดศึกดวลพลังเวท ${seat.name} ⚔️ ${defenderSeat.name} ทันที!`
+      toastText: `⚡ ศึกดวลพลังเวท`
     };
   }
 
@@ -1894,7 +1894,7 @@ export async function performDiscardCard(playerId, cardId) {
     type: 'discard',
     actorName: seat.name,
     actorAvatar: seat.avatar,
-    message: `${seat.name} ทิ้งการ์ด [${label}] ➔ ถึงตา ${nextSeat?.name || 'คนถัดไป'}`,
+    message: `${seat.name} ทิ้ง [${label}]`,
     accent: '#3B9AB2'
   });
 
@@ -1919,12 +1919,12 @@ export async function performDiscardCard(playerId, cardId) {
     privateTeaPayload: teaRes?.privateTeaPayload || null,
     log,
     toastText: berryStormEvent
-      ? `🌪️ พายุหมุน${berryStormEvent.fruitName}ครบ 3 ครั้ง! ยำสุ่มการ์ด${berryStormEvent.fruitName}ทั้งมือและกองทิ้งรวม ${berryStormEvent.totalCardsScrambled} ใบคืนตามจำนวนเดิม!`
+      ? `🌪️ พายุ${berryStormEvent.fruitName}`
       : teaRes?.toast?.text
         ? teaRes.toast.text
         : stickyClusterInfo && stickyClusterInfo.discardedCount > 1
-          ? `🍯 ${seat.name} ทิ้งการ์ดติดเหนียวรวบ ${stickyClusterInfo.discardedCount} ใบ และจั่วทดแทน ${stickyClusterInfo.compensatedCount} ใบ${stickyClusterInfo.specialNote || ''}`
-          : `${seat.name} ทิ้ง [${label}] • ถึงตา ${nextSeat?.name || 'คนถัดไป'}`
+          ? `🍯 ทิ้งรวบติดเหนียว ${stickyClusterInfo.discardedCount} ใบ`
+          : `ทิ้ง [${label}]`
   };
 }
 
@@ -2075,7 +2075,7 @@ export async function performDeclareKnock(playerId) {
     type: 'knock',
     actorName: seat.name,
     actorAvatar: '👑',
-    message: `👑 ${seat.name} ประกาศน็อกชนะรอบที่ ${room.roundNumber}! (${knockBadge}) +${rewardCoins} เหรียญ`,
+    message: `👑 ${seat.name} น็อก! (+${rewardCoins}🪙)`,
     accent: '#D49A2A'
   });
 
@@ -2083,7 +2083,7 @@ export async function performDeclareKnock(playerId) {
     roundResult,
     updatedPlayers,
     log,
-    toastText: `👑 ${seat.name} ประกาศน็อก! ชนะรอบที่ ${room.roundNumber} (+${rewardCoins} เหรียญ)`
+    toastText: `👑 ${seat.name} ประกาศน็อก!`
   };
 }
 
