@@ -302,7 +302,7 @@ function CardHandTray({
 
   return (
     <div
-      className="fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
+      className="pointer-events-auto relative z-30 fixed inset-x-0 z-40 px-1.5 sm:px-4 pointer-events-none flex flex-col items-center"
       style={{ bottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}
     >
       {/* ป้ายคำชี้แจงเหนือการ์ดในมือ */}
