@@ -1845,6 +1845,28 @@ export default function App() {
   })();
 
 
+  const handleAddBot = () => {
+    const socket = socketRef.current;
+    if (!socket || actionBusy) return;
+    playCeramicTap();
+    setActionBusy(true);
+    socket.emit('bot:add', {}, (res) => {
+      setActionBusy(false);
+      if (!res?.ok && res?.error) showToast(res.error, '#C95B49');
+    });
+  };
+
+  const handleRemoveBot = () => {
+    const socket = socketRef.current;
+    if (!socket || actionBusy) return;
+    playCeramicTap();
+    setActionBusy(true);
+    socket.emit('bot:remove', {}, (res) => {
+      setActionBusy(false);
+      if (!res?.ok && res?.error) showToast(res.error, '#C95B49');
+    });
+  };
+
   const handleRequestReset = useCallback(() => {
     if (!player?.playerId || actionBusy) return;
     setActionBusy(true);
@@ -2458,6 +2480,8 @@ export default function App() {
           onChangeSoundVolume={handleChangeSoundVolume}
           showResetButton={isPlaying && Boolean(mySeat?.occupied)}
           onResetLobby={handleRequestReset}
+          onAddBot={handleAddBot}
+          onRemoveBot={handleRemoveBot}
           resetBusy={actionBusy}
           buildInfo={CLIENT_BUILD_INFO}
           availableUpdate={availableUpdate}
