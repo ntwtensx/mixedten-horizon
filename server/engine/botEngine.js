@@ -15,6 +15,7 @@ import {
   submitDuelSwapCard
 } from './mixedTenEngine.js';
 import { resolveFairyPick } from './fairyEngine.js';
+import { claimFoxMarketChest } from './foxMarketEngine.js';
 import { submitRuneCardPick, getPrivateRuneState, armPlayerRune } from './runeEngine.js';
 import { gameActionQueue } from './actionQueue.js';
 
@@ -260,7 +261,7 @@ function tryArmBotRune(botId) {
       (r) =>
         r &&
         !r.armed &&
-        ['sticky_honey', 'acidic_brew', 'inferno_chili', 'phantom_bloom', 'mischief_tea', 'carousel', 'black_hole'].includes(
+        ['sticky_honey', 'acidic_brew', 'spore_veil', 'frost_seal', 'inferno_chili', 'phantom_bloom', 'mischief_tea', 'carousel', 'black_hole'].includes(
           r.type
         )
     );
@@ -323,6 +324,37 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
         }
 
         if (room.status !== 'playing') return;
+
+        // 2.5 อีเวนต์ 🦊 กล่องพ่อค้าจิ้งจอก — บอทรีบแย่งแตะใบที่เข้าคู่กับมือ
+        if (room.activeFoxMarket) {
+          const elapsed = Date.now() - (room.activeFoxMarket.startedAt || 0);
+          if (elapsed >= 850) {
+            const pendingBot = botSeats.find(
+              (s) =>
+                !s.waitingNextRound &&
+                !room.activeFoxMarket.claimedPlayerIds.includes(s.playerId)
+            );
+            const openChests = room.activeFoxMarket.chests.filter((c) => !c.claimedByPlayerId);
+            if (pendingBot && openChests.length > 0) {
+              const bHand = room.hands?.[pendingBot.playerId] || [];
+              let bestChest = openChests[0];
+              let bestScore = -1;
+              for (const ch of openChests) {
+                let sc = 0;
+                if (ch.card && bHand.some((h) => cardsFormPair(h, ch.card))) sc += 6;
+                if (ch.card && ['10', 'J', 'Q', 'K', '5'].includes(ch.card.rank)) sc += 1;
+                if (sc > bestScore) {
+                  bestScore = sc;
+                  bestChest = ch;
+                }
+              }
+              const res = await claimFoxMarketChest(pendingBot.playerId, bestChest.index);
+              await emitBotActionResult('fox_claim', res, res?.toast?.text || null, '#D97706');
+              return;
+            }
+          }
+          return;
+        }
 
         // 3. อีเวนต์เลือกพรนางฟ้า
         if (room.activeFairyPick && isBotPlayerId(room.activeFairyPick.playerId)) {
@@ -403,13 +435,23 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
         const botId = activeSeat.playerId;
         const hand = room.hands?.[botId] || [];
 
+        // เว้นจังหวะให้อนิเมชันและเสียงของตาก่อนหน้าเล่นจบก่อนบอทลงมือ (ยกเว้นโดนพริกไฟเร่งเวลา)
+        const activeChili = Boolean(room.activeChiliByPlayer?.[botId]);
+        const sinceLastAction = room.lastAction?.at ? Date.now() - Number(room.lastAction.at) : 9999;
+        if (!activeChili && sinceLastAction < 900) return;
+
         if (room.turnPhase === 'draw') {
           const topDiscard = room.discardPile?.[room.discardPile.length - 1] || null;
           const hasAcidOnDiscard = Boolean(room.tableTraps?.acidDiscard);
+          const hasFrostOnDiscard = Boolean(room.tableTraps?.frostSeal);
+          const hasSporeOnDiscard = Boolean(room.tableTraps?.sporeVeil);
           const wantsDiscard =
             topDiscard &&
             !hasAcidOnDiscard &&
-            (canHandKnock([...hand, topDiscard]) || hand.some((c) => cardsFormPair(c, topDiscard)));
+            !hasFrostOnDiscard &&
+            (hasSporeOnDiscard
+              ? Math.random() < 0.16
+              : canHandKnock([...hand, topDiscard]) || hand.some((c) => cardsFormPair(c, topDiscard)));
 
           tryArmBotRune(botId);
           if (wantsDiscard) {
@@ -441,5 +483,5 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
       .finally(() => {
         botTickBusy = false;
       });
-  }, 1150);
+  }, 1300);
 }

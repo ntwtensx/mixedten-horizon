@@ -86,6 +86,7 @@ import {
   getPrivateFairyPickState,
   resolveFairyPick
 } from './engine/fairyEngine.js';
+import { registerFoxMarketHandlers, claimFoxMarketChest } from './engine/foxMarketEngine.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 
@@ -592,6 +593,35 @@ io.on('connection', async (socket) => {
   // - Tier 3 (พักจั่ว): จองแท่นวงกลมด้านบน -> Broadcast ให้ทุกคนเห็นวงกลมเรืองแสงลับทันที
   // - Tier 4 (เนตรส่อง): เงียบสนิทเฉพาะเจ้าตัว
   // =========================================================================
+  socket.on('fox:claim_chest', async ({ playerId, chestIndex } = {}, ack) => {
+    try {
+      const result = await gameActionQueue.enqueue('fox:claim_chest', async () => {
+        return claimFoxMarketChest(playerId, chestIndex);
+      });
+
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(getPublicTableSnapshot(), leaderboard, result.toast, true);
+
+      const sids = getSocketsForPlayer(playerId);
+      for (const sid of sids) {
+        io.to(sid).emit('fox:claimed_private', {
+          marketId: result.marketId,
+          chestIndex: result.chestIndex,
+          takenCard: result.takenCard,
+          givenCard: result.givenCard
+        });
+      }
+
+      if (typeof ack === 'function') {
+        ack({ ok: true, takenCard: result.takenCard, givenCard: result.givenCard });
+      }
+    } catch (err) {
+      if (typeof ack === 'function') {
+        ack({ ok: false, error: err?.message || 'ไม่สามารถคว้ากล่องได้' });
+      }
+    }
+  });
+
   socket.on('fairy:resolve_pick', async ({ playerId, choiceIndex, exchangeHandCardId } = {}, ack) => {
     try {
       const result = await gameActionQueue.enqueue('fairy:resolve_pick', async () => {
@@ -1073,6 +1103,12 @@ if (fs.existsSync(CLIENT_DIST)) {
 
 async function bootstrap() {
   await initDatabase();
+  registerFoxMarketHandlers({
+    onSync: async ({ toast } = {}) => {
+      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+      broadcastTableState(getPublicTableSnapshot(), leaderboard, toast || null, true);
+    }
+  });
   startBotLoop({
   emitFullSync: async (toastText, accent = '#2A9D8F', syncHands = true) => {
     const snapshot = getPublicTableSnapshot();

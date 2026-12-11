@@ -61,7 +61,9 @@ export const GAME_CONFIG = {
       'phantom_bloom',
       'acidic_brew',
       'mischief_tea',
-      'news_owl'
+      'news_owl',
+      'spore_veil',
+      'frost_seal'
     ],
     RARITY_WEIGHTS: {
       // Common (ออกง่ายกว่า)
@@ -72,6 +74,8 @@ export const GAME_CONFIG = {
       carousel: 11,
       acidic_brew: 11,
       phantom_bloom: 11,
+      spore_veil: 14,
+      frost_seal: 14,
       // Epic (หายากพิเศษ)
       black_hole: 5,
       mischief_tea: 5,

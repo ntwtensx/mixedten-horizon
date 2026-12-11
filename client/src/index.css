@@ -2808,3 +2808,175 @@ body,
   0%, 100% { filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.45)); }
   50% { filter: drop-shadow(0 0 18px rgba(254, 240, 138, 0.95)); }
 }
+
+
+/* === ROUND 1: BERRY BG / DUEL WARN / CARVED TABLE / THRONE === */
+
+/* 1. พื้นหลังลูกเบอร์รี่ใหญ่สำหรับ แม่มด / นางฟ้า / ทอร์นาโด */
+.berry-bg-beam-sweep {
+  animation: berryBgBeamSpin 22s linear infinite;
+}
+
+@keyframes berryBgBeamSpin {
+  to { transform: rotate(360deg); }
+}
+
+.berry-bg-float {
+  opacity: var(--berry-opacity, 0.4);
+  animation: berryBgFloat var(--berry-dur, 5s) ease-in-out var(--berry-delay, 0s) infinite;
+}
+
+@keyframes berryBgFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(var(--berry-rot, 0deg)) scale(0.96);
+    opacity: calc(var(--berry-opacity, 0.4) * 0.82);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(calc(var(--berry-rot, 0deg) + 8deg)) scale(1.07);
+    opacity: min(0.82, calc(var(--berry-opacity, 0.4) * 1.28));
+  }
+}
+
+/* 2. สัญลักษณ์และเอฟเฟกต์เตือนดวลเวทบนการ์ดในมือ */
+.duel-trigger-card-aura {
+  box-shadow:
+    inset 0 0 0 2.5px rgba(220, 38, 38, 0.92),
+    inset 0 0 20px rgba(124, 58, 237, 0.45);
+  background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.16) 0%, rgba(220, 38, 38, 0.14) 68%, transparent 100%);
+  animation: duelTriggerPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes duelTriggerPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.duel-trigger-pill {
+  animation: duelPillAlert 0.95s ease-in-out infinite;
+}
+
+@keyframes duelPillAlert {
+  0%, 100% { transform: translate(-50%, 0) scale(1); }
+  50% { transform: translate(-50%, -3px) scale(1.08); }
+}
+
+.duel-trigger-swords-watermark {
+  animation: duelSwordsClash 1.3s ease-in-out infinite;
+}
+
+@keyframes duelSwordsClash {
+  0%, 100% { transform: scale(0.92) rotate(-6deg); }
+  50% { transform: scale(1.1) rotate(6deg); }
+}
+
+/* 3. ลายสลักโต๊ะ + ฐานเงากองไพ่เด่นตัดกับหน้าโต๊ะ */
+.table-carved-filigree {
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.72));
+}
+
+.table-pile-pedestal {
+  background: radial-gradient(ellipse at center, rgba(48, 30, 18, 0.46) 0%, rgba(48, 30, 18, 0.18) 62%, transparent 82%);
+  border: 1.5px solid rgba(180, 132, 70, 0.42);
+  box-shadow: 0 8px 18px rgba(45, 28, 16, 0.28);
+}
+
+/* 4. แท่นบัลลังก์ 3D ใต้ตัวละคร */
+.seat-throne-dais {
+  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #EFE2CD 64%, #D2B48C 100%) !important;
+  border: 2.5px solid #D4A359 !important;
+  box-shadow:
+    0 10px 20px rgba(52, 34, 20, 0.34),
+    0 3px 0 #9E7238,
+    inset 0 2px 6px rgba(255, 255, 255, 0.9) !important;
+}
+
+.seat-throne-rim {
+  border: 1.5px dashed rgba(180, 128, 56, 0.65);
+  box-shadow: inset 0 0 8px rgba(254, 240, 138, 0.45);
+}
+
+.seat-throne-crest {
+  box-shadow:
+    0 -3px 10px rgba(217, 119, 6, 0.38),
+    inset 0 2px 6px rgba(255, 255, 255, 0.55);
+}
+
+
+/* === ROUND 2: SPORE VEIL / FROST SEAL / FOX MARKET === */
+
+.spore-veil-fog-overlay {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(192, 132, 252, 0.88) 0%,
+    rgba(126, 34, 206, 0.92) 56%,
+    rgba(59, 7, 100, 0.96) 100%
+  );
+  box-shadow:
+    0 0 24px rgba(168, 85, 247, 0.88),
+    inset 0 0 18px rgba(245, 208, 254, 0.6);
+  animation: sporeFogPulse 2.2s ease-in-out infinite;
+}
+
+.spore-cloud-puff {
+  background: radial-gradient(circle, rgba(245, 208, 254, 0.85) 0%, rgba(168, 85, 247, 0.55) 55%, transparent 100%);
+  filter: blur(2px);
+  animation: sporePuffDrift 2.6s ease-in-out infinite;
+}
+
+@keyframes sporeFogPulse {
+  0%, 100% { filter: brightness(0.95); }
+  50% { filter: brightness(1.12); }
+}
+
+@keyframes sporePuffDrift {
+  0%, 100% { transform: translate(0, 0) scale(0.9); opacity: 0.65; }
+  50% { transform: translate(3px, -5px) scale(1.18); opacity: 1; }
+}
+
+.frost-seal-crystal-overlay {
+  background: linear-gradient(
+    145deg,
+    rgba(224, 242, 254, 0.62) 0%,
+    rgba(56, 189, 248, 0.45) 52%,
+    rgba(2, 132, 199, 0.58) 100%
+  );
+  box-shadow:
+    0 0 22px rgba(56, 189, 248, 0.9),
+    inset 0 0 18px rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(1.5px);
+}
+
+.frost-shard-fly {
+  background: linear-gradient(135deg, #FFFFFF 0%, #7DD3FC 55%, #0284C7 100%);
+  clip-path: polygon(50% 0%, 100% 42%, 68% 100%, 18% 82%, 0% 30%);
+  box-shadow: 0 0 12px rgba(186, 230, 253, 0.95);
+  animation: frostShardFly 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes frostShardFly {
+  0% {
+    transform: translate(-50%, -50%) scale(1.15) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--sh-dx, 24px)), calc(-50% + var(--sh-dy, -24px))) scale(0.25) rotate(var(--sh-rot, 45deg));
+    opacity: 0;
+  }
+}
+
+.fox-chest-3d {
+  box-shadow:
+    0 8px 0 #451A03,
+    0 14px 24px rgba(24, 10, 4, 0.55),
+    inset 0 2px 8px rgba(254, 240, 138, 0.35);
+}
+
+.fox-chest-burst {
+  background: radial-gradient(circle, rgba(255, 253, 235, 0.92) 0%, rgba(253, 224, 71, 0.65) 45%, transparent 74%);
+  animation: foxChestBurstOut 0.55s ease-out forwards;
+}
+
+@keyframes foxChestBurstOut {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(1.65); opacity: 0; }
+}

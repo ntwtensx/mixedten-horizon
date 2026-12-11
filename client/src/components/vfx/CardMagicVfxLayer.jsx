@@ -2009,7 +2009,7 @@ function renderPileRipple(ctx, fx, elapsed, now) {
             helixPhase: ((r * cols + c) / (rows * cols)) * Math.PI * 2,
             helixTurns: 1.35 + Math.random() * 0.45,
             delay: Math.random() * 55,
-            totalDuration: 620 + Math.random() * 150,
+            totalDuration: 420 + Math.random() * 105,
             size: 2.1 + Math.random() * 2.5,
             color: (r + c) % 3 === 0 ? '#FFFFFF' : (r + c) % 2 === 0 ? color : sparkColor
           });
@@ -2019,7 +2019,7 @@ function renderPileRipple(ctx, fx, elapsed, now) {
       effectsRef.current.push({
         kind: 'discard_dissolve',
         startTime: performance.now(),
-        duration: 1060,
+        duration: 740,
         cx,
         cy,
         lastToX: toX,

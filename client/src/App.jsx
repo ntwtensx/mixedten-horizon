@@ -30,6 +30,8 @@ import BerryStormBanner from './components/modals/BerryStormBanner';
 import RuneEventModal from './components/modals/RuneEventModal';
 import AstralPeekOverlay from './components/modals/AstralPeekOverlay';
 import AstralPresenceBg from './components/vfx/AstralPresenceBg';
+import BerryEventPresenceBg from './components/vfx/BerryEventPresenceBg';
+import FoxMarketOverlay from './components/modals/FoxMarketOverlay';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
 import {
   initAudioUnlock,
@@ -43,6 +45,8 @@ import {
   playDealFan,
   playMyTurnChime,
   playMythicPullImpact,
+  playFoxMarketOpen,
+  playFoxChestClaim,
   playDrawWarp,
   playDiscardDissolve,
   playDuelCharge,
@@ -144,6 +148,11 @@ export default function App() {
   const [privateHand, setPrivateHand] = useState(null);
   const [roundResult, setRoundResult] = useState(null);
   const [knockShowcase, setKnockShowcase] = useState(null);
+  const [activeFairyBg, setActiveFairyBg] = useState(null);
+  const [frostShatterBurst, setFrostShatterBurst] = useState(false);
+  const [foxClaiming, setFoxClaiming] = useState(false);
+  const lastFoxMarketIdRef = useRef(null);
+  const fairyBgTimerRef = useRef(null);
   const knockShowcaseTimerRef = useRef(null);
   const [mythicFlash, setMythicFlash] = useState(null);
   const mythicFlashTimerRef = useRef(null);
@@ -768,6 +777,18 @@ export default function App() {
       if (!payload) return;
       playBerryFairyAppear();
       triggerMythicImpact(payload.colorA || '#EC4899', payload.colorB || '#FEF08A');
+      if (fairyBgTimerRef.current) clearTimeout(fairyBgTimerRef.current);
+      setActiveFairyBg({
+        id: `fairy-bg-${payload.id || Date.now()}`,
+        kind: 'fairy',
+        suit: payload.suit || 'hearts',
+        colorA: payload.colorA,
+        colorB: payload.colorB
+      });
+      fairyBgTimerRef.current = setTimeout(() => {
+        fairyBgTimerRef.current = null;
+        setActiveFairyBg(null);
+      }, 5400);
 
       if (payload.fairyCardId) {
         const tLand = setTimeout(() => {
@@ -800,6 +821,11 @@ export default function App() {
 
     socket.on('fairy:resolved', () => {
       setFairyPicking(false);
+      if (fairyBgTimerRef.current) {
+        clearTimeout(fairyBgTimerRef.current);
+        fairyBgTimerRef.current = null;
+      }
+      setActiveFairyBg(null);
     });
 
     // =========================================================================
@@ -1078,8 +1104,7 @@ export default function App() {
       if (session.stage === 'choosing_target') {
         playAstralPeekOpen();
       } else if (session.stage === 'peeking') {
-        playAstralPeekReveal,
-  playBerryWitchAppear();
+        playAstralPeekReveal();
       }
       setPeekSession(session);
     });
@@ -1100,6 +1125,10 @@ export default function App() {
     socket.on('rune:fx', (fx) => {
       if (!fx || !fx.type) return;
       playNewRuneFxSound(fx.type);
+      if (fx.type === 'frost_seal_shatter') {
+        setFrostShatterBurst(true);
+        setTimeout(() => setFrostShatterBurst(false), 680);
+      }
       if (fx.type === 'inferno_chili_trigger' && typeof fx.seatIndex === 'number') {
         showSeatEmote(fx.seatIndex, { emoji: '🥵', label: 'เผ็ด!', reaction: 'panic' });
       }
@@ -1380,6 +1409,14 @@ export default function App() {
       setPlayer((curr) => (curr && curr.playerId === updated.playerId ? updated : curr));
     });
 
+    socket.on('fox:claimed_private', (payload) => {
+      if (!payload?.takenCard) return;
+      const tSuit = SUIT_META[payload.takenCard.suit] || SUIT_META.hearts;
+      const gTxt = payload.givenCard ? ` (แลก ${payload.givenCard.rank} คืนให้จิ้งจอก)` : '';
+      showToast(`🦊 ได้รับ ${payload.takenCard.rank} ${tSuit.name}!${gTxt}`, '#D97706');
+      setNewlyDrawnCardId(payload.takenCard.id);
+    });
+
     socket.on('table:emote', (payload) => {
       if (!payload || typeof payload.seatIndex !== 'number') return;
       showSeatEmote(payload.seatIndex, {
@@ -1515,16 +1552,52 @@ export default function App() {
       });
     }
 
-    // เสียงแจ้งเตือนกระดิ่งใสๆ เมื่อถึงตาเรา
+    // เสียงแจ้งเตือนกระดิ่งใสๆ เมื่อถึงตาเรา (รอให้แอนิเมชันและเสียงทิ้งไพ่ตาก่อนหน้าเล่นจบก่อน ไม่ซ้อนกัน)
     if (mySeatIndex >= 0 && nextIdx === mySeatIndex) {
       if (myTurnChimeTimerRef.current) clearTimeout(myTurnChimeTimerRef.current);
-      const delayMs = prevIdx === null ? 720 : 120;
+      const lastActType = snapshot?.lastAction?.type;
+      const delayMs =
+        prevIdx === null
+          ? 940
+          : lastActType === 'discard'
+            ? 760
+            : 440;
       myTurnChimeTimerRef.current = setTimeout(() => {
         myTurnChimeTimerRef.current = null;
         playMyTurnChime();
       }, delayMs);
     }
   }, [snapshot?.status, snapshot?.activeSeatIndex, snapshot?.seats, mySeatIndex]);
+
+  useEffect(() => {
+    const mid = snapshot?.activeFoxMarket?.id || null;
+    if (mid && lastFoxMarketIdRef.current !== mid) {
+      lastFoxMarketIdRef.current = mid;
+      playFoxMarketOpen();
+    } else if (!mid) {
+      lastFoxMarketIdRef.current = null;
+      setFoxClaiming(false);
+    }
+  }, [snapshot?.activeFoxMarket?.id]);
+
+  const handleClaimFoxChest = useCallback(
+    (chestIndex) => {
+      if (!player?.playerId || foxClaiming) return;
+      setFoxClaiming(true);
+      playFoxChestClaim();
+      socketRef.current?.emit(
+        'fox:claim_chest',
+        { playerId: player.playerId, chestIndex },
+        (ack) => {
+          setFoxClaiming(false);
+          if (ack && !ack.ok && ack.error) {
+            showToast(ack.error, '#C95B49');
+          }
+        }
+      );
+    },
+    [player?.playerId, foxClaiming]
+  );
 
   const privateHandRef = useRef(null);
   useEffect(() => {
@@ -2618,6 +2691,37 @@ export default function App() {
 
             {/* พื้นหลังดวงตาพิศวงสำหรับทุกคนบนโต๊ะเมื่อมีคนเปิดเนตรคริสตัล (ไม่ระบุตัวตน) */}
       <AstralPresenceBg presence={!hasActiveDuel && !activeBerryStorm && activeRuneEvent?.type !== 'black_hole' && !roundResult ? astralPresence : null} />
+      {/* พื้นหลังลูกเบอร์รี่ขนาดใหญ่ + สีธีมประจำตัวเมื่อเกิด แม่มด / นางฟ้า / ทอร์นาโด */}
+      <BerryEventPresenceBg
+        eventTheme={
+          !hasActiveDuel && !roundResult && activeRuneEvent?.type !== 'black_hole'
+            ? activeBerryStorm
+              ? {
+                  id: `storm-bg-${activeBerryStorm.id}`,
+                  kind: 'storm',
+                  suit: activeBerryStorm.suit || 'hearts'
+                }
+              : witchBannerInfo
+                ? {
+                    id: `witch-bg-${witchBannerInfo.id}`,
+                    kind: 'witch',
+                    suit: witchBannerInfo.suit || 'hearts',
+                    colorA: witchBannerInfo.colorA,
+                    colorB: witchBannerInfo.colorB
+                  }
+                : activeFairyBg ||
+                  (snapshot?.activeFairyPick
+                    ? {
+                        id: `fairy-snap-${snapshot.activeFairyPick.id || snapshot.activeFairyPick.suit}`,
+                        kind: 'fairy',
+                        suit: snapshot.activeFairyPick.suit || 'hearts',
+                        colorA: snapshot.activeFairyPick.colorA,
+                        colorB: snapshot.activeFairyPick.colorB
+                      }
+                    : null)
+            : null
+        }
+      />
       {/* ย้ายดาวสี่แฉกแจ้งเตือนอีเวนต์ไปไว้เหนือสล็อตรูนแล้ว */}
 
       {/* พื้นหลังมืดลงตอนดวลเวท (z-[5] อยู่หลังโต๊ะ 3D z-10) เพื่อให้โต๊ะและลำแสงสว่างวาบโดดเด่น */}
@@ -2653,6 +2757,7 @@ export default function App() {
         onTakeDiscard={demoStage ? handleDemoInteractiveNotice : handleTakeDiscard}
         onInspectSeat={handleInspectSeat}
         seatEmotes={seatEmotes}
+        frostShatterBurst={frostShatterBurst}
       />
 
       <AtmosphereCanvas layer="front" enabled={vfxEnabled && !liteMode} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
@@ -3008,6 +3113,14 @@ export default function App() {
           </button>
         </div>
       )}
+
+      {/* อีเวนท์ 🦊 กล่องพ่อค้าจิ้งจอก 3D แย่งแตะการ์ดใน 4 วิ */}
+      <FoxMarketOverlay
+        market={!demoStage && !hasActiveDuel && !roundResult ? snapshot?.activeFoxMarket || null : null}
+        myPlayerId={effectiveMyPlayerId}
+        busy={foxClaiming}
+        onClaimChest={handleClaimFoxChest}
+      />
 
       <KnockStoryModal
         result={roundResult}

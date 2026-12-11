@@ -120,7 +120,9 @@ function CardHandTray({
   }, [isPhantomBloomActive, rawCardIdsKey]);
 
   const discardTop = snapshot?.discardTop || null;
-  const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
+  const isDiscardVeiled = Boolean(snapshot?.tableTraps?.sporeVeil || discardTop?.hidden);
+  const isDiscardFrozen = Boolean(snapshot?.tableTraps?.frostSeal);
+  const discardSuit = discardTop && !isDiscardVeiled && discardTop.suit ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
   const activeSeat = (snapshot?.seats || []).find(
     (s) => s.seatIndex === snapshot?.activeSeatIndex
   );
@@ -476,6 +478,13 @@ function CardHandTray({
                 </button>
               )}
 
+              {!canTakeDiscard && isDiscardFrozen && (
+                <div className="px-3 py-2 rounded-[18px] bg-[#0C4A6E]/90 border border-[#7DD3FC] text-[#E0F2FE] text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow">
+                  <span>❄️</span>
+                  <span>กองทิ้งถูกผนึกน้ำแข็ง</span>
+                </div>
+              )}
+
               {canTakeDiscard && (
                 <button
                   type="button"
@@ -484,17 +493,35 @@ function CardHandTray({
                     playCeramicTap();
                     onTakeDiscard?.();
                   }}
-                  className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-[18px] text-xs sm:text-sm font-extrabold text-white shadow-md flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer ${
+                  style={
+                    discardSuit
+                      ? {
+                          background: `linear-gradient(135deg, ${discardSuit.color} 0%, ${discardSuit.darkColor || discardSuit.color} 100%)`,
+                          boxShadow: discardHint?.canKnockWithIt
+                            ? `0 0 22px rgba(254, 240, 138, 0.95), 0 6px 16px ${discardSuit.color}75`
+                            : `0 6px 16px ${discardSuit.color}66`
+                        }
+                      : undefined
+                  }
+                  className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-[18px] text-xs sm:text-sm font-extrabold text-white border border-white/50 shadow-md flex items-center gap-1.5 active:scale-95 hover:brightness-110 transition-all disabled:opacity-60 cursor-pointer ${
                     discardHint?.canKnockWithIt
-                      ? 'bg-gradient-to-r from-[#D49A2A] to-[#F59E0B] ring-2 ring-[#FEF08A] animate-pulse'
-                      : 'bg-[#2A9D8F] hover:bg-[#23867a]'
+                      ? 'ring-2 ring-[#FEF08A] animate-pulse'
+                      : !discardSuit
+                        ? 'bg-[#2A9D8F] hover:bg-[#23867a]'
+                        : ''
                   }`}
                 >
-                  <Layers className="w-4 h-4 shrink-0" />
+                  {discardTop && discardSuit ? (
+                    <BerryIcon suit={discardTop.suit} size={17} className="shrink-0 drop-shadow-sm" />
+                  ) : (
+                    <Layers className="w-4 h-4 shrink-0" />
+                  )}
                   <span>
-                    {discardTop && discardSuit
-                      ? `เก็บ ${discardTop.rank} ${discardSuit.name}`
-                      : 'เก็บการ์ดกองทิ้ง'}
+                    {isDiscardVeiled
+                      ? '🍄 เก็บการ์ดปริศนา (เสี่ยงดวง)'
+                      : discardTop && discardSuit
+                        ? `เก็บ ${discardTop.rank} ${discardSuit.name}`
+                        : 'เก็บการ์ดกองทิ้ง'}
                   </span>
                   {discardHint?.canKnockWithIt ? (
                     <span className="px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-black">
@@ -681,6 +708,20 @@ function CardHandTray({
                   !stormOldCard &&
                   newlyDrawnCardId === card.id;
                 const needRank = getNeededRankLabel(renderedCard.rank);
+                const isDuelTriggerCard = Boolean(
+                  canDiscard &&
+                    !isDealing &&
+                    !isPhantomBloomActive &&
+                    !isBurningThisCard &&
+                    !stormOldCard &&
+                    !isGoldenWild &&
+                    !isBlackCatCard(card) &&
+                    !isDiscardVeiled &&
+                    discardTop?.rank &&
+                    renderedCard?.rank === discardTop.rank &&
+                    (!discardTop.discardedByPlayerId || discardTop.discardedByPlayerId !== privateHand?.playerId)
+                );
+
                 const isTenpaiWaitingCard = Boolean(
                   snapshot?.status === 'playing' &&
                     !isDealing &&
@@ -1099,6 +1140,15 @@ function CardHandTray({
                       </div>
                     )}
 
+                    {isDuelTriggerCard && !isBlackCatCard(card) && (
+                      <span
+                        title={`ทิ้ง ${renderedCard.rank} ใบนี้จะเกิดการดวลพลังเวทกับเจ้าของไพ่กองทิ้งทันที!`}
+                        className="duel-trigger-pill pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-[32] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#DC2626] to-[#F59E0B] border border-[#FEF08A] text-white text-[8.5px] font-black tracking-tight shadow-[0_0_12px_rgba(220,38,38,0.85)] whitespace-nowrap"
+                      >
+                        ⚔️ ดวลเวท!
+                      </span>
+                    )}
+
                     {isTenpaiWaitingCard && !isDiscardWhisperCard && !card?.veilProtected && !card?.sticky && (
                       <span
                         title={`จ่อรอใบเดียว! หา ${needRank} เพื่อครบ 3 คู่น็อกทันที`}
@@ -1326,6 +1376,18 @@ function CardHandTray({
                             className="absolute inset-1 rounded-[10px] sm:rounded-[14px] border pointer-events-none opacity-65"
                             style={{ borderColor: suit.borderColor }}
                           />
+
+                          {/* สัญลักษณ์และออร่าเตือนดวลเวทเมื่อเลขตรงกับไพ่ทิ้งล่าสุด */}
+                          {isDuelTriggerCard && (
+                            <div
+                              aria-hidden="true"
+                              className="duel-trigger-card-aura pointer-events-none absolute inset-0 z-[21] rounded-[14px] sm:rounded-[20px] flex items-center justify-center"
+                            >
+                              <span className="duel-trigger-swords-watermark text-2xl sm:text-3xl opacity-35 select-none">
+                                ⚔️
+                              </span>
+                            </div>
+                          )}
 
                           {/* กองทิ้งกระซิบเรียกคู่: ขอบแสงหายใจนุ่มๆ บนไพ่ในมือที่เข้าคู่กับกองทิ้ง */}
                           {isDiscardWhisperCard && (

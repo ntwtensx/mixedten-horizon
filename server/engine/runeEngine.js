@@ -125,6 +125,30 @@ export const RUNE_CATALOG = {
     colorB: '#0D9488',
     description: 'วางยาออกฤทธิ์ช้าใส่คนถัดไป ทันทีที่เขาทิ้งการ์ดจบเทิร์น มือทั้ง 5 ใบจะถูกสับคืนกองและจั่วใหม่ยกชุด!'
   },
+  spore_veil: {
+    type: 'spore_veil',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'rare',
+    name: 'หมอกสปอร์พรางกองทิ้ง',
+    subtitle: 'Spore Veil Trap',
+    icon: '🍄',
+    pausesDraw: false,
+    colorA: '#A855F7',
+    colorB: '#E879F9',
+    description: 'ปล่อยหมอกสปอร์ม่วงคลุมกองทิ้งนาน 2 เทิร์น บังหน้าไพ่กองทิ้งไม่ให้ใครรู้ (แต่ยังเสี่ยงดวงเก็บได้)'
+  },
+  frost_seal: {
+    type: 'frost_seal',
+    tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
+    rarity: 'rare',
+    name: 'ตราผนึกน้ำแข็ง',
+    subtitle: 'Frost Seal Trap',
+    icon: '❄️',
+    pausesDraw: false,
+    colorA: '#38BDF8',
+    colorB: '#BAE6FD',
+    description: 'แช่แข็งกองทิ้ง 1 เทิร์น บังคับให้คนถัดไปห้ามเก็บกองทิ้ง ต้องจั่วจากกองกลางเท่านั้น'
+  },
   news_owl: {
     type: 'news_owl',
     tier: EVENT_TIERS.TIER_4_SILENT_RUNE,
@@ -229,7 +253,7 @@ export function ensureRuneStore() {
   if (!room.privatePeekByPlayer) room.privatePeekByPlayer = {};
   if (!room.runeCooldownByPlayer) room.runeCooldownByPlayer = {};
   if (!room.tableTraps) {
-    room.tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null };
+    room.tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null, sporeVeil: null, frostSeal: null };
   }
   if (!room.cursesByPlayer) room.cursesByPlayer = {};
   return room;
@@ -243,7 +267,7 @@ export function resetAllRuneState() {
   room.activeRuneEvent = null;
   room.privatePeekByPlayer = {};
   room.runeCooldownByPlayer = {};
-  room.tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null };
+  room.tableTraps = { stickyHoney: null, acidDeck: null, acidDiscard: null, sporeVeil: null, frostSeal: null };
   room.cursesByPlayer = {};
 }
 
@@ -327,6 +351,22 @@ export function getPublicTableTraps() {
           pile: 'discard',
           casterName: t.acidDiscard.casterName,
           createdAt: t.acidDiscard.createdAt
+        }
+      : null,
+    sporeVeil: t.sporeVeil
+      ? {
+          id: t.sporeVeil.id,
+          remainingTurns: Number(t.sporeVeil.remainingTurns) || 1,
+          casterName: t.sporeVeil.casterName,
+          createdAt: t.sporeVeil.createdAt
+        }
+      : null,
+    frostSeal: t.frostSeal
+      ? {
+          id: t.frostSeal.id,
+          remainingTurns: Number(t.frostSeal.remainingTurns) || 1,
+          casterName: t.frostSeal.casterName,
+          createdAt: t.frostSeal.createdAt
         }
       : null
   };
@@ -799,6 +839,62 @@ export function activatePendingTier4Runes() {
         type: 'acidic_brew_place',
         casterSeatIndex: item.seatIndex,
         pile
+      });
+      continue;
+    }
+
+    // 3.5) กับดัก 🍄 หมอกสปอร์พรางกองทิ้ง (บังหน้ากองทิ้ง 2 เทิร์น)
+    if (item.type === 'spore_veil') {
+      const trap = {
+        id: makeRuneId('spore'),
+        remainingTurns: 2,
+        casterId: item.playerId,
+        casterName: item.playerName,
+        casterSeatIndex: item.seatIndex,
+        createdAt: Date.now()
+      };
+      room.tableTraps.sporeVeil = trap;
+      const msg = '🍄 หมอกสปอร์สีม่วงคลุมกองทิ้ง! บังหน้าไพ่นาน 2 เทิร์น';
+      pushActivityLog({
+        type: 'system',
+        actorName: item.playerName,
+        actorAvatar: '🍄',
+        message: msg,
+        accent: '#A855F7'
+      });
+      extraToasts.push({ text: msg, accent: '#A855F7' });
+      runeFxList.push({
+        id: trap.id,
+        type: 'spore_veil_place',
+        casterSeatIndex: item.seatIndex
+      });
+      continue;
+    }
+
+    // 3.6) กับดัก ❄️ ตราผนึกน้ำแข็ง (ล็อกกองทิ้ง 1 เทิร์น)
+    if (item.type === 'frost_seal') {
+      const trap = {
+        id: makeRuneId('frost'),
+        remainingTurns: 1,
+        casterId: item.playerId,
+        casterName: item.playerName,
+        casterSeatIndex: item.seatIndex,
+        createdAt: Date.now()
+      };
+      room.tableTraps.frostSeal = trap;
+      const msg = '❄️ ตราผนึกน้ำแข็งแช่แข็งกองทิ้ง 1 เทิร์น! ห้ามเก็บกองทิ้ง';
+      pushActivityLog({
+        type: 'system',
+        actorName: item.playerName,
+        actorAvatar: '❄️',
+        message: msg,
+        accent: '#38BDF8'
+      });
+      extraToasts.push({ text: msg, accent: '#38BDF8' });
+      runeFxList.push({
+        id: trap.id,
+        type: 'frost_seal_place',
+        casterSeatIndex: item.seatIndex
       });
       continue;
     }
@@ -1758,4 +1854,52 @@ export function cancelArmedRune(playerId, runeId) {
     toastText: `ยกเลิกการใช้รูน ${cancelledMeta.name || 'อักขระ'} คืนกลับสู่กระเป๋าแล้ว`,
     privateRuneState: getPrivateRuneState(playerId)
   };
+}
+
+
+/**
+ * คลาย ❄️ ตราผนึกน้ำแข็งหลังผู้เล่นคนถัดไปจั่วกองกลางเสร็จ (พร้อมเอฟเฟกต์น้ำแข็งแตกร้าว)
+ */
+export function consumeFrostSealOnDraw() {
+  const room = ensureRuneStore();
+  const frost = room.tableTraps?.frostSeal;
+  if (!frost) return null;
+  frost.remainingTurns = (Number(frost.remainingTurns) || 1) - 1;
+  if (frost.remainingTurns <= 0) {
+    room.tableTraps.frostSeal = null;
+    return {
+      fx: {
+        id: makeRuneId('frost_break'),
+        type: 'frost_seal_shatter'
+      }
+    };
+  }
+  return null;
+}
+
+/**
+ * นับลดจำนวนเทิร์นของ 🍄 หมอกสปอร์ (และเคลียร์ผนึกน้ำแข็งที่ค้าง) เมื่อจบทิ้งไพ่ 1 เทิร์น
+ */
+export function tickDiscardTableTrapsOnTurnEnd() {
+  const room = ensureRuneStore();
+  const fxList = [];
+  const spore = room.tableTraps?.sporeVeil;
+  if (spore) {
+    spore.remainingTurns = (Number(spore.remainingTurns) || 1) - 1;
+    if (spore.remainingTurns <= 0) {
+      room.tableTraps.sporeVeil = null;
+      fxList.push({
+        id: makeRuneId('spore_fade'),
+        type: 'spore_veil_fade'
+      });
+    }
+  }
+  if (room.tableTraps?.frostSeal) {
+    room.tableTraps.frostSeal = null;
+    fxList.push({
+      id: makeRuneId('frost_break'),
+      type: 'frost_seal_shatter'
+    });
+  }
+  return fxList;
 }

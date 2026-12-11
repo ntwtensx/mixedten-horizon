@@ -207,7 +207,7 @@ function _sortCardsByPairsBase(cards = []) {
 }
 
 export function checkDiscardMatchHint(cards = [], discardTop = null) {
-  if (!discardTop || cards.length !== 5) {
+  if (!discardTop || discardTop.hidden || !discardTop.suit || cards.length !== 5) {
     return { canKnockWithIt: false, makesPair: false, matchingCardIds: [] };
   }
   const current = analyzeHandPairs(cards);

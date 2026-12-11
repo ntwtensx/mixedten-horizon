@@ -78,6 +78,7 @@ export function isTableActionBlocked() {
     room.duel ||
     room.activeRuneEvent ||
     room.activeFairyPick ||
+    room.activeFoxMarket ||
     dir.locks.berryStorm ||
     dir.locks.rainbowBurn ||
     dir.locks.berryWitch
@@ -87,6 +88,9 @@ export function isTableActionBlocked() {
 export function getTableActionBlockReason() {
   const room = memoryStore.room;
   const dir = ensureEventDirector();
+  if (room.activeFoxMarket) {
+    return '🦊 พ่อค้าจิ้งจอกกำลังเปิดแผง! รีบแย่งแตะการ์ดให้เสร็จก่อน';
+  }
   if (room.duel) {
     return dir.activeEventType === 'storm_duel'
       ? 'กำลังดวลพลังเวทกลางพายุทอนาโด กรุณาดำเนินการดวลให้จบก่อน'

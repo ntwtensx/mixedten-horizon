@@ -14,8 +14,11 @@ import {
   applyAcidicBrewOnAcquire,
   activateTurnDiscardCursesOnDraw,
   clearTurnDiscardCurses,
-  triggerMischiefTeaAfterDiscard
+  triggerMischiefTeaAfterDiscard,
+  consumeFrostSealOnDraw,
+  tickDiscardTableTrapsOnTurnEnd
 } from './runeEngine.js';
+import { resetFoxMarketState, maybeTriggerFoxMarket } from './foxMarketEngine.js';
 import {
   resetEventDirector,
   isTableActionBlocked,
@@ -390,7 +393,7 @@ export function getPrivateHandPayload(playerId) {
     turnPhase: isMyTurn ? room.turnPhase : null,
     canDrawDeck:
       isMyTurn && room.turnPhase === 'draw' && (room.deck.length > 0 || room.discardPile.length > 1),
-    canTakeDiscard: isMyTurn && room.turnPhase === 'draw' && room.discardPile.length > 0,
+    canTakeDiscard: isMyTurn && room.turnPhase === 'draw' && room.discardPile.length > 0 && !room.tableTraps?.frostSeal,
     canDiscard: isMyTurn && room.turnPhase === 'discard' && cards.length === 6,
     canKnock: isMyTurn && room.turnPhase === 'discard' && Boolean(winningPairs),
     winningPairs,
@@ -404,6 +407,7 @@ export function dealRoundHands(firstSeatIndex) {
   clearDuelTimers();
   clearRingTimer();
   resetAllRuneState();
+  resetFoxMarketState();
   clearEventLocks();
   const room = memoryStore.room;
   const deck = createShuffledDeck();
@@ -976,6 +980,12 @@ export async function performDrawFromDeck(playerId) {
   const runeFxList = [];
   let overrideToast = null;
 
+  // 0) คลายกับดัก ❄️ ตราผนึกน้ำแข็งหลังคนถัดไปจั่วกองกลาง
+  const frostBreak = consumeFrostSealOnDraw();
+  if (frostBreak?.fx) {
+    runeFxList.push(frostBreak.fx);
+  }
+
   // 1) ตรวจกับดัก 🍯 น้ำผึ้งสุดเหนียวบนกองจั่ว
   const honeyRes = applyStickyHoneyOnDeckDraw(seat, drawnCard);
   if (honeyRes) {
@@ -1047,6 +1057,9 @@ export async function performTakeLatestDiscard(playerId) {
 
   if (hand.length !== 5) {
     throw new Error('จำนวนการ์ดในมือไม่ถูกต้องสำหรับการเก็บการ์ด');
+  }
+  if (room.tableTraps?.frostSeal) {
+    throw new Error('❄️ กองทิ้งถูกผนึกน้ำแข็งอยู่ ห้ามเก็บในเทิร์นนี้ กรุณาจั่วจากกองกลาง');
   }
   if (room.discardPile.length === 0) {
     throw new Error('ยังไม่มีการ์ดทิ้งให้เก็บ กรุณาจั่วจากกองกลาง');
@@ -1900,10 +1913,17 @@ export async function performDiscardCard(playerId, cardId) {
 
   // หากเกิดพายุทอนาโดเบอร์รี่ 5.3 วิ ให้ล็อกโต๊ะและพักรูนในคิวไว้ก่อน เพื่อไม่ให้เกิดเหตุการณ์ซ้อนทับกัน
   let runeTrigger = { startedBlockingEvent: null, activatedPeeks: [] };
+  const trapTickFx = tickDiscardTableTrapsOnTurnEnd();
+  if (trapTickFx.length > 0) discardRuneFxList.push(...trapTickFx);
+
+  let foxMarketStarted = null;
   if (berryStormEvent) {
     scheduleBerryStormUnlock(berryStormEvent.id, 5300);
   } else {
     runeTrigger = await processRunesAfterCleanDiscard();
+    if (!runeTrigger?.startedBlockingEvent) {
+      foxMarketStarted = maybeTriggerFoxMarket();
+    }
   }
 
   return {
@@ -1917,8 +1937,11 @@ export async function performDiscardCard(playerId, cardId) {
     runeTrigger,
     runeFxList: [...discardRuneFxList, ...(runeTrigger?.runeFxList || [])],
     privateTeaPayload: teaRes?.privateTeaPayload || null,
+    foxMarketStarted,
     log,
-    toastText: berryStormEvent
+    toastText: foxMarketStarted
+      ? `🦊 พ่อค้าจิ้งจอกเปิดแผง ${foxMarketStarted.chests.length} กล่อง! รีบแย่งแตะใน 4 วิ!`
+      : berryStormEvent
       ? `🌪️ พายุ${berryStormEvent.fruitName}`
       : teaRes?.toast?.text
         ? teaRes.toast.text

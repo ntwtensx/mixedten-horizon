@@ -1298,6 +1298,10 @@ export function playBlackCatEscape() {
  * (Sticky Honey, Inferno Chili, Phantom Bloom, Acidic Brew, Mischief Tea, News Owl)
  */
 export function playNewRuneFxSound(type = '') {
+  if (type === 'frost_seal_shatter') {
+    playFrostShatter();
+    return;
+  }
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1493,6 +1497,79 @@ export function playMythicPullImpact() {
     g.connect(masterGain);
     osc.start(t0);
     osc.stop(t0 + 0.45);
+  });
+}
+
+/**
+ * เสียงเปิดแผงกล่องพ่อค้าจิ้งจอก (ร่าเริง ตื่นเต้น)
+ */
+export function playFoxMarketOpen() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const t0 = now + i * 0.055;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(jitter(freq, 0.01), t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.14, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.26);
+  });
+}
+
+/**
+ * เสียงคว้ากล่องพ่อค้าจิ้งจอกแตกกระจายแสง
+ */
+export function playFoxChestClaim() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+  [783.99, 1174.66, 1567.98].forEach((freq, i) => {
+    const t0 = now + i * 0.04;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(jitter(freq, 0.01), t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.15, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.32);
+  });
+}
+
+/**
+ * เสียงผลึกน้ำแข็งแตกร้าวตอนคลายตราผนึกน้ำแข็ง
+ */
+export function playFrostShatter() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+  [2100, 2640, 1760, 3120, 1480].forEach((freq, i) => {
+    const t0 = now + i * 0.028;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(jitter(freq, 0.04), t0);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t0 + 0.14);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.11, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.18);
   });
 }
 

@@ -1,4 +1,5 @@
 import { getPublicFairyPickState, getPublicBanishedFairies } from './fairyEngine.js';
+import { getPublicFoxMarketState } from './foxMarketEngine.js';
 import { getPublicBanishedWitches } from './witchEngine.js';
 import { getPublicEventDirectorState } from './eventDirector.js';
 import { getPublicRuneEventState, getPublicTableTraps, getPublicPlayerCurses, resetAllRuneState } from './runeEngine.js';
@@ -74,6 +75,7 @@ export function getPublicTableSnapshot() {
     banishedWitches: getPublicBanishedWitches(),
     banishedFairies: getPublicBanishedFairies(),
     activeFairyPick: getPublicFairyPickState(),
+    activeFoxMarket: getPublicFoxMarketState(),
     berryStreak: room.berryStreak ? { ...room.berryStreak } : { suit: null, count: 0 },
     lastAction: room.lastAction,
     resetVote: getPublicResetVoteState(),
@@ -81,12 +83,20 @@ export function getPublicTableSnapshot() {
     lastRoundResult: room.lastRoundResult,
     deckCount: room.deckCount,
     discardTop: topDiscard
-      ? {
-          id: topDiscard.id,
-          rank: topDiscard.rank,
-          suit: topDiscard.suit,
-          discardedByPlayerId: topDiscard.discardedByPlayerId || null
-        }
+      ? room.tableTraps?.sporeVeil
+        ? {
+            id: topDiscard.id,
+            hidden: true,
+            rank: '?',
+            suit: null,
+            discardedByPlayerId: null
+          }
+        : {
+            id: topDiscard.id,
+            rank: topDiscard.rank,
+            suit: topDiscard.suit,
+            discardedByPlayerId: topDiscard.discardedByPlayerId || null
+          }
       : null,
     discardCount: room.discardPile.length,
     readySummary: getReadySummary(),

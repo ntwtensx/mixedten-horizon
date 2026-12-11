@@ -290,6 +290,45 @@ export default function RuneIcon({ type = 'rune_stone', size = 24, className = '
     );
   }
 
+  if (type === 'spore_veil') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={`spCap-${uid}`} x1="12" y1="10" x2="52" y2="42" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#E879F9" />
+            <stop offset="55%" stopColor="#9333EA" />
+            <stop offset="100%" stopColor="#581C87" />
+          </linearGradient>
+        </defs>
+        <path d="M12 36 C12 18 22 10 32 10 C42 10 52 18 52 36 Z" fill={`url(#spCap-${uid})`} stroke="#F5D0FE" strokeWidth="2.4" />
+        <rect x="25" y="35" width="14" height="17" rx="6" fill="#F3E8FF" stroke="#A855F7" strokeWidth="2.2" />
+        <circle cx="24" cy="22" r="3.4" fill="#FAF5FF" fillOpacity="0.9" />
+        <circle cx="38" cy="19" r="2.6" fill="#FAF5FF" fillOpacity="0.85" />
+        <circle cx="42" cy="29" r="3" fill="#F0ABFC" fillOpacity="0.9" />
+        <circle cx="14" cy="15" r="2.2" fill="#E879F9" />
+        <circle cx="51" cy="18" r="2" fill="#C084FC" />
+        <circle cx="48" cy="48" r="2.4" fill="#E879F9" />
+      </svg>
+    );
+  }
+
+  if (type === 'frost_seal') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={`frG-${uid}`} x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#E0F2FE" />
+            <stop offset="50%" stopColor="#38BDF8" />
+            <stop offset="100%" stopColor="#0284C7" />
+          </linearGradient>
+        </defs>
+        <polygon points="32,6 52,18 52,46 32,58 12,46 12,18" fill="#0C4A6E" fillOpacity="0.55" stroke={`url(#frG-${uid})`} strokeWidth="2.8" />
+        <path d="M32 12 V52 M15 22 L49 42 M49 22 L15 42" stroke="#E0F2FE" strokeWidth="2.6" strokeLinecap="round" />
+        <circle cx="32" cy="32" r="6" fill="#7DD3FC" stroke="#FFFFFF" strokeWidth="2" />
+      </svg>
+    );
+  }
+
   if (type === 'tornado' || type === 'storm') {
     return (
       <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">

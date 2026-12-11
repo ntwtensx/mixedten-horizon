@@ -424,7 +424,8 @@ function TableStage3D({
   peekSession = null,
   runeBusy = false,
   onSelectPeekTarget,
-  seatEmotes = {}
+  seatEmotes = {},
+  frostShatterBurst = false
 }) {
   const handlePointerMove = (e) => {
     if (e.pointerType !== 'mouse') return;
@@ -445,7 +446,9 @@ function TableStage3D({
   const discardPrismHeight = Math.max(10, Math.min(24, 10 + Math.round(discardCount * 0.7)));
   const discardTop = snapshot?.discardTop || null;
   const isFinalStretch = Boolean(snapshot?.status === 'playing' && deckCount <= 12);
-  const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
+  const isDiscardVeiled = Boolean(snapshot?.tableTraps?.sporeVeil || discardTop?.hidden);
+  const isDiscardFrozen = Boolean(snapshot?.tableTraps?.frostSeal);
+  const discardSuit = discardTop && !isDiscardVeiled && discardTop.suit ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
 
   const seats = snapshot?.seats || [];
   const status = snapshot?.status || 'waiting';
@@ -567,6 +570,41 @@ function TableStage3D({
             }}
           />
 
+          {/* ลายสลักเวทมนตร์บนหน้าโต๊ะเซรามิก (Carved Filigree Mandala) */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 400 400"
+            className="table-carved-filigree absolute inset-6 w-[calc(100%-3rem)] h-[calc(100%-3rem)] pointer-events-none"
+          >
+            <defs>
+              <linearGradient id="tableCarveGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#B88746" stopOpacity="0.46" />
+                <stop offset="50%" stopColor="#E6C78A" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#8C6239" stopOpacity="0.44" />
+              </linearGradient>
+            </defs>
+            <circle cx="200" cy="200" r="186" fill="none" stroke="url(#tableCarveGold)" strokeWidth="2.4" />
+            <circle cx="200" cy="200" r="176" fill="none" stroke="#9C7A54" strokeWidth="1" strokeDasharray="6 6" strokeOpacity="0.42" />
+            <circle cx="200" cy="200" r="142" fill="none" stroke="url(#tableCarveGold)" strokeWidth="1.4" />
+            <circle cx="200" cy="200" r="96" fill="none" stroke="#B88746" strokeWidth="1.2" strokeOpacity="0.32" />
+            <g stroke="url(#tableCarveGold)" strokeWidth="1.3" fill="none">
+              <path d="M200 18 L210 56 L200 68 L190 56 Z" />
+              <path d="M200 382 L210 344 L200 332 L190 344 Z" />
+              <path d="M18 200 L56 190 L68 200 L56 210 Z" />
+              <path d="M382 200 L344 190 L332 200 L344 210 Z" />
+              <path d="M72 72 L100 90 L90 100 Z" />
+              <path d="M328 72 L300 90 L310 100 Z" />
+              <path d="M72 328 L100 310 L90 300 Z" />
+              <path d="M328 328 L300 310 L310 300 Z" />
+            </g>
+            <g stroke="#B88746" strokeWidth="1" strokeOpacity="0.28" fill="none">
+              <path d="M90 150 Q200 95 310 150" />
+              <path d="M90 250 Q200 305 310 250" />
+              <path d="M150 90 Q95 200 150 310" />
+              <path d="M250 90 Q305 200 250 310" />
+            </g>
+          </svg>
+
           {/* โทนสีบรรยากาศพื้นโต๊ะจางๆ ตามชนิดเบอร์รี่ใบล่าสุด + ออร่าโค้งสุดท้าย */}
           {status === 'playing' && discardSuit && !duel && (
             <div
@@ -647,11 +685,16 @@ function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '38%',
-              top: '48.5%',
+              left: '32%',
+              top: '47%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
+            <div
+              aria-hidden="true"
+              className="table-pile-pedestal pointer-events-none absolute -inset-2.5 rounded-[18px]"
+              style={{ transform: 'translateZ(-2px)' }}
+            />
             {canDrawDeck && (
               <div
                 className="absolute -inset-3 rounded-2xl pointer-events-none animate-pulse"
@@ -668,10 +711,10 @@ function TableStage3D({
               height={deckPrismHeight}
               topBackground={
                 canDrawDeck
-                  ? 'linear-gradient(145deg, #E28D4A 0%, #D49A2A 100%)'
-                  : 'linear-gradient(145deg, #D98A4E 0%, #C68B3A 100%)'
+                  ? 'linear-gradient(145deg, #9A3412 0%, #D97706 54%, #F59E0B 100%)'
+                  : 'linear-gradient(145deg, #582818 0%, #8C3F19 56%, #B45309 100%)'
               }
-              sideColor="#E6D7C3"
+              sideColor="#3D2418"
               borderRadius={14}
               onClick={onDrawDeck}
               title={canDrawDeck ? 'กดเพื่อจั่วการ์ด 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
@@ -770,8 +813,8 @@ function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '58.5%',
-              top: '39.5%',
+              left: '68%',
+              top: '44%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
@@ -838,6 +881,11 @@ function TableStage3D({
               />
             )}
 
+            <div
+              aria-hidden="true"
+              className="table-pile-pedestal pointer-events-none absolute -inset-2.5 rounded-[18px]"
+              style={{ transform: 'translateZ(-2px)' }}
+            />
             <Css3DPrism
               width={78}
               length={106}
@@ -870,6 +918,59 @@ function TableStage3D({
                     }}
                   />
                 )}
+                {/* 🍄 หมอกสปอร์สีม่วงคลุมกองทิ้ง 2 เทิร์น (บังหน้าไพ่) */}
+                {isDiscardVeiled && (
+                  <div
+                    title="หมอกสปอร์พรางกองทิ้ง: บังหน้าไพ่กองทิ้ง"
+                    className="spore-veil-fog-overlay pointer-events-none absolute -inset-2 z-[32] rounded-[18px] border-2 border-[#E879F9] flex flex-col items-center justify-center overflow-visible"
+                  >
+                    <span className="spore-cloud-puff absolute -top-2 -left-2 w-7 h-7 rounded-full" />
+                    <span className="spore-cloud-puff absolute -bottom-2 -right-2 w-8 h-8 rounded-full" style={{ animationDelay: '0.6s' }} />
+                    <span className="spore-cloud-puff absolute top-5 -right-2.5 w-6 h-6 rounded-full" style={{ animationDelay: '1.1s' }} />
+                    <span className="text-2xl font-black text-[#FAF5FF] drop-shadow-[0_0_12px_rgba(232,121,249,0.95)]">
+                      ?
+                    </span>
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-[#4C1D95]/95 border border-[#F5D0FE] text-[#FAF5FF] text-[8.5px] font-black whitespace-nowrap shadow-md">
+                      🍄 หมอกสปอร์ ({snapshot?.tableTraps?.sporeVeil?.remainingTurns || 1} ตา)
+                    </div>
+                  </div>
+                )}
+
+                {/* ❄️ ตราผนึกน้ำแข็งหุ้มกองทิ้ง 1 เทิร์น (ห้ามเก็บกองทิ้ง) */}
+                {isDiscardFrozen && (
+                  <div
+                    title="ตราผนึกน้ำแข็ง: ล็อกกองทิ้ง 1 เทิร์น ห้ามเก็บ"
+                    className="frost-seal-crystal-overlay pointer-events-none absolute -inset-1.5 z-[34] rounded-[16px] border-2 border-[#BAE6FD] flex items-center justify-center"
+                  >
+                    <svg viewBox="0 0 80 108" className="w-full h-full opacity-75">
+                      <path d="M10 18 L34 44 L16 74 M68 22 L44 52 L66 88 M34 44 L44 52" stroke="#E0F2FE" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+                    </svg>
+                    <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-[#0C4A6E]/95 border border-[#BAE6FD] text-[#E0F2FE] text-[8.5px] font-black whitespace-nowrap shadow-md">
+                      ❄️ ผนึกน้ำแข็ง!
+                    </div>
+                  </div>
+                )}
+
+                {/* ❄️💥 เอฟเฟกต์ผลึกน้ำแข็งแตกกระจายตอนคลายผนึก */}
+                {frostShatterBurst && (
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[38]">
+                    {[
+                      { dx: '-34px', dy: '-26px', rot: '-42deg' },
+                      { dx: '34px', dy: '-22px', rot: '38deg' },
+                      { dx: '-32px', dy: '28px', rot: '-65deg' },
+                      { dx: '36px', dy: '26px', rot: '54deg' },
+                      { dx: '0px', dy: '-40px', rot: '18deg' },
+                      { dx: '4px', dy: '38px', rot: '-24deg' }
+                    ].map((sh, sIdx) => (
+                      <span
+                        key={`fsh-${sIdx}`}
+                        className="frost-shard-fly absolute left-1/2 top-1/2 w-3.5 h-3.5"
+                        style={{ '--sh-dx': sh.dx, '--sh-dy': sh.dy, '--sh-rot': sh.rot }}
+                      />
+                    ))}
+                  </div>
+                )}
+
                 {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองทิ้ง */}
                 {snapshot?.tableTraps?.acidDiscard && (
                   <div
@@ -895,7 +996,7 @@ function TableStage3D({
                     key={`discard-asm-${snapshot.lastAction.id || discardCount}`}
                     colorA={discardSuit.color}
                     colorB={discardSuit.sparkColor}
-                    delay="0.48s"
+                    delay="0.22s"
                   />
                 )}
 
@@ -906,7 +1007,7 @@ function TableStage3D({
                       initial={{ opacity: 0, scale: 0.88 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.86 }}
-                      transition={{ duration: 0.22, delay: 0.56, ease: 'easeOut' }}
+                      transition={{ duration: 0.18, delay: 0.26, ease: 'easeOut' }}
                       className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
                       style={{ borderColor: discardSuit.borderColor }}
                     >
@@ -977,7 +1078,7 @@ function TableStage3D({
                   discardHint?.canKnockWithIt ? (
                     <span>✨ เก็บใบนี้แล้วน็อก!</span>
                   ) : (
-                    <span>แตะเก็บ {discardTop?.rank}</span>
+                    <span>{isDiscardVeiled ? '🍄 เก็บใบปริศนา' : `แตะเก็บ ${discardTop?.rank}`}</span>
                   )
                 ) : (
                   <span>
@@ -1074,8 +1175,8 @@ function TableStage3D({
                 )}
 
                 <div
-                  className={`ceramic-seat-disc relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
-                    isMe ? 'w-[86px] h-[86px]' : 'w-[74px] h-[74px]'
+                  className={`ceramic-seat-disc seat-throne-dais relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
+                    isMe ? 'w-[94px] h-[94px]' : 'w-[82px] h-[82px]'
                   } ${
                     isDuelingSeat
                       ? 'ring-4 ring-[#8A6BC1]'
@@ -1086,15 +1187,37 @@ function TableStage3D({
                           : ''
                   }`}
                 >
+                  {/* ขอบขั้นบันไดทองประดับแท่นบัลลังก์ */}
+                  <div
+                    aria-hidden="true"
+                    className="seat-throne-rim pointer-events-none absolute inset-[3px] rounded-full"
+                    style={{ transform: 'translateZ(4px)' }}
+                  />
+                  {/* พนักบัลลังก์ทรงโค้งหรูหราด้านหลังตัวละคร */}
+                  {seat.occupied && (
+                    <div
+                      aria-hidden="true"
+                      className="seat-throne-crest pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 w-[78%] h-[42%] rounded-t-full border-2 border-[#FDE68A]/90"
+                      style={{
+                        background: gradient,
+                        transform: 'translate(-50%, 0) translateZ(14px)'
+                      }}
+                    >
+                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 rounded-[2px] bg-[#FEF08A] border border-[#B45309] shadow-sm" />
+                    </div>
+                  )}
+                  {/* เบาะแท่นยืนสีธีมประจำตัวละคร */}
                   <div
                     className={`${
-                      isMe ? 'w-12 h-12' : 'w-10 h-10'
-                    } rounded-full border-2 border-white/95 shadow-md transition-all duration-500`}
+                      isMe ? 'w-14 h-14' : 'w-12 h-12'
+                    } rounded-full border-2 border-[#FEF3C7] shadow-[inset_0_2px_8px_rgba(255,255,255,0.65),0_4px_12px_rgba(45,30,18,0.35)] transition-all duration-500 flex items-center justify-center`}
                     style={{
                       background: seat.occupied ? gradient : '#F7F1E8',
-                      transform: 'translateZ(10px)'
+                      transform: 'translateZ(11px)'
                     }}
-                  />
+                  >
+                    <div className="w-[72%] h-[72%] rounded-full border border-white/55 pointer-events-none" />
+                  </div>
                 </div>
 
                 <div
