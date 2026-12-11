@@ -524,6 +524,26 @@ function TableStage3D({
     }));
   }, [seats, myPlayerId]);
 
+  const [deckBouncePulse, setDeckBouncePulse] = useState(false);
+  const [discardRippleColor, setDiscardRippleColor] = useState(null);
+
+  useEffect(() => {
+    const act = snapshot?.lastAction;
+    if (!act?.type) return undefined;
+    if (act.type === 'draw_deck' || act.type === 'deal') {
+      setDeckBouncePulse(true);
+      const t = setTimeout(() => setDeckBouncePulse(false), 340);
+      return () => clearTimeout(t);
+    }
+    if (act.type === 'discard' && act.card) {
+      const sMeta = SUIT_META[act.card.suit] || SUIT_META.hearts;
+      setDiscardRippleColor(sMeta.color);
+      const t = setTimeout(() => setDiscardRippleColor(null), 540);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [snapshot?.lastAction?.id, snapshot?.lastAction?.at, snapshot?.lastAction?.type]);
+
   return (
     <div
       onPointerMove={handlePointerMove}
@@ -642,7 +662,7 @@ function TableStage3D({
               borderRadius={14}
               onClick={onDrawDeck}
               title={canDrawDeck ? 'กดเพื่อจั่วการ์ด 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
-              className={canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''}
+              className={`${canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''} ${deckBouncePulse ? 'deck-pile-bounce' : ''}`.trim()}
             >
               <div
                 data-vfx-anchor="deck"
@@ -776,6 +796,16 @@ function TableStage3D({
               }
             >
               <div data-vfx-anchor="discard" className="relative w-full h-full rounded-[14px]">
+                {discardRippleColor && (
+                  <span
+                    aria-hidden="true"
+                    className="discard-pile-ripple-ring pointer-events-none absolute -inset-3 z-20 rounded-[20px]"
+                    style={{
+                      borderColor: discardRippleColor,
+                      boxShadow: `0 0 20px ${discardRippleColor}88`
+                    }}
+                  />
+                )}
                 {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองทิ้ง */}
                 {snapshot?.tableTraps?.acidDiscard && (
                   <div
@@ -964,6 +994,17 @@ function TableStage3D({
                         : isActiveTurn
                           ? 'radial-gradient(circle, rgba(52,211,153,0.95) 0%, rgba(16,185,129,0.85) 55%, rgba(5,150,105,0.2) 100%)'
                           : gradient
+                    }}
+                  />
+                )}
+
+                {isActiveTurn && (
+                  <div
+                    aria-hidden="true"
+                    className="active-turn-magic-ring pointer-events-none absolute -inset-4 rounded-full"
+                    style={{
+                      '--turn-ring-a': seat.theme?.start || '#34D399',
+                      '--turn-ring-b': seat.theme?.end || '#FEF08A'
                     }}
                   />
                 )}

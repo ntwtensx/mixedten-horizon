@@ -1425,6 +1425,37 @@ export function playFairyGuideChime(stepIndex = 0) {
 }
 
 
+/**
+ * เสียงกระดิ่งคริสตัลใสๆ นุ่มหู แจ้งเตือนเมื่อถึงตาของผู้เล่น
+ */
+export function playMyTurnChime() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+
+  const chord = [
+    { freq: 659.25, delay: 0, dur: 0.34, gain: 0.13, type: 'sine' },
+    { freq: 987.77, delay: 0.085, dur: 0.46, gain: 0.15, type: 'sine' },
+    { freq: 1318.51, delay: 0.09, dur: 0.38, gain: 0.055, type: 'triangle' }
+  ];
+
+  chord.forEach((n) => {
+    const t0 = now + n.delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = n.type;
+    osc.frequency.setValueAtTime(jitter(n.freq, 0.008), t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(n.gain, t0 + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + n.dur + 0.03);
+  });
+}
+
 export function getSoundVolume() {
   return soundVolume;
 }

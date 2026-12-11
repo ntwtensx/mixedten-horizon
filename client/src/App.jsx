@@ -41,6 +41,7 @@ import {
   playReadyToggle,
   playCountdownTick,
   playDealFan,
+  playMyTurnChime,
   playDrawWarp,
   playDiscardDissolve,
   playDuelCharge,
@@ -1385,6 +1386,61 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
+  const prevActiveTurnSeatRef = useRef(null);
+  const myTurnChimeTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (snapshot?.status !== 'playing') {
+      prevActiveTurnSeatRef.current = null;
+      if (myTurnChimeTimerRef.current) {
+        clearTimeout(myTurnChimeTimerRef.current);
+        myTurnChimeTimerRef.current = null;
+      }
+      return;
+    }
+
+    const nextIdx = typeof snapshot?.activeSeatIndex === 'number' ? snapshot.activeSeatIndex : -1;
+    if (nextIdx < 0) return;
+
+    const prevIdx = prevActiveTurnSeatRef.current;
+    if (prevIdx === nextIdx) return;
+    prevActiveTurnSeatRef.current = nextIdx;
+
+    // ยิงลูกแก้วแสงส่งต่อเทิร์นจากที่นั่งก่อนหน้าไปยังที่นั่งคนถัดไป
+    if (prevIdx !== null && prevIdx >= 0 && prevIdx !== nextIdx) {
+      const from = getAnchorCenter(
+        `[data-seat-index="${prevIdx}"]`,
+        window.innerWidth * 0.5,
+        window.innerHeight * 0.3
+      );
+      const targetSel = `[data-seat-index="${nextIdx}"]`;
+      const to = getAnchorCenter(targetSel, window.innerWidth * 0.5, window.innerHeight * 0.35);
+      const nextSeatObj = (snapshot?.seats || []).find((s) => s.seatIndex === nextIdx);
+      const cA = nextSeatObj?.theme?.start || '#34D399';
+      const cB = nextSeatObj?.theme?.end || '#FEF08A';
+
+      vfxRef.current?.triggerTurnRelayOrb?.({
+        fromX: from.x,
+        fromY: from.y,
+        toX: to.x,
+        toY: to.y,
+        targetSelector: targetSel,
+        colorA: cA,
+        colorB: cB
+      });
+    }
+
+    // เสียงแจ้งเตือนกระดิ่งใสๆ เมื่อถึงตาเรา
+    if (mySeatIndex >= 0 && nextIdx === mySeatIndex) {
+      if (myTurnChimeTimerRef.current) clearTimeout(myTurnChimeTimerRef.current);
+      const delayMs = prevIdx === null ? 720 : 120;
+      myTurnChimeTimerRef.current = setTimeout(() => {
+        myTurnChimeTimerRef.current = null;
+        playMyTurnChime();
+      }, delayMs);
+    }
+  }, [snapshot?.status, snapshot?.activeSeatIndex, snapshot?.seats, mySeatIndex]);
+
   const privateHandRef = useRef(null);
   useEffect(() => {
     privateHandRef.current = privateHand;
@@ -1545,6 +1601,29 @@ export default function App() {
     if (action.type === 'rainbow_burn') {
       markActionProcessed(actionKey);
       return;
+    }
+
+    if (action.type === 'draw_deck') {
+      const deckPos = getAnchorCenter('[data-vfx-anchor="deck"]', window.innerWidth * 0.45, window.innerHeight * 0.45);
+      vfxRef.current?.triggerPileRipple?.({
+        x: deckPos.x,
+        y: deckPos.y,
+        selector: '[data-vfx-anchor="deck"]',
+        mode: 'draw',
+        colorA: action.playerTheme?.start || '#D98A4E',
+        colorB: action.playerTheme?.end || '#FEF5D6'
+      });
+    } else if (action.type === 'discard' && action.card) {
+      const discSuit = SUIT_META[action.card.suit] || SUIT_META.hearts;
+      const discPos = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.56, window.innerHeight * 0.42);
+      vfxRef.current?.triggerPileRipple?.({
+        x: discPos.x,
+        y: discPos.y,
+        selector: '[data-vfx-anchor="discard"]',
+        mode: 'discard',
+        colorA: discSuit.color,
+        colorB: discSuit.sparkColor
+      });
     }
 
     if (action.seatIndex === mySeatIndex) {

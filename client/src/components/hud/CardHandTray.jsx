@@ -171,6 +171,53 @@ function CardHandTray({
 
   const analysis = useMemo(() => analyzeHandPairs(displayCards), [displayCards]);
 
+  const [bouncingPairIds, setBouncingPairIds] = useState([]);
+  const prevPairedIdsRef = useRef(new Set());
+
+  const currentPairedIds = useMemo(() => {
+    const ids = new Set();
+    if (!analysis) return ids;
+    const maps = [analysis.byCardId, analysis.pairMap, analysis.cardPairMap, analysis.pairByCardId];
+    for (const m of maps) {
+      if (m instanceof Map) {
+        for (const k of m.keys()) ids.add(k);
+      } else if (m && typeof m === 'object') {
+        for (const k of Object.keys(m)) ids.add(k);
+      }
+    }
+    if (Array.isArray(analysis.pairs)) {
+      for (const p of analysis.pairs) {
+        if (Array.isArray(p)) p.forEach((c) => c?.id && ids.add(c.id));
+        else if (Array.isArray(p?.cards)) p.cards.forEach((c) => c?.id && ids.add(c.id));
+        else if (p?.cardIds && Array.isArray(p.cardIds)) p.cardIds.forEach((id) => ids.add(id));
+        else if (p?.a?.id && p?.b?.id) {
+          ids.add(p.a.id);
+          ids.add(p.b.id);
+        }
+      }
+    }
+    return ids;
+  }, [analysis]);
+
+  useEffect(() => {
+    if (snapshot?.status !== 'playing' || isDealing) {
+      prevPairedIdsRef.current = new Set(currentPairedIds);
+      setBouncingPairIds([]);
+      return undefined;
+    }
+    const newlyPaired = [];
+    for (const id of currentPairedIds) {
+      if (!prevPairedIdsRef.current.has(id)) newlyPaired.push(id);
+    }
+    prevPairedIdsRef.current = new Set(currentPairedIds);
+    if (newlyPaired.length > 0) {
+      setBouncingPairIds(newlyPaired);
+      const t = setTimeout(() => setBouncingPairIds([]), 820);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [currentPairedIds, snapshot?.status, isDealing]);
+
   useEffect(() => {
     if (snapshot?.status !== 'playing') {
       prevPairCountRef.current = 0;
@@ -319,6 +366,16 @@ function CardHandTray({
           document.body
         )}
 
+      {/* ขอบจอเรืองแสงสีทองอุ่นๆ นุ่มนวลเมื่อครบ 3 คู่พร้อมประกาศน็อก */}
+      {canKnockNow && !isDealing && chiliRemainingMs <= 0 && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="knock-ready-screen-vignette fixed inset-0 z-[48] pointer-events-none"
+          />,
+          document.body
+        )}
+
       {/* ขอบจอลุกไฟสีแดงส้มทั่วหน้าจอเมื่อโดน 🌶️ พริกปีศาจเผาปาก */}
       {chiliRemainingMs > 0 && typeof document !== 'undefined' &&
         createPortal(
@@ -444,7 +501,7 @@ function CardHandTray({
                     playCeramicTap();
                     onDeclareKnock?.();
                   }}
-                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-base font-black text-white bg-gradient-to-r from-[#D49A2A] via-[#F59E0B] to-[#D97706] border-2 border-[#FEF08A] shadow-[0_0_24px_rgba(245,158,11,0.75)] flex items-center gap-2 animate-bounce disabled:opacity-60 cursor-pointer"
+                  className="knock-ready-orbit-btn relative overflow-hidden px-5 sm:px-6 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-base font-black text-white bg-gradient-to-r from-[#D49A2A] via-[#F59E0B] to-[#D97706] border-2 border-[#FEF08A] shadow-[0_0_28px_rgba(245,158,11,0.85)] flex items-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
                   <Crown className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   <span>ประกาศน็อก! (ครบ 3 คู่)</span>
@@ -709,7 +766,7 @@ function CardHandTray({
                             ? 45
                             : idx + 1
                     }}
-                    className={`pointer-events-auto touch-none ${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`pointer-events-auto touch-none ${bouncingPairIds.includes(card.id) ? 'pair-match-bounce-card ' : ''}${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing'
                         : 'cursor-pointer'
@@ -1120,38 +1177,21 @@ function CardHandTray({
                           </div>
                         )}
 
-                        {/* ออร่าเพลิงเวทมนตร์ไล่เฉดสีของทั้งสองการ์ดที่คู่กัน */}
+                        {/* กรอบคู่ผสมสิบแบบเพรียวบางคมชัด + ละอองแสงคู่ */}
                         {pairInfo && (
-                          <div className="absolute -inset-1.5 sm:-inset-2 pointer-events-none">
-                            <div className="magic-flame-halo absolute inset-0 rounded-[20px] sm:rounded-[24px]" />
-
-                            <div
-                              className="magic-flame-wisp absolute -top-3 left-[16%] w-4 h-7 sm:w-5 sm:h-9"
-                              style={{ animationDelay: '0s' }}
-                            />
-                            <div
-                              className="magic-flame-wisp absolute -top-4 left-1/2 -translate-x-1/2 w-5 h-8 sm:w-7 sm:h-11"
-                              style={{ animationDelay: '0.45s' }}
-                            />
-                            <div
-                              className="magic-flame-wisp absolute -top-3 right-[16%] w-4 h-7 sm:w-5 sm:h-9"
-                              style={{ animationDelay: '0.9s' }}
-                            />
+                          <div className="absolute -inset-[2px] sm:-inset-[3px] pointer-events-none">
+                            <div className="magic-flame-halo pair-halo-slim absolute inset-0 rounded-[16px] sm:rounded-[22px]" />
 
                             <span
                               className="magic-mote absolute top-1 left-[22%] w-1.5 h-1.5"
                               style={{ animationDelay: '0.1s' }}
                             />
                             <span
-                              className="magic-mote absolute top-3 right-[20%] w-2 h-2"
-                              style={{ animationDelay: '0.8s' }}
-                            />
-                            <span
-                              className="magic-mote absolute top-6 left-[48%] w-1.5 h-1.5"
-                              style={{ animationDelay: '1.35s' }}
+                              className="magic-mote absolute top-3 right-[20%] w-1.5 h-1.5"
+                              style={{ animationDelay: '0.85s' }}
                             />
 
-                            <div className="magic-flame-rim absolute inset-[3px] sm:inset-[4px] rounded-[17px] sm:rounded-[22px] opacity-90" />
+                            <div className="magic-flame-rim pair-rim-slim absolute inset-[0.5px] sm:inset-[1px] rounded-[15px] sm:rounded-[21px] opacity-90" />
                           </div>
                         )}
 
@@ -1217,6 +1257,39 @@ function CardHandTray({
                             className="absolute inset-1 rounded-[10px] sm:rounded-[14px] border pointer-events-none opacity-65"
                             style={{ borderColor: suit.borderColor }}
                           />
+
+                          {/* แสงสะท้อนหน้าการ์ดโฮโลแกรมเวลาชี้/ยก/ลากเตรียมทิ้ง */}
+                          {(isRaised || isDragging || hoveredCardId === card.id) && !isPhantomBloomActive && (
+                            <div
+                              aria-hidden="true"
+                              className="card-gloss-sweep pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px]"
+                            />
+                          )}
+
+                          {/* ประกายรุ้งวิบวับตลอดเวลาบนการ์ดเบอร์รี่ทองคำ (Wild) */}
+                          {isGoldenWild && (
+                            <div
+                              aria-hidden="true"
+                              className="wild-rainbow-shimmer pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px]"
+                            />
+                          )}
+
+                          {/* ประกายม่านเงาเคลื่อนไหวตลอดเวลาบนการ์ดติดเกราะนางฟ้าแบล็กเบอร์รี่ */}
+                          {card?.veilProtected && (
+                            <div
+                              aria-hidden="true"
+                              className="veil-phantom-shimmer pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px]"
+                            />
+                          )}
+
+                          {/* คลื่นแสงทองวิ่งผ่านไพ่ทั้ง 6 ใบทีละใบเมื่อพร้อมประกาศน็อก */}
+                          {canKnockNow && !isDealing && (
+                            <div
+                              aria-hidden="true"
+                              className="knock-ready-card-sweep pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px]"
+                              style={{ animationDelay: `${(idx * 0.14).toFixed(2)}s` }}
+                            />
+                          )}
 
                           {/* มุมบน: ตัวเลข/ตัวอักษรใหญ่คมชัด + ป้ายเข้าคู่ (ถ้าจับคู่แล้ว) / ไอคอนเบอร์รี่ */}
                           <div className="relative z-10 flex items-start justify-between leading-none px-1 pt-0.5">

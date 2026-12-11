@@ -444,6 +444,10 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderDeckWarp(ctx, fx, elapsed, now);
         } else if (fx.kind === 'deal_card') {
           renderDealCard(ctx, fx, elapsed, now);
+        } else if (fx.kind === 'turn_relay_orb') {
+          renderTurnRelayOrb(ctx, fx, elapsed, now);
+        } else if (fx.kind === 'pile_ripple') {
+          renderPileRipple(ctx, fx, elapsed, now);
         } else if (fx.kind === 'discard_dissolve') {
           renderDiscardDissolve(ctx, fx, elapsed, now);
         } else if (fx.kind === 'duel_explosion') {
@@ -1385,6 +1389,133 @@ function renderDealCard(ctx, fx, elapsed, now) {
   }
 }
 
+function renderTurnRelayOrb(ctx, fx, elapsed, now) {
+  const t = Math.min(1, elapsed / fx.duration);
+  let endX = fx.toX;
+  let endY = fx.toY;
+  if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
+    const live = resolveCachedAnchor(fx.targetSelector, now);
+    if (live) {
+      endX = live.x;
+      endY = live.y;
+    }
+  }
+
+  const flyP = Math.min(1, t / 0.72);
+  const easedFly = easeInOutCubic(flyP);
+  const ctrlX = (fx.fromX + endX) * 0.5 + fx.arcOffsetX;
+  const ctrlY = Math.min(fx.fromY, endY) - fx.arcLiftY;
+
+  if (t <= 0.78) {
+    const x = quadBezier(fx.fromX, ctrlX, endX, easedFly);
+    const y = quadBezier(fx.fromY, ctrlY, endY, easedFly);
+
+    // หางดาวแสงสีธีมผู้เล่น
+    const trailSteps = 10;
+    for (let i = trailSteps; i >= 1; i -= 1) {
+      const tt = Math.max(0, easedFly - i * 0.032);
+      const tx = quadBezier(fx.fromX, ctrlX, endX, tt);
+      const ty = quadBezier(fx.fromY, ctrlY, endY, tt);
+      const ratio = 1 - i / (trailSteps + 1);
+      drawGlowSprite(ctx, tx, ty, 12 + ratio * 18, fx.colorA, ratio * 0.52, fx.colorB);
+    }
+
+    const orbFade = t > 0.7 ? Math.max(0, 1 - (t - 0.7) / 0.08) : 1;
+    drawGlowSprite(ctx, x, y, 36, fx.colorA, 0.85 * orbFade, fx.colorB);
+    drawGlowSprite(ctx, x, y, 20, '#FFFFFF', 0.95 * orbFade, fx.colorB);
+    drawStarSprite(ctx, x, y, 22, '#FFFFFF', 0.92 * orbFade, elapsed * 0.01);
+  }
+
+  // วงแหวนแสงกระเพื่อมรอบตัวละครเมื่อลูกแก้วเดินทางถึง
+  if (t >= 0.66) {
+    const ringP = Math.min(1, (t - 0.66) / 0.34);
+    const easedR = easeOutQuart(ringP);
+    const fade = Math.pow(1 - ringP, 1.35);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    ctx.globalAlpha = fade * 0.88;
+    ctx.strokeStyle = fx.colorB;
+    ctx.lineWidth = Math.max(1.4, 4.2 * (1 - ringP));
+    ctx.beginPath();
+    ctx.ellipse(endX, endY + 6, 22 + easedR * 66, 12 + easedR * 32, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = fade * 0.62;
+    ctx.strokeStyle = fx.colorA;
+    ctx.lineWidth = Math.max(1, 3 * (1 - ringP));
+    ctx.beginPath();
+    ctx.ellipse(endX, endY + 6, 12 + easedR * 46, 7 + easedR * 22, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+
+    if (ringP < 0.65) {
+      drawCrispFlashBlink(ctx, endX, endY, ringP / 0.65, 42, fx.colorA, fx.colorB);
+    }
+  }
+}
+
+function renderPileRipple(ctx, fx, elapsed, now) {
+  const t = Math.min(1, elapsed / fx.duration);
+  let x = fx.x;
+  let y = fx.y;
+  if (fx.selector && typeof resolveCachedAnchor === 'function') {
+    const live = resolveCachedAnchor(fx.selector, now);
+    if (live) {
+      x = live.x;
+      y = live.y;
+    }
+  }
+
+  const eased = easeOutQuart(t);
+  const fade = Math.pow(1 - t, 1.4);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  if (fx.mode === 'discard') {
+    // วงแหวนคลื่นพลังสีตามชนิดเบอร์รี่แผ่ขยายบนหน้าโต๊ะ 3D
+    ctx.globalAlpha = fade * 0.85;
+    ctx.strokeStyle = fx.colorA;
+    ctx.lineWidth = Math.max(1.5, 4.5 * (1 - t));
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 28 + eased * 82, 18 + eased * 48, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const innerP = Math.max(0, Math.min(1, (t - 0.14) / 0.86));
+    if (innerP > 0) {
+      const innerE = easeOutCubic(innerP);
+      const innerF = Math.pow(1 - innerP, 1.5);
+      ctx.globalAlpha = innerF * 0.72;
+      ctx.strokeStyle = fx.colorB;
+      ctx.lineWidth = Math.max(1.2, 3 * (1 - innerP));
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6, 20 + innerE * 62, 13 + innerE * 36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    drawGlowSprite(ctx, x, y, 42 + eased * 24, fx.colorA, fade * 0.55, fx.colorB);
+  } else {
+    // กองจั่วเด้งรับมือพร้อมละอองแสงฟุ้ง
+    ctx.globalAlpha = fade * 0.7;
+    ctx.strokeStyle = fx.colorB;
+    ctx.lineWidth = Math.max(1.2, 3.2 * (1 - t));
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 22 + eased * 48, 14 + eased * 28, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (const m of fx.motes || []) {
+      const mx = x + m.dx * eased;
+      const my = y + m.dy * eased - eased * 18;
+      drawStarSprite(ctx, mx, my, m.size * (1 - t * 0.5), fx.colorB, fade * 0.9, t * 2);
+    }
+  }
+
+  ctx.restore();
+}
+
   useImperativeHandle(ref, () => ({
     setDuelBeamState(config) {
       clearAnchorCache();
@@ -1623,6 +1754,70 @@ function renderDealCard(ctx, fx, elapsed, now) {
         maxRadius,
         colorA,
         colorB
+      });
+      ensureLoopRunning();
+    },
+
+    triggerTurnRelayOrb({
+      fromX,
+      fromY,
+      toX,
+      toY,
+      targetSelector = null,
+      colorA = '#34D399',
+      colorB = '#FEF08A'
+    }) {
+      clearAnchorCache();
+      const dir = toX >= fromX ? 1 : -1;
+      effectsRef.current.push({
+        kind: 'turn_relay_orb',
+        startTime: performance.now(),
+        duration: 620,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        targetSelector,
+        colorA,
+        colorB,
+        arcOffsetX: dir * 28,
+        arcLiftY: 74
+      });
+      ensureLoopRunning();
+    },
+
+    triggerPileRipple({
+      x,
+      y,
+      selector = null,
+      mode = 'discard',
+      colorA = '#D98A4E',
+      colorB = '#FEF5D6'
+    }) {
+      clearAnchorCache();
+      const motes =
+        mode === 'draw'
+          ? Array.from({ length: 8 }, (_, i) => {
+              const ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+              const dist = 26 + Math.random() * 28;
+              return {
+                dx: Math.cos(ang) * dist,
+                dy: Math.sin(ang) * dist * 0.6,
+                size: 8 + Math.random() * 6
+              };
+            })
+          : [];
+      effectsRef.current.push({
+        kind: 'pile_ripple',
+        startTime: performance.now(),
+        duration: mode === 'discard' ? 560 : 440,
+        x,
+        y,
+        selector,
+        mode,
+        colorA,
+        colorB,
+        motes
       });
       ensureLoopRunning();
     },

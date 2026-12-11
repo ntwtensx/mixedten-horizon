@@ -2383,3 +2383,196 @@ body,
     opacity: 0.78;
   }
 }
+
+
+/* === VFX POLISH PACK: RELAY / PILE / KNOCK / HOLO === */
+
+/* 1. วงเวทหมุนรอบที่นั่ง Active Turn */
+.active-turn-magic-ring {
+  border: 2px dashed var(--turn-ring-a, #34D399);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--turn-ring-a, #34D399) 55%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--turn-ring-b, #FEF08A) 45%, transparent);
+  opacity: 0.78;
+  animation: activeTurnRingSpin 9s linear infinite;
+}
+
+@keyframes activeTurnRingSpin {
+  0% { transform: rotateZ(0deg) scale(0.98); opacity: 0.65; }
+  50% { transform: rotateZ(180deg) scale(1.04); opacity: 0.92; }
+  100% { transform: rotateZ(360deg) scale(0.98); opacity: 0.65; }
+}
+
+/* 2. กรอบคู่ผสมสิบแบบเพรียวบาง + จังหวะเด้งรับกันเมื่อเพิ่งเข้าคู่ */
+.pair-halo-slim {
+  filter: blur(4px) !important;
+  opacity: 0.62 !important;
+}
+
+.pair-rim-slim {
+  padding: 1.5px !important;
+  border-width: 1.5px !important;
+}
+
+.pair-match-bounce-card {
+  animation: pairMatchBounce 0.72s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes pairMatchBounce {
+  0% { transform: translateY(0) scale(1); }
+  28% { transform: translateY(-20px) scale(1.09); filter: drop-shadow(0 0 16px rgba(254, 240, 138, 0.95)); }
+  55% { transform: translateY(-4px) scale(0.98); }
+  78% { transform: translateY(-10px) scale(1.04); }
+  100% { transform: translateY(0) scale(1); filter: none; }
+}
+
+/* 3. กองจั่วเด้งรับมือ + คลื่นกระเพื่อมกองทิ้ง */
+.deck-pile-bounce {
+  animation: deckPileBounce 0.34s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes deckPileBounce {
+  0% { transform: scale(1); }
+  32% { transform: scale(0.92, 0.94) translateY(3px); }
+  68% { transform: scale(1.05, 1.04) translateY(-2px); }
+  100% { transform: scale(1); }
+}
+
+.discard-pile-ripple-ring {
+  border: 2.5px solid;
+  animation: discardPileRipple 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes discardPileRipple {
+  0% { transform: scale(0.84); opacity: 0.95; }
+  100% { transform: scale(1.48); opacity: 0; }
+}
+
+/* 4. ออร่าพร้อมน็อกเต็มสตรีม (Knock-Ready Golden Climax) */
+.knock-ready-screen-vignette {
+  box-shadow:
+    inset 0 0 64px rgba(245, 158, 11, 0.36),
+    inset 0 0 130px rgba(254, 240, 138, 0.22);
+  animation: knockVignettePulse 2.1s ease-in-out infinite;
+}
+
+@keyframes knockVignettePulse {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+.knock-ready-orbit-btn {
+  animation: knockBtnFloat 1.6s ease-in-out infinite;
+}
+
+.knock-ready-orbit-btn::before {
+  content: '';
+  position: absolute;
+  inset: -45%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 260deg,
+    rgba(255, 255, 255, 0.95) 305deg,
+    rgba(254, 240, 138, 0.95) 335deg,
+    transparent 360deg
+  );
+  animation: knockOrbitSpin 2.1s linear infinite;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.knock-ready-orbit-btn::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 19px;
+  background: linear-gradient(90deg, #D49A2A, #F59E0B, #D97706);
+  pointer-events: none;
+}
+
+.knock-ready-orbit-btn > * {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes knockOrbitSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes knockBtnFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.03); }
+}
+
+.knock-ready-card-sweep {
+  background: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgba(254, 240, 138, 0.58) 46%,
+    rgba(255, 255, 255, 0.82) 50%,
+    rgba(245, 158, 11, 0.45) 54%,
+    transparent 76%
+  );
+  background-size: 240% 240%;
+  mix-blend-mode: screen;
+  animation: knockCardWave 2.2s ease-in-out infinite;
+}
+
+@keyframes knockCardWave {
+  0%, 15% { background-position: 140% 0%; opacity: 0; }
+  38% { opacity: 0.95; }
+  62% { background-position: -40% 0%; opacity: 0; }
+  100% { background-position: -40% 0%; opacity: 0; }
+}
+
+/* 5. แสงสะท้อนหน้าการ์ดโฮโลแกรม + ประกาย Wild & ม่านเงา */
+.card-gloss-sweep {
+  background: linear-gradient(
+    120deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.62) 48%,
+    rgba(255, 246, 214, 0.32) 55%,
+    transparent 72%
+  );
+  background-size: 230% 230%;
+  animation: cardGlossSlide 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardGlossSlide {
+  0% { background-position: 130% 0%; opacity: 0.9; }
+  100% { background-position: -35% 0%; opacity: 0; }
+}
+
+.wild-rainbow-shimmer {
+  background: linear-gradient(
+    125deg,
+    transparent 18%,
+    rgba(255, 102, 196, 0.32) 34%,
+    rgba(254, 240, 138, 0.52) 48%,
+    rgba(77, 225, 176, 0.36) 58%,
+    rgba(77, 166, 255, 0.32) 68%,
+    transparent 84%
+  );
+  background-size: 260% 260%;
+  mix-blend-mode: overlay;
+  animation: holoShimmerFlow 3.1s linear infinite;
+}
+
+.veil-phantom-shimmer {
+  background: linear-gradient(
+    130deg,
+    transparent 20%,
+    rgba(196, 181, 253, 0.36) 44%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(139, 92, 246, 0.34) 58%,
+    transparent 80%
+  );
+  background-size: 250% 250%;
+  mix-blend-mode: screen;
+  animation: holoShimmerFlow 2.6s ease-in-out infinite;
+}
+
+@keyframes holoShimmerFlow {
+  0% { background-position: 150% 0%; }
+  100% { background-position: -50% 0%; }
+}
