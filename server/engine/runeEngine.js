@@ -86,7 +86,7 @@ export const RUNE_CATALOG = {
     pausesDraw: false,
     colorA: '#EF4444',
     colorB: '#F97316',
-    description: 'วางยาเผ็ดใส่คนถัดไป หลังจั่วต้องทิ้งใน 5 วิ! หากไม่ทันระบบสุ่มทิ้ง 2 ใบแล้วจั่วคืน 1 ใบจบเทิร์นทันที'
+    description: 'วางยาเผ็ดใส่คนถัดไป หลังจั่วต้องทิ้งใน 2 วิ! หากไม่ทันระบบสุ่มทิ้ง 2 ใบแล้วจั่วคืน 1 ใบจบเทิร์นทันที'
   },
   phantom_bloom: {
     type: 'phantom_bloom',
@@ -353,7 +353,7 @@ export function getPublicPlayerCurses() {
             id: c.infernoChili.id,
             stage: c.infernoChili.stage,
             deadlineAt: c.infernoChili.deadlineAt || null,
-            durationMs: c.infernoChili.durationMs || 5000
+            durationMs: c.infernoChili.durationMs || 2000
           }
         : null,
       phantomBloom: c?.phantomBloom
@@ -822,7 +822,7 @@ export function activatePendingTier4Runes() {
           casterSeatIndex: item.seatIndex,
           stage: 'armed',
           deadlineAt: null,
-          durationMs: GAME_CONFIG.RUNES?.CHILI_TIMEOUT_MS ?? 5_000
+          durationMs: GAME_CONFIG.RUNES?.CHILI_TIMEOUT_MS ?? 2_000
         };
         const msg = `🌶️ วางคำสาปพริกปีศาจ`;
         pushActivityLog({
@@ -1025,7 +1025,7 @@ export function applyAcidicBrewOnAcquire(seat, pile, acquiredCard) {
 
 /**
  * เปิดใช้งานคำสาปช่วงทิ้งการ์ดทันทีหลังเหยื่อจั่ว/เก็บการ์ดเข้ามือ (5 -> 6 ใบ):
- * - 🌶️ พริกปีศาจ: เริ่มจับเวลา 5 วินาที (หมดเวลาสุ่มทิ้ง 2 จั่ว 1 เหลือ 5 ใบจบเทิร์นทันที)
+ * - 🌶️ พริกปีศาจ: เริ่มจับเวลา 2 วินาที (หมดเวลาสุ่มทิ้ง 2 จั่ว 1 เหลือ 5 ใบจบเทิร์นทันที)
  * - 🥀 ดอกไม้หลอนประสาท: เปลี่ยนสถานะเป็น active (พลิกคว่ำ+วิ่งสลับตำแหน่งในมือ)
  */
 export function activateTurnDiscardCursesOnDraw(seat) {
@@ -1047,7 +1047,7 @@ export function activateTurnDiscardCursesOnDraw(seat) {
   }
 
   if (c.infernoChili && c.infernoChili.stage === 'armed') {
-    const durationMs = c.infernoChili.durationMs || (GAME_CONFIG.RUNES?.CHILI_TIMEOUT_MS ?? 5_000);
+    const durationMs = c.infernoChili.durationMs || (GAME_CONFIG.RUNES?.CHILI_TIMEOUT_MS ?? 2_000);
     const curseId = c.infernoChili.id;
     const deadlineAt = Date.now() + durationMs;
     c.infernoChili.stage = 'active';

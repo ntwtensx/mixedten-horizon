@@ -1033,12 +1033,12 @@ function TableStage3D({
                         <div className="mb-0.5 flex items-center justify-center gap-1 pointer-events-none">
                           {sc.infernoChili && (
                             <span
-                              title="ติดคำสาปพริกปีศาจเผาปาก (ทิ้งใน 5 วิ)"
+                              title="ติดคำสาปพริกปีศาจเผาปาก (ทิ้งใน 2 วิ)"
                               className={`px-1.5 py-0.5 rounded-full bg-[#DC2626]/95 border border-[#FEF08A] text-white text-[8.5px] font-black shadow-md whitespace-nowrap ${
                                 sc.infernoChili.stage === 'active' ? 'animate-bounce' : 'animate-pulse'
                               }`}
                             >
-                              🌶️ {sc.infernoChili.stage === 'active' ? '5วิ!' : 'พริกเผา'}
+                              🌶️ {sc.infernoChili.stage === 'active' ? '2วิ!' : 'พริกเผา'}
                             </span>
                           )}
                           {sc.phantomBloom && (

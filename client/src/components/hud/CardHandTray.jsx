@@ -79,7 +79,7 @@ function CardHandTray({
   const [chiliRemainingMs, setChiliRemainingMs] = useState(0);
   const [phantomOrder, setPhantomOrder] = useState([]);
 
-  // นับถอยหลัง 🌶️ พริกปีศาจเผาปาก 5 วินาทีแบบเรียลไทม์
+  // นับถอยหลัง 🌶️ พริกปีศาจเผาปาก 2 วินาทีแบบเรียลไทม์
   useEffect(() => {
     if (!activeChiliDeadline || !isMyTurn || !canDiscard) {
       setChiliRemainingMs((prev) => (prev === 0 ? prev : 0));
@@ -324,20 +324,20 @@ function CardHandTray({
           <div
             aria-hidden="true"
             className={`chili-screen-vignette fixed inset-0 z-[55] pointer-events-none ${
-              chiliRemainingMs <= 2000 ? 'chili-screen-urgent' : ''
+              chiliRemainingMs <= 1000 ? 'chili-screen-urgent' : ''
             }`}
           />,
           document.body
         )}
 
       <div className="pointer-events-auto relative z-20 mb-2.5 w-full max-w-[760px] flex flex-col items-center gap-1">
-        {/* แถบนับถอยหลัง 🌶️ พริกปีศาจเผาปาก 5 วิ */}
+        {/* แถบนับถอยหลัง 🌶️ พริกปีศาจเผาปาก 2 วิ */}
         {chiliRemainingMs > 0 && (
           <motion.div
             initial={{ opacity: 0, scale: 0.88 }}
             animate={{ opacity: 1, scale: 1 }}
             className={`px-4 py-1.5 rounded-full bg-gradient-to-r from-[#DC2626] via-[#EA580C] to-[#DC2626] border-2 border-[#FEF08A] text-white shadow-[0_0_24px_rgba(239,68,68,0.85)] flex items-center gap-2 ${
-              chiliRemainingMs <= 2000 ? 'chili-shake-urgent' : ''
+              chiliRemainingMs <= 1000 ? 'chili-shake-urgent' : ''
             }`}
           >
             <span className="text-base leading-none">🌶️</span>
@@ -347,7 +347,7 @@ function CardHandTray({
             <div className="w-16 sm:w-20 h-2 rounded-full bg-black/35 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-[#FEF08A] to-[#FFFFFF] transition-all duration-75"
-                style={{ width: `${Math.min(100, (chiliRemainingMs / 5000) * 100)}%` }}
+                style={{ width: `${Math.min(100, (chiliRemainingMs / 2000) * 100)}%` }}
               />
             </div>
           </motion.div>

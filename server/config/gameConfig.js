@@ -51,7 +51,7 @@ export const GAME_CONFIG = {
     PEEK_DURATION_MS: 5_000,
     OWL_PEEK_DURATION_MS: 6_000,
     PEEK_CARD_COUNT: 2,
-    CHILI_TIMEOUT_MS: 5_000,
+    CHILI_TIMEOUT_MS: 2_000,
     TYPES: [
       'carousel',
       'astral_peek',

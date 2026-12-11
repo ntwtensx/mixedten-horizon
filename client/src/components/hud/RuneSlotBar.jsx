@@ -56,7 +56,7 @@ const RUNE_UI_META = {
     rarity: 'common',
     grad: 'linear-gradient(135deg, #EF4444, #EA580C)',
     border: '#FED7AA',
-    tip: 'วางยาเผ็ดคนถัดไป หลังจั่วต้องทิ้งใน 5 วิ! ไม่ทันระบบสุ่มทิ้ง 2 จั่ว 1'
+    tip: 'วางยาเผ็ดคนถัดไป หลังจั่วต้องทิ้งใน 2 วิ! ไม่ทันระบบสุ่มทิ้ง 2 จั่ว 1'
   },
   phantom_bloom: {
     shortName: 'กุหลาบหลอน',

@@ -121,7 +121,7 @@ export const TUTORIAL_RUNE_GROUPS = [
     items: [
       { type: 'astral_peek', name: 'เนตรคริสตัล', short: 'ส่อง 2 ใบ' },
       { type: 'sticky_honey', name: 'น้ำผึ้งสุดเหนียว', short: 'กับดักกองจั่ว' },
-      { type: 'inferno_chili', name: 'พริกเผาปาก', short: 'เร่งทิ้ง 5 วิ' }
+      { type: 'inferno_chili', name: 'พริกเผาปาก', short: 'เร่งทิ้ง 2 วิ' }
     ]
   },
   {

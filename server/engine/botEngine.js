@@ -231,7 +231,7 @@ function tryArmBotRune(botId) {
       (r) =>
         r &&
         !r.armed &&
-        ['sticky_honey', 'acid_brew', 'chili_curse', 'hallucination', 'mischief_tea', 'carousel', 'black_hole'].includes(
+        ['sticky_honey', 'acidic_brew', 'inferno_chili', 'phantom_bloom', 'mischief_tea', 'carousel', 'black_hole'].includes(
           r.type
         )
     );
@@ -241,7 +241,7 @@ function tryArmBotRune(botId) {
     const options =
       usable.type === 'sticky_honey'
         ? { suit: suits[Math.floor(Math.random() * suits.length)] }
-        : usable.type === 'acid_brew'
+        : usable.type === 'acidic_brew'
           ? { pile: Math.random() < 0.6 ? 'deck' : 'discard' }
           : {};
 
@@ -303,32 +303,32 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
         }
 
         // 4. อีเวนต์ดวลพลังเวท (เป่ายิ้งฉุบ / เลือกการ์ดสลับ)
-        if (room.activeDuel) {
-          const duel = room.activeDuel;
-          if (duel.phase === 'rps') {
+        if (room.duel) {
+          const duel = room.duel;
+          if (duel.phase === 'choosing') {
             const choices = ['rock', 'paper', 'scissors'];
-            if (isBotPlayerId(duel.challengerPlayerId) && !duel.choices?.challenger) {
+            if (isBotPlayerId(duel.challengerId) && !duel.choices?.[duel.challengerId]) {
               const res = await submitDuelChoice({
-                playerId: duel.challengerPlayerId,
+                playerId: duel.challengerId,
                 choice: choices[Math.floor(Math.random() * 3)]
               });
-              await emitFullSync(res?.toastText || null, '#8A6BC1', true);
+              await emitBotActionResult('duel_choice', res, res?.toastText || null, '#8A6BC1');
               return;
             }
-            if (isBotPlayerId(duel.defenderPlayerId) && !duel.choices?.defender) {
+            if (isBotPlayerId(duel.defenderId) && !duel.choices?.[duel.defenderId]) {
               const res = await submitDuelChoice({
-                playerId: duel.defenderPlayerId,
+                playerId: duel.defenderId,
                 choice: choices[Math.floor(Math.random() * 3)]
               });
-              await emitFullSync(res?.toastText || null, '#8A6BC1', true);
+              await emitBotActionResult('duel_choice', res, res?.toastText || null, '#8A6BC1');
               return;
             }
-          } else if (duel.phase === 'swap' && isBotPlayerId(duel.winnerPlayerId)) {
-            const hand = room.hands?.[duel.winnerPlayerId] || [];
+          } else if (duel.phase === 'picking_swap' && isBotPlayerId(duel.winnerId)) {
+            const hand = room.hands?.[duel.winnerId] || [];
             const card = pickBestDiscardCard(hand);
             if (card) {
               const res = await submitDuelSwapCard({
-                playerId: duel.winnerPlayerId,
+                playerId: duel.winnerId,
                 cardId: card.id
               });
               await emitBotActionResult('duel_swap', res, res?.toastText || null, '#2A9D8F');

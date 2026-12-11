@@ -117,7 +117,7 @@ const BERRY_COLORS = {
 };
 
 const VALID_RPS = ['rock', 'paper', 'scissors'];
-const DUEL_CHOICE_TIMEOUT_MS = 12_000;
+const DUEL_CHOICE_TIMEOUT_MS = 5_000;
 const DUEL_SWAP_TIMEOUT_MS = 15_000;
 
 let duelAsyncNotifier = null;
@@ -1015,7 +1015,7 @@ export async function performDrawFromDeck(playerId) {
     };
   }
 
-  // 3) เปิดใช้งานคำสาปช่วงทิ้ง (🌶️ พริกปีศาจ 5 วิ / 🥀 ดอกไม้หลอนประสาท)
+  // 3) เปิดใช้งานคำสาปช่วงทิ้ง (🌶️ พริกปีศาจ 2 วิ / 🥀 ดอกไม้หลอนประสาท)
   const curseRes = activateTurnDiscardCursesOnDraw(seat);
   if (curseRes.runeFxList.length) runeFxList.push(...curseRes.runeFxList);
   if (!overrideToast && curseRes.extraToasts.length) overrideToast = curseRes.extraToasts[0].text;
@@ -1129,7 +1129,7 @@ export async function performTakeLatestDiscard(playerId) {
     };
   }
 
-  // เปิดใช้งานคำสาปช่วงทิ้ง (🌶️ พริกปีศาจ 5 วิ / 🥀 ดอกไม้หลอนประสาท)
+  // เปิดใช้งานคำสาปช่วงทิ้ง (🌶️ พริกปีศาจ 2 วิ / 🥀 ดอกไม้หลอนประสาท)
   const curseRes = activateTurnDiscardCursesOnDraw(seat);
   if (curseRes.runeFxList.length) runeFxList.push(...curseRes.runeFxList);
   if (!overrideToast && curseRes.extraToasts.length) overrideToast = curseRes.extraToasts[0].text;
