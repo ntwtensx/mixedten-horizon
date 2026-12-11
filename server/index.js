@@ -933,7 +933,7 @@ io.on('connection', async (socket) => {
 
   socket.on('bot:add', async (_payload, ack) => {
     try {
-      const result = await gameActionQueue.enqueue(() => addBotToTable());
+      const result = await gameActionQueue.enqueue('bot:add', () => addBotToTable());
       broadcastTableState(
         result.snapshot,
         result.leaderboard,
@@ -948,7 +948,7 @@ io.on('connection', async (socket) => {
 
   socket.on('bot:remove', async (_payload, ack) => {
     try {
-      const result = await gameActionQueue.enqueue(() => removeBotFromTable());
+      const result = await gameActionQueue.enqueue('bot:remove', () => removeBotFromTable());
       broadcastTableState(
         result.snapshot,
         result.leaderboard,

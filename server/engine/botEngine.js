@@ -228,7 +228,7 @@ export function startBotLoop({ emitFullSync }) {
     botTickBusy = true;
 
     gameActionQueue
-      .enqueue(async () => {
+      .enqueue('bot:tick', async () => {
         const { room } = memoryStore;
         const botSeats = room.seats.filter((s) => s.occupied && isBotPlayerId(s.playerId));
         if (botSeats.length === 0) return;
