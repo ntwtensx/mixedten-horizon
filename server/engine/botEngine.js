@@ -266,10 +266,7 @@ export function startBotLoop({ emitFullSync }) {
 
         // 3. อีเวนต์เลือกพรนางฟ้า
         if (room.activeFairyPick && isBotPlayerId(room.activeFairyPick.casterPlayerId)) {
-          const res = await resolveFairyPick({
-            playerId: room.activeFairyPick.casterPlayerId,
-            choiceIndex: 0
-          });
+          const res = await resolveFairyPick(room.activeFairyPick.casterPlayerId, 0);
           await emitFullSync(res?.toastText || null, '#D98A4E', true);
           return;
         }
@@ -320,10 +317,7 @@ export function startBotLoop({ emitFullSync }) {
               const hand = room.hands?.[seat.playerId] || [];
               const card = pickSafeEventCard(hand);
               if (card) {
-                const res = await submitRuneCardPick({
-                  playerId: seat.playerId,
-                  cardId: card.id
-                });
+                const res = await submitRuneCardPick(seat.playerId, card.id);
                 await emitFullSync(res?.toastText || null, '#6C3CE9', true);
                 return;
               }
@@ -353,10 +347,10 @@ export function startBotLoop({ emitFullSync }) {
             (canHandKnock([...hand, topDiscard]) || hand.some((c) => cardsFormPair(c, topDiscard)));
 
           if (wantsDiscard) {
-            const res = await performTakeLatestDiscard({ playerId: botId });
+            const res = await performTakeLatestDiscard(botId);
             await emitFullSync(res?.toastText || null, '#2A9D8F', true);
           } else {
-            const res = await performDrawFromDeck({ playerId: botId });
+            const res = await performDrawFromDeck(botId);
             await emitFullSync(res?.toastText || null, '#D98A4E', true);
           }
           return;
@@ -364,13 +358,13 @@ export function startBotLoop({ emitFullSync }) {
 
         if (room.turnPhase === 'discard') {
           if (canHandKnock(hand)) {
-            const res = await performDeclareKnock({ playerId: botId });
+            const res = await performDeclareKnock(botId);
             await emitFullSync(res?.toastText || '👑 บอทประกาศน็อก!', '#D49A2A', true);
             return;
           }
           const cardToDiscard = pickBestDiscardCard(hand);
           if (cardToDiscard) {
-            const res = await performDiscardCard({ playerId: botId, cardId: cardToDiscard.id });
+            const res = await performDiscardCard(botId, cardToDiscard.id);
             await emitFullSync(res?.toastText || null, '#C95B49', true);
           }
         }
