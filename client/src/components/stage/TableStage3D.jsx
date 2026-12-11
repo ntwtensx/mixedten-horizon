@@ -411,7 +411,7 @@ function ActiveTurnHeadMotes({ theme }) {
   );
 }
 
-export default function TableStage3D({
+function TableStage3D({
   snapshot,
   myPlayerId,
   privateHand,
@@ -1189,3 +1189,5 @@ export default function TableStage3D({
     </div>
   );
 }
+
+export default React.memo(TableStage3D);

@@ -48,6 +48,9 @@ export function isMobileViewport() {
 }
 
 export function getAdaptiveDpr(role = 'vfx') {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('perf-lite-mode')) {
+    return 1;
+  }
   if (typeof window === 'undefined') return 1;
   const raw = window.devicePixelRatio || 1;
   const mobile = isMobileViewport();

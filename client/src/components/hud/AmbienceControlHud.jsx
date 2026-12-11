@@ -8,7 +8,8 @@ import {
   VolumeX,
   RotateCcw,
   RefreshCw,
-  CheckCircle2
+  CheckCircle2,
+  Gauge
 } from 'lucide-react';
 import { playCeramicTap } from '../utils/soundEngine';
 
@@ -25,6 +26,8 @@ function formatPatchTime(iso) {
 
 export default function AmbienceControlHud({
   vfxEnabled,
+  liteMode = false,
+  onToggleLiteMode,
   soundEnabled,
   soundVolume = 0.75,
   onToggleVfx,
@@ -95,6 +98,25 @@ export default function AmbienceControlHud({
               </span>
               <span className="text-[10.5px] font-black">{vfxEnabled ? 'เปิด' : 'ปิด'}</span>
             </button>
+
+            {onToggleLiteMode && (
+              <button
+                type="button"
+                onClick={onToggleLiteMode}
+                title="ปิดเบลอพื้นหลังและลดเงา 3D เพื่อให้ภาพลื่นขึ้นบนมือถือและเครื่องสเปกเบา"
+                className={`w-full px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  liteMode
+                    ? 'bg-[#FEF3C7] text-[#B45309] border border-[#F59E0B]/45'
+                    : 'bg-white/70 text-[#7D6C5E] border border-[#E5D8C8]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Gauge className="w-3.5 h-3.5 shrink-0" />
+                  <span>โหมดภาพลื่น (ลดแลค)</span>
+                </span>
+                <span className="text-[10.5px] font-black">{liteMode ? 'เปิด' : 'ปกติ'}</span>
+              </button>
+            )}
 
             <div className="rounded-xl bg-white/75 border border-[#E8DDD0] p-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">

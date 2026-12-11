@@ -49,15 +49,24 @@ function getTableOrbitMetrics() {
   return { cx, cy, rx, ry };
 }
 
+const _seatHeadCache = new Map();
+
 function resolveSeatHeadLive(seatIndex, fallbackX, fallbackY) {
   if (typeof document === 'undefined' || seatIndex === undefined || seatIndex === null) {
     return { x: fallbackX, y: fallbackY };
+  }
+  const now = performance.now();
+  const hit = _seatHeadCache.get(seatIndex);
+  if (hit && now - hit.at < 250) {
+    return hit.pos;
   }
   const el = document.querySelector(`[data-seat-index="${seatIndex}"]`);
   if (!el) return { x: fallbackX, y: fallbackY };
   const r = el.getBoundingClientRect();
   if (!r || (r.width === 0 && r.height === 0)) return { x: fallbackX, y: fallbackY };
-  return { x: r.left + r.width / 2, y: r.top - 22 };
+  const pos = { x: r.left + r.width / 2, y: r.top - 22 };
+  _seatHeadCache.set(seatIndex, { at: now, pos });
+  return pos;
 }
 
 // =============================================================================

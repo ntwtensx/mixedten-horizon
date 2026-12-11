@@ -72,6 +72,7 @@ import {
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
+const PERF_LITE_STORAGE_KEY = 'phasomsib_perf_lite';
 
 const CLIENT_BUILD_INFO = {
   buildId: typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev-local',
@@ -155,6 +156,13 @@ export default function App() {
   const [runeBusy, setRuneBusy] = useState(false);
 
   const [vfxEnabled, setVfxEnabled] = useState(true);
+  const [liteMode, setLiteMode] = useState(() => {
+    try {
+      return localStorage.getItem(PERF_LITE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled());
   const [soundVolume, setSoundVolumeState] = useState(() => getSoundVolume());
   const [availableUpdate, setAvailableUpdate] = useState(null);
@@ -320,6 +328,24 @@ export default function App() {
       clearInterval(interval);
     };
   }, [checkLatestVersion]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('perf-lite-mode', liteMode);
+    try {
+      localStorage.setItem(PERF_LITE_STORAGE_KEY, String(liteMode));
+    } catch {}
+  }, [liteMode]);
+
+  const handleToggleVfx = useCallback(() => {
+    playCeramicTap();
+    setVfxEnabled((v) => !v);
+  }, []);
+
+  const handleToggleLiteMode = useCallback(() => {
+    playCeramicTap();
+    setLiteMode((v) => !v);
+  }, []);
 
   const handleToggleSound = useCallback(() => {
     setSoundEnabledState((prev) => setSoundEnabled(!prev));
@@ -2078,6 +2104,27 @@ export default function App() {
     ? demoStage.secretRuneCardReveal
     : secretRuneCardReveal;
 
+  const handleInspectSeat = useCallback(
+    (seat, isMe) => {
+      playCeramicTap();
+      if (isMe) {
+        setPaletteOpen(true);
+      } else if (seat.occupied) {
+        const statusText = isPlaying
+          ? seat.waitingNextRound
+            ? 'รอรอบถัดไป'
+            : `ถือการ์ด ${seat.cardCount} ใบ`
+          : seat.ready
+            ? 'พร้อมแล้ว ✓'
+            : 'รอกดพร้อม';
+        showToast(`${seat.name} (${statusText}) • ชนะ ${seat.wins} รอบ`);
+      } else {
+        showToast('ที่นั่งว่าง — เมื่อเพื่อนเข้าระบบจะจัดสมมาตรบนโต๊ะให้อัตโนมัติ');
+      }
+    },
+    [isPlaying, showToast]
+  );
+
   const handleDemoInteractiveNotice = useCallback(() => {
     playCeramicTap();
     showToast('✨ กำลังเล่นสาธิตอัตโนมัติบนโต๊ะ 3D — กด "จบการสอน" เพื่อลงเล่นจริงได้เลย!', '#D49A2A');
@@ -2115,7 +2162,7 @@ export default function App() {
 
   return (
     <div className="ambient-cozy-fancy relative w-screen h-[100dvh] overflow-hidden">
-      <AtmosphereCanvas layer="back" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
+      <AtmosphereCanvas layer="back" enabled={vfxEnabled && !liteMode} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
 
       {/* ฉากท้องฟ้าหม่น เมฆพายุ และแสงฟ้าแลบ (z-[3] หลังทอนาโด z-[5] และโต๊ะ 3D z-10) */}
       <AnimatePresence>
@@ -2249,26 +2296,10 @@ export default function App() {
         onSelectPeekTarget={demoStage ? handleDemoInteractiveNotice : handleSelectPeekTarget}
         onDrawDeck={demoStage ? handleDemoInteractiveNotice : handleDrawDeck}
         onTakeDiscard={demoStage ? handleDemoInteractiveNotice : handleTakeDiscard}
-        onInspectSeat={(seat, isMe) => {
-          playCeramicTap();
-          if (isMe) {
-            setPaletteOpen(true);
-          } else if (seat.occupied) {
-            const statusText = isPlaying
-              ? seat.waitingNextRound
-                ? 'รอรอบถัดไป'
-                : `ถือการ์ด ${seat.cardCount} ใบ`
-              : seat.ready
-                ? 'พร้อมแล้ว ✓'
-                : 'รอกดพร้อม';
-            showToast(`${seat.name} (${statusText}) • ชนะ ${seat.wins} รอบ`);
-          } else {
-            showToast('ที่นั่งว่าง — เมื่อเพื่อนเข้าระบบจะจัดสมมาตรบนโต๊ะให้อัตโนมัติ');
-          }
-        }}
+        onInspectSeat={handleInspectSeat}
       />
 
-      <AtmosphereCanvas layer="front" enabled={vfxEnabled} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
+      <AtmosphereCanvas layer="front" enabled={vfxEnabled && !liteMode} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
 
       <CardMagicVfxLayer ref={vfxRef} />
 
@@ -2446,11 +2477,10 @@ export default function App() {
         <ActivityLogHud logs={snapshot?.recentLogs || []} />
         <AmbienceControlHud
           vfxEnabled={vfxEnabled}
+          liteMode={liteMode}
+          onToggleLiteMode={handleToggleLiteMode}
           soundEnabled={soundEnabled}
-          onToggleVfx={() => {
-            playCeramicTap();
-            setVfxEnabled((v) => !v);
-          }}
+          onToggleVfx={handleToggleVfx}
           onToggleSound={handleToggleSound}
           soundVolume={soundVolume}
           onChangeSoundVolume={handleChangeSoundVolume}
