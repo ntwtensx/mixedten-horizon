@@ -2875,19 +2875,21 @@ body,
 }
 
 .table-pile-pedestal {
-  background: radial-gradient(ellipse at center, rgba(48, 30, 18, 0.46) 0%, rgba(48, 30, 18, 0.18) 62%, transparent 82%);
-  border: 1.5px solid rgba(180, 132, 70, 0.42);
-  box-shadow: 0 8px 18px rgba(45, 28, 16, 0.28);
+  background: linear-gradient(145deg, rgba(212, 163, 89, 0.16) 0%, rgba(255, 250, 240, 0.35) 100%);
+  border: 1.5px solid rgba(196, 152, 84, 0.48);
+  box-shadow: 0 6px 14px rgba(91, 77, 66, 0.14), inset 0 1px 4px rgba(255, 255, 255, 0.7);
 }
 
 /* 4. แท่นบัลลังก์ 3D ใต้ตัวละคร */
 .seat-throne-dais {
-  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #EFE2CD 64%, #D2B48C 100%) !important;
-  border: 2.5px solid #D4A359 !important;
+  background: radial-gradient(circle at 35% 30%, #FFFDF9 0%, #F4E9D8 68%, #DFC8A6 100%) !important;
+  border: 2px solid #D8B272 !important;
   box-shadow:
-    0 10px 20px rgba(52, 34, 20, 0.34),
-    0 3px 0 #9E7238,
-    inset 0 2px 6px rgba(255, 255, 255, 0.9) !important;
+    1px 1px 0 #d5bc96,
+    2px 2px 0 #c2a47a,
+    3px 3px 0 #ad8e63,
+    0 8px 16px rgba(72, 54, 38, 0.22),
+    inset 0 2px 6px rgba(255, 255, 255, 0.95) !important;
 }
 
 .seat-throne-rim {

@@ -701,8 +701,8 @@ function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '32%',
-              top: '47%',
+              left: '36%',
+              top: '60%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
@@ -727,10 +727,10 @@ function TableStage3D({
               height={deckPrismHeight}
               topBackground={
                 canDrawDeck
-                  ? 'linear-gradient(145deg, #9A3412 0%, #D97706 54%, #F59E0B 100%)'
-                  : 'linear-gradient(145deg, #582818 0%, #8C3F19 56%, #B45309 100%)'
+                  ? 'linear-gradient(145deg, #F2A154 0%, #E07A5F 52%, #D49A2A 100%)'
+                  : 'linear-gradient(145deg, #6E58A6 0%, #8E6BB8 54%, #B8749E 100%)'
               }
-              sideColor="#3D2418"
+              sideColor="#E6D6C0"
               borderRadius={14}
               onClick={onDrawDeck}
               title={canDrawDeck ? 'กดเพื่อจั่วการ์ด 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
@@ -829,8 +829,8 @@ function TableStage3D({
           <div
             className="absolute preserve-3d"
             style={{
-              left: '68%',
-              top: '44%',
+              left: '60%',
+              top: '36%',
               transform: 'translate(-50%, -50%) translateZ(10px)'
             }}
           >
@@ -909,9 +909,9 @@ function TableStage3D({
               topBackground={
                 discardSuit
                   ? discardSuit.cardBg
-                  : 'linear-gradient(155deg, #FFFDF9 0%, #F7F1E8 100%)'
+                  : 'linear-gradient(155deg, #FBF2E4 0%, #EFE0CA 100%)'
               }
-              sideColor={discardSuit ? discardSuit.shadowRim : '#D7C8B4'}
+              sideColor={discardSuit ? discardSuit.shadowRim : '#D8C3A8'}
               borderRadius={14}
               onClick={onTakeDiscard}
               title={canTakeDiscard ? 'กดเพื่อเก็บการ์ดใบล่าสุดขึ้นมือ' : 'กองการ์ดทิ้งล่าสุด'}
@@ -1192,7 +1192,7 @@ function TableStage3D({
 
                 <div
                   className={`ceramic-seat-disc seat-throne-dais relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
-                    isMe ? 'w-[94px] h-[94px]' : 'w-[82px] h-[82px]'
+                    isMe ? 'w-[88px] h-[88px]' : 'w-[76px] h-[76px]'
                   } ${
                     isDuelingSeat
                       ? 'ring-4 ring-[#8A6BC1]'
@@ -1203,36 +1203,23 @@ function TableStage3D({
                           : ''
                   }`}
                 >
-                  {/* ขอบขั้นบันไดทองประดับแท่นบัลลังก์ */}
+                  {/* วงขอบทองสลักแนบสนิทตรงกลางแท่นยืน */}
                   <div
                     aria-hidden="true"
-                    className="seat-throne-rim pointer-events-none absolute inset-[3px] rounded-full"
-                    style={{ transform: 'translateZ(4px)' }}
+                    className="seat-throne-rim pointer-events-none absolute inset-[5px] rounded-full"
+                    style={{ transform: 'translateZ(2px)' }}
                   />
-                  {/* พนักบัลลังก์ทรงโค้งหรูหราด้านหลังตัวละคร */}
-                  {seat.occupied && (
-                    <div
-                      aria-hidden="true"
-                      className="seat-throne-crest pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 w-[78%] h-[42%] rounded-t-full border-2 border-[#FDE68A]/90"
-                      style={{
-                        background: gradient,
-                        transform: 'translate(-50%, 0) translateZ(14px)'
-                      }}
-                    >
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 rounded-[2px] bg-[#FEF08A] border border-[#B45309] shadow-sm" />
-                    </div>
-                  )}
-                  {/* เบาะแท่นยืนสีธีมประจำตัวละคร */}
+                  {/* แท่นยืนกลางสีธีมประจำตัวละคร ซ้อนตรงใต้เท้าพอดีไม่เยื้อง */}
                   <div
                     className={`${
-                      isMe ? 'w-14 h-14' : 'w-12 h-12'
-                    } rounded-full border-2 border-[#FEF3C7] shadow-[inset_0_2px_8px_rgba(255,255,255,0.65),0_4px_12px_rgba(45,30,18,0.35)] transition-all duration-500 flex items-center justify-center`}
+                      isMe ? 'w-[54px] h-[54px]' : 'w-[46px] h-[46px]'
+                    } rounded-full border-2 border-[#FFF8E7] shadow-[inset_0_2px_6px_rgba(255,255,255,0.65),0_2px_6px_rgba(91,77,66,0.22)] transition-all duration-500 flex items-center justify-center`}
                     style={{
-                      background: seat.occupied ? gradient : '#F7F1E8',
-                      transform: 'translateZ(11px)'
+                      background: seat.occupied ? gradient : '#F4EBDD',
+                      transform: 'translateZ(4px)'
                     }}
                   >
-                    <div className="w-[72%] h-[72%] rounded-full border border-white/55 pointer-events-none" />
+                    <div className="w-[74%] h-[74%] rounded-full border border-white/60 pointer-events-none" />
                   </div>
                 </div>
 
