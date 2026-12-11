@@ -358,7 +358,16 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
     seat.coins = player.coins;
     seat.wins = player.wins;
   } else {
-    const emptySeat = memoryStore.room.seats.find((s) => !s.occupied);
+    let emptySeat = memoryStore.room.seats.find((s) => !s.occupied);
+    if (!emptySeat && memoryStore.room.status !== 'playing') {
+      const vacatedBot = [...memoryStore.room.seats]
+        .reverse()
+        .find((s) => s.occupied && String(s.playerId || '').startsWith('bot_'));
+      if (vacatedBot) {
+        memoryStore.room.seats[vacatedBot.seatIndex] = createEmptySeat(vacatedBot.seatIndex);
+        emptySeat = memoryStore.room.seats[vacatedBot.seatIndex];
+      }
+    }
     if (emptySeat) {
       const joinedMidRound = memoryStore.room.status === 'playing';
       seat = emptySeat;

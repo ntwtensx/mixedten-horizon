@@ -4,9 +4,9 @@ import { reinsertCardsPreservingSpecialSpacing } from './deckShuffler.js';
 export const BERRY_WITCH_CATALOG = {
   hearts: {
     suit: 'hearts',
-    name: 'แม่มดสตรอว์เบอร์รี',
+    name: 'แม่มดสตรอเบอร์รี่',
     title: 'Strawberry Witch',
-    fruitName: 'สตรอว์เบอร์รี',
+    fruitName: 'สตรอเบอร์รี่',
     emoji: '🍓',
     colorA: '#E55362',
     colorB: '#FF9AA8',
@@ -14,9 +14,9 @@ export const BERRY_WITCH_CATALOG = {
   },
   clubs: {
     suit: 'clubs',
-    name: 'แม่มดบลูเบอร์รี',
+    name: 'แม่มดบลูเบอร์รี่',
     title: 'Blueberry Witch',
-    fruitName: 'บลูเบอร์รี',
+    fruitName: 'บลูเบอร์รี่',
     emoji: '🫐',
     colorA: '#3B7FB8',
     colorB: '#7FD1FF',
@@ -24,9 +24,9 @@ export const BERRY_WITCH_CATALOG = {
   },
   diamonds: {
     suit: 'diamonds',
-    name: 'แม่มดราสป์เบอร์รี',
+    name: 'แม่มดราสเบอร์รี่',
     title: 'Raspberry Witch',
-    fruitName: 'ราสป์เบอร์รี',
+    fruitName: 'ราสเบอร์รี่',
     emoji: '🍇',
     colorA: '#D9548B',
     colorB: '#FF94C6',
@@ -34,9 +34,9 @@ export const BERRY_WITCH_CATALOG = {
   },
   spades: {
     suit: 'spades',
-    name: 'แม่มดแบล็กเบอร์รี',
+    name: 'แม่มดแบล็กเบอร์รี่',
     title: 'Blackberry Witch',
-    fruitName: 'แบล็กเบอร์รี',
+    fruitName: 'แบล็กเบอร์รี่',
     emoji: '🖤',
     colorA: '#6A4FA3',
     colorB: '#C5A6FF',

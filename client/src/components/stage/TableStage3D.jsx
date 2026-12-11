@@ -658,7 +658,7 @@ function TableStage3D({
                   const hSuit = SUIT_META[hTrap.suit] || SUIT_META.hearts;
                   return (
                     <div
-                      title={`กับดักน้ำผึ้งสุดเหนียว (${hSuit.name}) วางโดย ${hTrap.casterName}`}
+                      title={`กับดักน้ำผึ้งสุดเหนียว (${hSuit.name})`}
                       className="pointer-events-none absolute -inset-2 z-20 rounded-[13px] overflow-visible"
                     >
                       <svg
@@ -691,7 +691,7 @@ function TableStage3D({
                 {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองจั่ว */}
                 {snapshot?.tableTraps?.acidDeck && (
                   <div
-                    title={`กับดักน้ำยากรดบนกองจั่ว วางโดย ${snapshot.tableTraps.acidDeck.casterName}`}
+                    title="กับดักน้ำยากรดบนกองจั่ว"
                     className="pointer-events-none absolute -inset-2 z-20 rounded-[13px] border-2 border-[#A3E635]"
                     style={{
                       background:
@@ -779,7 +779,7 @@ function TableStage3D({
                 {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองทิ้ง */}
                 {snapshot?.tableTraps?.acidDiscard && (
                   <div
-                    title={`กับดักน้ำยากรดบนกองทิ้ง วางโดย ${snapshot.tableTraps.acidDiscard.casterName}`}
+                    title="กับดักน้ำยากรดบนกองทิ้ง"
                     className="pointer-events-none absolute -inset-1 z-30 rounded-[14px] border-2 border-[#A3E635]"
                     style={{
                       background:

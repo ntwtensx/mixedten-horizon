@@ -15,7 +15,7 @@ import {
   submitDuelSwapCard
 } from './mixedTenEngine.js';
 import { resolveFairyPick } from './fairyEngine.js';
-import { submitRuneCardPick } from './runeEngine.js';
+import { submitRuneCardPick, getPrivateRuneState, armPlayerRune } from './runeEngine.js';
 import { gameActionQueue } from './actionQueue.js';
 
 const BOT_PROFILES = [
@@ -220,7 +220,38 @@ export async function removeBotFromTable() {
 let botLoopTimer = null;
 let botTickBusy = false;
 
-export function startBotLoop({ emitFullSync }) {
+function tryArmBotRune(botId) {
+  try {
+    if (Math.random() > 0.28) return;
+    const state = getPrivateRuneState(botId);
+    const bag = state?.bag || state?.runes || [];
+    if (!Array.isArray(bag) || bag.length === 0) return;
+
+    const usable = bag.find(
+      (r) =>
+        r &&
+        !r.armed &&
+        ['sticky_honey', 'acid_brew', 'chili_curse', 'hallucination', 'mischief_tea', 'carousel', 'black_hole'].includes(
+          r.type
+        )
+    );
+    if (!usable) return;
+
+    const suits = ['hearts', 'diamonds', 'clubs', 'spades'];
+    const options =
+      usable.type === 'sticky_honey'
+        ? { suit: suits[Math.floor(Math.random() * suits.length)] }
+        : usable.type === 'acid_brew'
+          ? { pile: Math.random() < 0.6 ? 'deck' : 'discard' }
+          : {};
+
+    armPlayerRune(botId, usable.id, options);
+  } catch {
+    // ข้ามเงียบๆ หากเงื่อนไขรูนยังไม่พร้อม
+  }
+}
+
+export function startBotLoop({ emitFullSync, emitBotActionResult }) {
   if (botLoopTimer) return;
 
   botLoopTimer = setInterval(() => {
@@ -267,7 +298,7 @@ export function startBotLoop({ emitFullSync }) {
         // 3. อีเวนต์เลือกพรนางฟ้า
         if (room.activeFairyPick && isBotPlayerId(room.activeFairyPick.casterPlayerId)) {
           const res = await resolveFairyPick(room.activeFairyPick.casterPlayerId, 0);
-          await emitFullSync(res?.toastText || null, '#D98A4E', true);
+          await emitBotActionResult('fairy_resolve', res, res?.toast?.text || res?.toastText || null, '#D98A4E');
           return;
         }
 
@@ -300,7 +331,7 @@ export function startBotLoop({ emitFullSync }) {
                 playerId: duel.winnerPlayerId,
                 cardId: card.id
               });
-              await emitFullSync(res?.toastText || null, '#2A9D8F', true);
+              await emitBotActionResult('duel_swap', res, res?.toastText || null, '#2A9D8F');
               return;
             }
           }
@@ -346,12 +377,13 @@ export function startBotLoop({ emitFullSync }) {
             !hasAcidOnDiscard &&
             (canHandKnock([...hand, topDiscard]) || hand.some((c) => cardsFormPair(c, topDiscard)));
 
+          tryArmBotRune(botId);
           if (wantsDiscard) {
             const res = await performTakeLatestDiscard(botId);
-            await emitFullSync(res?.toastText || null, '#2A9D8F', true);
+            await emitBotActionResult('take_discard', res, res?.toastText || null, '#2A9D8F');
           } else {
             const res = await performDrawFromDeck(botId);
-            await emitFullSync(res?.toastText || null, '#D98A4E', true);
+            await emitBotActionResult('draw_deck', res, res?.toastText || null, '#D98A4E');
           }
           return;
         }
@@ -359,13 +391,13 @@ export function startBotLoop({ emitFullSync }) {
         if (room.turnPhase === 'discard') {
           if (canHandKnock(hand)) {
             const res = await performDeclareKnock(botId);
-            await emitFullSync(res?.toastText || '👑 บอทประกาศน็อก!', '#D49A2A', true);
+            await emitBotActionResult('knock', res, res?.toastText || '👑 ประกาศน็อก!', '#D49A2A');
             return;
           }
           const cardToDiscard = pickBestDiscardCard(hand);
           if (cardToDiscard) {
             const res = await performDiscardCard(botId, cardToDiscard.id);
-            await emitFullSync(res?.toastText || null, '#C95B49', true);
+            await emitBotActionResult('discard', res, res?.toastText || null, '#C95B49');
           }
         }
       })

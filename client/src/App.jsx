@@ -172,6 +172,8 @@ export default function App() {
 
   const [player, setPlayer] = useState(null);
   const [mySeatIndex, setMySeatIndex] = useState(-1);
+  const [dealRevealCount, setDealRevealCount] = useState(null);
+  const dealTimersRef = useRef([]);
   const [authReady, setAuthReady] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [soloTutorialOpen, setSoloTutorialOpen] = useState(false);
@@ -1362,6 +1364,22 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
+  const clearDealTimers = useCallback(() => {
+    for (const id of dealTimersRef.current) clearTimeout(id);
+    dealTimersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    if (snapshot?.status !== 'playing') {
+      clearDealTimers();
+      setDealRevealCount(null);
+    }
+  }, [snapshot?.status, clearDealTimers]);
+
+  useEffect(() => {
+    return () => clearDealTimers();
+  }, [clearDealTimers]);
+
   useEffect(() => {
     const action = snapshot?.lastAction;
     const actionKey = action?.id || (action?.at ? `ts_${action.at}` : null);
@@ -1369,7 +1387,100 @@ export default function App() {
 
     if (action.type === 'deal') {
       markActionProcessed(actionKey);
+      clearDealTimers();
       playDealFan();
+
+      const currentMySeatIdx = mySeat ? mySeat.seatIndex : mySeatIndex;
+      const playingSeats = (snapshot?.seats || [])
+        .filter((s) => s.occupied && !s.waitingNextRound)
+        .sort((a, b) => a.seatIndex - b.seatIndex);
+
+      if (playingSeats.length > 0) {
+        const startPos = Math.max(
+          0,
+          playingSeats.findIndex((s) => s.seatIndex === snapshot?.activeSeatIndex)
+        );
+        const orderedSeats = [
+          ...playingSeats.slice(startPos),
+          ...playingSeats.slice(0, startPos)
+        ];
+
+        const dealQueue = [];
+        const maxCards = Math.max(5, ...orderedSeats.map((s) => s.cardCount || 5));
+        for (let roundIdx = 0; roundIdx < maxCards; roundIdx += 1) {
+          for (const s of orderedSeats) {
+            const targetCount = s.cardCount || (s.seatIndex === snapshot?.activeSeatIndex ? 6 : 5);
+            if (roundIdx < targetCount) {
+              dealQueue.push({ seat: s, cardIdx: roundIdx, totalForSeat: targetCount });
+            }
+          }
+        }
+
+        const iAmPlaying = orderedSeats.some((s) => s.seatIndex === currentMySeatIdx);
+        if (iAmPlaying) setDealRevealCount(0);
+
+        const stepMs = dealQueue.length > 14 ? 68 : 82;
+
+        dealQueue.forEach((item, idx) => {
+          const tId = setTimeout(() => {
+            const from = getAnchorCenter(
+              '[data-vfx-anchor="deck"]',
+              window.innerWidth * 0.45,
+              window.innerHeight * 0.45
+            );
+            const cA = item.seat.theme?.start || '#D98A4E';
+            const cB = item.seat.theme?.end || '#FEF5D6';
+
+            if (item.seat.seatIndex === currentMySeatIdx) {
+              const spread = Math.min(54, window.innerWidth * 0.11);
+              const offset = (item.cardIdx - (item.totalForSeat - 1) / 2) * spread;
+              const toX = window.innerWidth * 0.5 + offset;
+              const toY = window.innerHeight - 96;
+
+              vfxRef.current?.triggerDeckWarp({
+                fromX: from.x,
+                fromY: from.y,
+                toX,
+                toY,
+                skipOriginFlash: idx > 0,
+                colorA: cA,
+                colorB: cB
+              });
+
+              const landId = setTimeout(() => {
+                playCeramicTap();
+                setDealRevealCount((prev) => (prev === null ? null : Math.max(prev, item.cardIdx + 1)));
+              }, 160);
+              dealTimersRef.current.push(landId);
+            } else {
+              const targetOrbit = `[data-seat-orbit="${item.seat.seatIndex}"]`;
+              const fallbackSeat = getAnchorCenter(
+                `[data-seat-index="${item.seat.seatIndex}"]`,
+                window.innerWidth * 0.5,
+                window.innerHeight * 0.22
+              );
+              const to = getAnchorCenter(targetOrbit, fallbackSeat.x, fallbackSeat.y);
+
+              vfxRef.current?.triggerDeckWarp({
+                fromX: from.x,
+                fromY: from.y,
+                toX: to.x,
+                toY: to.y,
+                targetSelector: targetOrbit,
+                skipOriginFlash: idx > 0,
+                colorA: cA,
+                colorB: cB
+              });
+            }
+          }, idx * stepMs);
+          dealTimersRef.current.push(tId);
+        });
+
+        const finishId = setTimeout(() => {
+          setDealRevealCount(null);
+        }, dealQueue.length * stepMs + 420);
+        dealTimersRef.current.push(finishId);
+      }
       return;
     }
 

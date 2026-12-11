@@ -1066,6 +1066,54 @@ async function bootstrap() {
       toastText ? { text: toastText, accent } : null,
       syncHands
     );
+  },
+  emitBotActionResult: async (_actionType, result, toastText, accent = '#2A9D8F') => {
+    const snapshot = getPublicTableSnapshot();
+    const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+    const finalToast =
+      result?.runeTrigger?.toast ||
+      (toastText ? { text: toastText, accent } : null);
+
+    broadcastTableState(snapshot, leaderboard, finalToast, true);
+    if (!result) return;
+
+    if (result.isRainbowBurn) {
+      for (const item of result.privateBurnPayloads || []) {
+        const sids = getSocketsForPlayer(item.playerId);
+        for (const sid of sids) io.to(sid).emit('rainbow:burn_private', item);
+      }
+      io.emit('rainbow:burn', result.burnEventPayload);
+    }
+    if (result.isBerryWitch) io.emit('witch:triggered', result.witchEventPayload);
+    if (result.isBlackCatDraw) io.emit('blackcat:drawn', result.blackCatEventPayload);
+    if (result.isBlackCatDiscard) io.emit('blackcat:discarded', result.blackCatEventPayload);
+    if (result.isBerryFairy) io.emit('fairy:triggered', result.fairyEventPayload);
+    if (result.publicResolution) io.emit('fairy:resolved', result.publicResolution);
+    if (result.berryStormEvent) io.emit('berry:storm', result.berryStormEvent);
+    if (result.duelSwapArc) io.emit('duel:swap_arc', result.duelSwapArc);
+
+    if (result.runeFxList?.length) {
+      for (const fx of result.runeFxList) io.emit('rune:fx', fx);
+    }
+    if (result.privateAcidPayload?.playerId) {
+      const sids = getSocketsForPlayer(result.privateAcidPayload.playerId);
+      for (const sid of sids) io.to(sid).emit('rune:acid_private', result.privateAcidPayload);
+    }
+    if (result.privateTeaPayload?.playerId) {
+      const sids = getSocketsForPlayer(result.privateTeaPayload.playerId);
+      for (const sid of sids) io.to(sid).emit('rune:tea_private', result.privateTeaPayload);
+    }
+    if (result.runeTrigger?.activatedPeeks?.length) {
+      emitActivatedPeeks(result.runeTrigger.activatedPeeks);
+    }
+    if (result.updatedPlayers instanceof Map) {
+      for (const updatedPlayer of result.updatedPlayers.values()) {
+        io.emit('player:profile_synced', { player: updatedPlayer });
+      }
+    }
+    if (result.roundResult) {
+      io.emit('round:finished', result.roundResult);
+    }
   }
 });
 
