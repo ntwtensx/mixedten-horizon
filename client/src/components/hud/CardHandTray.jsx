@@ -32,6 +32,7 @@ function CardHandTray({
   activeAcidVisual = null,
   snapshot,
   privateHand,
+  isDealing = false,
   discardHint,
   newlyDrawnCardId,
   activeBurnVisual,
@@ -140,7 +141,7 @@ function CardHandTray({
         ? activeTeaVisual.oldCards
         : rawCards;
 
-    const sorted = autoSorted && !teaStage ? sortCardsByPairs(sourceCards) : [...sourceCards];
+    const sorted = autoSorted && !teaStage && !isDealing ? sortCardsByPairs(sourceCards) : [...sourceCards];
 
     if (activeAcidVisual?.dissolvedCard) {
       const alreadyThere = sorted.some((c) => c?.id === activeAcidVisual.dissolvedCard.id);
@@ -156,7 +157,7 @@ function CardHandTray({
       }
     }
     return sorted;
-  }, [rawCards, autoSorted, teaStage, activeTeaVisual, activeAcidVisual]);
+  }, [rawCards, autoSorted, teaStage, isDealing, activeTeaVisual, activeAcidVisual]);
 
   const displayCards = useMemo(() => {
     if (!isPhantomBloomActive || phantomOrder.length === 0) return baseDisplayCards;
@@ -630,16 +631,19 @@ function CardHandTray({
                   activeBlackCatWarp?.catCardId &&
                     card.id === activeBlackCatWarp.catCardId
                 );
+                const isDealLandingCard = Boolean(isDealing && idx === displayCards.length - 1);
                 const showLightAssembly =
                   !isBlackCatWarpedCard &&
                   !isBlackCatFreshEntry &&
-                  (isNewlyWarped || isReformingFromBurn || isStormReforming);
+                  (isNewlyWarped || isReformingFromBurn || isStormReforming || isDealLandingCard);
                 const assemblyDelay = isNewlyWarped ? '0.28s' : '0s';
-                const assemblyKey = isStormReforming
-                  ? `storm-asm-${activeStormVisual?.id}-${card.id}`
-                  : isReformingFromBurn
-                    ? `burn-asm-${card.id}`
-                    : `draw-asm-${card.id}`;
+                const assemblyKey = isDealLandingCard
+                  ? `deal-asm-${card.id}`
+                  : isStormReforming
+                    ? `storm-asm-${activeStormVisual?.id}-${card.id}`
+                    : isReformingFromBurn
+                      ? `burn-asm-${card.id}`
+                      : `draw-asm-${card.id}`;
 
                 return (
                   <motion.div

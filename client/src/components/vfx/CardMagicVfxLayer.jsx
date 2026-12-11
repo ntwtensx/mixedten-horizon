@@ -442,6 +442,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           renderInstantFlash(ctx, fx, elapsed);
         } else if (fx.kind === 'deck_warp') {
           renderDeckWarp(ctx, fx, elapsed, now);
+        } else if (fx.kind === 'deal_card') {
+          renderDealCard(ctx, fx, elapsed, now);
         } else if (fx.kind === 'discard_dissolve') {
           renderDiscardDissolve(ctx, fx, elapsed, now);
         } else if (fx.kind === 'duel_explosion') {
@@ -1264,6 +1266,125 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     ctx.restore();
   };
 
+const DEAL_SUIT_PALETTE = {
+  hearts: { a: '#F43F5E', b: '#FDA4AF', bg: '#FFF1F4', symbol: '♥' },
+  diamonds: { a: '#EC4899', b: '#F9A8D4', bg: '#FDF2F8', symbol: '♦' },
+  clubs: { a: '#0EA5E9', b: '#7DD3FC', bg: '#F0F9FF', symbol: '♣' },
+  spades: { a: '#8B5CF6', b: '#DDD6FE', bg: '#F5F3FF', symbol: '♠' },
+  golden: { a: '#F59E0B', b: '#FEF08A', bg: '#FFFBEB', symbol: '★' }
+};
+
+function renderDealCard(ctx, fx, elapsed, now) {
+  const localElapsed = elapsed - (fx.delayMs || 0);
+  if (localElapsed < 0) return;
+
+  const t = Math.min(1, localElapsed / fx.duration);
+  const eased = easeOutCubic(t);
+
+  let endX = fx.toX;
+  let endY = fx.toY;
+  if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
+    const live = resolveCachedAnchor(fx.targetSelector, now);
+    if (live) {
+      endX = live.x;
+      endY = live.y;
+    }
+  }
+
+  const ctrlX = (fx.fromX + endX) * 0.5 + fx.arcOffsetX;
+  const ctrlY = Math.min(fx.fromY, endY) - fx.arcLiftY;
+
+  const x = quadBezier(fx.fromX, ctrlX, endX, eased);
+  const y = quadBezier(fx.fromY, ctrlY, endY, eased);
+
+  // วาดประกายเวทไล่ตามเส้นโค้ง
+  const trailSteps = 6;
+  for (let i = trailSteps; i >= 1; i -= 1) {
+    const tt = Math.max(0, eased - i * 0.042);
+    const tx = quadBezier(fx.fromX, ctrlX, endX, tt);
+    const ty = quadBezier(fx.fromY, ctrlY, endY, tt);
+    const fade = (1 - i / (trailSteps + 1)) * (1 - t * 0.35);
+    drawGlowSprite(ctx, tx, ty, 20 - i * 1.8, fx.colorA, fade * 0.52, fx.colorB);
+  }
+
+  // ตัวการ์ดหมุนและขยายเข้าสู่มือ/ที่นั่ง
+  const scale = fx.faceUp
+    ? 0.44 + easeOutQuart(t) * 0.58
+    : 0.38 + Math.sin(t * Math.PI) * 0.24 + t * 0.14;
+  const rot = (1 - eased) * fx.spinRad + fx.endTiltRad * eased;
+  const alpha = t > 0.88 ? Math.max(0, 1 - (t - 0.88) / 0.12) : Math.min(1, t * 5);
+
+  const cardW = fx.faceUp ? 54 : 38;
+  const cardH = fx.faceUp ? 78 : 54;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = alpha;
+
+  // ออร่าเรืองแสงรอบใบการ์ด
+  drawGlowSprite(ctx, 0, 0, cardH * 0.72, fx.colorA, 0.45, fx.colorB);
+
+  // เงาใต้ใบการ์ด
+  ctx.fillStyle = 'rgba(28, 20, 16, 0.26)';
+  ctx.beginPath();
+  ctx.roundRect(-cardW / 2 + 2, -cardH / 2 + 4, cardW, cardH, 10);
+  ctx.fill();
+
+  if (fx.faceUp) {
+    // หน้าการ์ดตรงตามดอกและแต้มจริง
+    ctx.fillStyle = fx.cardBg || '#FFFDF9';
+    ctx.strokeStyle = fx.colorA;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // กรอบในสีอ่อน
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2 + 3, -cardH / 2 + 3, cardW - 6, cardH - 6, 7);
+    ctx.stroke();
+
+    // แต้มมุมบนซ้าย + สัญลักษณ์กลางใบ
+    ctx.fillStyle = fx.colorA;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '900 13px system-ui, -apple-system, sans-serif';
+    ctx.fillText(fx.rankLabel || '★', -cardW / 2 + 6, -cardH / 2 + 5);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText(fx.suitSymbol || '✦', 0, 3);
+  } else {
+    // หลังการ์ดลายทองสำหรับคู่แข่ง
+    const grad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+    grad.addColorStop(0, '#4A3728');
+    grad.addColorStop(1, '#2C2018');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = fx.colorB || '#FDE68A';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    drawStarSprite(ctx, 0, 0, 16, fx.colorB || '#FEF08A', 0.9, t * 2);
+  }
+
+  ctx.restore();
+
+  // แสงวาบตอนการ์ดลงมือ/ที่นั่ง
+  if (t >= 0.78) {
+    const landP = (t - 0.78) / 0.22;
+    drawCrispFlashBlink(ctx, endX, endY, landP, fx.faceUp ? 44 : 28, fx.colorA, fx.colorB);
+  }
+}
+
   useImperativeHandle(ref, () => ({
     setDuelBeamState(config) {
       clearAnchorCache();
@@ -1502,6 +1623,63 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         maxRadius,
         colorA,
         colorB
+      });
+      ensureLoopRunning();
+    },
+
+    triggerDealCard({
+      fromX,
+      fromY,
+      toX,
+      toY,
+      targetSelector = null,
+      faceUp = false,
+      card = null,
+      endTiltRad = 0,
+      colorA = '#D98A4E',
+      colorB = '#FEF5D6',
+      delayMs = 0
+    }) {
+      clearAnchorCache();
+      const suitKey =
+        card?.type === 'golden_wild' || card?.rank === 'WILD' || card?.suit === 'golden'
+          ? 'golden'
+          : card?.suit || null;
+      const pal = suitKey && DEAL_SUIT_PALETTE[suitKey] ? DEAL_SUIT_PALETTE[suitKey] : null;
+      const rankLabel =
+        card?.type === 'black_cat'
+          ? '🐱'
+          : card?.type === 'berry_fairy'
+            ? '✨'
+            : card?.type === 'berry_witch'
+              ? '🧙‍♀️'
+              : card?.type === 'rainbow_burn'
+                ? '🌈'
+                : card?.rank === 'WILD'
+                  ? '★'
+                  : card?.rank || '';
+
+      const dir = toX >= fromX ? 1 : -1;
+      effectsRef.current.push({
+        kind: 'deal_card',
+        startTime: performance.now(),
+        delayMs,
+        duration: faceUp ? 265 : 230,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        targetSelector,
+        faceUp: Boolean(faceUp && card),
+        rankLabel,
+        suitSymbol: pal?.symbol || '✦',
+        cardBg: pal?.bg || '#FFFDF9',
+        colorA: pal?.a || colorA,
+        colorB: pal?.b || colorB,
+        arcOffsetX: dir * (24 + Math.random() * 22),
+        arcLiftY: 42 + Math.random() * 26,
+        spinRad: dir * (0.65 + Math.random() * 0.35),
+        endTiltRad
       });
       ensureLoopRunning();
     },

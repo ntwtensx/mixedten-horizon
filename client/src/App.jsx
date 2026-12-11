@@ -1385,6 +1385,11 @@ export default function App() {
     setMySeatIndex(mySeat ? mySeat.seatIndex : -1);
   }, [mySeat]);
 
+  const privateHandRef = useRef(null);
+  useEffect(() => {
+    privateHandRef.current = privateHand;
+  }, [privateHand]);
+
   const clearDealTimers = useCallback(() => {
     for (const id of dealTimersRef.current) clearTimeout(id);
     dealTimersRef.current = [];
@@ -1453,25 +1458,44 @@ export default function App() {
             const cB = item.seat.theme?.end || '#FEF5D6';
 
             if (item.seat.seatIndex === currentMySeatIdx) {
-              const spread = Math.min(54, window.innerWidth * 0.11);
-              const offset = (item.cardIdx - (item.totalForSeat - 1) / 2) * spread;
-              const toX = window.innerWidth * 0.5 + offset;
-              const toY = window.innerHeight - 96;
+              const myCardsList = Array.isArray(privateHandRef.current?.cards)
+                ? privateHandRef.current.cards
+                : [];
+              const targetCard = myCardsList[item.cardIdx] || null;
+              const spread = window.innerWidth < 640 ? 46 : 58;
+              const relPos = item.cardIdx - (item.totalForSeat - 1) / 2;
+              const toX = window.innerWidth * 0.5 + relPos * spread;
+              const toY = window.innerHeight - (window.innerWidth < 640 ? 84 : 104);
+              const endTiltRad = relPos * 0.055;
 
-              vfxRef.current?.triggerDeckWarp({
-                fromX: from.x,
-                fromY: from.y,
-                toX,
-                toY,
-                skipOriginFlash: idx > 0,
-                colorA: cA,
-                colorB: cB
-              });
+              if (vfxRef.current?.triggerDealCard) {
+                vfxRef.current.triggerDealCard({
+                  fromX: from.x,
+                  fromY: from.y,
+                  toX,
+                  toY,
+                  faceUp: Boolean(targetCard),
+                  card: targetCard,
+                  endTiltRad,
+                  colorA: cA,
+                  colorB: cB
+                });
+              } else {
+                vfxRef.current?.triggerDeckWarp({
+                  fromX: from.x,
+                  fromY: from.y,
+                  toX,
+                  toY,
+                  skipOriginFlash: idx > 0,
+                  colorA: cA,
+                  colorB: cB
+                });
+              }
 
               const landId = setTimeout(() => {
                 playCeramicTap();
                 setDealRevealCount((prev) => (prev === null ? null : Math.max(prev, item.cardIdx + 1)));
-              }, 180);
+              }, 215);
               dealTimersRef.current.push(landId);
             } else {
               const targetOrbit = `[data-seat-orbit="${item.seat.seatIndex}"]`;
@@ -1482,24 +1506,37 @@ export default function App() {
               );
               const to = getAnchorCenter(targetOrbit, fallbackSeat.x, fallbackSeat.y);
 
-              vfxRef.current?.triggerDeckWarp({
-                fromX: from.x,
-                fromY: from.y,
-                toX: to.x,
-                toY: to.y,
-                targetSelector: targetOrbit,
-                skipOriginFlash: idx > 0,
-                colorA: cA,
-                colorB: cB
-              });
+              if (vfxRef.current?.triggerDealCard) {
+                vfxRef.current.triggerDealCard({
+                  fromX: from.x,
+                  fromY: from.y,
+                  toX: to.x,
+                  toY: to.y,
+                  targetSelector: targetOrbit,
+                  faceUp: false,
+                  colorA: cA,
+                  colorB: cB
+                });
+              } else {
+                vfxRef.current?.triggerDeckWarp({
+                  fromX: from.x,
+                  fromY: from.y,
+                  toX: to.x,
+                  toY: to.y,
+                  targetSelector: targetOrbit,
+                  skipOriginFlash: idx > 0,
+                  colorA: cA,
+                  colorB: cB
+                });
+              }
             }
-          }, idx * stepMs);
+          }, 60 + idx * stepMs);
           dealTimersRef.current.push(tId);
         });
 
         const finishId = setTimeout(() => {
           setDealRevealCount(null);
-        }, dealQueue.length * stepMs + 480);
+        }, 60 + dealQueue.length * stepMs + 480);
         dealTimersRef.current.push(finishId);
       }
       return;
@@ -2646,6 +2683,7 @@ export default function App() {
         <CardHandTray
           snapshot={effectiveSnapshot}
           privateHand={buildDealVisiblePrivateHand(effectivePrivateHand, Boolean(demoStage), snapshot, processedActionIdsRef.current, dealRevealCount)}
+          isDealing={dealRevealCount !== null}
           discardHint={effectiveDiscardHint}
           newlyDrawnCardId={effectiveNewlyDrawnCardId}
           activeBurnVisual={activeBurnVisual}

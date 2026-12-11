@@ -220,6 +220,35 @@ export async function removeBotFromTable() {
 let botLoopTimer = null;
 let botTickBusy = false;
 
+function pickBestFairyOptionIndex(hand = [], options = []) {
+  if (!Array.isArray(options) || options.length <= 1) return 0;
+  const numVal = (r) => (r === 'A' ? 1 : ['2', '3', '4', '5', '6', '7', '8', '9'].includes(r) ? Number(r) : null);
+  const sameRankOnly = new Set(['10', 'J', 'Q', 'K']);
+
+  let bestIdx = 0;
+  let bestScore = -1;
+
+  options.forEach((opt, idx) => {
+    if (!opt) return;
+    let score = 0;
+    if (opt.type === 'golden_wild' || opt.rank === 'WILD') score += 10;
+    const v = numVal(opt.rank);
+    for (const h of hand) {
+      if (!h) continue;
+      if (sameRankOnly.has(opt.rank) && h.rank === opt.rank) score += 5;
+      const hv = numVal(h.rank);
+      if (v !== null && hv !== null && v + hv === 10) score += 5;
+      if (opt.suit && h.suit === opt.suit) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = idx;
+    }
+  });
+
+  return bestIdx;
+}
+
 function tryArmBotRune(botId) {
   try {
     if (Math.random() > 0.28) return;
@@ -296,8 +325,13 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
         if (room.status !== 'playing') return;
 
         // 3. อีเวนต์เลือกพรนางฟ้า
-        if (room.activeFairyPick && isBotPlayerId(room.activeFairyPick.casterPlayerId)) {
-          const res = await resolveFairyPick(room.activeFairyPick.casterPlayerId, 0);
+        if (room.activeFairyPick && isBotPlayerId(room.activeFairyPick.playerId)) {
+          const fairyBotId = room.activeFairyPick.playerId;
+          const choiceIndex = pickBestFairyOptionIndex(
+            room.hands?.[fairyBotId] || [],
+            room.activeFairyPick.options || []
+          );
+          const res = await resolveFairyPick(fairyBotId, { choiceIndex });
           await emitBotActionResult('fairy_resolve', res, res?.toast?.text || res?.toastText || null, '#D98A4E');
           return;
         }

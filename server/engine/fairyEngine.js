@@ -51,7 +51,7 @@ export const BERRY_FAIRY_CATALOG = {
 };
 
 export const BERRY_FAIRY_SUITS = ['hearts', 'clubs', 'diamonds', 'spades'];
-const FAIRY_PICK_TIMEOUT_MS = 9500;
+const FAIRY_PICK_TIMEOUT_MS = 5000;
 
 let fairyAsyncNotifier = null;
 let fairyPickTimer = null;

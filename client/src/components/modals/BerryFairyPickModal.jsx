@@ -99,7 +99,7 @@ export default function BerryFairyPickModal({
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [localDeadline, setLocalDeadline] = useState(0);
-  const [totalWindowMs, setTotalWindowMs] = useState(8500);
+  const [totalWindowMs, setTotalWindowMs] = useState(5000);
   const [twinMode, setTwinMode] = useState(false);
 
   useEffect(() => {
@@ -112,9 +112,9 @@ export default function BerryFairyPickModal({
     const rem =
       typeof pickState.remainingMs === 'number'
         ? pickState.remainingMs
-        : Math.max(0, (pickState.deadlineAt || now + 8500) - now);
+        : Math.max(0, (pickState.deadlineAt || now + 5000) - now);
     setLocalDeadline(now + rem);
-    setTotalWindowMs(Math.max(8500, rem));
+    setTotalWindowMs(Math.max(5000, rem));
     setNowMs(now);
     const id = setInterval(() => setNowMs(Date.now()), 100);
     return () => clearInterval(id);
