@@ -3,16 +3,16 @@ import { getLeaderboard } from './playerService.js';
 import {
   getPublicTableSnapshot,
   getOnlinePlayerIds,
-  voteResetRound,
+  clearResetVoteState,
   cancelRoundCountdown
 } from './tableSessionEngine.js';
 import {
-  drawCardFromDeck,
-  takeDiscardCard,
-  discardCard,
-  declareKnock,
+  performDrawFromDeck,
+  performTakeLatestDiscard,
+  performDiscardCard,
+  performDeclareKnock,
   submitDuelChoice,
-  pickDuelSwapCard
+  submitDuelSwapCard
 } from './mixedTenEngine.js';
 import { resolveFairyPick } from './fairyEngine.js';
 import { submitRuneCardPick } from './runeEngine.js';
@@ -240,7 +240,7 @@ export function startBotLoop({ emitFullSync }) {
               room.resetVote.requiredPlayerIds.includes(seat.playerId) &&
               !room.resetVote.approvedPlayerIds?.includes(seat.playerId)
             ) {
-              const res = await voteResetRound({ playerId: seat.playerId, approve: true });
+              const res = await clearResetVoteState({ playerId: seat.playerId, approve: true });
               await emitFullSync(res?.toastText || null, '#2A9D8F', true);
               return;
             }
@@ -299,7 +299,7 @@ export function startBotLoop({ emitFullSync }) {
             const hand = room.hands?.[duel.winnerPlayerId] || [];
             const card = pickBestDiscardCard(hand);
             if (card) {
-              const res = await pickDuelSwapCard({
+              const res = await submitDuelSwapCard({
                 playerId: duel.winnerPlayerId,
                 cardId: card.id
               });
@@ -353,10 +353,10 @@ export function startBotLoop({ emitFullSync }) {
             (canHandKnock([...hand, topDiscard]) || hand.some((c) => cardsFormPair(c, topDiscard)));
 
           if (wantsDiscard) {
-            const res = await takeDiscardCard({ playerId: botId });
+            const res = await performTakeLatestDiscard({ playerId: botId });
             await emitFullSync(res?.toastText || null, '#2A9D8F', true);
           } else {
-            const res = await drawCardFromDeck({ playerId: botId });
+            const res = await performDrawFromDeck({ playerId: botId });
             await emitFullSync(res?.toastText || null, '#D98A4E', true);
           }
           return;
@@ -364,13 +364,13 @@ export function startBotLoop({ emitFullSync }) {
 
         if (room.turnPhase === 'discard') {
           if (canHandKnock(hand)) {
-            const res = await declareKnock({ playerId: botId });
+            const res = await performDeclareKnock({ playerId: botId });
             await emitFullSync(res?.toastText || '👑 บอทประกาศน็อก!', '#D49A2A', true);
             return;
           }
           const cardToDiscard = pickBestDiscardCard(hand);
           if (cardToDiscard) {
-            const res = await discardCard({ playerId: botId, cardId: cardToDiscard.id });
+            const res = await performDiscardCard({ playerId: botId, cardId: cardToDiscard.id });
             await emitFullSync(res?.toastText || null, '#C95B49', true);
           }
         }
