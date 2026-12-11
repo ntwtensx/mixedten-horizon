@@ -2670,3 +2670,141 @@ body,
   0%, 100% { transform: translateY(0) scale(0.8); opacity: 0.45; }
   50% { transform: translateY(-10px) scale(1.25); opacity: 1; }
 }
+
+
+/* === 6-SYSTEM CINEMATIC POLISH PACK === */
+
+/* 1. Knock Finisher Showcase */
+.knock-finisher-backdrop {
+  background: radial-gradient(circle at 50% 48%, rgba(254, 240, 138, 0.24) 0%, rgba(24, 16, 12, 0.72) 72%);
+  animation: knockBackdropIn 0.35s ease-out both;
+}
+
+@keyframes knockBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.knock-finisher-pair {
+  animation: knockPairPop 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+@keyframes knockPairPop {
+  0% { opacity: 0; transform: translateY(28px) scale(0.75); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.knock-finisher-title {
+  animation: knockTitleSlam 0.6s cubic-bezier(0.18, 1.4, 0.32, 1) 0.28s both;
+}
+
+@keyframes knockTitleSlam {
+  0% { opacity: 0; transform: scale(1.8); letter-spacing: 0.35em; }
+  100% { opacity: 1; transform: scale(1); letter-spacing: 0.14em; }
+}
+
+/* 2. Tenpai / 1-Card-Away Glow (Private on hand) */
+.tenpai-wait-card {
+  box-shadow:
+    0 0 0 1.5px rgba(168, 85, 247, 0.75),
+    0 0 16px rgba(236, 72, 153, 0.35) !important;
+}
+
+.tenpai-wait-pill {
+  animation: whisperPillBob 1.45s ease-in-out infinite;
+}
+
+/* 3. Mythic Pull Impact Flash */
+.mythic-pull-flash-overlay {
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--mythic-b, #FEF08A) 38%, transparent) 0%, rgba(15, 10, 22, 0.38) 78%);
+  animation: mythicFlashFade 0.46s ease-out forwards;
+}
+
+.mythic-pull-burst-ring {
+  border: 3px solid var(--mythic-b, #FEF08A);
+  box-shadow: 0 0 42px var(--mythic-a, #F59E0B), inset 0 0 28px var(--mythic-b, #FEF08A);
+  animation: mythicRingExpand 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes mythicFlashFade {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes mythicRingExpand {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* 4. Interactive 3D Foil Tilt */
+.card-3d-tilt-surface {
+  transform: perspective(680px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition: transform 0.14s ease-out, box-shadow 0.2s ease;
+}
+
+.card-3d-tilt-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--gloss-x, 50%) var(--gloss-y, 50%),
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(254, 240, 138, 0.14) 32%,
+    transparent 65%
+  );
+  transition: opacity 0.18s ease;
+  z-index: 18;
+}
+
+.card-3d-tilt-surface:hover::after {
+  opacity: 1;
+}
+
+/* 5. Emote Bubble & Puppet Micro-Reactions */
+.seat-emote-bubble {
+  animation: emoteBubblePop 0.35s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes emoteBubblePop {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.puppet-react-happy {
+  animation: puppetHappyHop 0.55s ease-in-out 2;
+}
+
+@keyframes puppetHappyHop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px) scale(1.04); }
+}
+
+.puppet-react-panic {
+  animation: puppetPanicShake 0.32s ease-in-out 3;
+}
+
+@keyframes puppetPanicShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px) rotate(-3deg); }
+  75% { transform: translateX(4px) rotate(3deg); }
+}
+
+/* 6. Final Stretch Atmosphere (deckCount <= 12) */
+.final-stretch-table {
+  box-shadow:
+    0 0 38px rgba(217, 119, 6, 0.34),
+    0 0 72px rgba(245, 158, 11, 0.2) !important;
+}
+
+.final-stretch-deck-pulse {
+  animation: finalStretchDeckPulse 1.35s ease-in-out infinite;
+}
+
+@keyframes finalStretchDeckPulse {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.45)); }
+  50% { filter: drop-shadow(0 0 18px rgba(254, 240, 138, 0.95)); }
+}

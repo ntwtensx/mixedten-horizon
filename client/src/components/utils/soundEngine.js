@@ -1456,6 +1456,46 @@ export function playMyTurnChime() {
   });
 }
 
+/**
+ * เสียงอิมแพกต์นุ่มลึก + ประกายคริสตัลตอนจั่วโดนการ์ด/รูนระดับตำนาน
+ */
+export function playMythicPullImpact() {
+  if (!soundEnabled) return;
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  const now = ctx.currentTime;
+
+  // Sub-bass impact
+  const sub = ctx.createOscillator();
+  const subG = ctx.createGain();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(145, now);
+  sub.frequency.exponentialRampToValueAtTime(48, now + 0.26);
+  subG.gain.setValueAtTime(0.0001, now);
+  subG.gain.linearRampToValueAtTime(0.22, now + 0.015);
+  subG.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+  sub.connect(subG);
+  subG.connect(masterGain);
+  sub.start(now);
+  sub.stop(now + 0.32);
+
+  // Shimmering crystal triad
+  [880, 1174.66, 1567.98].forEach((freq, i) => {
+    const t0 = now + 0.035 + i * 0.045;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(jitter(freq, 0.01), t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.09, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.45);
+  });
+}
+
 export function getSoundVolume() {
   return soundVolume;
 }

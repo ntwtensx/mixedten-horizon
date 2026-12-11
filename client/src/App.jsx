@@ -42,6 +42,7 @@ import {
   playCountdownTick,
   playDealFan,
   playMyTurnChime,
+  playMythicPullImpact,
   playDrawWarp,
   playDiscardDissolve,
   playDuelCharge,
@@ -142,6 +143,55 @@ export default function App() {
   const [snapshot, setSnapshot] = useState(null);
   const [privateHand, setPrivateHand] = useState(null);
   const [roundResult, setRoundResult] = useState(null);
+  const [knockShowcase, setKnockShowcase] = useState(null);
+  const knockShowcaseTimerRef = useRef(null);
+  const [mythicFlash, setMythicFlash] = useState(null);
+  const mythicFlashTimerRef = useRef(null);
+  const flashedWildIdsRef = useRef(new Set());
+  const [seatEmotes, setSeatEmotes] = useState({});
+  const seatEmoteTimersRef = useRef({});
+  const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
+
+  const triggerMythicImpact = useCallback((colorA = '#F59E0B', colorB = '#FEF08A', title = '') => {
+    playMythicPullImpact();
+    if (mythicFlashTimerRef.current) clearTimeout(mythicFlashTimerRef.current);
+    setMythicFlash({ id: Date.now(), colorA, colorB, title });
+    mythicFlashTimerRef.current = setTimeout(() => {
+      mythicFlashTimerRef.current = null;
+      setMythicFlash(null);
+    }, 460);
+  }, []);
+
+  const showSeatEmote = useCallback((seatIdx, { id, emoji, label = '', reaction = '' }) => {
+    if (typeof seatIdx !== 'number' || seatIdx < 0) return;
+    const eid = id || `em_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setSeatEmotes((prev) => ({
+      ...prev,
+      [seatIdx]: { id: eid, emoji, label, reaction }
+    }));
+    if (seatEmoteTimersRef.current[seatIdx]) {
+      clearTimeout(seatEmoteTimersRef.current[seatIdx]);
+    }
+    seatEmoteTimersRef.current[seatIdx] = setTimeout(() => {
+      setSeatEmotes((prev) => {
+        if (!prev[seatIdx] || prev[seatIdx].id !== eid) return prev;
+        const next = { ...prev };
+        delete next[seatIdx];
+        return next;
+      });
+    }, 2400);
+  }, []);
+
+  const handleSendQuickEmote = useCallback(
+    (emoji, label, reaction = 'happy') => {
+      if (mySeatIndex < 0) return;
+      playCeramicTap();
+      setEmoteMenuOpen(false);
+      showSeatEmote(mySeatIndex, { emoji, label, reaction });
+      socketRef.current?.emit('table:emote', { seatIndex: mySeatIndex, emoji, label });
+    },
+    [mySeatIndex, showSeatEmote]
+  );
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState(null);
   const [privateSwapInfo, setPrivateSwapInfo] = useState(null);
   const [rainbowBurnInfo, setRainbowBurnInfo] = useState(null);
@@ -582,6 +632,15 @@ export default function App() {
     socket.on('hand:private', (handPayload) => {
       if (handPayload?.lastDrawnCardId) {
         setNewlyDrawnCardId(handPayload.lastDrawnCardId);
+        const drawnObj = (handPayload.cards || []).find((c) => c?.id === handPayload.lastDrawnCardId);
+        if (
+          drawnObj &&
+          (drawnObj.type === 'golden_wild' || drawnObj.rank === 'WILD' || drawnObj.suit === 'golden') &&
+          !flashedWildIdsRef.current.has(drawnObj.id)
+        ) {
+          flashedWildIdsRef.current.add(drawnObj.id);
+          triggerMythicImpact('#F59E0B', '#FEF08A', '★ เบอร์รี่ทองคำ');
+        }
       }
       setPrivateHand(handPayload);
     });
@@ -605,8 +664,14 @@ export default function App() {
       setBerryStormBannerInfo(null);
       setWitchBannerInfo(null);
       setWitchBannerInfo(null);
-      setRoundResult(result);
       playKnockFanfare();
+      if (knockShowcaseTimerRef.current) clearTimeout(knockShowcaseTimerRef.current);
+      setKnockShowcase(result);
+      knockShowcaseTimerRef.current = setTimeout(() => {
+        knockShowcaseTimerRef.current = null;
+        setKnockShowcase(null);
+        setRoundResult(result);
+      }, 1450);
     });
 
     // อีเวนต์ส่วนตัวแจ้งว่าการ์ดใบไหนในมือเราถูกเผา -> เปิดแอนิเมชันไฟไหม้จริงบนตัวการ์ดนั้นก่อนสลับใบใหม่
@@ -702,6 +767,7 @@ export default function App() {
     socket.on('fairy:triggered', (payload) => {
       if (!payload) return;
       playBerryFairyAppear();
+      triggerMythicImpact(payload.colorA || '#EC4899', payload.colorB || '#FEF08A');
 
       if (payload.fairyCardId) {
         const tLand = setTimeout(() => {
@@ -742,6 +808,7 @@ export default function App() {
     socket.on('blackcat:drawn', (payload) => {
       if (!payload) return;
       playBlackCatAppear();
+      triggerMythicImpact('#7C3AED', '#FDE047');
       setBlackCatBannerInfo(payload);
 
       const priv =
@@ -854,6 +921,7 @@ export default function App() {
       if (!payload) return;
       clearWitchVisualTimers();
       playBerryWitchAppear();
+      triggerMythicImpact(payload.colorA || '#A855F7', payload.colorB || '#FEF08A');
 
       const priv =
         latestWitchPrivateRef.current?.id === payload.id
@@ -959,6 +1027,10 @@ export default function App() {
     socket.on('rune:secret_attached', (payload) => {
       if (!payload?.cardId || !payload?.rune) return;
       playRuneSecretChime();
+      const isEpicSecretRune = ['black_hole', 'mischief_tea', 'news_owl'].includes(payload.rune.type);
+      if (isEpicSecretRune) {
+        triggerMythicImpact(payload.rune.colorA || '#8B5CF6', payload.rune.colorB || '#FDE68A', payload.rune.name || '');
+      }
       setSecretRuneCardReveal(payload);
       setRecentRuneId(payload.rune.id);
 
@@ -1028,6 +1100,9 @@ export default function App() {
     socket.on('rune:fx', (fx) => {
       if (!fx || !fx.type) return;
       playNewRuneFxSound(fx.type);
+      if (fx.type === 'inferno_chili_trigger' && typeof fx.seatIndex === 'number') {
+        showSeatEmote(fx.seatIndex, { emoji: '🥵', label: 'เผ็ด!', reaction: 'panic' });
+      }
 
       const cx = window.innerWidth * 0.5;
       const cy = window.innerHeight * 0.46;
@@ -1303,6 +1378,16 @@ export default function App() {
 
     socket.on('player:profile_synced', ({ player: updated }) => {
       setPlayer((curr) => (curr && curr.playerId === updated.playerId ? updated : curr));
+    });
+
+    socket.on('table:emote', (payload) => {
+      if (!payload || typeof payload.seatIndex !== 'number') return;
+      showSeatEmote(payload.seatIndex, {
+        id: payload.id,
+        emoji: payload.emoji || '✨',
+        label: payload.label || '',
+        reaction: 'happy'
+      });
     });
 
     socket.on('toast:announce', ({ text }) => {
@@ -2567,6 +2652,7 @@ export default function App() {
         onDrawDeck={demoStage ? handleDemoInteractiveNotice : handleDrawDeck}
         onTakeDiscard={demoStage ? handleDemoInteractiveNotice : handleTakeDiscard}
         onInspectSeat={handleInspectSeat}
+        seatEmotes={seatEmotes}
       />
 
       <AtmosphereCanvas layer="front" enabled={vfxEnabled && !liteMode} paused={hasActiveDuel || Boolean(activeBerryStorm) || Boolean(activeRuneEvent) || Boolean(peekSession)} />
@@ -2812,6 +2898,116 @@ export default function App() {
         onClose={() => setPaletteOpen(false)}
         onSave={handleSaveTheme}
       />
+
+      {/* แสงแฟลช Mythic Pull Impact (ลับเฉพาะเจ้าตัวสำหรับ Wild/Epic Rune) */}
+      {mythicFlash && (
+        <div
+          key={mythicFlash.id}
+          aria-hidden="true"
+          className="mythic-pull-flash-overlay pointer-events-none fixed inset-0 z-[78] flex items-center justify-center"
+          style={{
+            '--mythic-a': mythicFlash.colorA,
+            '--mythic-b': mythicFlash.colorB
+          }}
+        >
+          <div className="mythic-pull-burst-ring w-56 h-56 rounded-full" />
+        </div>
+      )}
+
+      {/* ซีนปิดเกมน็อกสโลว์คัต (Knock Finisher Showcase 1.45 วิ) */}
+      {knockShowcase && (() => {
+        const winnerName = knockShowcase.winnerName || knockShowcase.winner?.name || 'ผู้ชนะ';
+        const winCards = Array.isArray(knockShowcase.winningHand)
+          ? knockShowcase.winningHand
+          : Array.isArray(knockShowcase.winnerCards)
+            ? knockShowcase.winnerCards
+            : [];
+        const pairs = [];
+        for (let i = 0; i < winCards.length; i += 2) {
+          pairs.push(winCards.slice(i, i + 2));
+        }
+        return (
+          <div className="knock-finisher-backdrop fixed inset-0 z-[85] flex flex-col items-center justify-center pointer-events-none px-4">
+            <div className="knock-finisher-banner flex flex-col items-center gap-3">
+              <div className="px-5 py-1.5 rounded-full bg-gradient-to-r from-[#D49A2A] via-[#F59E0B] to-[#D97706] border-2 border-[#FEF08A] text-white text-sm sm:text-base font-black tracking-wider shadow-[0_0_32px_rgba(245,158,11,0.95)]">
+                👑 {winnerName} ประกาศน็อก!
+              </div>
+              {pairs.length > 0 && (
+                <div className="flex items-center justify-center gap-3 sm:gap-5">
+                  {pairs.slice(0, 3).map((pair, pIdx) => (
+                    <div
+                      key={`kf-pair-${pIdx}`}
+                      className="knock-finisher-pair relative flex items-center -space-x-3 px-2.5 py-2 rounded-2xl bg-white/15 border border-[#FEF08A]/80 backdrop-blur-md shadow-[0_0_24px_rgba(254,240,138,0.55)]"
+                      style={{ animationDelay: `${pIdx * 0.16}s` }}
+                    >
+                      {pair.map((c, cIdx) => {
+                        const sMeta = SUIT_META[c?.suit] || SUIT_META.hearts;
+                        return (
+                          <div
+                            key={c?.id || `kfc-${pIdx}-${cIdx}`}
+                            className="w-12 h-16 sm:w-14 sm:h-20 rounded-xl border-2 flex flex-col items-center justify-center shadow-lg font-black"
+                            style={{
+                              background: sMeta.cardBg,
+                              borderColor: sMeta.borderColor,
+                              color: sMeta.color
+                            }}
+                          >
+                            <span className="text-base sm:text-lg leading-none">
+                              {c?.rank === 'WILD' ? '★' : c?.rank}
+                            </span>
+                            <span className="text-[10px] opacity-80 mt-0.5">{sMeta.name}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="knock-finisher-title text-3xl sm:text-5xl font-black tracking-widest text-[#FEF08A] drop-shadow-[0_4px_18px_rgba(217,119,6,0.95)]">
+                KNOCK!
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ปุ่มอีโมตด่วนรอบโต๊ะ (Quick Emote Picker) */}
+      {snapshot?.status === 'playing' && mySeatIndex >= 0 && !demoStage && !hasActiveDuel && (
+        <div className="fixed right-3 bottom-[158px] sm:bottom-[206px] z-[44] flex flex-col items-end gap-1.5">
+          {emoteMenuOpen && (
+            <div className="cozy-glass rounded-2xl p-1.5 border border-white/80 shadow-xl flex items-center gap-1">
+              {[
+                { emoji: '😏', label: 'ขิง', reaction: 'happy' },
+                { emoji: '😱', label: 'เหวอ', reaction: 'panic' },
+                { emoji: '🌶️', label: 'เผ็ด!', reaction: 'panic' },
+                { emoji: '👏', label: 'เยี่ยม', reaction: 'happy' },
+                { emoji: '💦', label: 'เหงื่อตก', reaction: 'panic' }
+              ].map((em) => (
+                <button
+                  key={em.label}
+                  type="button"
+                  onClick={() => handleSendQuickEmote(em.emoji, em.label, em.reaction)}
+                  title={em.label}
+                  className="w-9 h-9 rounded-xl bg-white/80 hover:bg-[#FEF3C7] active:scale-90 transition flex items-center justify-center text-lg shadow-sm cursor-pointer"
+                >
+                  {em.emoji}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              playCeramicTap();
+              setEmoteMenuOpen((v) => !v);
+            }}
+            title="ส่งอีโมตด่วน"
+            className="w-10 h-10 rounded-full cozy-glass border-2 border-white/90 shadow-lg hover:scale-105 active:scale-95 transition flex items-center justify-center text-lg cursor-pointer"
+          >
+            {emoteMenuOpen ? '✕' : '😊'}
+          </button>
+        </div>
+      )}
 
       <KnockStoryModal
         result={roundResult}

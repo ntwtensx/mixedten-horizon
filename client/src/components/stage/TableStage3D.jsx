@@ -423,7 +423,8 @@ function TableStage3D({
   onInspectSeat,
   peekSession = null,
   runeBusy = false,
-  onSelectPeekTarget
+  onSelectPeekTarget,
+  seatEmotes = {}
 }) {
   const handlePointerMove = (e) => {
     if (e.pointerType !== 'mouse') return;
@@ -443,6 +444,7 @@ function TableStage3D({
   const discardCount = snapshot?.discardCount ?? 0;
   const discardPrismHeight = Math.max(10, Math.min(24, 10 + Math.round(discardCount * 0.7)));
   const discardTop = snapshot?.discardTop || null;
+  const isFinalStretch = Boolean(snapshot?.status === 'playing' && deckCount <= 12);
   const discardSuit = discardTop ? SUIT_META[discardTop.suit] || SUIT_META.hearts : null;
 
   const seats = snapshot?.seats || [];
@@ -555,7 +557,7 @@ function TableStage3D({
       <div className="stage-board-3d relative w-[490px] h-[490px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px] shrink-0">
         <div className="board-ambient-shadow-round absolute -inset-8 pointer-events-none" />
 
-        <div className={`ceramic-slab-round relative w-full h-full preserve-3d transition-shadow duration-500 ${duel ? 'duel-table-radiance' : ''}`}>
+        <div className={`ceramic-slab-round relative w-full h-full preserve-3d transition-shadow duration-500 ${duel ? 'duel-table-radiance' : isFinalStretch ? 'final-stretch-table' : ''}`}>
           <div
             className="absolute inset-6 rounded-full border border-[#EFE7DB] pointer-events-none"
             style={{
@@ -564,6 +566,17 @@ function TableStage3D({
               boxShadow: 'inset 0 6px 22px rgba(91, 77, 66, 0.08)'
             }}
           />
+
+          {/* โทนสีบรรยากาศพื้นโต๊ะจางๆ ตามชนิดเบอร์รี่ใบล่าสุด + ออร่าโค้งสุดท้าย */}
+          {status === 'playing' && discardSuit && !duel && (
+            <div
+              aria-hidden="true"
+              className="table-discard-mood-tint absolute inset-6 rounded-full pointer-events-none transition-all duration-700"
+              style={{
+                background: `radial-gradient(circle at 50% 48%, ${discardSuit.color}16 0%, ${discardSuit.sparkColor}0e 46%, transparent 74%)`
+              }}
+            />
+          )}
 
           {/* แสงสว่างวาบเฉพาะพื้นโต๊ะตอนดวลเวท ไม่ยุบ 3D ของตัวละคร */}
           {duel && (
@@ -662,7 +675,7 @@ function TableStage3D({
               borderRadius={14}
               onClick={onDrawDeck}
               title={canDrawDeck ? 'กดเพื่อจั่วการ์ด 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
-              className={`${canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''} ${deckBouncePulse ? 'deck-pile-bounce' : ''}`.trim()}
+              className={`${canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''} ${deckBouncePulse ? 'deck-pile-bounce' : ''} ${isFinalStretch ? 'final-stretch-deck-pulse' : ''}`.trim()}
             >
               <div
                 data-vfx-anchor="deck"
@@ -1163,6 +1176,21 @@ function TableStage3D({
 
                     {(isActiveTurn || isDuelingSeat) && <ActiveTurnHeadMotes theme={seat.theme} />}
 
+                    {/* ฟองอีโมตด่วนและรีแอ็กชันตัวละครรอบโต๊ะ */}
+                    {seatEmotes?.[seat.seatIndex] && (
+                      <div
+                        key={seatEmotes[seat.seatIndex].id}
+                        className="seat-emote-bubble pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-40 px-2 py-0.5 rounded-2xl bg-[#FFFDF9]/95 border-2 border-[#D98A4E]/75 shadow-lg flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <span className="text-sm leading-none">{seatEmotes[seat.seatIndex].emoji}</span>
+                        {seatEmotes[seat.seatIndex].label && (
+                          <span className="text-[9px] font-black text-[#3B312B] leading-none">
+                            {seatEmotes[seat.seatIndex].label}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     {/* ชื่อตัวละครเปล่าๆ บนหัว พร้อมขอบเส้นตัดทึบ */}
                     <div className="mb-0.5 flex items-center justify-center gap-1 whitespace-nowrap pointer-events-none">
                       {seat.occupied && (
@@ -1214,6 +1242,7 @@ function TableStage3D({
 
                       return (
                         <div className="relative -mb-2">
+                          <div className={seatEmotes?.[seat.seatIndex]?.reaction ? `puppet-react-${seatEmotes[seat.seatIndex].reaction}` : ''}>
                           <ChibiPuppet
                             avatar={seat.avatar}
                             avatarImage={seat.avatarImage}
@@ -1229,6 +1258,7 @@ function TableStage3D({
                             duelAdvantage={duelAdv}
                             duelOutcome={duelOut}
                           />
+                          </div>
                         </div>
                       );
                     })() : (

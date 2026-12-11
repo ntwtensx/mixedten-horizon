@@ -1006,6 +1006,23 @@ io.on('connection', async (socket) => {
     }
   });
 
+  let lastEmoteAt = 0;
+  socket.on('table:emote', (payload = {}) => {
+    const now = Date.now();
+    if (now - lastEmoteAt < 1200) return;
+    lastEmoteAt = now;
+    const seatIdx = Number(payload.seatIndex);
+    const emoji = typeof payload.emoji === 'string' ? payload.emoji.slice(0, 8) : '✨';
+    const label = typeof payload.label === 'string' ? payload.label.slice(0, 18) : '';
+    if (!Number.isInteger(seatIdx) || seatIdx < 0 || seatIdx > 7) return;
+    io.emit('table:emote', {
+      id: `em_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      seatIndex: seatIdx,
+      emoji,
+      label
+    });
+  });
+
   socket.on('disconnect', async () => {
     onlineSockets = Math.max(0, onlineSockets - 1);
     io.emit('server:online_count', { onlineCount: onlineSockets });

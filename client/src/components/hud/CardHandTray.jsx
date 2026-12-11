@@ -299,6 +299,30 @@ function CardHandTray({
     );
   }
 
+  const handleCardTiltMove = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const target = e.currentTarget.querySelector('[data-tilt-surface="true"]');
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+    const rx = ((0.5 - py) * 14).toFixed(2);
+    const ry = ((px - 0.5) * 16).toFixed(2);
+    target.style.setProperty('--tilt-rx', `${rx}deg`);
+    target.style.setProperty('--tilt-ry', `${ry}deg`);
+    target.style.setProperty('--gloss-x', `${(px * 100).toFixed(1)}%`);
+    target.style.setProperty('--gloss-y', `${(py * 100).toFixed(1)}%`);
+  };
+
+  const handleCardTiltReset = (e) => {
+    const target = e.currentTarget?.querySelector?.('[data-tilt-surface="true"]');
+    if (!target) return;
+    target.style.setProperty('--tilt-rx', '0deg');
+    target.style.setProperty('--tilt-ry', '0deg');
+    target.style.setProperty('--gloss-x', '50%');
+    target.style.setProperty('--gloss-y', '50%');
+  };
+
   const triggerDiscardWithRect = (card) => {
     const el = document.querySelector(`[data-card-id="${card.id}"]`);
     const rect = el ? el.getBoundingClientRect() : null;
@@ -657,6 +681,18 @@ function CardHandTray({
                   !stormOldCard &&
                   newlyDrawnCardId === card.id;
                 const needRank = getNeededRankLabel(renderedCard.rank);
+                const isTenpaiWaitingCard = Boolean(
+                  snapshot?.status === 'playing' &&
+                    !isDealing &&
+                    !hasBlackCat &&
+                    !canKnockNow &&
+                    !pairInfo &&
+                    !isGoldenWild &&
+                    !isBlackCatCard(card) &&
+                    !isPhantomBloomActive &&
+                    analysis?.pairCount === 2 &&
+                    Boolean(needRank)
+                );
 
                 const isLockedByVfx =
                   isBurningThisCard || isStormLifting || isStormOrbiting || isAcidMeltingCard || isTeaAnimatingCard || (isGoldenWild && !isPhantomBloomActive);
@@ -724,9 +760,11 @@ function CardHandTray({
                     onPointerEnter={(e) => {
                       if (e.pointerType === 'mouse') setHoveredCardId(card.id);
                     }}
+                    onPointerMove={handleCardTiltMove}
                     onPointerLeave={(e) => {
                       if (e.pointerType === 'mouse') {
                         setHoveredCardId((curr) => (curr === card.id ? null : curr));
+                        handleCardTiltReset(e);
                       }
                     }}
                     animate={{
@@ -1059,6 +1097,15 @@ function CardHandTray({
                           แตะทิ้งทันที
                         </span>
                       </div>
+                    )}
+
+                    {isTenpaiWaitingCard && !isDiscardWhisperCard && !card?.veilProtected && !card?.sticky && (
+                      <span
+                        title={`จ่อรอใบเดียว! หา ${needRank} เพื่อครบ 3 คู่น็อกทันที`}
+                        className="tenpai-wait-pill pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#EC4899] border border-[#FDE68A] text-white text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
+                      >
+                        ✦ รอ {needRank}
+                      </span>
                     )}
 
                     {isDiscardWhisperCard && !card?.veilProtected && !card?.sticky && !isBlackCatCard(card) && (
