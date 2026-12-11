@@ -91,6 +91,27 @@ function getAnchorCenter(selector, fallbackX, fallbackY) {
   };
 }
 
+function buildDealVisiblePrivateHand(baseHand, isDemo, snap, processedSet, revealCount) {
+  if (!baseHand || isDemo) return baseHand;
+  const dealAct = snap?.lastAction?.type === 'deal' ? snap.lastAction : null;
+  const dealKey = dealAct?.id || (dealAct?.at ? `ts_${dealAct.at}` : null);
+  const pendingFirstFrame = Boolean(
+    snap?.status === 'playing' && dealKey && processedSet && !processedSet.has(dealKey)
+  );
+  const limit = pendingFirstFrame ? 0 : revealCount;
+  if (limit === null || limit === undefined) return baseHand;
+
+  const cards = Array.isArray(baseHand.cards) ? baseHand.cards.slice(0, limit) : [];
+  return {
+    ...baseHand,
+    cards,
+    canDrawDeck: false,
+    canTakeDiscard: false,
+    canDiscard: false,
+    canKnock: false
+  };
+}
+
 export default function App() {
   const socketRef = useRef(null);
   const vfxRef = useRef(null);
@@ -1419,7 +1440,7 @@ export default function App() {
         const iAmPlaying = orderedSeats.some((s) => s.seatIndex === currentMySeatIdx);
         if (iAmPlaying) setDealRevealCount(0);
 
-        const stepMs = dealQueue.length > 14 ? 68 : 82;
+        const stepMs = dealQueue.length > 14 ? 85 : 105;
 
         dealQueue.forEach((item, idx) => {
           const tId = setTimeout(() => {
@@ -1450,7 +1471,7 @@ export default function App() {
               const landId = setTimeout(() => {
                 playCeramicTap();
                 setDealRevealCount((prev) => (prev === null ? null : Math.max(prev, item.cardIdx + 1)));
-              }, 160);
+              }, 180);
               dealTimersRef.current.push(landId);
             } else {
               const targetOrbit = `[data-seat-orbit="${item.seat.seatIndex}"]`;
@@ -1478,7 +1499,7 @@ export default function App() {
 
         const finishId = setTimeout(() => {
           setDealRevealCount(null);
-        }, dealQueue.length * stepMs + 420);
+        }, dealQueue.length * stepMs + 480);
         dealTimersRef.current.push(finishId);
       }
       return;
@@ -2624,7 +2645,7 @@ export default function App() {
       {(Boolean(demoStage) || (!hasActiveDuel && !activeRuneEvent)) && (
         <CardHandTray
           snapshot={effectiveSnapshot}
-          privateHand={effectivePrivateHand}
+          privateHand={buildDealVisiblePrivateHand(effectivePrivateHand, Boolean(demoStage), snapshot, processedActionIdsRef.current, dealRevealCount)}
           discardHint={effectiveDiscardHint}
           newlyDrawnCardId={effectiveNewlyDrawnCardId}
           activeBurnVisual={activeBurnVisual}
