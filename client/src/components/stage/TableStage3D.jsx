@@ -1225,9 +1225,9 @@ function TableStage3D({
 
                 <div
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
-                  style={{ transform: `translate(-50%, -50%) translateZ(${isMe ? 54 : 58}px)` }}
+                  style={{ transform: 'translate(-50%, -100%) translateZ(8px)' }}
                 >
-                  <div className="billboard-upright flex flex-col items-center">
+                  <div className="billboard-upright-grounded flex flex-col items-center">
                     {isPeekTarget && (() => {
                       const isOwlPeek = peekSession?.mode === 'news_owl';
                       return (

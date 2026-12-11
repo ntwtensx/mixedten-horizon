@@ -171,6 +171,14 @@ body,
     rotateX(calc(-1 * (var(--board-tilt-x) + var(--parallax-y))));
 }
 
+.billboard-upright-grounded {
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transform:
+    rotateZ(calc(-1 * (var(--board-rotate-z) + var(--parallax-x))))
+    rotateX(calc(-1 * (var(--board-tilt-x) + var(--parallax-y))));
+}
+
 .cozy-glass {
   background: rgba(255, 253, 249, 0.87);
   backdrop-filter: blur(14px);
