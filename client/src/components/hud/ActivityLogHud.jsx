@@ -48,51 +48,26 @@ export default function ActivityLogHud({ logs = [], toast = null }) {
   };
 
   const latestText = tickerEntry ? formatConciseGameFeed(tickerEntry.message) : '';
-  const showToast = Boolean(toast && !historyOpen);
+  const toastAccent = toast?.accent || '#D98A4E';
 
   return (
-    <div className="fixed right-3 sm:right-4 top-[54px] sm:top-[228px] z-[58] flex flex-col items-end gap-1.5 pointer-events-none">
-      {/* แคปซูลแจ้งเตือนรวม (Toast ชื่อหลัก + ฟีดสด Log) ฝั่งขวาจุดเดียว */}
+    <div className="fixed left-3 sm:left-4 top-[96px] sm:top-[158px] z-[58] flex flex-col items-start gap-2 pointer-events-none">
+      {/* แคปซูลฟีดสด (Log) ด้านซ้าย กดเพื่อกางดูประวัติรอบโต๊ะ */}
       <button
         type="button"
         onClick={toggleHistory}
         title={historyOpen ? 'ปิดประวัติรอบโต๊ะ' : 'แตะเพื่อดูประวัติรอบโต๊ะ'}
-        className="pointer-events-auto liquid-glass rounded-full px-3 py-1.5 shadow-lg flex items-center gap-1.5 max-w-[min(86vw,300px)] cursor-pointer hover:brightness-105 active:scale-95 transition-all border border-white/85"
-        style={
-          showToast && toast.accent
-            ? { borderRightWidth: '4px', borderRightColor: toast.accent }
-            : undefined
-        }
+        className="pointer-events-auto liquid-glass rounded-full px-2.5 py-1.5 shadow-md flex items-center gap-1.5 max-w-[min(86vw,300px)] cursor-pointer hover:brightness-105 active:scale-95 transition-all border border-white/85"
       >
-        {showToast ? (
-          <Sparkles
-            className="w-3.5 h-3.5 shrink-0"
-            style={{ color: toast.accent || '#D98A4E' }}
-          />
-        ) : (
-          <Radio className="w-3.5 h-3.5 text-[#2A9D8F] shrink-0" />
-        )}
+        <Radio className="w-3.5 h-3.5 text-[#2A9D8F] shrink-0" />
 
-        {showToast ? (
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={toast.id}
-              initial={{ opacity: 0, x: 8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -6 }}
-              transition={{ duration: 0.16 }}
-              className="text-[11.5px] sm:text-xs font-extrabold text-[#2D241E] truncate"
-            >
-              {toast.text}
-            </motion.span>
-          </AnimatePresence>
-        ) : !historyOpen && tickerEntry ? (
+        {!historyOpen && tickerEntry ? (
           <AnimatePresence mode="wait">
             <motion.div
               key={tickerEntry.id}
-              initial={{ opacity: 0, x: 8 }}
+              initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -6 }}
+              exit={{ opacity: 0, x: 6 }}
               transition={{ duration: 0.16 }}
               className="flex items-center gap-1 min-w-0"
             >
@@ -122,7 +97,36 @@ export default function ActivityLogHud({ logs = [], toast = null }) {
         )}
       </button>
 
-      {/* ประวัติรอบโต๊ะ (Log สั้นๆ) กางลงฝั่งขวา */}
+      {/* โท้สป๊อปอัปเด่นชัดด้านซ้าย (เด้งสปริง + แถบสี + แสงเรือง) */}
+      <AnimatePresence mode="wait">
+        {toast && !historyOpen && (
+          <motion.div
+            key={toast.id}
+            initial={{ opacity: 0, x: -20, scale: 0.9 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -14, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+            className="pointer-events-none bg-white/95 backdrop-blur-md rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-2.5 max-w-[min(86vw,310px)] border border-white"
+            style={{
+              borderLeftWidth: '5px',
+              borderLeftColor: toastAccent,
+              boxShadow: `0 10px 26px -6px ${toastAccent}55, 0 4px 12px rgba(45, 36, 30, 0.14)`
+            }}
+          >
+            <span
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: `${toastAccent}1F` }}
+            >
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: toastAccent }} />
+            </span>
+            <span className="text-xs sm:text-[13.5px] font-black text-[#2D241E] leading-snug tracking-tight">
+              {toast.text}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ประวัติรอบโต๊ะ (Log สั้นๆ) กางลงด้านซ้าย */}
       <AnimatePresence>
         {historyOpen && (
           <motion.div
