@@ -64,12 +64,14 @@ export function createBerryStormEffect({
   discardCount = 0,
   mySeatIndex = -1,
   myNewCardIds = [],
-  isMobile = false
+  isMobile = false,
+  liteMode = false
 } = {}) {
   const theme = FRUIT_STORM_THEMES[suit] || FRUIT_STORM_THEMES.hearts;
+  const pScale = liteMode ? 0.35 : 1;
 
-  // ผลเบอร์รี่จำนวนมากลอยหมุนว่อนทั้งด้านหลังผู้เล่นและเฉี่ยวหน้าจอ
-  const berryCount = isMobile ? 52 : 84;
+  // ผลเบอร์รี่จำนวนมากลอยหมุนว่อนทั้งด้านหลังผู้เล่นและเฉี่ยวหน้าจอ (ลด 65% ใน Lite Mode)
+  const berryCount = Math.max(12, Math.round((isMobile ? 52 : 84) * pScale));
   const berries = Array.from({ length: berryCount }, (_, i) => {
     const tier = i % 5; // 0-4 กระจายความสูงตั้งแต่พื้นโต๊ะจนเหนือศีรษะ
     const depth = 0.52 + (i % 6) * 0.17;
@@ -86,8 +88,8 @@ export function createBerryStormEffect({
     };
   });
 
-  // แถบลมพายุกรรโชก 14 สาย (แยกวาดครึ่งหลังผู้เล่น และครึ่งหน้าโต๊ะ)
-  const windBandCount = isMobile ? 11 : 15;
+  // แถบลมพายุกรรโชก (แยกวาดครึ่งหลังผู้เล่น และครึ่งหน้าโต๊ะ)
+  const windBandCount = Math.max(4, Math.round((isMobile ? 11 : 15) * pScale));
   const windBands = Array.from({ length: windBandCount }, (_, i) => {
     const ratio = i / Math.max(1, windBandCount - 1);
     return {
@@ -102,14 +104,15 @@ export function createBerryStormEffect({
   });
 
   // ชั้นหมอกพายุในกรวยทอนาโดด้านหลังโต๊ะ
-  const funnelRings = Array.from({ length: isMobile ? 10 : 14 }, (_, i) => ({
-    level: i / (isMobile ? 9 : 13), // 0 = ล่างสุดหลังโต๊ะ, 1 = ยอดเมฆด้านบน
+  const funnelCount = Math.max(4, Math.round((isMobile ? 10 : 14) * pScale));
+  const funnelRings = Array.from({ length: funnelCount }, (_, i) => ({
+    level: i / Math.max(1, funnelCount - 1), // 0 = ล่างสุดหลังโต๊ะ, 1 = ยอดเมฆด้านบน
     phase: i * 0.9,
     speed: 2.4 + (1 - i / 14) * 2.1
   }));
 
   // ละอองฝุ่นลมความเร็วสูง
-  const debrisCount = isMobile ? 26 : 42;
+  const debrisCount = Math.max(8, Math.round((isMobile ? 26 : 42) * pScale));
   const debris = Array.from({ length: debrisCount }, (_, i) => ({
     startAng: (Math.PI * 2 * i) / debrisCount,
     speed: (3.2 + (i % 4) * 0.7) * Math.PI,

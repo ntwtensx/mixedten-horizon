@@ -3,11 +3,36 @@
  * แคชเม็ดแสงเรือง หมอกเวท ดาว 4 แฉก ผลเบอร์รี่ทั้ง 4 ชนิด และการ์ดพายุเบอร์รี่ไว้ในหน่วยความจำครั้งเดียว
  */
 
+const MAX_GLOW_CACHE = 64;
+const MAX_MIST_CACHE = 48;
+const MAX_STAR_CACHE = 48;
+const MAX_BERRY_CACHE = 8;
+const MAX_STORM_CARD_CACHE = 8;
+
 const glowCache = new Map();
 const mistCache = new Map();
 const starCache = new Map();
 const berryCache = new Map();
 const stormCardCache = new Map();
+
+function lruGet(cache, key) {
+  if (!cache.has(key)) return undefined;
+  const val = cache.get(key);
+  cache.delete(key);
+  cache.set(key, val);
+  return val;
+}
+
+function lruSet(cache, key, val, maxSize) {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= maxSize) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, val);
+  return val;
+}
 
 const SPRITE_SIZE = 64;
 const HALF = SPRITE_SIZE / 2;
@@ -47,8 +72,11 @@ export function isMobileViewport() {
   );
 }
 
-export function getAdaptiveDpr(role = 'vfx') {
-  if (typeof document !== 'undefined' && document.documentElement.classList.contains('perf-lite-mode')) {
+export function getAdaptiveDpr(role = 'vfx', forceLite = false) {
+  if (
+    forceLite ||
+    (typeof document !== 'undefined' && document.documentElement.classList.contains('perf-lite-mode'))
+  ) {
     return 1;
   }
   if (typeof window === 'undefined') return 1;
@@ -102,7 +130,7 @@ export function traceRoundedRect(ctx, x, y, w, h, r = 0) {
 
 export function getGlowSprite(color = '#D98A4E', coreColor = '#FFFFFF') {
   const key = `${coreColor}|${color}`;
-  const hit = glowCache.get(key);
+  const hit = lruGet(glowCache, key);
   if (hit) return hit;
 
   const canvas = createCanvas(SPRITE_SIZE);
@@ -118,12 +146,11 @@ export function getGlowSprite(color = '#D98A4E', coreColor = '#FFFFFF') {
   ctx.arc(HALF, HALF, HALF, 0, Math.PI * 2);
   ctx.fill();
 
-  glowCache.set(key, canvas);
-  return canvas;
+  return lruSet(glowCache, key, canvas, MAX_GLOW_CACHE);
 }
 
 export function getMistSprite(color = '#D98A4E') {
-  const hit = mistCache.get(color);
+  const hit = lruGet(mistCache, color);
   if (hit) return hit;
 
   const canvas = createCanvas(SPRITE_SIZE);
@@ -138,12 +165,11 @@ export function getMistSprite(color = '#D98A4E') {
   ctx.arc(HALF, HALF, HALF, 0, Math.PI * 2);
   ctx.fill();
 
-  mistCache.set(color, canvas);
-  return canvas;
+  return lruSet(mistCache, color, canvas, MAX_MIST_CACHE);
 }
 
 export function getStarSprite(color = '#FFFFFF') {
-  const hit = starCache.get(color);
+  const hit = lruGet(starCache, color);
   if (hit) return hit;
 
   const canvas = createCanvas(SPRITE_SIZE);
@@ -164,8 +190,7 @@ export function getStarSprite(color = '#FFFFFF') {
   ctx.closePath();
   ctx.fill();
 
-  starCache.set(color, canvas);
-  return canvas;
+  return lruSet(starCache, color, canvas, MAX_STAR_CACHE);
 }
 
 /**
@@ -173,7 +198,7 @@ export function getStarSprite(color = '#FFFFFF') {
  */
 export function getBerrySprite(suit = 'hearts') {
   const key = STORM_CARD_THEMES[suit] ? suit : 'hearts';
-  const hit = berryCache.get(key);
+  const hit = lruGet(berryCache, key);
   if (hit) return hit;
 
   const canvas = createCanvas(SPRITE_SIZE);
@@ -343,8 +368,7 @@ export function getBerrySprite(suit = 'hearts') {
     }
   }
 
-  berryCache.set(key, canvas);
-  return canvas;
+  return lruSet(berryCache, key, canvas, MAX_BERRY_CACHE);
 }
 
 /**
@@ -352,7 +376,7 @@ export function getBerrySprite(suit = 'hearts') {
  */
 export function getStormCardSprite(suit = 'hearts') {
   const key = STORM_CARD_THEMES[suit] ? suit : 'hearts';
-  const hit = stormCardCache.get(key);
+  const hit = lruGet(stormCardCache, key);
   if (hit) return hit;
 
   const w = 64;
@@ -391,8 +415,7 @@ export function getStormCardSprite(suit = 'hearts') {
   ctx.arc(w - 16, h - 17, 3, 0, Math.PI * 2);
   ctx.fill();
 
-  stormCardCache.set(key, canvas);
-  return canvas;
+  return lruSet(stormCardCache, key, canvas, MAX_STORM_CARD_CACHE);
 }
 
 export function drawGlowSprite(ctx, x, y, radius, color, alpha = 1, coreColor = '#FFFFFF') {

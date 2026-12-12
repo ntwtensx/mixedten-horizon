@@ -341,15 +341,17 @@ export function createBerryWitchEffect({
   mySeatIndex = -1,
   transformedCount = 3,
   transformedCardIds = [],
-  isMobile = false
+  isMobile = false,
+  liteMode = false
 } = {}) {
   const theme = WITCH_THEMES[suit] || WITCH_THEMES.hearts;
   const casterIsMe = casterSeatIndex === mySeatIndex;
   const casterSelector = casterIsMe ? '[data-vfx-anchor="hand"]' : `[data-seat-orbit="${casterSeatIndex}"]`;
   const count = Math.max(1, Math.min(5, Number(transformedCount) || transformedCardIds.length || 3));
 
-  // สร้างชุดละอองดาวตามหลังไม้กวาด
-  const trailCount = isMobile ? 20 : 34;
+  // สร้างชุดละอองดาวตามหลังไม้กวาด (ลดอนุภาค 65% ใน Lite Mode)
+  const baseTrailCount = isMobile ? 20 : 34;
+  const trailCount = liteMode ? Math.max(7, Math.round(baseTrailCount * 0.35)) : baseTrailCount;
   const trailParticles = Array.from({ length: trailCount }, (_, i) => ({
     lag: 0.018 + (i / trailCount) * 0.22,
     spreadX: (Math.random() - 0.5) * 34,
@@ -360,18 +362,23 @@ export function createBerryWitchEffect({
   }));
 
   // เตรียมอนุภาคระเบิด "ปุ้ม!" ล่วงหน้าให้แต่ละใบ (ไล่จากซ้ายไปขวา)
+  const baseSeedCount = isMobile ? 9 : 14;
+  const seedCount = liteMode ? Math.max(3, Math.round(baseSeedCount * 0.35)) : baseSeedCount;
   const burstSeeds = Array.from({ length: 5 }, () =>
-    Array.from({ length: isMobile ? 9 : 14 }, (_, k) => {
-      const ang = (k / (isMobile ? 9 : 14)) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    Array.from({ length: seedCount }, (_, k) => {
+      const ang = (k / seedCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
       return {
         ang,
         dist: (isMobile ? 34 : 52) + Math.random() * (isMobile ? 28 : 44),
         size: 5 + Math.random() * 5.5,
-        isBerry: k % 4 === 0,
+        isBerry: !liteMode && k % 4 === 0,
         color: k % 3 === 0 ? '#FFFFFF' : k % 2 === 0 ? theme.gold : theme.colorB
       };
     })
   );
+
+  const safeCardIds = Array.isArray(transformedCardIds) ? transformedCardIds.filter(Boolean) : [];
+  const cardSelectors = safeCardIds.map((cid) => `[data-card-id="${cid}"]`);
 
   return {
     kind: 'berry_witch',
@@ -382,10 +389,12 @@ export function createBerryWitchEffect({
     casterIsMe,
     casterSelector,
     transformedCount: count,
-    transformedCardIds: Array.isArray(transformedCardIds) ? transformedCardIds : [],
+    transformedCardIds: safeCardIds,
+    cardSelectors,
     trailParticles,
     burstSeeds,
-    isMobile
+    isMobile,
+    liteMode
   };
 }
 
@@ -445,23 +454,17 @@ function sampleWitchPosition(elapsed, deckPos, isMobile) {
 }
 
 /**
- * หาจุดศูนย์กลางของการ์ดเป้าหมายเรียงจากซ้ายไปขวาจริงบนหน้าจอ
+ * หาจุดศูนย์กลางของการ์ดเป้าหมายเรียงจากซ้ายไปขวาจริงบนหน้าจอ (ผ่าน resolveAnchor cache ไม่ query DOM สดทุกเฟรม)
  */
 function resolveTargetCardSlots(fx, now, resolveAnchor) {
-  const { casterIsMe, casterSelector, transformedCardIds, transformedCount, isMobile } = fx;
+  const { casterIsMe, casterSelector, cardSelectors, transformedCount, isMobile } = fx;
 
-  if (casterIsMe && transformedCardIds.length > 0 && typeof document !== 'undefined') {
+  if (casterIsMe && Array.isArray(cardSelectors) && cardSelectors.length > 0) {
     const found = [];
-    for (const cid of transformedCardIds) {
-      const el = document.querySelector(`[data-card-id="${cid}"]`);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          found.push({
-            x: rect.left + rect.width / 2,
-            y: rect.top + rect.height / 2
-          });
-        }
+    for (const sel of cardSelectors) {
+      const pt = resolveAnchor(sel, Number.NaN, Number.NaN, now);
+      if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+        found.push({ x: pt.x, y: pt.y });
       }
     }
     if (found.length > 0) {
@@ -496,7 +499,7 @@ export function renderBerryWitchEffect(
   drawCrispFlashBlink
 ) {
   const safeElapsed = Math.max(0, elapsed);
-  const { suit, theme, casterIsMe, trailParticles, burstSeeds, isMobile } = fx;
+  const { suit, theme, casterIsMe, trailParticles, burstSeeds, isMobile, liteMode } = fx;
   const tSec = safeElapsed / 1000;
 
   const deckPos = resolveAnchor(
@@ -617,7 +620,9 @@ export function renderBerryWitchEffect(
       );
       frontCtx.stroke();
 
-      drawStarSprite(frontCtx, s.x, s.y - 10, isMobile ? 16 : 22, theme.gold, alpha * 0.72, tSec * 9 + i);
+      if (!liteMode) {
+        drawStarSprite(frontCtx, s.x, s.y - 10, isMobile ? 16 : 22, theme.gold, alpha * 0.72, tSec * 9 + i);
+      }
     }
     frontCtx.restore();
 

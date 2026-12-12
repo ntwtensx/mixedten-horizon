@@ -51,7 +51,7 @@ export default function ActivityLogHud({ logs = [], toast = null }) {
   const toastAccent = toast?.accent || '#D98A4E';
 
   return (
-    <div className="fixed left-3 sm:left-4 top-[96px] sm:top-[158px] z-[58] flex flex-col items-start gap-2 pointer-events-none">
+    <div className="fixed left-3 sm:left-4 top-[calc(84px+max(12px,env(safe-area-inset-top,0px)))] sm:top-[calc(146px+max(12px,env(safe-area-inset-top,0px)))] z-[58] flex flex-col items-start gap-2 pointer-events-none">
       {/* แคปซูลฟีดสด (Log) ด้านซ้าย กดเพื่อกางดูประวัติรอบโต๊ะ */}
       <button
         type="button"

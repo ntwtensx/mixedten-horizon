@@ -703,7 +703,8 @@ export function createNewRuneFxEffect(payload = {}) {
     discardedCount = 2,
     targetSeatIndex = null,
     durationMs = 6000,
-    mobile = false
+    mobile = false,
+    liteMode = false
   } = payload;
 
   const sMeta = SUIT_HEX[suit] || SUIT_HEX.hearts;
@@ -744,7 +745,8 @@ export function createNewRuneFxEffect(payload = {}) {
     colorB = '#FEF3C7';
   }
 
-  const pCount = mobile ? 20 : 32;
+  const pScale = liteMode ? 0.35 : 1;
+  const pCount = Math.max(6, Math.round((mobile ? 20 : 32) * pScale));
   const particles = Array.from({ length: pCount }, (_, i) => {
     const ang = (Math.PI * 2 * i) / pCount + (Math.random() - 0.5) * 0.38;
     return {
@@ -760,8 +762,10 @@ export function createNewRuneFxEffect(payload = {}) {
     };
   });
 
-  const feathers = Array.from({ length: mobile ? 14 : 22 }, (_, i) => ({
-    spawnTimeMs: i < 11 ? 200 + i * 160 : duration - 1650 + (i - 11) * 140,
+  const featherCount = Math.max(5, Math.round((mobile ? 14 : 22) * pScale));
+  const halfFeathers = Math.ceil(featherCount / 2);
+  const feathers = Array.from({ length: featherCount }, (_, i) => ({
+    spawnTimeMs: i < halfFeathers ? 200 + i * 160 : duration - 1650 + (i - halfFeathers) * 140,
     driftX: (Math.random() - 0.5) * 52,
     driftY: 26 + Math.random() * 44,
     rot0: Math.random() * Math.PI * 2,

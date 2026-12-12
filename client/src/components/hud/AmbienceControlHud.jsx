@@ -24,7 +24,7 @@ function formatPatchTime(iso) {
   }
 }
 
-export default function AmbienceControlHud({
+export function AmbienceControlHud({
   vfxEnabled,
   liteMode = false,
   onToggleLiteMode,
@@ -64,9 +64,10 @@ export default function AmbienceControlHud({
   return (
     <div
       className={`fixed right-2.5 sm:right-4 z-50 flex flex-col items-end gap-2 ${
-        showResetButton ? 'bottom-[142px] sm:bottom-4' : 'bottom-3 sm:bottom-4'
+        showResetButton
+          ? 'bottom-[142px] sm:bottom-4'
+          : 'bottom-[max(10px,env(safe-area-inset-bottom,0px))] sm:bottom-4'
       }`}
-      style={showResetButton ? undefined : { bottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
       <AnimatePresence>
         {open && (
@@ -258,3 +259,5 @@ export default function AmbienceControlHud({
     </div>
   );
 }
+
+export default React.memo(AmbienceControlHud);

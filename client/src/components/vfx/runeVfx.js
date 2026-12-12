@@ -138,10 +138,11 @@ export function createRuneCarouselEffect({
   transfers = [],
   mySeatIndex = -1,
   myReceivedCardId = null,
-  isMobile = false
+  isMobile = false,
+  liteMode = false
 } = {}) {
   const dirSign = direction === 'cw' ? 1 : -1;
-  const moteCount = isMobile ? 28 : 46;
+  const moteCount = Math.max(10, Math.round((isMobile ? 28 : 46) * (liteMode ? 0.35 : 1)));
   const motes = Array.from({ length: moteCount }, (_, i) => ({
     startAng: (Math.PI * 2 * i) / moteCount,
     speed: dirSign * (1.8 + (i % 4) * 0.45),
@@ -407,10 +408,12 @@ export function createRuneBlackHoleEffect({
   seatIndices = [],
   mySeatIndex = -1,
   myReceivedCardId = null,
-  isMobile = false
+  isMobile = false,
+  liteMode = false
 } = {}) {
+  const pScale = liteMode ? 0.35 : 1;
   // อนุภาคพลาสมาหมุนความเร็วสูงบนวงแหวน Accretion Disk
-  const diskSparkCount = isMobile ? 68 : 112;
+  const diskSparkCount = Math.max(20, Math.round((isMobile ? 68 : 112) * pScale));
   const diskSparks = Array.from({ length: diskSparkCount }, (_, i) => ({
     startAng: (Math.PI * 2 * i) / diskSparkCount + Math.random() * 0.25,
     orbitMul: 1.28 + Math.random() * 1.45,
@@ -429,7 +432,7 @@ export function createRuneBlackHoleEffect({
   }));
 
   // สายละอองดาวและอนุภาคพาร์ติเคิลพุ่งจากขอบจอถูกดูดเข้าหลุมดำ
-  const inflowCount = isMobile ? 54 : 92;
+  const inflowCount = Math.max(16, Math.round((isMobile ? 54 : 92) * pScale));
   const inflowStreams = Array.from({ length: inflowCount }, (_, i) => ({
     startAng: (Math.PI * 2 * i) / inflowCount + Math.random() * 0.3,
     maxR: (isMobile ? 210 : 380) + Math.random() * (isMobile ? 160 : 280),
@@ -448,8 +451,8 @@ export function createRuneBlackHoleEffect({
               : '#7C3AED'
   }));
 
-  // การ์ดจำนวนมากลอยหมุนวนเกลียวรอบหลุมดำยักษ์ (18 ใบบนมือถือ / 30 ใบบนคอม)
-  const vortexCardCount = isMobile ? 18 : 30;
+  // การ์ดจำนวนมากลอยหมุนวนเกลียวรอบหลุมดำยักษ์
+  const vortexCardCount = Math.max(6, Math.round((isMobile ? 18 : 30) * pScale));
   const vortexCards = Array.from({ length: vortexCardCount }, (_, i) => ({
     startAng: (Math.PI * 2 * i) / vortexCardCount + Math.random() * 0.3,
     startR: (isMobile ? 175 : 310) + Math.random() * (isMobile ? 110 : 190),
@@ -461,7 +464,7 @@ export function createRuneBlackHoleEffect({
   }));
 
   // สะเก็ดระเบิดซูเปอร์โนวาตอนคายการ์ดใหม่
-  const burstCount = isMobile ? 64 : 104;
+  const burstCount = Math.max(18, Math.round((isMobile ? 64 : 104) * pScale));
   const burstSparks = Array.from({ length: burstCount }, (_, i) => {
     const ang = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.2;
     const dist = 80 + Math.random() * (isMobile ? 220 : 360);

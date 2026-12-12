@@ -65,6 +65,14 @@ function CardHandTray({
   const lastDragEndAtRef = useRef(0);
   const prevPairCountRef = useRef(0);
   const prevRoundNumberRef = useRef(null);
+  const sparkleTimersRef = useRef([]);
+
+  const clearSparkleTimers = () => {
+    for (const t of sparkleTimersRef.current) clearTimeout(t);
+    sparkleTimersRef.current = [];
+  };
+
+  useEffect(() => () => clearSparkleTimers(), []);
 
   const rawCards = useMemo(() => (Array.isArray(privateHand?.cards) ? privateHand.cards : []), [privateHand?.cards]);
   const rawCardIdsKey = useMemo(() => rawCards.map((c) => c?.id || '').join('|'), [rawCards]);
@@ -222,26 +230,30 @@ function CardHandTray({
   }, [currentPairedIds, snapshot?.status, isDealing]);
 
   useEffect(() => {
+    clearSparkleTimers();
     if (snapshot?.status !== 'playing') {
       prevPairCountRef.current = 0;
       prevRoundNumberRef.current = null;
-      return;
+      return undefined;
     }
 
     if (prevRoundNumberRef.current !== snapshot.roundNumber) {
       prevRoundNumberRef.current = snapshot.roundNumber;
       prevPairCountRef.current = analysis.pairCount;
       if (analysis.isCompleteKnock) {
-        setTimeout(() => playPairSparkle(3), 550);
+        const t = setTimeout(() => playPairSparkle(3), 550);
+        sparkleTimersRef.current.push(t);
       }
-      return;
+      return () => clearSparkleTimers();
     }
 
     if (analysis.pairCount > prevPairCountRef.current) {
       const targetLevel = analysis.pairCount;
-      setTimeout(() => playPairSparkle(targetLevel), 500);
+      const t = setTimeout(() => playPairSparkle(targetLevel), 500);
+      sparkleTimersRef.current.push(t);
     }
     prevPairCountRef.current = analysis.pairCount;
+    return () => clearSparkleTimers();
   }, [analysis.pairCount, analysis.isCompleteKnock, snapshot?.status, snapshot?.roundNumber]);
 
 

@@ -145,11 +145,11 @@ function drawCardLightAssembly(ctx, x, y, w, h, p, colorA, colorB) {
   ctx.restore();
 }
 
-function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now, isMobile) {
+function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now, isMobile, isLite = false) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
-  const boltCount = isMobile ? 5 : 6;
+  const boltCount = isLite ? 3 : isMobile ? 5 : 6;
   for (let b = 0; b < boltCount; b += 1) {
     const baseAngle =
       (b * Math.PI * 2) / boltCount + Math.sin(now * 0.019 + b * 2.3) * 0.55;
@@ -214,7 +214,7 @@ function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now, isMob
     ctx.stroke();
   }
 
-  const sparkCount = isMobile ? 10 : 14;
+  const sparkCount = isLite ? 4 : isMobile ? 10 : 14;
   for (let i = 0; i < sparkCount; i += 1) {
     const phase = (now * 0.0055 + i * (1 / sparkCount)) % 1;
     const ang = i * 0.55 + Math.floor(now / 120) * 0.35;
@@ -331,7 +331,10 @@ function drawEnergyBeam(ctx, x1, y1, x2, y2, colorA, colorB, width, now) {
   ctx.stroke();
 }
 
-const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
+const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(
+  { liteMode = false, vfxEnabled = true, connected = true },
+  ref
+) {
   const canvasRef = useRef(null);
   const backCanvasRef = useRef(null);
   const effectsRef = useRef([]);
@@ -340,9 +343,28 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
   const rafRef = useRef(null);
   const anchorCacheRef = useRef(new Map());
   const mobileRef = useRef(false);
+  const liteModeRef = useRef(Boolean(liteMode));
+  const vfxEnabledRef = useRef(Boolean(vfxEnabled));
+
+  const scaleLiteCount = (baseCount, minCount = 3) =>
+    liteModeRef.current ? Math.max(minCount, Math.round(baseCount * 0.35)) : baseCount;
 
   const clearAnchorCache = () => {
     anchorCacheRef.current.clear();
+  };
+
+  const clearCanvasesAndStopRaf = () => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    const w = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 0;
+    for (const c of [canvasRef.current, backCanvasRef.current]) {
+      if (!c) continue;
+      const cCtx = c.getContext('2d');
+      if (cCtx) cCtx.clearRect(0, 0, w, h);
+    }
   };
 
   /**
@@ -378,7 +400,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     const backCanvas = backCanvasRef.current;
     if (!canvas) return;
     mobileRef.current = isMobileViewport();
-    const dpr = getAdaptiveDpr('vfx');
+    const dpr = getAdaptiveDpr('vfx', liteModeRef.current);
     const w = window.innerWidth;
     const h = window.innerHeight;
 
@@ -394,22 +416,19 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     clearAnchorCache();
   };
 
-  useEffect(() => {
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-    return () => {
-      window.removeEventListener('resize', resizeCanvas);
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, []);
-
   const ensureLoopRunning = () => {
     if (rafRef.current) return;
+    if (!vfxEnabledRef.current) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
 
     let lastMobileFrameAt = 0;
     const tick = (now) => {
       try {
-        if (window.innerWidth < 640 && now - lastMobileFrameAt < 30) {
+        if (!vfxEnabledRef.current || (typeof document !== 'undefined' && document.hidden)) {
+          rafRef.current = null;
+          return;
+        }
+        if ((window.innerWidth < 640 || liteModeRef.current) && now - lastMobileFrameAt < 30) {
           rafRef.current = requestAnimationFrame(tick);
           return;
         }
@@ -443,7 +462,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         const active = [];
         for (const fx of effectsRef.current) {
           const elapsed = Math.max(0, now - fx.startTime);
-          if (elapsed > fx.duration) continue;
+          const totalLife = fx.duration + (fx.delayMs || 0);
+          if (elapsed > totalLife) continue;
 
           ctx.save();
           if (backCtx) backCtx.save();
@@ -513,8 +533,72 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
     rafRef.current = requestAnimationFrame(tick);
   };
 
+  useEffect(() => {
+    resizeCanvas();
+    const handleVisibilityChange = () => {
+      if (typeof document === 'undefined') return;
+      if (document.hidden) {
+        if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
+      } else {
+        const now = performance.now();
+        effectsRef.current = effectsRef.current.filter(
+          (fx) => now - fx.startTime <= fx.duration + (fx.delayMs || 0)
+        );
+        clearAnchorCache();
+        if (vfxEnabledRef.current && (effectsRef.current.length > 0 || duelBeamRef.current)) {
+          ensureLoopRunning();
+        } else {
+          clearCanvasesAndStopRaf();
+        }
+      }
+    };
+    window.addEventListener('resize', resizeCanvas);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('resize', resizeCanvas);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    liteModeRef.current = Boolean(liteMode);
+    resizeCanvas();
+    if (vfxEnabledRef.current && (effectsRef.current.length > 0 || duelBeamRef.current)) {
+      ensureLoopRunning();
+    }
+  }, [liteMode]);
+
+  useEffect(() => {
+    vfxEnabledRef.current = Boolean(vfxEnabled);
+    if (!vfxEnabled) {
+      effectsRef.current = [];
+      duelBeamRef.current = null;
+      smoothBalanceRef.current = 0;
+      clearAnchorCache();
+      clearCanvasesAndStopRaf();
+    }
+  }, [vfxEnabled]);
+
+  useEffect(() => {
+    if (!connected) {
+      duelBeamRef.current = null;
+      smoothBalanceRef.current = 0;
+      clearAnchorCache();
+      if (effectsRef.current.length === 0) {
+        clearCanvasesAndStopRaf();
+      }
+    }
+  }, [connected]);
+
   const drawStaffChargeAura = (ctx, tipX, tipY, colorA, colorB, chargeP, now, seedOffset = 0) => {
-    const moteCount = mobileRef.current ? 18 : 26;
+    const moteCount = scaleLiteCount(mobileRef.current ? 18 : 26, 6);
     for (let i = 0; i < moteCount; i += 1) {
       const speed = 0.0014 + (i % 4) * 0.00035 + chargeP * 0.0009;
       const cycle = (now * speed + i * (1 / moteCount) + seedOffset) % 1;
@@ -745,7 +829,8 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       beam.challengerColorB,
       beam.defenderColorB,
       now,
-      mobileRef.current
+      mobileRef.current,
+      liteModeRef.current
     );
   };
 
@@ -896,7 +981,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
       const eased = easeOutQuart(p);
       drawCrispFlashBlink(ctx, deckPos.x, deckPos.y, Math.min(1, p * 1.25), 145, '#FF66C4', '#4DA6FF');
 
-      const tongueN = mobileRef.current ? 5 : 7;
+      const tongueN = liteModeRef.current ? 3 : mobileRef.current ? 5 : 7;
       for (let i = 0; i < tongueN; i += 1) {
         const ox = (i - (tongueN - 1) / 2) * 14;
         const sway = Math.sin(now * 0.022 + i) * 11;
@@ -988,7 +1073,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
         const haloColor2 = palette[(idx + 3 + hueTick) % palette.length];
         drawGlowSprite(ctx, pos.x, pos.y, 80 * fireIntensity, haloColor1, fireIntensity * 0.78, haloColor2);
 
-        const flameN = mobileRef.current ? 5 : 7;
+        const flameN = liteModeRef.current ? 3 : mobileRef.current ? 5 : 7;
         for (let f = 0; f < flameN; f += 1) {
           const ox = (f - (flameN - 1) / 2) * (tgt.isMe ? 13 : 10);
           const oy = 20 + Math.sin(f * 1.7 + now * 0.028) * 6;
@@ -1006,7 +1091,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
           );
         }
 
-        const spN = mobileRef.current ? 7 : 10;
+        const spN = liteModeRef.current ? 3 : mobileRef.current ? 7 : 10;
         for (let s = 0; s < spN; s += 1) {
           const sp = (elapsed * 0.0021 + s * (1 / spN)) % 1;
           const sx = pos.x + Math.sin(s * 2.5 + sp * 6) * 32;
@@ -1356,7 +1441,7 @@ function renderDealCard(ctx, fx, elapsed, now) {
   drawGlowSprite(ctx, 0, 0, cardH * 0.72, fx.colorA, 0.45, fx.colorB);
 
   // เงาใต้ใบการ์ด
-  ctx.fillStyle = 'rgba(28, 20, 16, 0.26)';
+  ctx.fillStyle = 'rgba(120, 78, 42, 0.16)';
   traceRoundedRect(ctx, -cardW / 2 + 2, -cardH / 2 + 4, cardW, cardH, 10);
   ctx.fill();
 
@@ -1387,18 +1472,25 @@ function renderDealCard(ctx, fx, elapsed, now) {
     ctx.font = '900 24px system-ui, -apple-system, sans-serif';
     ctx.fillText(fx.suitSymbol || '✦', 0, 3);
   } else {
-    // หลังการ์ดลายทองสำหรับคู่แข่ง
+    // หลังการ์ดเซรามิกครีม-ทองพาสเทล (Cozy Ceramic)
     const grad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
-    grad.addColorStop(0, '#4A3728');
-    grad.addColorStop(1, '#2C2018');
+    grad.addColorStop(0, '#FFFDF9');
+    grad.addColorStop(0.55, '#FDECD2');
+    grad.addColorStop(1, '#F7D8B5');
     ctx.fillStyle = grad;
-    ctx.strokeStyle = fx.colorB || '#FDE68A';
+    ctx.strokeStyle = '#D99B52';
     ctx.lineWidth = 2;
     traceRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 8);
     ctx.fill();
     ctx.stroke();
 
-    drawStarSprite(ctx, 0, 0, 16, fx.colorB || '#FEF08A', 0.9, t * 2);
+    // กรอบในครีมสว่าง
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = 1.2;
+    traceRoundedRect(ctx, -cardW / 2 + 3.5, -cardH / 2 + 3.5, cardW - 7, cardH - 7, 5.5);
+    ctx.stroke();
+
+    drawStarSprite(ctx, 0, 0, 15, '#E59A3C', 0.92, t * 2);
   }
 
   ctx.restore();
@@ -1634,11 +1726,20 @@ function renderKnockFireworks(ctx, fx, elapsed) {
 }
 
   useImperativeHandle(ref, () => ({
+    clearAll() {
+      effectsRef.current = [];
+      duelBeamRef.current = null;
+      smoothBalanceRef.current = 0;
+      clearAnchorCache();
+      clearCanvasesAndStopRaf();
+    },
+
     setDuelBeamState(config) {
       clearAnchorCache();
-      if (!config) {
+      if (!config || !vfxEnabledRef.current) {
         duelBeamRef.current = null;
         smoothBalanceRef.current = 0;
+        if (effectsRef.current.length === 0) clearCanvasesAndStopRaf();
         return;
       }
       const prev = duelBeamRef.current;
@@ -1676,13 +1777,15 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       casterSeatIndex = -1,
       mySeatIndex = -1
     } = {}) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       effectsRef.current.push(
         createBerryFairyEffect({
           suit,
           casterSeatIndex,
           mySeatIndex,
-          isMobile: mobileRef.current
+          isMobile: mobileRef.current,
+          liteMode: liteModeRef.current
         })
       );
       ensureLoopRunning();
@@ -1695,6 +1798,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       swapSource = 'discard',
       warpedCardId = null
     } = {}) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       effectsRef.current.push(
         createBlackCatEffect({
@@ -1703,7 +1807,8 @@ function renderKnockFireworks(ctx, fx, elapsed) {
           mySeatIndex,
           swapSource,
           warpedCardId,
-          isMobile: mobileRef.current
+          isMobile: mobileRef.current,
+          liteMode: liteModeRef.current
         })
       );
       ensureLoopRunning();
@@ -1716,6 +1821,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       transformedCount = 3,
       transformedCardIds = []
     } = {}) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       effectsRef.current.push(
         createBerryWitchEffect({
@@ -1724,7 +1830,8 @@ function renderKnockFireworks(ctx, fx, elapsed) {
           mySeatIndex,
           transformedCount,
           transformedCardIds,
-          isMobile: mobileRef.current
+          isMobile: mobileRef.current,
+          liteMode: liteModeRef.current
         })
       );
       ensureLoopRunning();
@@ -1736,6 +1843,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       mySeatIndex = -1,
       myReceivedCardId = null
     } = {}) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       effectsRef.current.push(
         createRuneCarouselEffect({
@@ -1743,7 +1851,8 @@ function renderKnockFireworks(ctx, fx, elapsed) {
           transfers,
           mySeatIndex,
           myReceivedCardId,
-          isMobile: mobileRef.current
+          isMobile: mobileRef.current,
+          liteMode: liteModeRef.current
         })
       );
       ensureLoopRunning();
@@ -1754,13 +1863,15 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       mySeatIndex = -1,
       myReceivedCardId = null
     } = {}) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       effectsRef.current.push(
         createRuneBlackHoleEffect({
           seatIndices,
           mySeatIndex,
           myReceivedCardId,
-          isMobile: mobileRef.current
+          isMobile: mobileRef.current,
+          liteMode: liteModeRef.current
         })
       );
       ensureLoopRunning();
@@ -1773,6 +1884,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       mySeatIndex = -1,
       myNewCardIds = []
     } = {}) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       effectsRef.current.push(
         createBerryStormEffect({
@@ -1781,18 +1893,20 @@ function renderKnockFireworks(ctx, fx, elapsed) {
           discardCount,
           mySeatIndex,
           myNewCardIds,
-          isMobile: mobileRef.current
+          isMobile: mobileRef.current,
+          liteMode: liteModeRef.current
         })
       );
       ensureLoopRunning();
     },
 
     triggerDuelExplosion({ winnerSeatIndex, loserSeatIndex, winnerTheme, loserTheme }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       const winColorA = winnerTheme?.start || '#D49A2A';
       const winColorB = winnerTheme?.end || '#FEF5D6';
       const loseColorB = loserTheme?.end || '#7FD1FF';
-      const count = mobileRef.current ? 32 : 48;
+      const count = scaleLiteCount(mobileRef.current ? 32 : 48, 10);
 
       const shards = Array.from({ length: count }, (_, i) => {
         const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
@@ -1821,6 +1935,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
     },
 
     triggerRainbowBurn({ affectedSeatIndices = [], mySeatIndex = -1, myCardSelector = null }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       const targets = affectedSeatIndices.map((sIdx) => {
         const isMe = sIdx === mySeatIndex;
@@ -1835,7 +1950,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
         };
       });
 
-      const emberCount = mobileRef.current ? 40 : 62;
+      const emberCount = scaleLiteCount(mobileRef.current ? 40 : 62, 12);
       const embers = Array.from({ length: emberCount }, (_, i) => {
         const ang = (Math.PI * 2 * i) / emberCount + (Math.random() - 0.5) * 0.28;
         const dist = 60 + Math.random() * 220;
@@ -1862,6 +1977,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
     },
 
     triggerInstantFlash({ x, y, maxRadius = 104, colorA = '#D98A4E', colorB = '#FEF5D6' }) {
+      if (!vfxEnabledRef.current) return;
       effectsRef.current.push({
         kind: 'instant_flash',
         startTime: performance.now(),
@@ -1884,6 +2000,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       colorA = '#34D399',
       colorB = '#FEF08A'
     }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       const dir = toX >= fromX ? 1 : -1;
       effectsRef.current.push({
@@ -1911,11 +2028,13 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       colorA = '#D98A4E',
       colorB = '#FEF5D6'
     }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
+      const moteCount = scaleLiteCount(8, 3);
       const motes =
         mode === 'draw'
-          ? Array.from({ length: 8 }, (_, i) => {
-              const ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+          ? Array.from({ length: moteCount }, (_, i) => {
+              const ang = (Math.PI * 2 * i) / moteCount + Math.random() * 0.4;
               const dist = 26 + Math.random() * 28;
               return {
                 dx: Math.cos(ang) * dist,
@@ -1950,17 +2069,20 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       colorB = '#F5D0FE',
       direction = -1
     }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
+      const vortexN = scaleLiteCount(24, 8);
+      const beamN = scaleLiteCount(14, 5);
       const particles =
         subKind === 'chrono_vortex'
-          ? Array.from({ length: 24 }, (_, i) => ({
-              angle: (Math.PI * 2 * i) / 24,
+          ? Array.from({ length: vortexN }, (_, i) => ({
+              angle: (Math.PI * 2 * i) / vortexN,
               radius: 56 + (i % 4) * 34,
               size: 10 + (i % 3) * 4,
               color: i % 2 === 0 ? colorB : colorA
             }))
-          : Array.from({ length: 14 }, (_, i) => {
-              const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.35;
+          : Array.from({ length: beamN }, (_, i) => {
+              const ang = (Math.PI * 2 * i) / beamN + Math.random() * 0.35;
               const dist = 34 + Math.random() * 44;
               return {
                 dx: Math.cos(ang) * dist,
@@ -1991,6 +2113,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
     },
 
     triggerKnockFireworks() {
+      if (!vfxEnabledRef.current) return;
       const w = window.innerWidth || 1280;
       const h = window.innerHeight || 720;
       const palette = ['#FEF08A', '#F59E0B', '#F43F5E', '#EC4899', '#38BDF8', '#A855F7', '#34D399'];
@@ -1999,10 +2122,11 @@ function renderKnockFireworks(ctx, fx, elapsed) {
         { x: w * 0.28, y: h * 0.34, delay: 220 },
         { x: w * 0.72, y: h * 0.34, delay: 360 }
       ];
+      const perOrigin = scaleLiteCount(24, 8);
       const particles = [];
       for (const o of origins) {
-        for (let i = 0; i < 24; i += 1) {
-          const ang = (Math.PI * 2 * i) / 24 + Math.random() * 0.25;
+        for (let i = 0; i < perOrigin; i += 1) {
+          const ang = (Math.PI * 2 * i) / perOrigin + Math.random() * 0.25;
           const speed = 95 + Math.random() * 175;
           particles.push({
             ox: o.x,
@@ -2039,6 +2163,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       colorB = '#FEF5D6',
       delayMs = 0
     }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       const suitKey =
         card?.type === 'golden_wild' || card?.rank === 'WILD' || card?.suit === 'golden'
@@ -2093,9 +2218,10 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       colorA = '#D98A4E',
       colorB = '#FEF5D6'
     }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       const curveDir = fromX > toX ? -1 : 1;
-      const count = mobileRef.current ? 26 : 38;
+      const count = scaleLiteCount(mobileRef.current ? 26 : 38, 8);
 
       const sparks = Array.from({ length: count }, (_, i) => {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
@@ -2134,11 +2260,13 @@ function renderKnockFireworks(ctx, fx, elapsed) {
     },
 
     triggerNewRuneFx(payload = {}) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       effectsRef.current.push(
         createNewRuneFxEffect({
           ...payload,
-          mobile: mobileRef.current
+          mobile: mobileRef.current,
+          liteMode: liteModeRef.current
         })
       );
       ensureLoopRunning();
@@ -2154,6 +2282,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       color = '#D98A4E',
       sparkColor = '#FDECD8'
     }) {
+      if (!vfxEnabledRef.current) return;
       clearAnchorCache();
       const hasRect = Boolean(rect && rect.width > 10 && rect.height > 10);
       const baseW = hasRect ? rect.width : 64;
@@ -2164,7 +2293,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       const cy = originTop + baseH / 2;
       const spiralSign = cx <= toX ? 1 : -1;
 
-      const mistCount = mobileRef.current ? 10 : 14;
+      const mistCount = scaleLiteCount(mobileRef.current ? 10 : 14, 4);
       const mistPuffs = Array.from({ length: mistCount }, (_, i) => {
         const angle = (Math.PI * 2 * i) / mistCount + (Math.random() - 0.5) * 0.4;
         const dist = 20 + Math.random() * 44;
@@ -2188,8 +2317,8 @@ function renderKnockFireworks(ctx, fx, elapsed) {
         helixTurns: 1.55
       };
 
-      const cols = mobileRef.current ? 5 : 6;
-      const rows = mobileRef.current ? 6 : 8;
+      const cols = liteModeRef.current ? 3 : mobileRef.current ? 5 : 6;
+      const rows = liteModeRef.current ? 4 : mobileRef.current ? 6 : 8;
       const particles = [];
 
       for (let r = 0; r < rows; r += 1) {
@@ -2223,7 +2352,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       effectsRef.current.push({
         kind: 'discard_dissolve',
         startTime: performance.now(),
-        duration: 740,
+        duration: 1060,
         cx,
         cy,
         lastToX: toX,

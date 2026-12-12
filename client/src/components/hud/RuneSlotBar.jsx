@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Hourglass, X } from 'lucide-react';
 import RuneIcon from '../utils/RuneIcon';
@@ -249,7 +249,10 @@ export default function RuneSlotBar({
   onCancelArmRune
 }) {
   const [hoveredSlot, setHoveredSlot] = useState(null);
+  const [inspectedSlot, setInspectedSlot] = useState(null);
   const [pickingRune, setPickingRune] = useState(null);
+  const barRootRef = useRef(null);
+  const lastPointerTypeRef = useRef('mouse');
 
   const bag = runeState?.bag || [];
   const armedList = runeState?.armed || [];
@@ -262,9 +265,47 @@ export default function RuneSlotBar({
 
   const slots = Array.from({ length: maxSlots }, (_, idx) => bag[idx] || null);
 
+  useEffect(() => {
+    if (inspectedSlot !== null && !slots[inspectedSlot]) {
+      setInspectedSlot(null);
+    }
+  }, [inspectedSlot, slots]);
+
+  useEffect(() => {
+    if (inspectedSlot === null) return undefined;
+    const handleOutsidePointerDown = (e) => {
+      if (barRootRef.current && !barRootRef.current.contains(e.target)) {
+        setInspectedSlot(null);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [inspectedSlot]);
+
+  const executeRuneAction = (rune, meta, isThisRuneArmed, isLocked) => {
+    if (isLocked) {
+      playCeramicTap();
+      return;
+    }
+    setInspectedSlot(null);
+    if (isThisRuneArmed) {
+      playCeramicTap();
+      onCancelArmRune?.(rune);
+      return;
+    }
+    if (meta?.needsTarget) {
+      playCeramicTap();
+      setPickingRune(rune);
+      return;
+    }
+    playRuneArm();
+    onArmRune?.(rune, {});
+  };
+
   return (
     <>
       <div
+        ref={barRootRef}
         data-vfx-anchor="rune-slots"
         className="relative flex flex-col items-center gap-1 select-none shrink-0"
       >
@@ -298,30 +339,42 @@ export default function RuneSlotBar({
               );
             }
 
+            const isInspected = inspectedSlot === slotIdx;
+            const isTooltipOpen = hoveredSlot === slotIdx || isInspected;
+
             return (
               <div key={rune.id} className="relative">
                 <button
                   type="button"
-                  disabled={isLocked}
-                  onMouseEnter={() => setHoveredSlot(slotIdx)}
+                  aria-disabled={isLocked}
+                  onPointerDown={(e) => {
+                    lastPointerTypeRef.current = e.pointerType || 'touch';
+                  }}
+                  onMouseEnter={() => {
+                    if (lastPointerTypeRef.current === 'mouse') {
+                      setHoveredSlot(slotIdx);
+                    }
+                  }}
                   onMouseLeave={() => setHoveredSlot(null)}
                   onClick={() => {
-                    if (isLocked) {
-                      playCeramicTap();
-                      return;
+                    const isTouchOrMobile =
+                      lastPointerTypeRef.current !== 'mouse' ||
+                      (typeof window !== 'undefined' && window.innerWidth < 640);
+
+                    if (isTouchOrMobile) {
+                      if (!isInspected) {
+                        playCeramicTap();
+                        setInspectedSlot(slotIdx);
+                        return;
+                      }
+                      if (isLocked) {
+                        playCeramicTap();
+                        setInspectedSlot(null);
+                        return;
+                      }
                     }
-                    if (isThisRuneArmed) {
-                      playCeramicTap();
-                      onCancelArmRune?.(rune);
-                      return;
-                    }
-                    if (meta?.needsTarget) {
-                      playCeramicTap();
-                      setPickingRune(rune);
-                      return;
-                    }
-                    playRuneArm();
-                    onArmRune?.(rune, {});
+
+                    executeRuneAction(rune, meta, isThisRuneArmed, isLocked);
                   }}
                   title={
                     isThisRuneArmed
@@ -331,10 +384,12 @@ export default function RuneSlotBar({
                   className={`relative w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border-2 text-white shadow-md flex flex-col items-center justify-center transition-all active:scale-90 ${
                     isNew ? 'rune-slot-new-pop' : ''
                   } ${
+                    isInspected ? 'ring-2 ring-white scale-105' : ''
+                  } ${
                     isThisRuneArmed
                       ? 'rune-slot-armed-glow ring-2 ring-[#FEF08A] cursor-pointer hover:scale-105'
                       : isLocked
-                        ? 'opacity-50 cursor-not-allowed'
+                        ? 'opacity-50 cursor-pointer sm:cursor-not-allowed'
                         : 'hover:scale-105 hover:brightness-110 cursor-pointer'
                   }`}
                   style={{
@@ -380,39 +435,77 @@ export default function RuneSlotBar({
                 </button>
 
                 <AnimatePresence>
-                  {hoveredSlot === slotIdx && (
+                  {isTooltipOpen && (
                     <motion.div
                       initial={{ opacity: 0, x: 6, scale: 0.94 }}
                       animate={{ opacity: 1, x: 0, scale: 1 }}
                       exit={{ opacity: 0, x: 4, scale: 0.94 }}
-                      className="hidden sm:block absolute right-[calc(100%+10px)] top-1/2 -translate-y-1/2 w-56 rounded-2xl liquid-glass-dark text-white px-3 py-2.5 pointer-events-none z-50 text-left"
+                      className={`absolute right-[calc(100%+10px)] bottom-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-[min(228px,calc(100vw-68px))] sm:w-56 rounded-2xl liquid-glass-dark text-white px-3 py-2.5 z-50 text-left shadow-2xl ${
+                        isInspected ? 'pointer-events-auto' : 'pointer-events-none'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5 text-xs font-extrabold min-w-0">
                           <RuneIcon type={rune.type} size={18} className="shrink-0" />
                           <span className="truncate">{meta.name}</span>
                         </div>
-                        {rarityInfo && (
-                          <span
-                            className="px-1.5 py-0.5 rounded-full text-[9px] font-black shrink-0"
-                            style={{ background: rarityInfo.bg, color: rarityInfo.color }}
-                          >
-                            {rarityInfo.label}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1 shrink-0">
+                          {rarityInfo && (
+                            <span
+                              className="px-1.5 py-0.5 rounded-full text-[9px] font-black"
+                              style={{ background: rarityInfo.bg, color: rarityInfo.color }}
+                            >
+                              {rarityInfo.label}
+                            </span>
+                          )}
+                          {isInspected && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playCeramicTap();
+                                setInspectedSlot(null);
+                              }}
+                              aria-label="ปิดคำอธิบายรูน"
+                              className="p-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white/85 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-[10px] text-white/85 leading-snug mt-1">
+                      <p className="text-[10.5px] sm:text-[10px] text-white/90 leading-snug mt-1">
                         {meta.tip}
                       </p>
-                      <p className="text-[9.5px] text-[#FFE45E] font-bold mt-1.5">
-                        {isThisRuneArmed
-                          ? 'กำลังรอทำงานตอนจบเทิร์น • กดซ้ำเพื่อยกเลิก'
-                          : isLocked
-                            ? 'มีรูนระดับเดียวกันรอทำงานอยู่แล้ว'
+
+                      {isInspected && !isLocked ? (
+                        <button
+                          type="button"
+                          onClick={() => executeRuneAction(rune, meta, isThisRuneArmed, isLocked)}
+                          className={`mt-2 w-full py-1.5 px-2.5 rounded-xl text-[10.5px] font-black shadow transition active:scale-95 cursor-pointer ${
+                            isThisRuneArmed
+                              ? 'bg-white/20 hover:bg-white/30 text-[#FEF08A] border border-[#FEF08A]/60'
+                              : 'bg-gradient-to-r from-[#D97706] to-[#F59E0B] hover:brightness-105 text-white border border-[#FEF08A]/80'
+                          }`}
+                        >
+                          {isThisRuneArmed
+                            ? 'ยกเลิกรูนที่ตั้งไว้'
                             : meta.needsTarget
-                              ? 'กดเพื่อเลือกเป้าหมาย (ทำงานหลังจบเทิร์น)'
-                              : 'กดใช้ได้เลย (ทำงานตอนจบเทิร์น)'}
-                      </p>
+                              ? 'เลือกเป้าหมายใช้รูน'
+                              : 'กดใช้รูนนี้ (ทำงานจบเทิร์น)'}
+                        </button>
+                      ) : (
+                        <p className="text-[9.5px] text-[#FFE45E] font-bold mt-1.5">
+                          {isThisRuneArmed
+                            ? 'กำลังรอทำงานตอนจบเทิร์น • กดซ้ำเพื่อยกเลิก'
+                            : isLocked
+                              ? disabled
+                                ? 'รอสักครู่ ระบบกำลังประมวลผล'
+                                : 'มีรูนระดับเดียวกันรอทำงานอยู่แล้ว'
+                              : meta.needsTarget
+                                ? 'กดเพื่อเลือกเป้าหมาย (ทำงานหลังจบเทิร์น)'
+                                : 'กดใช้ได้เลย (ทำงานตอนจบเทิร์น)'}
+                        </p>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>

@@ -913,13 +913,15 @@ export function createBerryFairyEffect({
   suit = 'hearts',
   casterSeatIndex = -1,
   mySeatIndex = -1,
-  isMobile = false
+  isMobile = false,
+  liteMode = false
 } = {}) {
   const theme = FAIRY_VFX_THEMES[suit] || FAIRY_VFX_THEMES.hearts;
   const casterIsMe = casterSeatIndex === mySeatIndex;
+  const pScale = liteMode ? 0.35 : 1;
 
-  // ละอองดาวหางลากตามหลังนางฟ้า (Comet Stardust Trail)
-  const dustCount = isMobile ? 34 : 58;
+  // ละอองดาวหางลากตามหลังนางฟ้า (Comet Stardust Trail — ลด 65% ใน Lite Mode)
+  const dustCount = Math.max(10, Math.round((isMobile ? 34 : 58) * pScale));
   const trailParticles = Array.from({ length: dustCount }, (_, i) => {
     const ratio = i / Math.max(1, dustCount - 1);
     return {
@@ -945,8 +947,9 @@ export function createBerryFairyEffect({
     };
   });
 
-  const dissolveMotes = Array.from({ length: isMobile ? 20 : 32 }, (_, i) => ({
-    ang: (i / (isMobile ? 20 : 32)) * Math.PI * 2 + (Math.random() - 0.5) * 0.25,
+  const dissolveCount = Math.max(6, Math.round((isMobile ? 20 : 32) * pScale));
+  const dissolveMotes = Array.from({ length: dissolveCount }, (_, i) => ({
+    ang: (i / dissolveCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.25,
     speed: (isMobile ? 34 : 54) + Math.random() * 48,
     rise: 32 + Math.random() * 56,
     size: 4.5 + Math.random() * 5.2,
