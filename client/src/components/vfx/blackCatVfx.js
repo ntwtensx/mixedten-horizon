@@ -756,7 +756,7 @@ export function renderBlackCatEffect(
   if (safeElapsed <= 1560) {
     const p = easeInOutCubic(safeElapsed / 1120);
     const ctrlX = (actorPos.x + deckPos.x) * 0.5 - (isMobile ? 76 : 126);
-    const ctrlY = Math.min(actorPos.y, deckPos.y) - (isMobile ? 96 : 142);
+    const ctrlY = Math.max(isMobile ? 235 : 175, Math.min(actorPos.y, deckPos.y) - (isMobile ? 52 : 84));
     const cx = quadBezier(actorPos.x, ctrlX, deckPos.x, p);
     const cy = quadBezier(actorPos.y, ctrlY, deckPos.y, p);
     const alpha = safeElapsed > 1060 ? clamp01(1 - (safeElapsed - 1060) / 360) : 1;

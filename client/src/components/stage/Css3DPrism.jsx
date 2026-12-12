@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 
 /**
  * วัตถุ 3D ทรงกองการ์ดขอบมนแท้ (CSS 3D Rounded Card Stack)
- * เรียงชั้นการ์ดมุมโค้งตามแกน Z ให้รับกับ borderRadius 100% ไม่มีผนังเหลี่ยมปลิ้นหลุดขอบ
+ * เรียงชั้นการ์ดมุมโค้งตามแกน Z ให้รับกับ borderRadius 100% พร้อมจำกัดจำนวนชั้นบนมือถือ/Lite Mode
  */
 export default function Css3DPrism({
   width = 76,
@@ -19,7 +19,12 @@ export default function Css3DPrism({
   const safeHeight = Math.max(2, Number(height) || 2);
 
   const slices = useMemo(() => {
-    const count = Math.max(2, Math.min(12, Math.ceil(safeHeight / 2.2)));
+    const isLiteOrMobile =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 640 || document.documentElement.classList.contains('perf-lite-mode'));
+    const maxSlices = isLiteOrMobile ? 4 : 7;
+    const step = isLiteOrMobile ? 4.5 : 3;
+    const count = Math.max(2, Math.min(maxSlices, Math.ceil(safeHeight / step)));
     const arr = [];
     for (let i = 0; i < count; i += 1) {
       const ratio = i / count;
@@ -40,14 +45,14 @@ export default function Css3DPrism({
       className={`relative preserve-3d select-none ${onClick ? 'cursor-pointer group' : ''} ${className}`}
       style={{ width, height: length }}
     >
-      {/* เงาฐานใต้กองการ์ด */}
+      {/* เงาฐานใต้สุดของกองการ์ด (translateZ(-1px) อยู่ใต้ slice-0 เสมอ) */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           borderRadius,
           background: 'rgba(59, 49, 43, 0.22)',
           boxShadow: '0 6px 14px rgba(59, 49, 43, 0.26)',
-          transform: 'translateZ(0.5px) scale(0.98)'
+          transform: 'translateZ(-1px) scale(0.98)'
         }}
       />
 
@@ -70,7 +75,7 @@ export default function Css3DPrism({
 
       {/* ด้านบน (Top Face — brightness 1.0) */}
       <div
-        className="absolute inset-0 prism-face-top flex flex-col items-center justify-center border border-white/90 transition-transform duration-200 group-hover:scale-[1.03]"
+        className="absolute inset-0 prism-face-top flex flex-col items-center justify-center border border-white/90 transition-[filter,box-shadow] duration-200 group-hover:brightness-[1.06]"
         style={{
           background: topBackground,
           borderRadius,

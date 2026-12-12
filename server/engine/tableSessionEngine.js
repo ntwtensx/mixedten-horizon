@@ -169,10 +169,13 @@ export function getPublicTableSnapshot() {
       : null,
     discardCount: room.discardPile.length,
     readySummary: getReadySummary(),
-    seats: room.seats.map((s) => ({
-      ...s,
-      orbitSuits: buildPublicOrbitSuits(room, s)
-    })),
+    seats: room.seats.map((s) => {
+      const { hasGoldenWild: _hiddenGoldenWild, ...publicSeat } = s;
+      return {
+        ...publicSeat,
+        orbitSuits: buildPublicOrbitSuits(room, s)
+      };
+    }),
     recentLogs: logs.slice(-16)
   };
 }

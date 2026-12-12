@@ -3,7 +3,7 @@ import RuneIcon from '../utils/RuneIcon';
 import EventPillBanner from './EventPillBanner';
 
 export default function RuneEventBanner({ runeInfo }) {
-  const runeType = runeInfo?.type || 'carousel_swap';
+  const runeType = runeInfo?.type || 'carousel';
   const isHole = runeType === 'black_hole';
   const title = runeInfo?.name || (isHole ? 'หลุมดำดูดการ์ด' : 'วงเวียนสลับการ์ด');
   const subtitle = isHole

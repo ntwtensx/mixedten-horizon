@@ -914,6 +914,7 @@ export default function App() {
       setBerryStormBannerInfo(null);
       setWitchBannerInfo(null);
       setFairyBannerInfo(null);
+      setFairyForesightInfo(null);
       setFoxBannerInfo(null);
       setRuneEventBannerInfo(null);
       playKnockFanfare();
@@ -2335,8 +2336,9 @@ export default function App() {
     setBerryStormBannerInfo(null);
     setWitchBannerInfo(null);
     setFairyBannerInfo(null);
+    setPrivateFairyPick(null);
     setFoxBannerInfo(null);
-      setRuneEventBannerInfo(null);
+    setRuneEventBannerInfo(null);
     setBlackCatBannerInfo(null);
     setActiveBlackCatWarp(null);
     setActiveFairyBg(null);

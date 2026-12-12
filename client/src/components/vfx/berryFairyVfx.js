@@ -965,7 +965,8 @@ export function createBerryFairyEffect({
     casterIsMe,
     trailParticles,
     dissolveMotes,
-    isMobile
+    isMobile,
+    liteMode: Boolean(liteMode),
   };
 }
 
@@ -978,9 +979,9 @@ export function createBerryFairyEffect({
 function sampleFairyGracefulPos(elapsed, cardOriginPos, isMobile) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const stageTopY = Math.max(isMobile ? 248 : 200, vh * (isMobile ? 0.365 : 0.355));
+  const stageTopY = Math.max(isMobile ? 312 : 248, vh * (isMobile ? 0.43 : 0.39));
   const spanX = Math.min(isMobile ? 112 : 205, vw * (isMobile ? 0.27 : 0.21));
-  const arcLiftY = isMobile ? 28 : 42;
+  const arcLiftY = isMobile ? 18 : 28;
 
   const leftAnchorX = vw * 0.5 - spanX * 0.88;
   const leftAnchorY = stageTopY + (isMobile ? 10 : 14);
@@ -1047,9 +1048,9 @@ function traceSmoothRibbon(ctx, points, count) {
   return true;
 }
 
-function drawCometStardustRibbon(ctx, safeElapsed, cardOriginPos, theme, fairyAlpha, isMobile) {
-  const trailSpanMs = 560;
-  const sampleCount = isMobile ? 16 : 24;
+function drawCometStardustRibbon(ctx, safeElapsed, cardOriginPos, theme, fairyAlpha, isMobile, liteMode = false) {
+  const trailSpanMs = liteMode ? 420 : 560;
+  const sampleCount = liteMode ? 8 : isMobile ? 16 : 24;
   const pts = [];
 
   for (let i = 0; i <= sampleCount; i += 1) {
@@ -1073,12 +1074,17 @@ function drawCometStardustRibbon(ctx, safeElapsed, cardOriginPos, theme, fairyAl
   ctx.lineJoin = 'round';
 
   const baseWidth = isMobile ? 22 : 30;
-  const layers = [
-    { frac: 1.0, width: baseWidth * 0.95, alpha: 0.34, color0: theme.cometMid, color1: theme.cometOuter },
-    { frac: 0.78, width: baseWidth * 0.54, alpha: 0.56, color0: theme.wingIridescent, color1: theme.cometMid },
-    { frac: 0.55, width: baseWidth * 0.28, alpha: 0.72, color0: theme.halo, color1: theme.cometMid },
-    { frac: 0.36, width: baseWidth * 0.13, alpha: 0.9, color0: theme.cometCore, color1: theme.halo }
-  ];
+  const layers = liteMode
+    ? [
+        { frac: 1.0, width: baseWidth * 0.72, alpha: 0.48, color0: theme.cometMid, color1: theme.cometOuter },
+        { frac: 0.52, width: baseWidth * 0.22, alpha: 0.84, color0: theme.cometCore, color1: theme.halo }
+      ]
+    : [
+        { frac: 1.0, width: baseWidth * 0.95, alpha: 0.34, color0: theme.cometMid, color1: theme.cometOuter },
+        { frac: 0.78, width: baseWidth * 0.54, alpha: 0.56, color0: theme.wingIridescent, color1: theme.cometMid },
+        { frac: 0.55, width: baseWidth * 0.28, alpha: 0.72, color0: theme.halo, color1: theme.cometMid },
+        { frac: 0.36, width: baseWidth * 0.13, alpha: 0.9, color0: theme.cometCore, color1: theme.halo }
+      ];
 
   for (const layer of layers) {
     const segCount = Math.max(2, Math.round(pts.length * layer.frac));
@@ -1120,7 +1126,7 @@ export function renderBerryFairyEffect(
   );
 
   const cardShowX = window.innerWidth * 0.5;
-  const cardShowY = Math.max(isMobile ? 255 : 210, Math.min(window.innerHeight * 0.46, deckPos.y - (isMobile ? 24 : 38)));
+  const cardShowY = Math.max(isMobile ? 286 : 230, Math.min(window.innerHeight * 0.49, deckPos.y - (isMobile ? 16 : 28)));
   const cardOriginPos = { x: cardShowX, y: cardShowY };
 
   // =========================================================================
@@ -1229,7 +1235,7 @@ export function renderBerryFairyEffect(
     const fairyAlpha = fadeIn * fadeOut;
 
     // 3.1) ริบบิ้นแสงหางดาวหาง (Comet Ribbon) ลากโค้งตามหลังนางฟ้า
-    drawCometStardustRibbon(frontCtx, safeElapsed, cardOriginPos, theme, fairyAlpha, isMobile);
+    drawCometStardustRibbon(frontCtx, safeElapsed, cardOriginPos, theme, fairyAlpha, isMobile, Boolean(fx.liteMode));
 
     // 3.2) ละอองดาวหางเรืองแสง + กลีบเบอร์รี่ลอยฟุ้งตามแนวโค้ง
     frontCtx.save();

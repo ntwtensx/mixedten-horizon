@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import BerryIcon from '../utils/BerryIcon';
 import { SUIT_META } from '../utils/cardHelpers';
@@ -138,22 +138,34 @@ const FoxMarketCountdown = React.memo(function FoxMarketCountdown({
   deadlineAt,
   iAlreadyClaimed
 }) {
+  const resolveRemMs = () =>
+    typeof remainingMs === 'number'
+      ? Math.max(0, remainingMs)
+      : Math.max(0, (deadlineAt || Date.now() + 4200) - Date.now());
+
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [localDeadline, setLocalDeadline] = useState(0);
-  const [totalMs, setTotalMs] = useState(4200);
+  const [totalMs, setTotalMs] = useState(() => Math.max(4200, resolveRemMs()));
+  const [localDeadline, setLocalDeadline] = useState(() => Date.now() + resolveRemMs());
+  const marketIdRef = useRef(marketId);
 
   useEffect(() => {
     const now = Date.now();
     const rem =
       typeof remainingMs === 'number'
-        ? remainingMs
+        ? Math.max(0, remainingMs)
         : Math.max(0, (deadlineAt || now + 4200) - now);
+    if (marketIdRef.current !== marketId) {
+      marketIdRef.current = marketId;
+      setTotalMs(Math.max(4200, rem));
+    }
     setLocalDeadline(now + rem);
-    setTotalMs(Math.max(4200, rem));
     setNowMs(now);
+  }, [marketId, remainingMs, deadlineAt]);
+
+  useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 100);
     return () => clearInterval(id);
-  }, [marketId, remainingMs, deadlineAt]);
+  }, [marketId]);
 
   const remainMs = localDeadline ? Math.max(0, localDeadline - nowMs) : 0;
   const remainSec = (remainMs / 1000).toFixed(1);

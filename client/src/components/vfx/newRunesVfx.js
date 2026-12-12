@@ -1053,7 +1053,8 @@ function renderHoneyJarPour(ctx, fx, p) {
         ctx.fill();
         ctx.restore();
 
-        for (let i = 0; i < 12; i += 1) {
+        const honeyDropCount = Math.min(12, fx.particles.length);
+        for (let i = 0; i < honeyDropCount; i += 1) {
           const ptItem = fx.particles[i];
           const dp = (splP * 1.4 + ptItem.delay) % 1;
           const dx = fx.toX + Math.cos(ptItem.ang) * (18 + dp * 44);
@@ -1729,23 +1730,26 @@ export function renderNewRuneFxEffect(ctx, fx, now = performance.now()) {
   if (p >= 1) return false;
 
   ctx.save();
-  if (fx.fxType === 'sticky_honey_place') {
-    renderHoneyJarPour(ctx, fx, p);
-  } else if (fx.fxType === 'sticky_honey_trigger' || fx.fxType === 'sticky_honey_cluster_discard') {
-    renderStickyHoneyClusterPull(ctx, fx, p);
-  } else if (fx.fxType === 'news_owl_peek') {
-    renderLivingNewsOwl(ctx, fx, elapsed);
-  } else if (fx.fxType === 'acidic_brew_place') {
-    renderAcidFlaskPour(ctx, fx, p);
-  } else if (fx.fxType === 'acidic_brew_trigger') {
-    renderAcidCardMeltOnSeat(ctx, fx, p);
-  } else if (fx.fxType.startsWith('inferno_chili')) {
-    renderChiliEffect(ctx, fx, p);
-  } else if (fx.fxType.startsWith('phantom_bloom')) {
-    renderPhantomBloomEffect(ctx, fx, p);
-  } else if (fx.fxType.startsWith('mischief_tea')) {
-    renderMischiefTeaEffect(ctx, fx, p);
+  try {
+    if (fx.fxType === 'sticky_honey_place') {
+      renderHoneyJarPour(ctx, fx, p);
+    } else if (fx.fxType === 'sticky_honey_trigger' || fx.fxType === 'sticky_honey_cluster_discard') {
+      renderStickyHoneyClusterPull(ctx, fx, p);
+    } else if (fx.fxType === 'news_owl_peek') {
+      renderLivingNewsOwl(ctx, fx, elapsed);
+    } else if (fx.fxType === 'acidic_brew_place') {
+      renderAcidFlaskPour(ctx, fx, p);
+    } else if (fx.fxType === 'acidic_brew_trigger') {
+      renderAcidCardMeltOnSeat(ctx, fx, p);
+    } else if (fx.fxType.startsWith('inferno_chili')) {
+      renderChiliEffect(ctx, fx, p);
+    } else if (fx.fxType.startsWith('phantom_bloom')) {
+      renderPhantomBloomEffect(ctx, fx, p);
+    } else if (fx.fxType.startsWith('mischief_tea')) {
+      renderMischiefTeaEffect(ctx, fx, p);
+    }
+  } finally {
+    ctx.restore();
   }
-  ctx.restore();
   return true;
 }
