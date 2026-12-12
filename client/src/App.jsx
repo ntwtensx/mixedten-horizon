@@ -75,7 +75,8 @@ import {
   playBlackCatEscape,
   playBlackCatWarpBurst,
   playBerryFairyAppear,
-  playBerryFairyPick
+  playBerryFairyPick,
+  playQuickEmoteSfx
 } from './components/utils/soundEngine';
 
 const STORAGE_KEY = 'phasomsib_player_id';
@@ -197,6 +198,7 @@ export default function App() {
   const [seatEmotes, setSeatEmotes] = useState({});
   const seatEmoteTimersRef = useRef({});
   const seatEmoteLastIdRef = useRef({});
+  const seenEmoteIdsRef = useRef(new Set());
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
 
   const triggerMythicImpact = useCallback((colorA = '#F59E0B', colorB = '#FEF08A', title = '') => {
@@ -209,12 +211,22 @@ export default function App() {
     }, 460);
   }, []);
 
-  const showSeatEmote = useCallback((seatIdx, { id, emoji, label = '', reaction = '' }) => {
+  const showSeatEmote = useCallback((seatIdx, { id, emoji, label = '', reaction = '', withSfx = false }) => {
     if (typeof seatIdx !== 'number' || seatIdx < 0) return;
     const eid = id || `em_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    // id ซ้ำ (เช่น echo จาก Server ของ emote ที่เราส่งเอง) ไม่ต้องแสดงและรีสตาร์ทอีก
-    if (seatEmoteLastIdRef.current[seatIdx] === eid) return;
+    // id ซ้ำ (เช่น echo จาก Server ของ emote ที่เราส่งเอง) ไม่ต้องแสดงและไม่ยิงเสียงซ้ำ
+    if (seatEmoteLastIdRef.current[seatIdx] === eid || (id && seenEmoteIdsRef.current.has(id))) return;
     seatEmoteLastIdRef.current[seatIdx] = eid;
+    if (id) {
+      seenEmoteIdsRef.current.add(id);
+      if (seenEmoteIdsRef.current.size > 40) {
+        const oldest = seenEmoteIdsRef.current.values().next().value;
+        seenEmoteIdsRef.current.delete(oldest);
+      }
+    }
+    if (withSfx) {
+      playQuickEmoteSfx(emoji || label);
+    }
     setSeatEmotes((prev) => ({
       ...prev,
       [seatIdx]: { id: eid, emoji, label, reaction }
@@ -235,11 +247,10 @@ export default function App() {
   const handleSendQuickEmote = useCallback(
     (seatIdx, emoji, label, reaction = 'happy') => {
       if (typeof seatIdx !== 'number' || seatIdx < 0) return;
-      playCeramicTap();
       setEmoteMenuOpen(false);
-      // ใช้ id เดียวกันทั้งแสดงในเครื่องและส่งไป Server เมื่อ Server ส่งกลับมาจะถูกข้าม (ไม่เด้งเบิ้ล/ไม่ทับ reaction)
+      // ใช้ id เดียวกันทั้งแสดงในเครื่องและส่งไป Server เมื่อ Server ส่งกลับมาจะถูกข้าม (ไม่เด้งเบิ้ล/ไม่ยิงเสียงซ้ำ)
       const clientId = `em_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      showSeatEmote(seatIdx, { id: clientId, emoji, label, reaction });
+      showSeatEmote(seatIdx, { id: clientId, emoji, label, reaction, withSfx: true });
       socketRef.current?.emit('table:emote', {
         seatIndex: seatIdx,
         emoji,
@@ -1741,7 +1752,8 @@ export default function App() {
         id: payload.id,
         emoji: payload.emoji || '✨',
         label: payload.label || '',
-        reaction: payload.reaction === 'panic' ? 'panic' : 'happy'
+        reaction: payload.reaction === 'panic' ? 'panic' : 'happy',
+        withSfx: true
       });
     });
 

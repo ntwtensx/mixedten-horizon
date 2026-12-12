@@ -1739,8 +1739,322 @@ export const playStormWindWarning = safeAudioFn(function playStormWindWarning() 
   src.connect(filter);
   filter.connect(g);
   g.connect(masterGain);
+  src.onended = () => safeDisconnect(src, filter, g);
   src.start(now);
   src.stop(now + 0.72);
+});
+
+const QUICK_EMOTE_COOLDOWN_MS = 120;
+let lastQuickEmoteSfxAt = 0;
+
+/**
+ * เสียง SFX สังเคราะห์ประจำปุ่มอีโมตด่วน 5 ตัว (สไตล์ Cozy Ceramic กวนๆ น่ารัก ไม่แหลมแสบหู)
+ * รองรับทั้งตัวอีโมจิและข้อความกำกับ: 😏(ขิง), 😱(เหวอ), 🌶️(เผ็ด!), 👏(เยี่ยม), 💦(เหงื่อตก) + fallback ป๊อปเซรามิก
+ */
+export const playQuickEmoteSfx = safeAudioFn(function playQuickEmoteSfx(emojiOrLabel = '') {
+  if (!soundEnabled) return;
+
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (nowMs - lastQuickEmoteSfxAt < QUICK_EMOTE_COOLDOWN_MS) return;
+
+  const ctx = getContext();
+  if (!ctx || !masterGain) return;
+  lastQuickEmoteSfxAt = nowMs;
+
+  const key = String(emojiOrLabel ?? '').trim();
+  const now = ctx.currentTime;
+
+  // 1) 😏 (ขิง): โน้ตยักคิ้วสไลด์ขึ้น 2 จังหวะกวนๆ + ประกายเสียงใสสั้นๆ
+  if (key.includes('😏') || key === 'ขิง') {
+    playTone({
+      freq: jitter(370, 0.02),
+      endFreq: jitter(525, 0.02),
+      type: 'triangle',
+      duration: 0.095,
+      gain: 0.16,
+      attack: 0.008,
+      filterFreq: 2100
+    });
+    playTone({
+      freq: jitter(370, 0.02),
+      endFreq: jitter(525, 0.02),
+      type: 'sine',
+      duration: 0.095,
+      gain: 0.1,
+      attack: 0.008
+    });
+
+    playTone({
+      delay: 0.105,
+      freq: jitter(455, 0.02),
+      endFreq: jitter(745, 0.02),
+      type: 'triangle',
+      duration: 0.135,
+      gain: 0.18,
+      attack: 0.01,
+      filterFreq: 2300
+    });
+    playTone({
+      delay: 0.105,
+      freq: jitter(455, 0.02),
+      endFreq: jitter(745, 0.02),
+      type: 'sine',
+      duration: 0.135,
+      gain: 0.11,
+      attack: 0.01
+    });
+
+    // ประกายเสียงใสสั้นๆ ตอนปลายคิ้วกระดก
+    playTone({
+      delay: 0.215,
+      freq: jitter(1318.51, 0.015),
+      type: 'sine',
+      duration: 0.15,
+      gain: 0.1,
+      attack: 0.004
+    });
+    playTone({
+      delay: 0.23,
+      freq: jitter(1760, 0.015),
+      type: 'sine',
+      duration: 0.11,
+      gain: 0.055,
+      attack: 0.004
+    });
+    return;
+  }
+
+  // 2) 😱 (เหวอ): เสียงสะดุ้ง/ตกใจแบบ pitch-bend โค้งลงสั้นๆ ฟีลการ์ตูน
+  if (key.includes('😱') || key === 'เหวอ') {
+    const dur = 0.26;
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(jitter(610, 0.02), now);
+    osc.frequency.exponentialRampToValueAtTime(jitter(870, 0.02), now + 0.036);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(235, now + dur);
+
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(17, now);
+    lfoGain.gain.setValueAtTime(20, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(1.4, now);
+    filter.frequency.setValueAtTime(1950, now);
+    filter.frequency.exponentialRampToValueAtTime(820, now + dur);
+
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.19, now + 0.018);
+    env.gain.setValueAtTime(0.17, now + 0.06);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filter);
+    filter.connect(env);
+    env.connect(masterGain);
+
+    osc.onended = () => safeDisconnect(osc, lfo, lfoGain, filter, env);
+    lfo.start(now);
+    osc.start(now);
+    lfo.stop(now + dur + 0.04);
+    osc.stop(now + dur + 0.04);
+
+    // เนื้อเสียงทุ้มนุ่มหนุนจังหวะสะดุ้ง + ลมหายใจเฮือกสั้นๆ
+    playTone({
+      freq: 430,
+      endFreq: 170,
+      type: 'sine',
+      duration: 0.24,
+      delay: 0.015,
+      gain: 0.12,
+      attack: 0.01
+    });
+    playNoise({
+      duration: 0.055,
+      gain: 0.055,
+      attack: 0.005,
+      filterType: 'bandpass',
+      startFreq: 1450,
+      endFreq: 900,
+      q: 2.2
+    });
+    return;
+  }
+
+  // 3) 🌶️ (เผ็ด!): เสียงซ่าสั้นๆ จาก filtered white noise ผสมเสียงป๊อปพุ่งขึ้นฟีลเผ็ดซี้ด
+  if (key.includes('🌶') || key.startsWith('เผ็ด')) {
+    // ป๊อปพุ่งขึ้นต้นจังหวะ
+    playTone({
+      freq: jitter(275, 0.025),
+      endFreq: jitter(910, 0.025),
+      type: 'sine',
+      duration: 0.078,
+      gain: 0.19,
+      attack: 0.004
+    });
+    playTone({
+      freq: 220,
+      endFreq: 560,
+      type: 'triangle',
+      duration: 0.065,
+      gain: 0.11,
+      attack: 0.004,
+      filterFreq: 1850
+    });
+
+    // เสียงซ่าซี้ดสั้นๆ (bandpass กรองความถี่สูงไม่ให้บาดหู)
+    playNoise({
+      delay: 0.018,
+      duration: 0.23,
+      gain: 0.14,
+      attack: 0.014,
+      filterType: 'bandpass',
+      startFreq: 1550,
+      midFreq: 3300,
+      endFreq: 2150,
+      q: 2.4
+    });
+    playNoise({
+      delay: 0.065,
+      duration: 0.15,
+      gain: 0.07,
+      attack: 0.01,
+      filterType: 'bandpass',
+      startFreq: 2850,
+      endFreq: 1900,
+      q: 3.0
+    });
+    playTone({
+      delay: 0.048,
+      freq: 840,
+      endFreq: 1260,
+      type: 'sine',
+      duration: 0.075,
+      gain: 0.065,
+      attack: 0.005
+    });
+    return;
+  }
+
+  // 4) 👏 (เยี่ยม): เสียงปรบมือสั้นๆ 3 จังหวะ (แปะ-แปะ-แปะ) ตบท้ายโน้ตสว่าง
+  if (key.includes('👏') || key === 'เยี่ยม') {
+    const clapDelays = [0, 0.085, 0.17];
+    const clapPans = [-0.14, 0.14, 0];
+    clapDelays.forEach((d, idx) => {
+      playNoise({
+        delay: d,
+        duration: 0.055,
+        gain: 0.165 + idx * 0.012,
+        attack: 0.003,
+        filterType: 'bandpass',
+        startFreq: jitter(1520 + idx * 90, 0.03),
+        endFreq: 860,
+        q: 2.1,
+        pan: clapPans[idx]
+      });
+      playTone({
+        delay: d,
+        freq: jitter(350 + idx * 20, 0.02),
+        endFreq: 175,
+        type: 'triangle',
+        duration: 0.036,
+        gain: 0.1,
+        attack: 0.002,
+        filterFreq: 1500,
+        pan: clapPans[idx]
+      });
+    });
+
+    // โน้ตเซรามิกสว่างสดใสตบท้าย
+    playTone({
+      delay: 0.235,
+      freq: 1046.5,
+      type: 'sine',
+      duration: 0.23,
+      gain: 0.14,
+      attack: 0.005
+    });
+    playTone({
+      delay: 0.24,
+      freq: 783.99,
+      type: 'triangle',
+      duration: 0.18,
+      gain: 0.07,
+      attack: 0.005,
+      filterFreq: 2200
+    });
+    playTone({
+      delay: 0.248,
+      freq: 1567.98,
+      type: 'sine',
+      duration: 0.15,
+      gain: 0.05,
+      attack: 0.004
+    });
+    return;
+  }
+
+  // 5) 💦 (เหงื่อตก): เสียงหยดน้ำ/หยดเหงื่อเด้งดึ๋ง (sine pitch-sweep ลงแล้วเด้งขึ้น)
+  if (key.includes('💦') || key === 'เหงื่อตก') {
+    const dur = 0.185;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(jitter(620, 0.02), now);
+    osc.frequency.exponentialRampToValueAtTime(275, now + 0.065);
+    osc.frequency.exponentialRampToValueAtTime(jitter(1080, 0.02), now + 0.165);
+
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.2, now + 0.014);
+    env.gain.linearRampToValueAtTime(0.13, now + 0.065);
+    env.gain.linearRampToValueAtTime(0.18, now + 0.095);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(env);
+    env.connect(masterGain);
+
+    osc.onended = () => safeDisconnect(osc, env);
+    osc.start(now);
+    osc.stop(now + dur + 0.03);
+
+    // หยดเล็กเด้งตามเบาๆ อีกหนึ่งติ๋ง
+    playTone({
+      delay: 0.155,
+      freq: 520,
+      endFreq: 950,
+      type: 'sine',
+      duration: 0.08,
+      gain: 0.075,
+      attack: 0.005
+    });
+    return;
+  }
+
+  // Fallback: เสียงป๊อปเซรามิกเบาๆ กรณีส่งอีโมตอื่นเข้ามา
+  playTone({
+    freq: jitter(420, 0.025),
+    endFreq: jitter(750, 0.025),
+    type: 'sine',
+    duration: 0.075,
+    gain: 0.13,
+    attack: 0.004
+  });
+  playTone({
+    freq: jitter(520, 0.025),
+    endFreq: 340,
+    type: 'triangle',
+    duration: 0.05,
+    gain: 0.08,
+    attack: 0.003,
+    filterFreq: 1800
+  });
 });
 
 export function getSoundVolume() {
