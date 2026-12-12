@@ -1121,20 +1121,20 @@ function TableStage3D({
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.86 }}
                       transition={{ duration: 0.18, delay: 0.26, ease: 'easeOut' }}
-                      className="relative w-full h-full p-2 flex flex-col justify-between select-none rounded-[14px] border-2"
+                      className="relative w-full h-full px-1.5 py-1.5 flex flex-col justify-between select-none rounded-[14px] border-2 overflow-hidden"
                       style={{ borderColor: discardSuit.borderColor }}
                     >
                       <div className="flex items-center justify-between leading-none">
-                        <span className="font-black text-lg tracking-tighter" style={{ color: discardSuit.color }}>
+                        <span className="font-black text-[15px] tracking-tighter" style={{ color: discardSuit.color }}>
                           {discardTop.rank}
                         </span>
-                        <BerryIcon suit={discardTop.suit} size={14} />
+                        <BerryIcon suit={discardTop.suit} size={12} />
                       </div>
 
-                      <div className="flex flex-col items-center justify-center my-auto gap-0.5">
-                        <BerryIcon suit={discardTop.suit} size={42} className="drop-shadow-md" />
+                      <div className="flex flex-col items-center justify-center my-auto gap-0.5 min-w-0">
+                        <BerryIcon suit={discardTop.suit} size={34} className="drop-shadow-md shrink-0" />
                         <span
-                          className="text-[8.5px] font-extrabold leading-none tracking-tight whitespace-nowrap"
+                          className="text-[7.5px] font-extrabold leading-tight tracking-tight whitespace-nowrap max-w-full truncate"
                           style={{ color: discardSuit.darkColor }}
                         >
                           {discardSuit.name}
@@ -1142,7 +1142,7 @@ function TableStage3D({
                       </div>
 
                       <div className="flex items-center justify-end leading-none">
-                        <span className="font-black text-sm tracking-tighter" style={{ color: discardSuit.color }}>
+                        <span className="font-black text-xs tracking-tighter" style={{ color: discardSuit.color }}>
                           {discardTop.rank}
                         </span>
                       </div>

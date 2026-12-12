@@ -2158,13 +2158,13 @@ body,
 }
 
 @keyframes teaCardBounceIn {
-  0% { transform: translateY(-88px) scale(0.48); opacity: 0; }
-  62% { transform: translateY(10px) scale(1.09); opacity: 1; }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
+  0% { translate: 0 -88px; scale: 0.48; opacity: 0; }
+  62% { translate: 0 10px; scale: 1.09; opacity: 1; }
+  100% { translate: 0 0; scale: 1; opacity: 1; }
 }
 
 .tea-card-bounce-in {
-  animation: teaCardBounceIn 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  animation: teaCardBounceIn 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) backwards;
 }
 
 @keyframes teaSparklePop {
@@ -2480,15 +2480,15 @@ body,
 }
 
 .pair-match-bounce-card {
-  animation: pairMatchBounce 0.72s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+  animation: pairMatchBounce 0.72s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
 @keyframes pairMatchBounce {
-  0% { transform: translateY(0) scale(1); }
-  28% { transform: translateY(-20px) scale(1.09); filter: drop-shadow(0 0 16px rgba(254, 240, 138, 0.95)); }
-  55% { transform: translateY(-4px) scale(0.98); }
-  78% { transform: translateY(-10px) scale(1.04); }
-  100% { transform: translateY(0) scale(1); filter: none; }
+  0% { translate: 0 0; scale: 1; }
+  28% { translate: 0 -20px; scale: 1.09; filter: drop-shadow(0 0 16px rgba(254, 240, 138, 0.95)); }
+  55% { translate: 0 -4px; scale: 0.98; }
+  78% { translate: 0 -10px; scale: 1.04; }
+  100% { translate: 0 0; scale: 1; filter: none; }
 }
 
 /* 3. กองจั่วเด้งรับมือ + คลื่นกระเพื่อมกองทิ้ง */
