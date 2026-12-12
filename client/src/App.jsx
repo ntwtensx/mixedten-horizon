@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
+import BerryFairyBanner from './components/modals/BerryFairyBanner';
+import FoxMarketBanner from './components/modals/FoxMarketBanner';
 import BlackCatBanner from './components/modals/BlackCatBanner';
 import ResetVoteModal from './components/modals/ResetVoteModal';
 import TutorialGuideModal from './components/modals/TutorialGuideModal';
@@ -268,6 +270,8 @@ export default function App() {
   const [peekSession, setPeekSession] = useState(null);
   const [astralPresence, setAstralPresence] = useState(null);
   const [witchBannerInfo, setWitchBannerInfo] = useState(null);
+  const [fairyBannerInfo, setFairyBannerInfo] = useState(null);
+  const [foxBannerInfo, setFoxBannerInfo] = useState(null);
   const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
   const [activeWitchVisual, setActiveWitchVisual] = useState(null);
   const [blackCatBannerInfo, setBlackCatBannerInfo] = useState(null);
@@ -687,6 +691,18 @@ export default function App() {
   }, [blackCatBannerInfo]);
 
   useEffect(() => {
+    if (!fairyBannerInfo) return undefined;
+    const t = setTimeout(() => setFairyBannerInfo(null), 3600);
+    return () => clearTimeout(t);
+  }, [fairyBannerInfo]);
+
+  useEffect(() => {
+    if (!foxBannerInfo) return undefined;
+    const t = setTimeout(() => setFoxBannerInfo(null), 3200);
+    return () => clearTimeout(t);
+  }, [foxBannerInfo]);
+
+  useEffect(() => {
     if (!snapshot?.duel) {
       setPrivateSwapInfo(null);
     }
@@ -836,6 +852,8 @@ export default function App() {
         setRainbowBurnInfo(null);
         setBerryStormBannerInfo(null);
         setWitchBannerInfo(null);
+        setFairyBannerInfo(null);
+        setFoxBannerInfo(null);
         setFairyForesightInfo(null);
         setSecretRuneCardReveal(null);
         setRecentRuneId(null);
@@ -912,6 +930,8 @@ export default function App() {
       setRainbowBurnInfo(null);
       setBerryStormBannerInfo(null);
       setWitchBannerInfo(null);
+      setFairyBannerInfo(null);
+      setFoxBannerInfo(null);
       playKnockFanfare();
       vfxRef.current?.triggerKnockFireworks?.();
       setKnockShowcase(result);
@@ -1016,6 +1036,7 @@ export default function App() {
       if (!payload) return;
       playBerryFairyAppear();
       triggerMythicImpact(payload.colorA || '#EC4899', payload.colorB || '#FEF08A');
+      setFairyBannerInfo(payload);
       if (fairyBgTimerRef.current) clearTimeout(fairyBgTimerRef.current);
       setActiveFairyBg({
         id: `fairy-bg-${payload.id || Date.now()}`,
@@ -1912,6 +1933,7 @@ export default function App() {
     if (mid && lastFoxMarketIdRef.current !== mid) {
       lastFoxMarketIdRef.current = mid;
       playFoxMarketOpen();
+      setFoxBannerInfo({ id: mid, at: Date.now() });
     } else if (!mid) {
       lastFoxMarketIdRef.current = null;
       clearFoxClaiming();
@@ -2336,6 +2358,8 @@ export default function App() {
     setRainbowBurnInfo(null);
     setBerryStormBannerInfo(null);
     setWitchBannerInfo(null);
+    setFairyBannerInfo(null);
+    setFoxBannerInfo(null);
     setBlackCatBannerInfo(null);
     setActiveBlackCatWarp(null);
     setActiveFairyBg(null);
@@ -3321,6 +3345,12 @@ export default function App() {
 
       {/* ป้ายแจ้งผลเวทมนตร์แม่มดทั้ง 4 เบอร์รี */}
       <BerryWitchBanner witchInfo={witchBannerInfo} />
+
+      {/* ป้ายแจ้งเตือนนางฟ้าทั้ง 4 เบอร์รี (ตอนเริ่มอีเวนต์) */}
+      <BerryFairyBanner fairyInfo={fairyBannerInfo} />
+
+      {/* ป้ายแจ้งเตือนตลาดลับพ่อค้าจิ้งจอก (ตอนเริ่มอีเวนต์) */}
+      <FoxMarketBanner foxInfo={foxBannerInfo} />
 
       {/* ป้ายแจ้งเตือนการ์ดแมวดำตามติด & รอยเท้าอาถรรพ์ (Liquid Glass) */}
       <BlackCatBanner catInfo={blackCatBannerInfo} />
