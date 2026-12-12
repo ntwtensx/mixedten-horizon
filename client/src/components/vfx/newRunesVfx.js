@@ -1,4 +1,4 @@
-import { drawGlowSprite, drawMistSprite, drawStarSprite } from './vfxSprites';
+import { drawGlowSprite, drawMistSprite, drawStarSprite, traceRoundedRect } from './vfxSprites';
 
 const SUIT_HEX = {
   hearts: { a: '#E55362', b: '#FDE047', deep: '#9F1239' },
@@ -153,8 +153,7 @@ function drawLivingFlyingOwl(ctx, x, y, headingRad, wingPhase, scale, alpha) {
   ctx.fillStyle = '#FFFDF5';
   ctx.strokeStyle = '#78350F';
   ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.roundRect(-11, -7, 22, 14, 2.5);
+  traceRoundedRect(ctx, -11, -7, 22, 14, 2.5);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
@@ -442,15 +441,13 @@ function drawHoneyJar(ctx, x, y, tiltRad, scale, alpha, accentColor, honeyFillRa
   ctx.stroke();
 
   ctx.fillStyle = accentColor || '#D94B5A';
-  ctx.beginPath();
-  ctx.roundRect(-15, -16, 30, 6.5, 3);
+  traceRoundedRect(ctx, -15, -16, 30, 6.5, 3);
   ctx.fill();
 
   ctx.fillStyle = '#FEF3C7';
   ctx.strokeStyle = '#92400E';
   ctx.lineWidth = 1.9;
-  ctx.beginPath();
-  ctx.roundRect(-15.5, -25, 31, 7.5, 3.5);
+  traceRoundedRect(ctx, -15.5, -25, 31, 7.5, 3.5);
   ctx.fill();
   ctx.stroke();
 
@@ -473,15 +470,13 @@ function drawStickyDraggedCard(ctx, x, y, rot, scale, alpha, accentColor) {
   ctx.fillStyle = '#FFFDF6';
   ctx.strokeStyle = '#F59E0B';
   ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(-18, -26, 36, 52, 7);
+  traceRoundedRect(ctx, -18, -26, 36, 52, 7);
   ctx.fill();
   ctx.stroke();
 
   // คราบน้ำผึ้งข้นเคลือบด้านบนของการ์ด
   ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
-  ctx.beginPath();
-  ctx.roundRect(-17, -25, 34, 14, [6, 6, 3, 3]);
+  traceRoundedRect(ctx, -17, -25, 34, 14, [6, 6, 3, 3]);
   ctx.fill();
   ctx.beginPath();
   ctx.arc(-9, -11, 5, 0, Math.PI);
@@ -537,8 +532,7 @@ function drawAcidFlask(ctx, x, y, tiltRad, scale, alpha, liquidRatio = 0.75) {
   ctx.stroke();
 
   ctx.fillStyle = '#D9F99D';
-  ctx.beginPath();
-  ctx.roundRect(-10, -26, 20, 4.5, 2);
+  traceRoundedRect(ctx, -10, -26, 20, 4.5, 2);
   ctx.fill();
 
   ctx.restore();
@@ -1189,8 +1183,7 @@ function renderAcidCardMeltOnSeat(ctx, fx, p) {
     ctx.fillStyle = '#FFFDF6';
     ctx.strokeStyle = '#65A30D';
     ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 7);
+    traceRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 7);
     ctx.fill();
     ctx.stroke();
 
@@ -1201,8 +1194,7 @@ function renderAcidCardMeltOnSeat(ctx, fx, p) {
     acidGrad.addColorStop(0.55, 'rgba(132, 204, 22, 0.92)');
     acidGrad.addColorStop(1, 'rgba(21, 128, 61, 0.88)');
     ctx.fillStyle = acidGrad;
-    ctx.beginPath();
-    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, coatH, [7, 7, 4, 4]);
+    traceRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, coatH, [7, 7, 4, 4]);
     ctx.fill();
   }
 

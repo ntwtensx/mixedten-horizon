@@ -327,7 +327,9 @@ function CardHandTray({
   };
 
   const handleCardTiltReset = (e) => {
-    const target = e.currentTarget?.querySelector?.('[data-tilt-surface="true"]');
+    const target =
+      e.currentTarget?.querySelector?.('[data-tilt-surface="true"]') ||
+      e.currentTarget?.querySelector?.('[data-tilt-box="true"]');
     if (!target) return;
     target.style.setProperty('--tilt-rx', '0deg');
     target.style.setProperty('--tilt-ry', '0deg');
@@ -1337,6 +1339,7 @@ function CardHandTray({
 
                         {/* ตัวการ์ดเซรามิกด้านใน (หุ้มด้วย 3D Foil Tilt Surface แยกจาก Framer Motion transform) */}
                         <div
+                          data-tilt-box="true"
                           data-tilt-surface={isCardTiltDisabled ? undefined : 'true'}
                           className={`relative z-10 w-full h-full rounded-[14px] sm:rounded-[20px] ${
                             isCardTiltDisabled ? '' : 'card-3d-tilt-surface'

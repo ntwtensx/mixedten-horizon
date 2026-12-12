@@ -125,6 +125,9 @@ export default function App() {
   const processedActionIdsRef = useRef(new Set());
   const joinedSocketKeyRef = useRef(null);
   const busyTimeoutRef = useRef(null);
+  const runeBusyTimeoutRef = useRef(null);
+  const fairyPickingTimeoutRef = useRef(null);
+  const foxClaimingTimeoutRef = useRef(null);
   const mySeatIndexRef = useRef(-1);
   const burnTimersRef = useRef([]);
   const latestBurnCardSelectorRef = useRef(null);
@@ -301,8 +304,10 @@ export default function App() {
     fairyTimersRef.current = [];
   }, []);
 
-  const showToast = useCallback((text, accent) => {
-    setToast({ id: Date.now() + Math.random(), text, ...(accent ? { accent } : {}) });
+  const showToast = useCallback((text, accent = '#D98A4E') => {
+    if (!text) return;
+    const resolvedAccent = typeof accent === 'string' && accent ? accent : '#D98A4E';
+    setToast({ id: Date.now() + Math.random(), text, accent: resolvedAccent });
   }, []);
 
   const clearActionBusy = useCallback(() => {
@@ -312,6 +317,73 @@ export default function App() {
     }
     setActionBusy(false);
   }, []);
+
+  const startActionBusy = useCallback(() => {
+    setActionBusy(true);
+    if (busyTimeoutRef.current) clearTimeout(busyTimeoutRef.current);
+    busyTimeoutRef.current = setTimeout(() => {
+      busyTimeoutRef.current = null;
+      setActionBusy(false);
+    }, 6000);
+  }, []);
+
+  const clearRuneBusy = useCallback(() => {
+    if (runeBusyTimeoutRef.current) {
+      clearTimeout(runeBusyTimeoutRef.current);
+      runeBusyTimeoutRef.current = null;
+    }
+    setRuneBusy(false);
+  }, []);
+
+  const startRuneBusy = useCallback(() => {
+    setRuneBusy(true);
+    if (runeBusyTimeoutRef.current) clearTimeout(runeBusyTimeoutRef.current);
+    runeBusyTimeoutRef.current = setTimeout(() => {
+      runeBusyTimeoutRef.current = null;
+      setRuneBusy(false);
+    }, 6000);
+  }, []);
+
+  const clearFairyPicking = useCallback(() => {
+    if (fairyPickingTimeoutRef.current) {
+      clearTimeout(fairyPickingTimeoutRef.current);
+      fairyPickingTimeoutRef.current = null;
+    }
+    setFairyPicking(false);
+  }, []);
+
+  const startFairyPicking = useCallback(() => {
+    setFairyPicking(true);
+    if (fairyPickingTimeoutRef.current) clearTimeout(fairyPickingTimeoutRef.current);
+    fairyPickingTimeoutRef.current = setTimeout(() => {
+      fairyPickingTimeoutRef.current = null;
+      setFairyPicking(false);
+    }, 6000);
+  }, []);
+
+  const clearFoxClaiming = useCallback(() => {
+    if (foxClaimingTimeoutRef.current) {
+      clearTimeout(foxClaimingTimeoutRef.current);
+      foxClaimingTimeoutRef.current = null;
+    }
+    setFoxClaiming(false);
+  }, []);
+
+  const startFoxClaiming = useCallback(() => {
+    setFoxClaiming(true);
+    if (foxClaimingTimeoutRef.current) clearTimeout(foxClaimingTimeoutRef.current);
+    foxClaimingTimeoutRef.current = setTimeout(() => {
+      foxClaimingTimeoutRef.current = null;
+      setFoxClaiming(false);
+    }, 6000);
+  }, []);
+
+  const resetAllPendingBusyStates = useCallback(() => {
+    clearActionBusy();
+    clearRuneBusy();
+    clearFairyPicking();
+    clearFoxClaiming();
+  }, [clearActionBusy, clearRuneBusy, clearFairyPicking, clearFoxClaiming]);
 
   const markActionProcessed = useCallback((actionId) => {
     if (!actionId) return;
@@ -473,7 +545,7 @@ export default function App() {
     if (!snapshot) return;
     if (snapshot.status !== 'playing') {
       setPrivateFairyPick(null);
-      setFairyPicking(false);
+      clearFairyPicking();
       return;
     }
     if (!snapshot.activeFairyPick) {
@@ -481,9 +553,9 @@ export default function App() {
         if (!curr) return null;
         return Date.now() - (curr._receivedAt || 0) > 1400 ? null : curr;
       });
-      setFairyPicking(false);
+      clearFairyPicking();
     }
-  }, [snapshot, snapshot?.activeFairyPick, snapshot?.status]);
+  }, [snapshot, snapshot?.activeFairyPick, snapshot?.status, clearFairyPicking]);
 
   useEffect(() => {
     if (!witchBannerInfo) return;
@@ -610,7 +682,7 @@ export default function App() {
     socket.on('disconnect', () => {
       joinedSocketKeyRef.current = null;
       setConnected(false);
-      clearActionBusy();
+      resetAllPendingBusyStates();
     });
 
     socket.on('table:snapshot', (data) => {
@@ -767,7 +839,7 @@ export default function App() {
           _receivedAt: Date.now(),
           remainingMs: Math.max(1200, rawRem - elapsed)
         });
-        setFairyPicking(false);
+        clearFairyPicking();
       };
 
       if (openDelay > 0) {
@@ -817,7 +889,7 @@ export default function App() {
 
     socket.on('fairy:resolved_private', (payload) => {
       setPrivateFairyPick(null);
-      setFairyPicking(false);
+      clearFairyPicking();
       playBerryFairyPick();
       if (payload?.foresightTopCard) {
         setFairyForesightInfo(payload);
@@ -825,7 +897,7 @@ export default function App() {
     });
 
     socket.on('fairy:resolved', () => {
-      setFairyPicking(false);
+      clearFairyPicking();
       if (fairyBgTimerRef.current) {
         clearTimeout(fairyBgTimerRef.current);
         fairyBgTimerRef.current = null;
@@ -1493,23 +1565,21 @@ export default function App() {
       });
     });
 
-    socket.on('toast:announce', ({ text }) => {
-      if (text) showToast(text);
+    socket.on('toast:announce', ({ text, accent } = {}) => {
+      if (text) showToast(text, accent);
     });
 
     return () => {
       stopDuelBeamLoop();
-      clearActionBusy();
+      resetAllPendingBusyStates();
       clearBurnVisualTimers();
       clearStormVisualTimers();
       clearRuneVisualTimers();
       clearWitchVisualTimers();
       clearFairyVisualTimers();
-      clearWitchVisualTimers();
-      clearFairyVisualTimers();
       socket.disconnect();
     };
-  }, [showToast, clearActionBusy, clearBurnVisualTimers, clearStormVisualTimers, clearRuneVisualTimers, clearWitchVisualTimers, clearFairyVisualTimers]);
+  }, [showToast, resetAllPendingBusyStates, clearFairyPicking, clearBurnVisualTimers, clearStormVisualTimers, clearRuneVisualTimers, clearWitchVisualTimers, clearFairyVisualTimers]);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -1642,27 +1712,27 @@ export default function App() {
       playFoxMarketOpen();
     } else if (!mid) {
       lastFoxMarketIdRef.current = null;
-      setFoxClaiming(false);
+      clearFoxClaiming();
     }
-  }, [snapshot?.activeFoxMarket?.id]);
+  }, [snapshot?.activeFoxMarket?.id, clearFoxClaiming]);
 
   const handleClaimFoxChest = useCallback(
     (chestIndex) => {
-      if (!player?.playerId || foxClaiming) return;
-      setFoxClaiming(true);
+      if (!player?.playerId || !socketRef.current?.connected || foxClaiming) return;
+      startFoxClaiming();
       playFoxChestClaim();
-      socketRef.current?.emit(
+      socketRef.current.emit(
         'fox:claim_chest',
         { playerId: player.playerId, chestIndex },
         (ack) => {
-          setFoxClaiming(false);
+          clearFoxClaiming();
           if (ack && !ack.ok && ack.error) {
             showToast(ack.error, '#C95B49');
           }
         }
       );
     },
-    [player?.playerId, foxClaiming]
+    [player?.playerId, foxClaiming, startFoxClaiming, clearFoxClaiming, showToast]
   );
 
   // เสียงลมหวิวเบาๆ เตือนเมื่อกองทิ้งสะสมเบอร์รี่ชนิดเดียวกันครบ 2/3
@@ -2001,23 +2071,18 @@ export default function App() {
   const emitGameAction = useCallback(
     (eventName, payload = {}, onSuccess = null) => {
       if (!player || !socketRef.current?.connected || actionBusy) return;
-      setActionBusy(true);
-      if (busyTimeoutRef.current) clearTimeout(busyTimeoutRef.current);
-      busyTimeoutRef.current = setTimeout(() => {
-        busyTimeoutRef.current = null;
-        setActionBusy(false);
-      }, 6000);
+      startActionBusy();
 
       socketRef.current.emit(eventName, { playerId: player.playerId, ...payload }, (res) => {
         clearActionBusy();
         if (res && !res.ok && res.error) {
-          showToast(res.error);
+          showToast(res.error, '#C95B49');
         } else if (res?.ok && typeof onSuccess === 'function') {
           onSuccess(res);
         }
       });
     },
-    [player, actionBusy, showToast, clearActionBusy]
+    [player, actionBusy, showToast, startActionBusy, clearActionBusy]
   );
 
   const handleAuthenticated = (loggedPlayer) => {
@@ -2034,6 +2099,7 @@ export default function App() {
     }
     localStorage.removeItem(STORAGE_KEY);
     joinedSocketKeyRef.current = null;
+    resetAllPendingBusyStates();
     clearBurnVisualTimers();
     setPlayer(null);
     setPrivateHand(null);
@@ -2252,13 +2318,13 @@ export default function App() {
   const handleResolveFairyPick = useCallback(
     ({ choiceIndex, exchangeHandCardId } = {}) => {
       const pid = player?.playerId;
-      if (!pid || fairyPicking) return;
-      setFairyPicking(true);
-      socketRef.current?.emit(
+      if (!pid || !socketRef.current?.connected || fairyPicking) return;
+      startFairyPicking();
+      socketRef.current.emit(
         'fairy:resolve_pick',
         { playerId: pid, choiceIndex, exchangeHandCardId },
         (res) => {
-          setFairyPicking(false);
+          clearFairyPicking();
           if (res && !res.ok && res.error) {
             showToast?.(res.error, '#E55362');
           } else {
@@ -2267,7 +2333,7 @@ export default function App() {
         }
       );
     },
-    [player?.playerId, fairyPicking, showToast]
+    [player?.playerId, fairyPicking, startFairyPicking, clearFairyPicking, showToast]
   );
 
   const activeBossEvent = (() => {
@@ -2390,66 +2456,66 @@ export default function App() {
   })();
 
 
-  const handleAddBot = () => {
+  const handleAddBot = useCallback(() => {
     const socket = socketRef.current;
-    if (!socket || actionBusy) return;
+    if (!socket?.connected || actionBusy) return;
     playCeramicTap();
-    setActionBusy(true);
+    startActionBusy();
     socket.emit('bot:add', {}, (res) => {
-      setActionBusy(false);
+      clearActionBusy();
       if (!res?.ok && res?.error) showToast(res.error, '#C95B49');
     });
-  };
+  }, [actionBusy, startActionBusy, clearActionBusy, showToast]);
 
-  const handleRemoveBot = () => {
+  const handleRemoveBot = useCallback(() => {
     const socket = socketRef.current;
-    if (!socket || actionBusy) return;
+    if (!socket?.connected || actionBusy) return;
     playCeramicTap();
-    setActionBusy(true);
+    startActionBusy();
     socket.emit('bot:remove', {}, (res) => {
-      setActionBusy(false);
+      clearActionBusy();
       if (!res?.ok && res?.error) showToast(res.error, '#C95B49');
     });
-  };
+  }, [actionBusy, startActionBusy, clearActionBusy, showToast]);
 
   const handleRequestReset = useCallback(() => {
-    if (!player?.playerId || actionBusy) return;
-    setActionBusy(true);
-    socketRef.current?.emit('game:request_reset', { playerId: player.playerId }, (res) => {
-      setActionBusy(false);
+    if (!player?.playerId || !socketRef.current?.connected || actionBusy) return;
+    startActionBusy();
+    socketRef.current.emit('game:request_reset', { playerId: player.playerId }, (res) => {
+      clearActionBusy();
       if (!res?.ok) {
         showToast(res?.error || 'ไม่สามารถขอเริ่มรอบใหม่ได้', '#C95B49');
       }
     });
-  }, [player?.playerId, actionBusy, showToast]);
+  }, [player?.playerId, actionBusy, startActionBusy, clearActionBusy, showToast]);
 
   const handleVoteReset = useCallback(
     (approve) => {
-      if (!player?.playerId || actionBusy) return;
-      setActionBusy(true);
-      socketRef.current?.emit(
+      if (!player?.playerId || !socketRef.current?.connected || actionBusy) return;
+      startActionBusy();
+      socketRef.current.emit(
         'game:vote_reset',
         { playerId: player.playerId, approve: Boolean(approve) },
         (res) => {
-          setActionBusy(false);
+          clearActionBusy();
           if (!res?.ok) {
             showToast(res?.error || 'ส่งคำยืนยันไม่สำเร็จ', '#C95B49');
           }
         }
       );
     },
-    [player?.playerId, actionBusy, showToast]
+    [player?.playerId, actionBusy, startActionBusy, clearActionBusy, showToast]
   );
 
   const handleArmRune = useCallback(
     (rune, options = {}) => {
-      if (!player?.playerId || !rune?.id || runeBusy) return;
-      setRuneBusy(true);
-      socketRef.current?.emit(
+      if (!player?.playerId || !rune?.id || !socketRef.current?.connected || runeBusy) return;
+      startRuneBusy();
+      socketRef.current.emit(
         'rune:arm',
         { playerId: player.playerId, runeId: rune.id, options },
         (res) => {
-          setRuneBusy(false);
+          clearRuneBusy();
           if (!res?.ok) {
             showToast(res?.error || 'ไม่สามารถตั้งรูนอักขระได้', '#C95B49');
             return;
@@ -2464,18 +2530,18 @@ export default function App() {
         }
       );
     },
-    [player?.playerId, runeBusy, showToast]
+    [player?.playerId, runeBusy, startRuneBusy, clearRuneBusy, showToast]
   );
 
   const handleCancelArmRune = useCallback(
     (rune) => {
-      if (!player?.playerId || !rune?.id || runeBusy) return;
-      setRuneBusy(true);
-      socketRef.current?.emit(
+      if (!player?.playerId || !rune?.id || !socketRef.current?.connected || runeBusy) return;
+      startRuneBusy();
+      socketRef.current.emit(
         'rune:cancel_arm',
         { playerId: player.playerId, runeId: rune.id },
         (res) => {
-          setRuneBusy(false);
+          clearRuneBusy();
           if (!res?.ok) {
             showToast(res?.error || 'ไม่สามารถยกเลิกรูนได้', '#C95B49');
             return;
@@ -2487,43 +2553,43 @@ export default function App() {
         }
       );
     },
-    [player?.playerId, runeBusy, showToast]
+    [player?.playerId, runeBusy, startRuneBusy, clearRuneBusy, showToast]
   );
 
   const handlePickRuneCard = useCallback(
     (cardId) => {
-      if (!player?.playerId || !cardId || runeBusy) return;
-      setRuneBusy(true);
-      socketRef.current?.emit(
+      if (!player?.playerId || !cardId || !socketRef.current?.connected || runeBusy) return;
+      startRuneBusy();
+      socketRef.current.emit(
         'rune:pick_card',
         { playerId: player.playerId, cardId },
         (res) => {
-          setRuneBusy(false);
+          clearRuneBusy();
           if (!res?.ok) {
             showToast(res?.error || 'เลือกการ์ดสำหรับรูนไม่สำเร็จ', '#C95B49');
           }
         }
       );
     },
-    [player?.playerId, runeBusy, showToast]
+    [player?.playerId, runeBusy, startRuneBusy, clearRuneBusy, showToast]
   );
 
   const handleSelectPeekTarget = useCallback(
     (targetSeatIndex) => {
-      if (!player?.playerId || runeBusy) return;
-      setRuneBusy(true);
-      socketRef.current?.emit(
+      if (!player?.playerId || !socketRef.current?.connected || runeBusy) return;
+      startRuneBusy();
+      socketRef.current.emit(
         'rune:peek_select',
         { playerId: player.playerId, targetSeatIndex },
         (res) => {
-          setRuneBusy(false);
+          clearRuneBusy();
           if (!res?.ok) {
             showToast(res?.error || 'ไม่สามารถเปิดเนตรส่องเป้าหมายนี้ได้', '#C95B49');
           }
         }
       );
     },
-    [player?.playerId, runeBusy, showToast]
+    [player?.playerId, runeBusy, startRuneBusy, clearRuneBusy, showToast]
   );
 
   const activeRoomTutorial = snapshot?.tutorialShow?.active ? snapshot.tutorialShow : null;
@@ -3105,7 +3171,7 @@ export default function App() {
           runeOrb={effectiveRuneOrb}
           liteMode={liteMode}
           activeBossEvent={activeBossEvent}
-          tier3OrbLocked={tier3OrbLocked}
+          tier3OrbLocked={demoStage ? Boolean(effectiveRuneOrb?.locked) : tier3OrbLocked}
           onArmRune={demoStage ? handleDemoInteractiveNotice : handleArmRune}
           onCancelArmRune={demoStage ? handleDemoInteractiveNotice : handleCancelArmRune}
           soundEnabled={soundEnabled}
@@ -3160,15 +3226,21 @@ export default function App() {
       {/* ซีนปิดเกมน็อกสโลว์คัต (Knock Finisher Showcase 1.45 วิ) */}
       {knockShowcase && (() => {
         const winnerName = knockShowcase.winnerName || knockShowcase.winner?.name || 'ผู้ชนะ';
-        const winCards = Array.isArray(knockShowcase.winningHand)
-          ? knockShowcase.winningHand
-          : Array.isArray(knockShowcase.winnerCards)
-            ? knockShowcase.winnerCards
-            : [];
-        const pairs = [];
-        for (let i = 0; i < winCards.length; i += 2) {
-          pairs.push(winCards.slice(i, i + 2));
-        }
+        const pairs =
+          Array.isArray(knockShowcase.winningPairs) && knockShowcase.winningPairs.length > 0
+            ? knockShowcase.winningPairs.filter((p) => Array.isArray(p) && p.length > 0)
+            : (() => {
+                const winCards = Array.isArray(knockShowcase.winningHand)
+                  ? knockShowcase.winningHand
+                  : Array.isArray(knockShowcase.winnerCards)
+                    ? knockShowcase.winnerCards
+                    : [];
+                const fallbackPairs = [];
+                for (let i = 0; i < winCards.length; i += 2) {
+                  fallbackPairs.push(winCards.slice(i, i + 2));
+                }
+                return fallbackPairs;
+              })();
         return (
           <div className="knock-finisher-backdrop fixed inset-0 z-[85] flex flex-col items-center justify-center pointer-events-none px-4">
             <div className="knock-finisher-banner flex flex-col items-center gap-3">
@@ -3184,7 +3256,11 @@ export default function App() {
                       style={{ animationDelay: `${pIdx * 0.16}s` }}
                     >
                       {pair.map((c, cIdx) => {
-                        const sMeta = SUIT_META[c?.suit] || SUIT_META.hearts;
+                        const isWild =
+                          c?.type === 'golden_wild' || c?.rank === 'WILD' || c?.suit === 'golden';
+                        const sMeta = isWild
+                          ? SUIT_META.golden
+                          : SUIT_META[c?.suit] || SUIT_META.hearts;
                         return (
                           <div
                             key={c?.id || `kfc-${pIdx}-${cIdx}`}
@@ -3196,7 +3272,7 @@ export default function App() {
                             }}
                           >
                             <span className="text-base sm:text-lg leading-none">
-                              {c?.rank === 'WILD' ? '★' : c?.rank}
+                              {isWild ? '★' : c?.rank}
                             </span>
                             <span className="text-[10px] opacity-80 mt-0.5">{sMeta.name}</span>
                           </div>

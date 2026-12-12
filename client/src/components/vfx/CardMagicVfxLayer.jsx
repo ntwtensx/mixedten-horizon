@@ -3,6 +3,7 @@ import {
   drawGlowSprite,
   drawMistSprite,
   drawStarSprite,
+  traceRoundedRect,
   getAdaptiveDpr,
   isMobileViewport
 } from './vfxSprites';
@@ -98,8 +99,7 @@ function drawCardLightAssembly(ctx, x, y, w, h, p, colorA, colorB) {
 
   ctx.globalAlpha = fadeAlpha * edgeP * 0.36;
   ctx.fillStyle = colorB;
-  ctx.beginPath();
-  ctx.roundRect(left, top, cardW, cardH, 14);
+  traceRoundedRect(ctx, left, top, cardW, cardH, 14);
   ctx.fill();
 
   ctx.lineCap = 'round';
@@ -121,8 +121,7 @@ function drawCardLightAssembly(ctx, x, y, w, h, p, colorA, colorB) {
   ctx.lineWidth = 6.2;
   ctx.strokeStyle = colorA;
   ctx.globalAlpha = fadeAlpha * 0.52;
-  ctx.beginPath();
-  ctx.roundRect(left, top, cardW, cardH, 14);
+  traceRoundedRect(ctx, left, top, cardW, cardH, 14);
   ctx.stroke();
 
   if (p >= 0.25 && p <= 0.92) {
@@ -409,82 +408,104 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(_, ref) {
 
     let lastMobileFrameAt = 0;
     const tick = (now) => {
-      if (window.innerWidth < 640 && now - lastMobileFrameAt < 30) {
-        rafRef.current = requestAnimationFrame(tick);
-        return;
-      }
-      lastMobileFrameAt = now;
-      const canvas = canvasRef.current;
-      if (!canvas) {
-        rafRef.current = null;
-        return;
-      }
-
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      const backCanvas = backCanvasRef.current;
-      const backCtx = backCanvas ? backCanvas.getContext('2d') : null;
-      if (backCtx) {
-        backCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      }
-
-      const duelBeam = duelBeamRef.current;
-      if (duelBeam) {
-        renderContinuousDuelBeam(ctx, duelBeam, now);
-      }
-
-      const active = [];
-      for (const fx of effectsRef.current) {
-        const elapsed = Math.max(0, now - fx.startTime);
-        if (elapsed > fx.duration) continue;
-
-        if (fx.kind === 'instant_flash') {
-          renderInstantFlash(ctx, fx, elapsed);
-        } else if (fx.kind === 'deck_warp') {
-          renderDeckWarp(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'deal_card') {
-          renderDealCard(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'turn_relay_orb') {
-          renderTurnRelayOrb(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'pile_ripple') {
-          renderPileRipple(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'magic_projectile_burst') {
-          renderMagicProjectileBurst(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'knock_fireworks') {
-          renderKnockFireworks(ctx, fx, elapsed);
-        } else if (fx.kind === 'discard_dissolve') {
-          renderDiscardDissolve(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'duel_explosion') {
-          renderDuelExplosion(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'rainbow_burn') {
-          renderRainbowBurn(ctx, fx, elapsed, now);
-        } else if (fx.kind === 'berry_storm') {
-          renderBerryStormEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
-        } else if (fx.kind === 'new_rune_fx') {
-          renderNewRuneFxEffect(ctx, fx, now);
-        } else if (fx.kind === 'rune_carousel') {
-          renderRuneCarouselEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
-        } else if (fx.kind === 'rune_black_hole') {
-          renderRuneBlackHoleEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
-        } else if (fx.kind === 'berry_witch') {
-          renderBerryWitchEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
-        } else if (fx.kind === 'black_cat') {
-          renderBlackCatEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
-        } else if (fx.kind === 'berry_fairy') {
-          renderBerryFairyEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+      try {
+        if (window.innerWidth < 640 && now - lastMobileFrameAt < 30) {
+          rafRef.current = requestAnimationFrame(tick);
+          return;
+        }
+        lastMobileFrameAt = now;
+        const canvas = canvasRef.current;
+        if (!canvas) {
+          rafRef.current = null;
+          return;
         }
 
-        active.push(fx);
-      }
-
-      effectsRef.current = active;
-      ctx.globalAlpha = 1;
-
-      if (active.length > 0 || duelBeamRef.current) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
+        const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-        if (backCtx) backCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        const backCanvas = backCanvasRef.current;
+        const backCtx = backCanvas ? backCanvas.getContext('2d') : null;
+        if (backCtx) {
+          backCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+
+        const duelBeam = duelBeamRef.current;
+        if (duelBeam) {
+          ctx.save();
+          try {
+            renderContinuousDuelBeam(ctx, duelBeam, now);
+          } catch (err) {
+            console.warn('[VFX] Duel beam render error:', err);
+          } finally {
+            ctx.restore();
+          }
+        }
+
+        const active = [];
+        for (const fx of effectsRef.current) {
+          const elapsed = Math.max(0, now - fx.startTime);
+          if (elapsed > fx.duration) continue;
+
+          ctx.save();
+          if (backCtx) backCtx.save();
+          try {
+            if (fx.kind === 'instant_flash') {
+              renderInstantFlash(ctx, fx, elapsed);
+            } else if (fx.kind === 'deck_warp') {
+              renderDeckWarp(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'deal_card') {
+              renderDealCard(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'turn_relay_orb') {
+              renderTurnRelayOrb(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'pile_ripple') {
+              renderPileRipple(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'magic_projectile_burst') {
+              renderMagicProjectileBurst(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'knock_fireworks') {
+              renderKnockFireworks(ctx, fx, elapsed);
+            } else if (fx.kind === 'discard_dissolve') {
+              renderDiscardDissolve(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'duel_explosion') {
+              renderDuelExplosion(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'rainbow_burn') {
+              renderRainbowBurn(ctx, fx, elapsed, now);
+            } else if (fx.kind === 'berry_storm') {
+              renderBerryStormEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+            } else if (fx.kind === 'new_rune_fx') {
+              renderNewRuneFxEffect(ctx, fx, now);
+            } else if (fx.kind === 'rune_carousel') {
+              renderRuneCarouselEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+            } else if (fx.kind === 'rune_black_hole') {
+              renderRuneBlackHoleEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+            } else if (fx.kind === 'berry_witch') {
+              renderBerryWitchEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+            } else if (fx.kind === 'black_cat') {
+              renderBlackCatEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+            } else if (fx.kind === 'berry_fairy') {
+              renderBerryFairyEffect(ctx, backCtx, fx, elapsed, now, resolveCachedAnchor, drawCrispFlashBlink);
+            }
+            active.push(fx);
+          } catch (err) {
+            console.warn('[VFX] Skipped faulty effect:', fx?.kind, err);
+          } finally {
+            if (backCtx) backCtx.restore();
+            ctx.restore();
+          }
+        }
+
+        effectsRef.current = active;
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+
+        if (active.length > 0 || duelBeamRef.current) {
+          rafRef.current = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          if (backCtx) backCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          rafRef.current = null;
+        }
+      } catch (loopErr) {
+        console.warn('[VFX] Loop error:', loopErr);
+        effectsRef.current = [];
         rafRef.current = null;
       }
     };
@@ -1291,7 +1312,7 @@ function renderDealCard(ctx, fx, elapsed, now) {
 
   let endX = fx.toX;
   let endY = fx.toY;
-  if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
+  if (fx.targetSelector) {
     const live = resolveCachedAnchor(fx.targetSelector, fx.toX, fx.toY, now);
     if (live) {
       endX = live.x;
@@ -1336,8 +1357,7 @@ function renderDealCard(ctx, fx, elapsed, now) {
 
   // เงาใต้ใบการ์ด
   ctx.fillStyle = 'rgba(28, 20, 16, 0.26)';
-  ctx.beginPath();
-  ctx.roundRect(-cardW / 2 + 2, -cardH / 2 + 4, cardW, cardH, 10);
+  traceRoundedRect(ctx, -cardW / 2 + 2, -cardH / 2 + 4, cardW, cardH, 10);
   ctx.fill();
 
   if (fx.faceUp) {
@@ -1345,16 +1365,14 @@ function renderDealCard(ctx, fx, elapsed, now) {
     ctx.fillStyle = fx.cardBg || '#FFFDF9';
     ctx.strokeStyle = fx.colorA;
     ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 10);
+    traceRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 10);
     ctx.fill();
     ctx.stroke();
 
     // กรอบในสีอ่อน
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
     ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.roundRect(-cardW / 2 + 3, -cardH / 2 + 3, cardW - 6, cardH - 6, 7);
+    traceRoundedRect(ctx, -cardW / 2 + 3, -cardH / 2 + 3, cardW - 6, cardH - 6, 7);
     ctx.stroke();
 
     // แต้มมุมบนซ้าย + สัญลักษณ์กลางใบ
@@ -1376,8 +1394,7 @@ function renderDealCard(ctx, fx, elapsed, now) {
     ctx.fillStyle = grad;
     ctx.strokeStyle = fx.colorB || '#FDE68A';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 8);
+    traceRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 8);
     ctx.fill();
     ctx.stroke();
 
@@ -1397,7 +1414,7 @@ function renderTurnRelayOrb(ctx, fx, elapsed, now) {
   const t = Math.min(1, elapsed / fx.duration);
   let endX = fx.toX;
   let endY = fx.toY;
-  if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
+  if (fx.targetSelector) {
     const live = resolveCachedAnchor(fx.targetSelector, fx.toX, fx.toY, now);
     if (live) {
       endX = live.x;
@@ -1465,7 +1482,7 @@ function renderPileRipple(ctx, fx, elapsed, now) {
   const t = Math.min(1, elapsed / fx.duration);
   let x = fx.x;
   let y = fx.y;
-  if (fx.selector && typeof resolveCachedAnchor === 'function') {
+  if (fx.selector) {
     const live = resolveCachedAnchor(fx.selector, fx.x, fx.y, now);
     if (live) {
       x = live.x;
@@ -1524,7 +1541,7 @@ function renderMagicProjectileBurst(ctx, fx, elapsed, now) {
   const t = Math.min(1, elapsed / fx.duration);
   let endX = fx.toX;
   let endY = fx.toY;
-  if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
+  if (fx.targetSelector) {
     const live = resolveCachedAnchor(fx.targetSelector, fx.toX, fx.toY, now);
     if (live) {
       endX = live.x;

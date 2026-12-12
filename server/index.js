@@ -224,7 +224,8 @@ registerDuelNotifier(
     duelSwapArc,
     privateSwapPayloads,
     activatedPeeks,
-    runeFxList
+    runeFxList,
+    privateTeaPayload
   } = {}) => {
     const leaderboard = await getLeaderboard(getOnlinePlayerIds());
     broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
@@ -241,6 +242,10 @@ registerDuelNotifier(
     if (Array.isArray(runeFxList) && runeFxList.length > 0) {
       for (const fx of runeFxList) io.emit('rune:fx', fx);
     }
+    if (privateTeaPayload?.playerId) {
+      const sids = getSocketsForPlayer(privateTeaPayload.playerId);
+      for (const sid of sids) io.to(sid).emit('rune:tea_private', privateTeaPayload);
+    }
     emitPrivateSwapPayloads(privateSwapPayloads);
     emitActivatedPeeks(activatedPeeks);
   }
@@ -252,6 +257,8 @@ registerRuneNotifier(
     syncHands,
     syncRunes,
     runeVfx,
+    runeFxList,
+    privateTeaPayload,
     privateRuneEventPayloads,
     activatedPeeks
   } = {}) => {
@@ -272,6 +279,13 @@ registerRuneNotifier(
     }
     if (runeVfx) {
       io.emit('rune:vfx', runeVfx);
+    }
+    if (Array.isArray(runeFxList) && runeFxList.length > 0) {
+      for (const fx of runeFxList) io.emit('rune:fx', fx);
+    }
+    if (privateTeaPayload?.playerId) {
+      const sids = getSocketsForPlayer(privateTeaPayload.playerId);
+      for (const sid of sids) io.to(sid).emit('rune:tea_private', privateTeaPayload);
     }
     emitActivatedPeeks(activatedPeeks);
   }
@@ -1197,6 +1211,18 @@ async function bootstrap() {
       result?.runeTrigger?.toast ||
       (toastText ? { text: toastText, accent } : null);
 
+    if (result?.isBerryWitch && Array.isArray(result.privateWitchPayloads)) {
+      for (const item of result.privateWitchPayloads) {
+        const sids = getSocketsForPlayer(item.playerId);
+        for (const sid of sids) {
+          io.to(sid).emit('witch:triggered_private', item);
+        }
+      }
+    }
+    if (result?.berryStormEvent) {
+      emitPrivateBerryStormPayloads(result.privateBerryStormPayloads);
+    }
+
     broadcastTableState(snapshot, leaderboard, finalToast, true);
     if (!result) return;
 
@@ -1214,6 +1240,9 @@ async function bootstrap() {
     if (result.publicResolution) io.emit('fairy:resolved', result.publicResolution);
     if (result.berryStormEvent) io.emit('berry:storm', result.berryStormEvent);
     if (result.duelSwapArc) io.emit('duel:swap_arc', result.duelSwapArc);
+    if (Array.isArray(result.privateSwapPayloads)) {
+      emitPrivateSwapPayloads(result.privateSwapPayloads);
+    }
 
     if (result.runeFxList?.length) {
       for (const fx of result.runeFxList) io.emit('rune:fx', fx);

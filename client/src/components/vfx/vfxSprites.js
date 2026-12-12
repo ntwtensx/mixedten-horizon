@@ -67,18 +67,36 @@ function createCanvas(w = SPRITE_SIZE, h = w) {
   return c;
 }
 
-function traceRoundedRect(ctx, x, y, w, h, r) {
-  const rad = Math.min(r, w / 2, h / 2);
+export function traceRoundedRect(ctx, x, y, w, h, r = 0) {
+  const safeW = Math.max(0, w);
+  const safeH = Math.max(0, h);
+  const maxR = Math.min(safeW / 2, safeH / 2);
+  let tl;
+  let tr;
+  let br;
+  let bl;
+  if (Array.isArray(r)) {
+    tl = Math.max(0, Math.min(Number(r[0]) || 0, maxR));
+    tr = Math.max(0, Math.min(Number(r[1] ?? r[0]) || 0, maxR));
+    br = Math.max(0, Math.min(Number(r[2] ?? r[0]) || 0, maxR));
+    bl = Math.max(0, Math.min(Number(r[3] ?? r[1] ?? r[0]) || 0, maxR));
+  } else {
+    const rad = Math.max(0, Math.min(Number(r) || 0, maxR));
+    tl = rad;
+    tr = rad;
+    br = rad;
+    bl = rad;
+  }
   ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-  ctx.lineTo(x + rad, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-  ctx.lineTo(x, y + rad);
-  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + safeW - tr, y);
+  ctx.quadraticCurveTo(x + safeW, y, x + safeW, y + tr);
+  ctx.lineTo(x + safeW, y + safeH - br);
+  ctx.quadraticCurveTo(x + safeW, y + safeH, x + safeW - br, y + safeH);
+  ctx.lineTo(x + bl, y + safeH);
+  ctx.quadraticCurveTo(x, y + safeH, x, y + safeH - bl);
+  ctx.lineTo(x, y + tl);
+  ctx.quadraticCurveTo(x, y, x + tl, y);
   ctx.closePath();
 }
 
@@ -381,16 +399,20 @@ export function drawGlowSprite(ctx, x, y, radius, color, alpha = 1, coreColor = 
   if (alpha <= 0.01 || radius <= 0.5) return;
   const sprite = getGlowSprite(color, coreColor);
   const d = radius * 2;
+  const prevAlpha = ctx.globalAlpha;
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   ctx.drawImage(sprite, x - radius, y - radius, d, d);
+  ctx.globalAlpha = prevAlpha;
 }
 
 export function drawMistSprite(ctx, x, y, radius, color, alpha = 1) {
   if (alpha <= 0.01 || radius <= 0.5) return;
   const sprite = getMistSprite(color);
   const d = radius * 2;
+  const prevAlpha = ctx.globalAlpha;
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   ctx.drawImage(sprite, x - radius, y - radius, d, d);
+  ctx.globalAlpha = prevAlpha;
 }
 
 export function drawStarSprite(ctx, x, y, outerR, color = '#FFFFFF', alpha = 1, rotation = 0) {
