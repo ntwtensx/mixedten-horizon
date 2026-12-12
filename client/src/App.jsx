@@ -3,6 +3,7 @@ import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BerryFairyBanner from './components/modals/BerryFairyBanner';
 import FoxMarketBanner from './components/modals/FoxMarketBanner';
+import RuneEventBanner from './components/modals/RuneEventBanner';
 import BlackCatBanner from './components/modals/BlackCatBanner';
 import ResetVoteModal from './components/modals/ResetVoteModal';
 import TutorialGuideModal from './components/modals/TutorialGuideModal';
@@ -34,6 +35,7 @@ import AstralPeekOverlay from './components/modals/AstralPeekOverlay';
 import AstralPresenceBg from './components/vfx/AstralPresenceBg';
 import BerryEventPresenceBg from './components/vfx/BerryEventPresenceBg';
 import FoxMarketOverlay from './components/modals/FoxMarketOverlay';
+import BerryIcon from './components/utils/BerryIcon';
 import { SUIT_META, checkDiscardMatchHint } from './components/utils/cardHelpers';
 import {
   initAudioUnlock,
@@ -186,6 +188,7 @@ export default function App() {
   const [frostShatterBurst, setFrostShatterBurst] = useState(false);
   const [foxClaiming, setFoxClaiming] = useState(false);
   const lastFoxMarketIdRef = useRef(null);
+  const lastRuneEventBannerIdRef = useRef(null);
   const claimedFoxChestsRef = useRef(new Set());
   const lastStormWarnKeyRef = useRef(null);
   const lastPublicReactActionIdRef = useRef(null);
@@ -272,6 +275,7 @@ export default function App() {
   const [witchBannerInfo, setWitchBannerInfo] = useState(null);
   const [fairyBannerInfo, setFairyBannerInfo] = useState(null);
   const [foxBannerInfo, setFoxBannerInfo] = useState(null);
+  const [runeEventBannerInfo, setRuneEventBannerInfo] = useState(null);
   const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
   const [activeWitchVisual, setActiveWitchVisual] = useState(null);
   const [blackCatBannerInfo, setBlackCatBannerInfo] = useState(null);
@@ -703,6 +707,12 @@ export default function App() {
   }, [foxBannerInfo]);
 
   useEffect(() => {
+    if (!runeEventBannerInfo) return undefined;
+    const t = setTimeout(() => setRuneEventBannerInfo(null), 3600);
+    return () => clearTimeout(t);
+  }, [runeEventBannerInfo]);
+
+  useEffect(() => {
     if (!snapshot?.duel) {
       setPrivateSwapInfo(null);
     }
@@ -854,6 +864,7 @@ export default function App() {
         setWitchBannerInfo(null);
         setFairyBannerInfo(null);
         setFoxBannerInfo(null);
+      setRuneEventBannerInfo(null);
         setFairyForesightInfo(null);
         setSecretRuneCardReveal(null);
         setRecentRuneId(null);
@@ -932,6 +943,7 @@ export default function App() {
       setWitchBannerInfo(null);
       setFairyBannerInfo(null);
       setFoxBannerInfo(null);
+      setRuneEventBannerInfo(null);
       playKnockFanfare();
       vfxRef.current?.triggerKnockFireworks?.();
       setKnockShowcase(result);
@@ -1940,6 +1952,17 @@ export default function App() {
     }
   }, [snapshot?.activeFoxMarket?.id, clearFoxClaiming]);
 
+  useEffect(() => {
+    const ev = snapshot?.activeRuneEvent || null;
+    const eid = ev?.id || null;
+    if (eid && lastRuneEventBannerIdRef.current !== eid) {
+      lastRuneEventBannerIdRef.current = eid;
+      setRuneEventBannerInfo({ id: eid, type: ev.type, name: ev.name });
+    } else if (!eid) {
+      lastRuneEventBannerIdRef.current = null;
+    }
+  }, [snapshot?.activeRuneEvent]);
+
   const handleClaimFoxChest = useCallback(
     (chestIndex) => {
       if (!player?.playerId || !socketRef.current?.connected || foxClaiming) return;
@@ -2360,6 +2383,7 @@ export default function App() {
     setWitchBannerInfo(null);
     setFairyBannerInfo(null);
     setFoxBannerInfo(null);
+      setRuneEventBannerInfo(null);
     setBlackCatBannerInfo(null);
     setActiveBlackCatWarp(null);
     setActiveFairyBg(null);
@@ -3344,6 +3368,7 @@ export default function App() {
         <BerryWitchBanner witchInfo={witchBannerInfo} />
         <BerryFairyBanner fairyInfo={fairyBannerInfo} />
         <FoxMarketBanner foxInfo={foxBannerInfo} />
+        <RuneEventBanner runeInfo={runeEventBannerInfo} />
         <BlackCatBanner catInfo={blackCatBannerInfo} />
       </div>
 
@@ -3574,38 +3599,89 @@ export default function App() {
                 👑 {winnerName} ประกาศน็อก!
               </div>
               {pairs.length > 0 && (
-                <div className="flex items-center justify-center gap-3 sm:gap-5">
-                  {pairs.slice(0, 3).map((pair, pIdx) => (
-                    <div
-                      key={`kf-pair-${pIdx}`}
-                      className="knock-finisher-pair relative flex items-center -space-x-3 px-2.5 py-2 rounded-2xl bg-white/15 border border-[#FEF08A]/80 backdrop-blur-md shadow-[0_0_24px_rgba(254,240,138,0.55)]"
-                      style={{ animationDelay: `${pIdx * 0.16}s` }}
-                    >
-                      {pair.map((c, cIdx) => {
-                        const isWild =
-                          c?.type === 'golden_wild' || c?.rank === 'WILD' || c?.suit === 'golden';
-                        const sMeta = isWild
-                          ? SUIT_META.golden
-                          : SUIT_META[c?.suit] || SUIT_META.hearts;
-                        return (
-                          <div
-                            key={c?.id || `kfc-${pIdx}-${cIdx}`}
-                            className="w-12 h-16 sm:w-14 sm:h-20 rounded-xl border-2 flex flex-col items-center justify-center shadow-lg font-black"
-                            style={{
-                              background: sMeta.cardBg,
-                              borderColor: sMeta.borderColor,
-                              color: sMeta.color
-                            }}
-                          >
-                            <span className="text-base sm:text-lg leading-none">
-                              {isWild ? '★' : c?.rank}
-                            </span>
-                            <span className="text-[10px] opacity-80 mt-0.5">{sMeta.name}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
+                <div className="flex items-center justify-center gap-2.5 sm:gap-4 flex-wrap">
+                  {pairs.slice(0, 3).map((pair, pIdx) => {
+                    const r0 = pair[0]?.rank;
+                    const r1 = pair[1]?.rank;
+                    const hasWild = pair.some(
+                      (c) => c?.type === 'golden_wild' || c?.rank === 'WILD' || c?.suit === 'golden'
+                    );
+                    const pairLabel = hasWild
+                      ? '★ คู่ทองคำ'
+                      : r0 && r1
+                        ? r0 === r1
+                          ? `${r0} + ${r1}`
+                          : `${r0} + ${r1} = 10`
+                        : '';
+
+                    return (
+                      <div
+                        key={`kf-pair-${pIdx}`}
+                        className="knock-finisher-pair relative flex flex-col items-center gap-1.5 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-[22px] bg-[#FFFDF9]/20 border border-[#FEF08A]/85 backdrop-blur-md shadow-[0_10px_28px_rgba(92,45,12,0.32),0_0_24px_rgba(254,240,138,0.45)]"
+                        style={{ animationDelay: `${pIdx * 0.16}s` }}
+                      >
+                        <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+                          {pair.map((c, cIdx) => {
+                            const isWild =
+                              c?.type === 'golden_wild' || c?.rank === 'WILD' || c?.suit === 'golden';
+                            const sMeta = isWild
+                              ? SUIT_META.golden
+                              : SUIT_META[c?.suit] || SUIT_META.hearts;
+                            const tiltClass =
+                              pair.length === 2 ? (cIdx === 0 ? '-rotate-3' : 'rotate-3') : '';
+
+                            return (
+                              <div
+                                key={c?.id || `kfc-${pIdx}-${cIdx}`}
+                                className={`w-[54px] h-[76px] sm:w-[66px] sm:h-[92px] rounded-[12px] sm:rounded-[14px] border-2 p-1 sm:p-1.5 flex flex-col justify-between shadow-[0_8px_18px_rgba(59,49,43,0.28)] relative overflow-hidden ${tiltClass}`}
+                                style={{
+                                  background: isWild
+                                    ? 'linear-gradient(145deg, #FFFBEB 0%, #FDE047 45%, #F59E0B 100%)'
+                                    : sMeta.cardBg,
+                                  borderColor: isWild ? '#FFFBEB' : sMeta.borderColor,
+                                  color: isWild ? '#78350F' : sMeta.color
+                                }}
+                              >
+                                <div className="flex items-center justify-between leading-none">
+                                  <span className="text-sm sm:text-base font-black">
+                                    {isWild ? '★' : c?.rank}
+                                  </span>
+                                  {!isWild && <BerryIcon suit={c?.suit} size={11} />}
+                                </div>
+
+                                <div className="flex flex-col items-center justify-center my-auto">
+                                  {isWild ? (
+                                    <>
+                                      <span className="text-xl sm:text-2xl leading-none drop-shadow-sm">
+                                        ★
+                                      </span>
+                                      <span className="text-[8px] font-black tracking-wider mt-0.5">
+                                        WILD
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <BerryIcon
+                                      suit={c?.suit}
+                                      size={28}
+                                      className="drop-shadow-sm w-6 h-6 sm:w-7 sm:h-7"
+                                    />
+                                  )}
+                                </div>
+
+                                <div className="h-1" />
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {pairLabel && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#3B2618]/80 border border-[#FEF08A]/70 text-[#FEF08A] text-[9.5px] sm:text-[10.5px] font-black tracking-wide leading-none shadow-sm">
+                            {pairLabel}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
               <div className="knock-finisher-title text-3xl sm:text-5xl font-black tracking-widest text-[#FEF08A] drop-shadow-[0_4px_18px_rgba(217,119,6,0.95)]">
