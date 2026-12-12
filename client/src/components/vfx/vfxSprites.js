@@ -268,37 +268,63 @@ export function getBerrySprite(suit = 'hearts') {
     ctx.ellipse(23, 28, 3.2, 6, -0.35, 0, Math.PI * 2);
     ctx.fill();
   } else if (key === 'diamonds') {
-    // 🩷 ราสป์เบอร์รี (พวงเม็ดสีชมพูเข้ม)
-    ctx.fillStyle = '#52A869';
+    // 🩷 ราสป์เบอร์รี (ทรงป้อมกว้าง 7 เม็ดใหญ่ + มงกุฎใบ 5 แฉก + ชมพูคอรัลสด)
+    ctx.fillStyle = '#67B876';
+    ctx.strokeStyle = '#3E7C4D';
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.ellipse(25, 16, 8, 4, -0.35, 0, Math.PI * 2);
-    ctx.ellipse(39, 16, 8, 4, 0.35, 0, Math.PI * 2);
+    ctx.moveTo(32, 8.8);
+    ctx.lineTo(36.4, 18.2);
+    ctx.lineTo(46.8, 12.8);
+    ctx.lineTo(43, 21.2);
+    ctx.lineTo(52.4, 23);
+    ctx.lineTo(42.4, 27);
+    ctx.lineTo(21.6, 27);
+    ctx.lineTo(11.6, 23);
+    ctx.lineTo(21, 21.2);
+    ctx.lineTo(17.2, 12.8);
+    ctx.lineTo(27.6, 18.2);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
     const drupes = [
-      [24, 25], [32, 23], [40, 25],
-      [20, 33], [28, 32], [36, 32], [44, 33],
-      [23, 41], [32, 41], [41, 41],
-      [28, 48], [36, 48], [32, 52]
+      [25.2, 46.4, 8.4], [38.8, 46.4, 8.4],
+      [18.4, 36.4, 8.2], [45.6, 36.4, 8.2], [32, 38.4, 9],
+      [24.6, 28, 8], [39.4, 28, 8]
     ];
-    for (const [dx, dy] of drupes) {
-      const dg = ctx.createRadialGradient(dx - 2, dy - 2, 1, dx, dy, 6.5);
-      dg.addColorStop(0, '#FFA3CE');
-      dg.addColorStop(0.55, '#D94883');
-      dg.addColorStop(1, '#922352');
+    for (const [dx, dy, r] of drupes) {
+      const dg = ctx.createRadialGradient(dx - 2.4, dy - 2.4, 1.2, dx, dy, r);
+      dg.addColorStop(0, '#FFB8D2');
+      dg.addColorStop(0.55, '#F24F85');
+      dg.addColorStop(1, '#AD2454');
       ctx.fillStyle = dg;
-      ctx.strokeStyle = 'rgba(255,253,249,0.72)';
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(255,253,249,0.78)';
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.arc(dx, dy, 6.2, 0, Math.PI * 2);
+      ctx.arc(dx, dy, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillStyle = 'rgba(255,240,246,0.72)';
       ctx.beginPath();
-      ctx.arc(dx - 2, dy - 2, 1.5, 0, Math.PI * 2);
+      ctx.arc(dx - r * 0.3, dy - r * 0.28, r * 0.24, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // กลีบแฉกหน้ากลางทับขอบผล
+    ctx.fillStyle = '#7AC888';
+    ctx.strokeStyle = '#3E7C4D';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(26, 22.8);
+    ctx.lineTo(32, 28.4);
+    ctx.lineTo(38, 22.8);
+    ctx.lineTo(32, 20.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   } else if (key === 'clubs') {
     // 🫐 บลูเบอร์รี (ผลกลมสีฟ้าครามพร้อมมงกุฎจุกและใบมิ้นต์)
     ctx.fillStyle = '#4CA67D';
@@ -335,35 +361,51 @@ export function getBerrySprite(suit = 'hearts') {
     ctx.ellipse(23, 30, 3.8, 6.5, -0.4, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    // 🍇 แบล็กเบอร์รี (พวงเม็ดม่วงเข้มเงางาม)
-    ctx.fillStyle = '#52A869';
+    // 🍇 แบล็กเบอร์รี (ทรงพวงหยดน้ำเรียวยาว 4 ชั้น + กิ่งโค้งใบเดี่ยวเฉียงขวา + ม่วงนิลเข้ม)
+    ctx.strokeStyle = '#3F724E';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(25, 15, 8, 3.8, -0.35, 0, Math.PI * 2);
-    ctx.ellipse(39, 15, 8, 3.8, 0.35, 0, Math.PI * 2);
+    ctx.moveTo(30.8, 20.4);
+    ctx.quadraticCurveTo(28.6, 13.4, 22.8, 8.8);
+    ctx.stroke();
+
+    // ใบเดี่ยวใหญ่พาดเฉียงขวา (ไม่สมมาตร)
+    ctx.fillStyle = '#539468';
+    ctx.strokeStyle = '#376445';
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(31, 19.6);
+    ctx.bezierCurveTo(33.6, 12.4, 43.6, 8.8, 52, 12.4);
+    ctx.bezierCurveTo(49.6, 20.4, 41.2, 24.4, 31, 19.6);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
     const drupes = [
-      [25, 23], [32, 21], [39, 23],
-      [21, 31], [29, 30], [36, 30], [43, 31],
-      [22, 39], [30, 39], [38, 39], [42, 39],
-      [26, 47], [34, 47], [32, 53]
+      [30.8, 52.8, 5.6],
+      [25.8, 46.8, 5.8], [35.8, 46.8, 5.8],
+      [22.6, 39.2, 5.9], [39, 39.2, 5.9], [30.8, 40.2, 6.2],
+      [23, 30.8, 5.9], [38.6, 30.8, 5.9], [30.8, 31.4, 6.2],
+      [26.4, 23.6, 5.7], [35.2, 23.6, 5.7]
     ];
-    for (const [dx, dy] of drupes) {
-      const dg = ctx.createRadialGradient(dx - 2, dy - 2, 1, dx, dy, 6.4);
-      dg.addColorStop(0, '#CDB4FF');
-      dg.addColorStop(0.5, '#6C4DA8');
-      dg.addColorStop(1, '#392266');
+    for (const [dx, dy, r] of drupes) {
+      const dg = ctx.createRadialGradient(dx - 1.8, dy - 1.8, 0.9, dx, dy, r);
+      dg.addColorStop(0, '#D8C4FF');
+      dg.addColorStop(0.48, '#5C3D9E');
+      dg.addColorStop(1, '#241445');
       ctx.fillStyle = dg;
       ctx.strokeStyle = 'rgba(255,253,249,0.68)';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.arc(dx, dy, 6, 0, Math.PI * 2);
+      ctx.arc(dx, dy, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      ctx.fillStyle = 'rgba(245,238,255,0.78)';
       ctx.beginPath();
-      ctx.arc(dx - 2, dy - 2, 1.5, 0, Math.PI * 2);
+      ctx.arc(dx - r * 0.28, dy - r * 0.28, r * 0.25, 0, Math.PI * 2);
       ctx.fill();
     }
   }

@@ -3,9 +3,9 @@ import React from 'react';
 /**
  * ไอคอนผลไม้ตระกูลเบอร์รี่สไตล์ Cozy Ceramic SVG (คมชัดทุกขนาด ไม่ชน ID เมื่อเรนเดอร์หลายใบ)
  * - hearts   -> Strawberry (สตรอว์เบอร์รี)
- * - diamonds -> Raspberry  (ราสป์เบอร์รี)
+ * - diamonds -> Raspberry  (ราสป์เบอร์รี — ทรงป้อมกว้าง + มงกุฎใบ 5 แฉก + ชมพูคอรัลสด)
  * - clubs    -> Blueberry  (บลูเบอร์รี)
- * - spades   -> Blackberry (แบล็กเบอร์รี)
+ * - spades   -> Blackberry (แบล็กเบอร์รี — ทรงพวงเรียวยาว + กิ่งโค้งใบเดี่ยวเฉียง + ม่วงนิลเข้ม)
  */
 export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }) {
   // 0. เบอร์รี่ทองคำ (Golden Berry Wild — จับคู่ได้ทุกใบ)
@@ -98,7 +98,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
     );
   }
 
-  // 2. ราสป์เบอร์รี (Raspberry)
+  // 2. ราสป์เบอร์รี (Raspberry — ทรงป้อมอ้วน 7 เม็ดใหญ่ + มงกุฎกลีบเลี้ยง 5 แฉก + ชมพูคอรัลสด)
   if (suit === 'diamonds') {
     return (
       <svg
@@ -110,36 +110,35 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
         className={className}
         aria-label="ราสป์เบอร์รี"
       >
-        {/* ก้านและใบมงกุฎ */}
-        <path d="M16 4.2V8.2" stroke="#4D8A5A" strokeWidth="2.1" strokeLinecap="round" />
+        {/* มงกุฎกลีบเลี้ยง 5 แฉกชี้ขึ้น */}
         <path
-          d="M16 9.2C13 6.2 8.8 6.8 8.2 9.8C10.8 11 13.8 10.6 16 9.8C18.2 10.6 21.2 11 23.8 9.8C23.2 6.8 19 6.2 16 9.2Z"
-          fill="#63AA73"
-          stroke="#467E53"
+          d="M16 4.4L18.2 9.1L23.4 6.4L21.5 10.6L26.2 11.5L21.2 13.5H10.8L5.8 11.5L10.5 10.6L8.6 6.4L13.8 9.1L16 4.4Z"
+          fill="#67B876"
+          stroke="#3E7C4D"
           strokeWidth="1.2"
           strokeLinejoin="round"
         />
-        {/* กลุ่มเม็ดราสป์เบอร์รีเรียงกลมน่ารัก */}
-        <g stroke="#A63263" strokeWidth="1.15">
-          {/* แถวล่าง */}
-          <circle cx="16" cy="24.4" r="3.6" fill="#D14B82" />
-          <circle cx="12.2" cy="22.1" r="3.5" fill="#D9548B" />
-          <circle cx="19.8" cy="22.1" r="3.5" fill="#C94279" />
-          {/* แถวกลาง */}
-          <circle cx="10.4" cy="17.5" r="3.6" fill="#E36397" />
-          <circle cx="21.6" cy="17.5" r="3.6" fill="#D44D84" />
-          <circle cx="16" cy="18.4" r="3.8" fill="#E86A9E" />
-          {/* แถวบน */}
-          <circle cx="12.2" cy="13.2" r="3.5" fill="#EC73A5" />
-          <circle cx="19.8" cy="13.2" r="3.5" fill="#DF5C92" />
-          <circle cx="16" cy="13.2" r="3.5" fill="#F07CA9" />
+        {/* พวงเม็ดราสป์เบอร์รีทรงป้อมกว้าง (7 เม็ดกลมฟู ก้นมนคู่) */}
+        <g stroke="#AD2454" strokeWidth="1.25">
+          {/* แถวล่าง 2 เม็ดมนกว้าง */}
+          <circle cx="12.6" cy="23.2" r="4.2" fill="#E33D74" />
+          <circle cx="19.4" cy="23.2" r="4.2" fill="#D43168" />
+          {/* แถวกลาง 3 เม็ดกว้าง */}
+          <circle cx="9.2" cy="18.2" r="4.1" fill="#F24F85" />
+          <circle cx="22.8" cy="18.2" r="4.1" fill="#E33E74" />
+          <circle cx="16" cy="19.2" r="4.5" fill="#FF6699" />
+          {/* แถวบน 2 เม็ดรับใต้กลีบมงกุฎ */}
+          <circle cx="12.3" cy="14" r="4" fill="#FF77A5" />
+          <circle cx="19.7" cy="14" r="4" fill="#F2568B" />
         </g>
-        {/* จุดแสงสะท้อนแต่ละเม็ด */}
-        <circle cx="11.3" cy="12.3" r="1.05" fill="#FFD3E5" fillOpacity="0.85" />
-        <circle cx="15.2" cy="12.4" r="1.05" fill="#FFD3E5" fillOpacity="0.85" />
-        <circle cx="9.6" cy="16.7" r="1" fill="#FFD3E5" fillOpacity="0.75" />
-        <circle cx="15.2" cy="17.6" r="1.15" fill="#FFD3E5" fillOpacity="0.85" />
-        <circle cx="15.3" cy="23.5" r="0.95" fill="#FFD3E5" fillOpacity="0.7" />
+        {/* จุดแสงสะท้อนเซรามิกสีชมพูพีช */}
+        <ellipse cx="11.1" cy="12.9" rx="1.35" ry="1" transform="rotate(-24 11.1 12.9)" fill="#FFE0EB" fillOpacity="0.9" />
+        <ellipse cx="8.1" cy="17.1" rx="1.25" ry="0.95" transform="rotate(-24 8.1 17.1)" fill="#FFE0EB" fillOpacity="0.82" />
+        <ellipse cx="14.7" cy="17.9" rx="1.5" ry="1.1" transform="rotate(-20 14.7 17.9)" fill="#FFE5EE" fillOpacity="0.9" />
+        <circle cx="11.5" cy="22.4" r="1.1" fill="#FFD6E5" fillOpacity="0.78" />
+        <circle cx="18.7" cy="13.2" r="0.95" fill="#FFDCE8" fillOpacity="0.72" />
+        {/* กลีบแฉกหน้ากลางทับขอบผล */}
+        <path d="M13 11.4L16 14.2L19 11.4L16 10.2L13 11.4Z" fill="#7AC888" stroke="#3E7C4D" strokeWidth="1" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -188,7 +187,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
     );
   }
 
-  // 4. แบล็กเบอร์รี (Blackberry — spades)
+  // 4. แบล็กเบอร์รี (Blackberry — ทรงพวงหยดน้ำเรียวยาว 4 ชั้น + กิ่งโค้งใบเดี่ยวเฉียงขวา + ม่วงนิลเข้ม)
   return (
     <svg
       width={size}
@@ -199,37 +198,51 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
       className={className}
       aria-label="แบล็กเบอร์รี"
     >
-      {/* ก้านและใบเขียว */}
-      <path d="M16 4V8.2" stroke="#4D8A5A" strokeWidth="2.1" strokeLinecap="round" />
+      {/* ก้านไม้โค้งซ้าย */}
       <path
-        d="M16 9.2C12.8 6 8.4 6.6 7.8 9.8C10.5 11.2 13.6 10.8 16 9.8C18.4 10.8 21.5 11.2 24.2 9.8C23.6 6.6 19.2 6 16 9.2Z"
-        fill="#5E9E6E"
-        stroke="#41734E"
+        d="M15.4 10.2C14.8 7.4 13.4 5.4 11.4 4.4"
+        stroke="#3F724E"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* ใบใหญ่เดี่ยวพาดเฉียงขวา (ไม่สมมาตร แยกทรงจากราสป์เบอร์รีชัดเจน) */}
+      <path
+        d="M15.5 9.8C16.8 6.2 21.8 4.4 26 6.2C24.8 10.2 20.6 12.2 15.5 9.8Z"
+        fill="#539468"
+        stroke="#376445"
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
-      {/* กลุ่มเม็ดแบล็กเบอร์รีโทนม่วงพลัมเข้มเงา */}
-      <g stroke="#38255E" strokeWidth="1.2">
-        {/* แถวล่าง */}
-        <circle cx="16" cy="24.6" r="3.6" fill="#523A82" />
-        <circle cx="12" cy="22.2" r="3.6" fill="#5C428F" />
-        <circle cx="20" cy="22.2" r="3.6" fill="#4B3478" />
-        {/* แถวกลาง */}
-        <circle cx="10.2" cy="17.5" r="3.7" fill="#684DA0" />
-        <circle cx="21.8" cy="17.5" r="3.7" fill="#573E8A" />
-        <circle cx="16" cy="18.3" r="3.9" fill="#6F53AA" />
-        {/* แถวบน */}
-        <circle cx="12" cy="13.1" r="3.6" fill="#795CB5" />
-        <circle cx="20" cy="13.1" r="3.6" fill="#64499B" />
-        <circle cx="16" cy="13.1" r="3.6" fill="#8265BF" />
+      <path d="M16.8 9.2L22.8 7" stroke="#376445" strokeWidth="1" strokeLinecap="round" strokeOpacity="0.65" />
+
+      {/* พวงเม็ดแบล็กเบอร์รีทรงเรียวยาว 4 ชั้น (11 เม็ดแน่นเคลือบเงา) */}
+      <g stroke="#1E1138" strokeWidth="1.15">
+        {/* ชั้นที่ 4 (ปลายแหลม) */}
+        <circle cx="15.4" cy="26.4" r="2.8" fill="#2E1C54" />
+        {/* ชั้นที่ 3 */}
+        <circle cx="12.9" cy="23.4" r="2.9" fill="#3B246B" />
+        <circle cx="17.9" cy="23.4" r="2.9" fill="#2C1A50" />
+        {/* ชั้นที่ 2 */}
+        <circle cx="11.3" cy="19.6" r="2.95" fill="#492F82" />
+        <circle cx="19.5" cy="19.6" r="2.95" fill="#372166" />
+        <circle cx="15.4" cy="20.1" r="3.1" fill="#51348F" />
+        {/* ชั้นที่ 1 */}
+        <circle cx="11.5" cy="15.4" r="2.95" fill="#5C3D9E" />
+        <circle cx="19.3" cy="15.4" r="2.95" fill="#462C7D" />
+        <circle cx="15.4" cy="15.7" r="3.1" fill="#6544AD" />
+        {/* ชั้นบนสุด (บ่าแคบเรียว) */}
+        <circle cx="13.2" cy="11.8" r="2.85" fill="#704DB8" />
+        <circle cx="17.6" cy="11.8" r="2.85" fill="#583999" />
       </g>
-      {/* แสงสะท้อนลาเวนเดอร์ */}
-      <circle cx="11.1" cy="12.2" r="1.1" fill="#DFD1FA" fillOpacity="0.9" />
-      <circle cx="15.1" cy="12.3" r="1.1" fill="#DFD1FA" fillOpacity="0.85" />
-      <circle cx="9.4" cy="16.6" r="1.05" fill="#DFD1FA" fillOpacity="0.8" />
-      <circle cx="15.1" cy="17.5" r="1.2" fill="#DFD1FA" fillOpacity="0.88" />
-      <circle cx="19.1" cy="16.8" r="0.9" fill="#DFD1FA" fillOpacity="0.65" />
-      <circle cx="15.2" cy="23.8" r="1" fill="#DFD1FA" fillOpacity="0.72" />
+
+      {/* จุดแสงสะท้อนใสแบบเม็ดแก้วอเมทิสต์ */}
+      <circle cx="12.4" cy="11.1" r="0.95" fill="#EFE6FF" fillOpacity="0.92" />
+      <circle cx="10.7" cy="14.7" r="0.95" fill="#EFE6FF" fillOpacity="0.88" />
+      <circle cx="14.6" cy="14.9" r="1.05" fill="#F5EEFF" fillOpacity="0.92" />
+      <circle cx="10.6" cy="18.9" r="0.9" fill="#EFE6FF" fillOpacity="0.82" />
+      <circle cx="14.6" cy="19.3" r="1" fill="#EFE6FF" fillOpacity="0.88" />
+      <circle cx="12.2" cy="22.8" r="0.85" fill="#E6D8FF" fillOpacity="0.78" />
+      <circle cx="14.8" cy="25.8" r="0.8" fill="#E6D8FF" fillOpacity="0.75" />
     </svg>
   );
 }
