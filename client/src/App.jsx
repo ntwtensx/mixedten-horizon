@@ -1479,9 +1479,12 @@ export default function App() {
         to = seatPos(fx.seatIndex);
       } else if (
         fx.type === 'inferno_chili_cast' ||
-        fx.type === 'phantom_bloom_cast' ||
-        fx.type === 'mischief_tea_cast'
+        fx.type === 'phantom_bloom_cast'
       ) {
+        // ซ่อนตัวคนปา: ให้พริก/ดอกไม้ผุดจากกลางโต๊ะเหนือแท่นการ์ดแทนตำแหน่งที่นั่งผู้ร่าย
+        from = { x: cx, y: (deckPos.y + discPos.y) * 0.5 - 26 };
+        to = seatPos(fx.targetSeatIndex);
+      } else if (fx.type === 'mischief_tea_cast') {
         from = seatPos(fx.casterSeatIndex);
         to = seatPos(fx.targetSeatIndex);
       } else if (fx.type === 'news_owl_peek') {

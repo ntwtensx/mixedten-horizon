@@ -1003,7 +1003,7 @@ export function activatePendingTier4Runes() {
         const msg = `🌶️ วางคำสาปพริกปีศาจ`;
         pushActivityLog({
           type: 'system',
-          actorName: item.playerName,
+          actorName: 'มือปริศนา',
           actorAvatar: '🌶️',
           message: msg,
           accent: '#EF4444'
@@ -1012,7 +1012,6 @@ export function activatePendingTier4Runes() {
         runeFxList.push({
           id: curseId,
           type: 'inferno_chili_cast',
-          casterSeatIndex: item.seatIndex,
           targetSeatIndex: nextVictimSeat.seatIndex
         });
       } else if (item.type === 'phantom_bloom') {
@@ -1026,7 +1025,7 @@ export function activatePendingTier4Runes() {
         const msg = `🥀 วางคำสาปดอกไม้หลอนประสาท`;
         pushActivityLog({
           type: 'system',
-          actorName: item.playerName,
+          actorName: 'มือปริศนา',
           actorAvatar: '🥀',
           message: msg,
           accent: '#9333EA'
@@ -1035,7 +1034,6 @@ export function activatePendingTier4Runes() {
         runeFxList.push({
           id: curseId,
           type: 'phantom_bloom_cast',
-          casterSeatIndex: item.seatIndex,
           targetSeatIndex: nextVictimSeat.seatIndex
         });
       } else if (item.type === 'mischief_tea') {
