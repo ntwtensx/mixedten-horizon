@@ -72,182 +72,282 @@ function resolveSeatHeadLive(seatIndex, fallbackX, fallbackY) {
 // =============================================================================
 // 🦉 นกฮูกตัวเป็นๆ ใหญ่ คมชัด (โหมดบิน & โหมดเกาะหัวเหยื่อ) — ไม่ใช่เงาผี!
 // =============================================================================
+function drawOwlFeatherShape(ctx, size, isCream) {
+  ctx.fillStyle = isCream ? '#FFF8EB' : '#D99B58';
+  ctx.strokeStyle = '#6B4226';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, size * 1.45, size * 0.46, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // แกนขนนกตรงกลาง
+  ctx.strokeStyle = isCream ? '#E6C69C' : '#FFF8EB';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-size * 1.3, 0);
+  ctx.lineTo(size * 1.35, 0);
+  ctx.stroke();
+}
+
 function drawLivingFlyingOwl(ctx, x, y, headingRad, wingPhase, scale, alpha) {
   ctx.save();
   ctx.translate(x, y);
-  const bank = Math.sin(headingRad) * 0.22;
+  const bank = Math.sin(headingRad) * 0.2;
   const facingLeft = Math.cos(headingRad) < 0;
   ctx.rotate(bank);
   ctx.scale((facingLeft ? -1 : 1) * scale, scale);
   ctx.globalAlpha = alpha;
 
+  // จังหวะกระพือปีกแบบปลายขนตามหลังเล็กน้อยให้ดูพริ้วมีน้ำหนัก
   const flap = Math.sin(wingPhase);
-  const wingTipY = -30 + flap * 42;
-  const wingMidY = -18 + flap * 22;
+  const lagFlap = Math.sin(wingPhase - 0.55);
+  const wingMidY = -16 + flap * 20;
+  const wingTipY = -30 + lagFlap * 38;
 
-  // เงาใต้ลำตัวเบาๆ ให้ดูมีน้ำหนักเป็นตัวเป็นๆ
-  ctx.save();
-  ctx.globalAlpha = alpha * 0.22;
-  ctx.fillStyle = '#1C140E';
+  // รัศมีอบอุ่นนุ่มๆ หลังลำตัว
+  drawGlowSprite(ctx, 2, 0, 44, '#F59E0B', alpha * 0.24, '#FEF3C7');
+
+  // หางพัดลายแถบคาราเมล-ครีม
+  const tailGrad = ctx.createLinearGradient(-44, 0, -14, 6);
+  tailGrad.addColorStop(0, '#FFF6E5');
+  tailGrad.addColorStop(0.45, '#D69654');
+  tailGrad.addColorStop(1, '#9A5B2C');
+  ctx.fillStyle = tailGrad;
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.ellipse(0, 26, 26, 7, 0, 0, Math.PI * 2);
+  ctx.moveTo(-15, -3);
+  ctx.lineTo(-42, -9);
+  ctx.quadraticCurveTo(-38, -2, -45, 3);
+  ctx.quadraticCurveTo(-39, 8, -41, 14);
+  ctx.lineTo(-15, 6);
+  ctx.closePath();
   ctx.fill();
+  ctx.stroke();
+
+  // ปีกหลัง (โทนน้ำผึ้งอบอุ่นมีขลิบครีม)
+  const backWingGrad = ctx.createLinearGradient(-48, wingTipY - 6, 8, 2);
+  backWingGrad.addColorStop(0, '#FBEAD1');
+  backWingGrad.addColorStop(0.5, '#C48144');
+  backWingGrad.addColorStop(1, '#8C5027');
+  ctx.fillStyle = backWingGrad;
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-2, -5);
+  ctx.quadraticCurveTo(-20, wingMidY - 14, -47, wingTipY - 7);
+  ctx.quadraticCurveTo(-34, wingMidY + 8, -14, wingMidY + 12);
+  ctx.quadraticCurveTo(-2, 6, 8, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // ซองจดหมายข่าวสารตราครั่งเบอร์รีห้อยใต้กรงเล็บ
+  ctx.save();
+  ctx.translate(6, 20);
+  ctx.rotate(0.08 + flap * 0.05);
+  ctx.fillStyle = '#FFFDF7';
+  ctx.strokeStyle = '#8C5832';
+  ctx.lineWidth = 1.9;
+  traceRoundedRect(ctx, -12, -7.5, 24, 15, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#D4A574';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-11, -5.5);
+  ctx.lineTo(0, 2.5);
+  ctx.lineTo(11, -5.5);
+  ctx.stroke();
+  // ตราครั่งแดงเบอร์รี + ประกายทอง
+  ctx.fillStyle = '#E11D48';
+  ctx.strokeStyle = '#FEF08A';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(0, 2, 3.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 
-  // หางขนน้ำตาลลายแถบ
-  ctx.fillStyle = '#5C3A21';
-  ctx.strokeStyle = '#2B180C';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-16, 4);
-  ctx.lineTo(-42, 14);
-  ctx.lineTo(-37, 4);
-  ctx.lineTo(-42, -5);
-  ctx.lineTo(-16, -3);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // ปีกหลัง (สีน้ำตาลเข้มมีลายขนนกชัดเจน)
-  ctx.fillStyle = '#6B4226';
-  ctx.strokeStyle = '#2B180C';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-4, -5);
-  ctx.quadraticCurveTo(-22, wingMidY - 12, -48, wingTipY - 6);
-  ctx.quadraticCurveTo(-24, wingMidY + 12, 8, 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // ลำตัวอวบแน่นสีน้ำตาลทอง + ท้องสีครีมอบอุ่นมีลายจุดขนนก
-  const bodyGrad = ctx.createLinearGradient(-18, -16, 22, 16);
-  bodyGrad.addColorStop(0, '#6B4226');
-  bodyGrad.addColorStop(0.5, '#A46936');
-  bodyGrad.addColorStop(1, '#F5E6CC');
+  // ลำตัวอวบกลมสไตล์เซรามิกเคลือบเงา
+  const bodyGrad = ctx.createLinearGradient(-18, -16, 20, 18);
+  bodyGrad.addColorStop(0, '#B5713A');
+  bodyGrad.addColorStop(0.45, '#DDA163');
+  bodyGrad.addColorStop(1, '#FFF5E4');
   ctx.fillStyle = bodyGrad;
-  ctx.strokeStyle = '#3A2212';
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 3.2;
   ctx.beginPath();
   ctx.ellipse(2, 1, 24, 15.5, -0.06, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
   ctx.fill();
   ctx.stroke();
 
-  // หน้าอกสีครีมลายขนนก
-  ctx.fillStyle = '#FDF4E3';
+  // หน้าอกสีครีมนวลพร้อมลายขนนกโค้ง
+  ctx.fillStyle = '#FFF9EE';
   ctx.beginPath();
-  ctx.ellipse(10, 6, 14, 9.5, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(10, 6.2, 14.5, 9.5, -0.08, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#9A6334';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#C48A52';
+  ctx.lineWidth = 1.3;
+  ctx.lineCap = 'round';
   for (let i = 0; i < 3; i += 1) {
     ctx.beginPath();
-    ctx.arc(6 + i * 5, 6 + (i % 2) * 2.5, 2.2, 0.2, Math.PI - 0.2);
+    ctx.arc(5 + i * 5.2, 6.5 + (i % 2) * 2.4, 2.2, 0.2, Math.PI - 0.2);
     ctx.stroke();
   }
 
-  // ซองจดหมายข่าวสารผูกครั่งแดงใต้กรงเล็บ
-  ctx.save();
-  ctx.translate(6, 20);
-  ctx.rotate(0.08);
-  ctx.fillStyle = '#FFFDF5';
-  ctx.strokeStyle = '#78350F';
-  ctx.lineWidth = 1.8;
-  traceRoundedRect(ctx, -11, -7, 22, 14, 2.5);
+  // ผ้าพันคอไปรษณีย์สีเขียวมิ้นต์ปลิวรับลม
+  ctx.fillStyle = '#2A9D8F';
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(10, -4);
+  ctx.quadraticCurveTo(22, 1, 26, 6);
+  ctx.quadraticCurveTo(18, 9, 8, 3);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  // ชายผ้าพันคอปลิวไปด้านหลัง
   ctx.beginPath();
-  ctx.moveTo(-11, -5.5);
-  ctx.lineTo(0, 2);
-  ctx.lineTo(11, -5.5);
-  ctx.stroke();
-  ctx.fillStyle = '#DC2626';
-  ctx.beginPath();
-  ctx.arc(0, 1.5, 2.6, 0, Math.PI * 2);
+  ctx.moveTo(10, 1);
+  ctx.quadraticCurveTo(-4, 6 + flap * 3, -13, 12 + lagFlap * 4);
+  ctx.lineTo(-9, 16 + lagFlap * 4);
+  ctx.quadraticCurveTo(0, 11 + flap * 2, 12, 4);
+  ctx.closePath();
   ctx.fill();
-  ctx.restore();
+  ctx.stroke();
 
-  // หัวกลมใหญ่ + แผ่นใบหน้านกฮูกสีครีม + หูขนตั้ง
-  ctx.fillStyle = '#9C6233';
-  ctx.strokeStyle = '#3A2212';
-  ctx.lineWidth = 2.2;
+  // หัวกลมน่ารัก + หูขนตั้ง
+  const headGrad = ctx.createRadialGradient(18, -12, 3, 21, -7, 15);
+  headGrad.addColorStop(0, '#E8B074');
+  headGrad.addColorStop(0.65, '#C47F42');
+  headGrad.addColorStop(1, '#985A2B');
+  ctx.fillStyle = headGrad;
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(21, -7, 13.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // หูขนตั้ง 2 ข้าง
-  ctx.fillStyle = '#6B4226';
+  // หูขนตั้งสองข้าง
+  ctx.fillStyle = '#A86634';
   ctx.beginPath();
   ctx.moveTo(13, -17);
-  ctx.lineTo(9, -27);
-  ctx.lineTo(19, -19);
-  ctx.moveTo(23, -18);
-  ctx.lineTo(27, -28);
+  ctx.lineTo(8.5, -26.5);
+  ctx.lineTo(18.5, -19.5);
+  ctx.moveTo(23, -18.5);
+  ctx.lineTo(27.5, -27);
   ctx.lineTo(30, -16);
   ctx.fill();
   ctx.stroke();
 
-  // แผ่นหน้าสีครีม + ดวงตาเหลืองอำพันคมกริบ
-  ctx.fillStyle = '#FFF5E1';
+  // แผ่นหน้าครีม + ตากลมโตสีอำพันเปล่งประกาย
+  ctx.fillStyle = '#FFF9EE';
   ctx.beginPath();
-  ctx.ellipse(25, -6.5, 9.5, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(25.2, -6.5, 9.6, 10.2, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#F59E0B';
-  ctx.strokeStyle = '#2B180C';
-  ctx.lineWidth = 1.8;
+
+  const eyeGrad = ctx.createRadialGradient(26.2, -8.5, 0.8, 27, -7.2, 5.2);
+  eyeGrad.addColorStop(0, '#FEF08A');
+  eyeGrad.addColorStop(0.6, '#F59E0B');
+  eyeGrad.addColorStop(1, '#B45309');
+  ctx.fillStyle = eyeGrad;
+  ctx.strokeStyle = '#4A2B18';
+  ctx.lineWidth = 1.7;
   ctx.beginPath();
-  ctx.arc(27, -7.5, 4.8, 0, Math.PI * 2);
+  ctx.arc(27, -7.2, 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#0F172A';
+
+  ctx.fillStyle = '#1E1B4B';
   ctx.beginPath();
-  ctx.arc(28, -7.5, 2.3, 0, Math.PI * 2);
+  ctx.arc(27.8, -7.2, 2.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.arc(26.4, -9, 1.2, 0, Math.PI * 2);
+  ctx.arc(26.2, -9, 1.4, 0, Math.PI * 2);
+  ctx.arc(28.9, -5.8, 0.65, 0, Math.PI * 2);
   ctx.fill();
 
-  // จะงอยปากสีเหลืองเข้ม
-  ctx.fillStyle = '#D97706';
-  ctx.strokeStyle = '#451A03';
+  // แก้มชมพูระเรื่อ
+  ctx.fillStyle = 'rgba(251, 113, 133, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(23.5, -1.8, 2.8, 1.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // จะงอยปากทอง
+  ctx.fillStyle = '#F59E0B';
+  ctx.strokeStyle = '#78350F';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(33, -7);
-  ctx.lineTo(40, -3.5);
+  ctx.lineTo(40.5, -3.5);
   ctx.lineTo(32, -1);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // ปีกหน้า (ใหญ่ กางกว้าง มีปลายขนนก 3 ชั้นชัดเจน)
-  const wingGrad = ctx.createLinearGradient(-46, wingTipY, 14, 6);
-  wingGrad.addColorStop(0, '#F5E6CC');
-  wingGrad.addColorStop(0.35, '#B7793E');
-  wingGrad.addColorStop(0.75, '#784724');
-  wingGrad.addColorStop(1, '#523018');
+  // หมวกเบเร่ต์ไปรษณีย์สีเขียวมิ้นต์ขลิบทองเอียงเก๋ๆ บนหัว
+  ctx.save();
+  ctx.translate(19.5, -19.5);
+  ctx.rotate(-0.18);
+  ctx.fillStyle = '#2A9D8F';
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 10.5, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#FEF08A';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-7.5, 3.2);
+  ctx.quadraticCurveTo(0, 5.2, 8.5, 2.8);
+  ctx.stroke();
+  ctx.fillStyle = '#FEF08A';
+  ctx.beginPath();
+  ctx.arc(0, -5, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // ปีกหน้ากางสวย 3 ชั้นปลายขนนกโค้งนุ่ม
+  const wingGrad = ctx.createLinearGradient(-48, wingTipY, 12, 6);
+  wingGrad.addColorStop(0, '#FFF8EB');
+  wingGrad.addColorStop(0.32, '#E6AD6B');
+  wingGrad.addColorStop(0.7, '#BA763D');
+  wingGrad.addColorStop(1, '#8D5128');
   ctx.fillStyle = wingGrad;
-  ctx.strokeStyle = '#2B180C';
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 3.2;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(6, -3);
-  ctx.quadraticCurveTo(-12, wingMidY - 18, -46, wingTipY);
-  ctx.quadraticCurveTo(-38, wingTipY + 11, -28, wingTipY + 12);
-  ctx.quadraticCurveTo(-22, wingMidY + 17, -10, wingMidY + 16);
+  ctx.quadraticCurveTo(-12, wingMidY - 19, -48, wingTipY);
+  ctx.quadraticCurveTo(-41, wingTipY + 10, -31, wingTipY + 11);
+  ctx.quadraticCurveTo(-24, wingMidY + 16, -12, wingMidY + 16);
   ctx.quadraticCurveTo(0, 10, 12, 3);
   ctx.closePath();
+  ctx.stroke();
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
   ctx.fill();
   ctx.stroke();
 
-  // เส้นลายขนนกบนปีกหน้า
-  ctx.strokeStyle = 'rgba(255, 245, 220, 0.55)';
-  ctx.lineWidth = 1.5;
+  // ลายเส้นขนนกครีมนวลบนปีกหน้า
+  ctx.strokeStyle = 'rgba(255, 251, 240, 0.72)';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-4, 0);
-  ctx.quadraticCurveTo(-20, wingMidY, -38, wingTipY + 4);
-  ctx.moveTo(0, 3);
-  ctx.quadraticCurveTo(-14, wingMidY + 7, -28, wingTipY + 10);
+  ctx.moveTo(-3, 0);
+  ctx.quadraticCurveTo(-20, wingMidY, -40, wingTipY + 4);
+  ctx.moveTo(1, 3);
+  ctx.quadraticCurveTo(-14, wingMidY + 7, -29, wingTipY + 10);
   ctx.stroke();
 
   ctx.restore();
@@ -256,17 +356,18 @@ function drawLivingFlyingOwl(ctx, x, y, headingRad, wingPhase, scale, alpha) {
 function drawPerchedLivingOwl(ctx, x, y, tSec, scale, alpha) {
   ctx.save();
   ctx.translate(x, y);
-  const breatheY = Math.sin(tSec * 3.2) * 1.6;
+  const breatheY = Math.sin(tSec * 3.1) * 1.6;
   const headTilt = Math.sin(tSec * 1.45) * 0.11;
-  const isBlinking = (tSec % 2.6) > 2.46;
+  const isBlinking = (tSec % 2.8) > 2.66;
   ctx.translate(0, breatheY);
   ctx.scale(scale, scale);
   ctx.globalAlpha = alpha;
 
-  // รัศมีทองอบอุ่นด้านหลังตัวนกฮูก
-  drawGlowSprite(ctx, 0, -18, 52, '#F59E0B', alpha * 0.34, '#FEF3C7');
+  // รัศมีทอง-มิ้นต์อบอุ่นด้านหลังนกฮูก
+  drawGlowSprite(ctx, 0, -16, 58, '#F59E0B', alpha * 0.32, '#FEF9C3');
+  drawGlowSprite(ctx, 0, -24, 34, '#2A9D8F', alpha * 0.2, '#CCFBF1');
 
-  // กรงเล็บเกาะอยู่บนหัวเหยื่อ
+  // กรงเล็บสีน้ำผึ้งเกาะหัวเหยื่อ
   ctx.strokeStyle = '#D97706';
   ctx.lineWidth = 3.2;
   ctx.lineCap = 'round';
@@ -277,35 +378,41 @@ function drawPerchedLivingOwl(ctx, x, y, tSec, scale, alpha) {
     ctx.stroke();
   });
 
-  // ลำตัวนั่งหุบปีกทรงอวบน่ารักและคมชัด
-  const bodyGrad = ctx.createLinearGradient(0, -20, 0, 20);
-  bodyGrad.addColorStop(0, '#8D5524');
-  bodyGrad.addColorStop(0.55, '#6B4226');
-  bodyGrad.addColorStop(1, '#4A2C18');
+  // ลำตัวอวบกลมสไตล์เซรามิกเคลือบเงา
+  const bodyGrad = ctx.createRadialGradient(-6, -12, 4, 0, -2, 27);
+  bodyGrad.addColorStop(0, '#E8B176');
+  bodyGrad.addColorStop(0.55, '#BD7A42');
+  bodyGrad.addColorStop(1, '#8A4F26');
   ctx.fillStyle = bodyGrad;
-  ctx.strokeStyle = '#2B180C';
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 3.4;
   ctx.beginPath();
-  ctx.ellipse(0, -4, 24, 24, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -4, 24, 23.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2.1;
   ctx.fill();
   ctx.stroke();
 
   // ปีกหุบซ้าย-ขวา (ขยับนิดๆ ตามลมหายใจ)
-  const wingShift = Math.sin(tSec * 2.4) * 1.2;
-  ctx.fillStyle = '#5C3A21';
+  const wingShift = Math.sin(tSec * 2.4) * 1.3;
+  ctx.fillStyle = '#A36233';
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(-20 - wingShift, -2, 8.5, 19, 0.18, 0, Math.PI * 2);
-  ctx.ellipse(20 + wingShift, -2, 8.5, 19, -0.18, 0, Math.PI * 2);
+  ctx.ellipse(-20 - wingShift, -2, 8.8, 19, 0.18, 0, Math.PI * 2);
+  ctx.ellipse(20 + wingShift, -2, 8.8, 19, -0.18, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // ท้องสีครีมอบอุ่น + ลายจุดขนนก
-  ctx.fillStyle = '#FDF4E3';
+  ctx.fillStyle = '#FFF9EE';
   ctx.beginPath();
-  ctx.ellipse(0, 1, 15.5, 16, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 1.5, 16, 16, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#9A6334';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = '#C48A52';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
   [
     [-6, -4], [0, -2], [6, -4],
     [-8, 3], [0, 5], [8, 3],
@@ -316,15 +423,44 @@ function drawPerchedLivingOwl(ctx, x, y, tSec, scale, alpha) {
     ctx.stroke();
   });
 
+  // ผ้าพันคอไปรษณีย์สีเขียวมิ้นต์ + จี้ตราครั่งแดง
+  ctx.fillStyle = '#2A9D8F';
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-16, -15);
+  ctx.quadraticCurveTo(0, -7, 16, -15);
+  ctx.lineTo(14, -9);
+  ctx.quadraticCurveTo(0, -1, -14, -9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // ซองจดหมายข่าวจิ๋วเหน็บไว้ข้างปีกขวา
+  ctx.save();
+  ctx.translate(16, 7);
+  ctx.rotate(0.24 + Math.sin(tSec * 2.2) * 0.05);
+  ctx.fillStyle = '#FFFDF7';
+  ctx.strokeStyle = '#8C5832';
+  ctx.lineWidth = 1.5;
+  traceRoundedRect(ctx, -8, -5.5, 16, 11, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#E11D48';
+  ctx.beginPath();
+  ctx.arc(0, 1, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
   // ส่วนหัว (เอียงคอและกระพริบตาได้!)
   ctx.save();
   ctx.translate(0, -24);
   ctx.rotate(headTilt);
 
   // หูขนตั้ง 2 ข้าง
-  ctx.fillStyle = '#5C3A21';
-  ctx.strokeStyle = '#2B180C';
-  ctx.lineWidth = 2.2;
+  ctx.fillStyle = '#A86634';
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(-16, -8);
   ctx.lineTo(-22, -23);
@@ -335,23 +471,32 @@ function drawPerchedLivingOwl(ctx, x, y, tSec, scale, alpha) {
   ctx.fill();
   ctx.stroke();
 
-  // วงศีรษะกลม
-  ctx.fillStyle = '#9C6233';
+  // ศีรษะกลมเคลือบเงาเซรามิก
+  const headGrad = ctx.createRadialGradient(-5, -8, 3, 0, -2, 22);
+  headGrad.addColorStop(0, '#E8B176');
+  headGrad.addColorStop(0.65, '#C47F42');
+  headGrad.addColorStop(1, '#985A2B');
+  ctx.fillStyle = headGrad;
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.ellipse(0, -2, 20.5, 16.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#5C3A24';
+  ctx.lineWidth = 2;
   ctx.fill();
   ctx.stroke();
 
   // แผ่นหน้ารูปหัวใจสีครีม
-  ctx.fillStyle = '#FFF5E1';
+  ctx.fillStyle = '#FFF9EE';
   ctx.beginPath();
-  ctx.ellipse(-7.5, -1, 9.5, 9.5, 0, 0, Math.PI * 2);
-  ctx.ellipse(7.5, -1, 9.5, 9.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(-7.6, -1, 9.6, 9.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(7.6, -1, 9.6, 9.6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // ดวงตากลมโตคู่สีเหลืองอำพัน (กระพริบตาเป็นจังหวะ)
+  // ดวงตากลมโตคู่สีอำพัน (กระพริบตาเป็นจังหวะ)
   if (isBlinking) {
-    ctx.strokeStyle = '#2B180C';
+    ctx.strokeStyle = '#5C3A24';
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -361,41 +506,75 @@ function drawPerchedLivingOwl(ctx, x, y, tSec, scale, alpha) {
     ctx.quadraticCurveTo(7.5, 2.5, 12.5, -1.5);
     ctx.stroke();
   } else {
-    [-7.5, 7.5].forEach((ex) => {
-      ctx.fillStyle = '#F59E0B';
-      ctx.strokeStyle = '#2B180C';
-      ctx.lineWidth = 1.8;
+    [-7.6, 7.6].forEach((ex) => {
+      const eyeGrad = ctx.createRadialGradient(ex - 1, -3, 1, ex, -1.5, 6);
+      eyeGrad.addColorStop(0, '#FEF08A');
+      eyeGrad.addColorStop(0.6, '#F59E0B');
+      eyeGrad.addColorStop(1, '#B45309');
+      ctx.fillStyle = eyeGrad;
+      ctx.strokeStyle = '#4A2B18';
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
       ctx.arc(ex, -1.5, 5.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#0F172A';
+      ctx.fillStyle = '#1E1B4B';
       ctx.beginPath();
-      ctx.arc(ex, -1.5, 3, 0, Math.PI * 2);
+      ctx.arc(ex, -1.5, 2.9, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.arc(ex - 1.8, -3.2, 1.5, 0, Math.PI * 2);
+      ctx.arc(ex - 1.8, -3.3, 1.6, 0, Math.PI * 2);
+      ctx.arc(ex + 1.5, 0.2, 0.75, 0, Math.PI * 2);
       ctx.fill();
     });
   }
 
-  // จะงอยปากตรงกลาง
-  ctx.fillStyle = '#D97706';
-  ctx.strokeStyle = '#451A03';
-  ctx.lineWidth = 1.6;
+  // แก้มชมพูอุ่น
+  ctx.fillStyle = 'rgba(251, 113, 133, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(-13.2, 3.6, 3.2, 1.7, 0, 0, Math.PI * 2);
+  ctx.ellipse(13.2, 3.6, 3.2, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // จะงอยปากทองตรงกลาง
+  ctx.fillStyle = '#F59E0B';
+  ctx.strokeStyle = '#78350F';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(-3.8, 2);
   ctx.lineTo(3.8, 2);
-  ctx.lineTo(0, 9.5);
+  ctx.lineTo(0, 9.2);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
+  // หมวกเบเร่ต์ไปรษณีย์สีเขียวมิ้นต์ขลิบทองเอียงน่ารัก
+  ctx.save();
+  ctx.translate(4, -17.5);
+  ctx.rotate(0.16);
+  ctx.fillStyle = '#2A9D8F';
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 12, 5.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#FEF08A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-9, 3.5);
+  ctx.quadraticCurveTo(0, 5.6, 9, 3.5);
+  ctx.stroke();
+  ctx.fillStyle = '#FEF08A';
+  ctx.beginPath();
+  ctx.arc(0, -5.8, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
   ctx.restore();
   ctx.restore();
 }
-
 // =============================================================================
 // ตัววาดวัตถุรูนอื่นๆ (โหลน้ำผึ้ง / ขวดกรด / พริกไฟ / กุหลาบหลอน / ถ้วยชา / การ์ดเปื้อนน้ำผึ้ง)
 // =============================================================================
@@ -794,7 +973,9 @@ export function createNewRuneFxEffect(payload = {}) {
     colorA,
     colorB,
     particles,
-    feathers
+    feathers,
+    mobile,
+    liteMode
   };
 }
 
@@ -971,6 +1152,8 @@ function renderLivingNewsOwl(ctx, fx, elapsed) {
   const tLand = 2350;
   const tLeaveStart = Math.max(tLand + 1500, total - 1650);
   const tSec = elapsed / 1000;
+  const isLite = Boolean(fx.liteMode);
+  const isMobile = Boolean(fx.mobile);
 
   const head = resolveSeatHeadLive(fx.targetSeatIndex, fx.toX, fx.toY - 22);
   const startAngle = Math.PI * 0.55;
@@ -981,103 +1164,288 @@ function renderLivingNewsOwl(ctx, fx, elapsed) {
     const y = cy + Math.sin(ang) * ry - Math.sin(ratio * Math.PI * 2) * 14;
     const dx = Math.sin(ang) * rx;
     const dy = -Math.cos(ang) * ry;
-    return { x, y, heading: Math.atan2(dy, dx), scale: 1.15 + Math.sin(ang) * 0.18 };
+    return { x, y, heading: Math.atan2(dy, dx), scale: 1.16 + Math.sin(ang) * 0.16 };
   };
 
-  // ขนนกน้ำตาลทอง/ครีมที่ร่วงพลิ้วระหว่างบินเข้าและบินออก
+  // สุ่มพิกัดตำแหน่งบินของนกฮูก ณ เวลาใดๆ (ใช้ทั้งวาดตัวนกและวาดเทลริบบิ้นลมต่อเนื่อง)
+  const sampleFlight = (tMs) => {
+    if (tMs < 0) return null;
+    if (tMs < tOrbitIn) {
+      const u = tMs / tOrbitIn;
+      const pos = orbitPointAt(u);
+      return {
+        x: pos.x,
+        y: pos.y,
+        heading: pos.heading,
+        scale: pos.scale,
+        alpha: u < 0.08 ? u / 0.08 : 1
+      };
+    }
+    if (tMs < tLand) {
+      const u = easeInOutCubic((tMs - tOrbitIn) / (tLand - tOrbitIn));
+      const startPos = orbitPointAt(1);
+      const ctrlX = (startPos.x + head.x) * 0.5;
+      const ctrlY = Math.min(startPos.y, head.y) - 72;
+      const x = quadBezier(startPos.x, ctrlX, head.x, u);
+      const y = quadBezier(startPos.y, ctrlY, head.y, u);
+      const nx = quadBezier(startPos.x, ctrlX, head.x, Math.min(1, u + 0.04));
+      const ny = quadBezier(startPos.y, ctrlY, head.y, Math.min(1, u + 0.04));
+      return {
+        x,
+        y,
+        heading: Math.atan2(ny - y, nx - x),
+        scale: 1.24 - u * 0.08,
+        alpha: 1
+      };
+    }
+    if (tMs < tLeaveStart) {
+      return null; // ช่วงเกาะนิ่ง
+    }
+    const leaveU = clamp01((tMs - tLeaveStart) / (total - tLeaveStart));
+    if (leaveU < 0.22) {
+      const u = easeInOutCubic(leaveU / 0.22);
+      const endOrbitStart = orbitPointAt(0);
+      const ctrlX = (head.x + endOrbitStart.x) * 0.5;
+      const ctrlY = Math.min(head.y, endOrbitStart.y) - 66;
+      const x = quadBezier(head.x, ctrlX, endOrbitStart.x, u);
+      const y = quadBezier(head.y, ctrlY, endOrbitStart.y, u);
+      const nx = quadBezier(head.x, ctrlX, endOrbitStart.x, Math.min(1, u + 0.05));
+      const ny = quadBezier(head.y, ctrlY, endOrbitStart.y, Math.min(1, u + 0.05));
+      return {
+        x,
+        y,
+        heading: Math.atan2(ny - y, nx - x),
+        scale: 1.16,
+        alpha: 1
+      };
+    }
+    const orbU = (leaveU - 0.22) / 0.78;
+    const pos = orbitPointAt(orbU);
+    const liftY = orbU > 0.78 ? -easeInOutCubic((orbU - 0.78) / 0.22) * 145 : 0;
+    const alpha = orbU > 0.8 ? clamp01((1 - orbU) / 0.2) : 1;
+    return {
+      x: pos.x,
+      y: pos.y + liftY,
+      heading: pos.heading,
+      scale: pos.scale,
+      alpha
+    };
+  };
+
+  // เทลริบบิ้นสายลมสีครีม-มิ้นต์ + ละอองดาวทองตามหลังปีกนกฮูก
+  const drawOwlWindRibbon = (curTimeMs, minTimeMs, fadeMul = 1) => {
+    const sampleCount = isLite ? 10 : isMobile ? 16 : 22;
+    const maxLagMs = isLite ? 300 : 460;
+    const pts = [];
+
+    for (let i = 0; i < sampleCount; i += 1) {
+      const frac = i / (sampleCount - 1);
+      const st = curTimeMs - frac * maxLagMs;
+      if (st < minTimeMs) break;
+      const sp = sampleFlight(st);
+      if (!sp) break;
+      const tailOffsetX = (Math.cos(sp.heading) < 0 ? 1 : -1) * 26 * sp.scale;
+      pts.push({
+        x: sp.x + tailOffsetX,
+        y: sp.y + 4 * sp.scale,
+        frac,
+        scale: sp.scale,
+        alpha: sp.alpha * fadeMul
+      });
+    }
+
+    if (pts.length < 3) return;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const taper = Math.pow(1 - a.frac, 1.4);
+      const segAlpha = taper * a.alpha;
+      if (segAlpha <= 0.015) continue;
+
+      // ชั้นที่ 1: สายลมมิ้นต์-ครีมพาสเทล
+      ctx.strokeStyle = '#99F6E4';
+      ctx.globalAlpha = segAlpha * 0.28;
+      ctx.lineWidth = Math.max(1.2, (isMobile ? 18 : 24) * taper * a.scale);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // ชั้นที่ 2: ริบบิ้นแสงทองนวล
+      ctx.strokeStyle = '#FDE68A';
+      ctx.globalAlpha = segAlpha * 0.56;
+      ctx.lineWidth = Math.max(1, (isMobile ? 7.5 : 10.5) * taper * a.scale);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // ชั้นที่ 3: แกนประกายครีมขาวคมชัด
+      ctx.strokeStyle = '#FFFDF5';
+      ctx.globalAlpha = segAlpha * 0.78;
+      ctx.lineWidth = Math.max(0.7, (isMobile ? 2.6 : 3.4) * taper * a.scale);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    // ดาวประกายจิ๋วลอยตามแนวสายลม (ปิดใน Lite Mode)
+    if (!isLite) {
+      for (let i = 2; i < pts.length; i += 4) {
+        const p = pts[i];
+        const driftY = Math.sin(tSec * 6 + i) * 6;
+        drawStarSprite(
+          ctx,
+          p.x,
+          p.y + driftY,
+          (isMobile ? 10 : 13) * (1 - p.frac * 0.5),
+          i % 8 === 2 ? '#FEF08A' : '#CCFBF1',
+          (1 - p.frac) * p.alpha * 0.85,
+          tSec * 4 + i
+        );
+      }
+    }
+    ctx.restore();
+  };
+
+  // ขนนกคาราเมล/ครีมที่ร่วงพลิ้วระหว่างบินเข้าและบินออก
   for (const f of fx.feathers) {
     const ageMs = elapsed - f.spawnTimeMs;
     if (ageMs < 0 || ageMs > 1250) continue;
     const age = ageMs / 1250;
-    let ox = cx;
-    let oy = cy;
-    if (f.spawnTimeMs < tOrbitIn) {
-      const p0 = orbitPointAt(f.spawnTimeMs / tOrbitIn);
-      ox = p0.x;
-      oy = p0.y;
-    } else {
-      const leaveRatio = clamp01((f.spawnTimeMs - tLeaveStart) / (total - tLeaveStart));
-      const p0 = orbitPointAt(leaveRatio);
-      ox = p0.x;
-      oy = p0.y;
-    }
+    const sp = sampleFlight(f.spawnTimeMs);
+    if (!sp) continue;
     const sway = Math.sin(age * 8 + f.rot0) * 14;
     ctx.save();
-    ctx.translate(ox + f.driftX * age + sway, oy + f.driftY * age);
+    ctx.translate(sp.x + f.driftX * age + sway, sp.y + f.driftY * age);
     ctx.rotate(f.rot0 + age * f.spin);
     ctx.globalAlpha = (1 - age) * 0.92;
-    ctx.fillStyle = f.cream ? '#FDF4E3' : '#B7793E';
-    ctx.strokeStyle = '#5C3A21';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, f.size * 1.45, f.size * 0.48, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    drawOwlFeatherShape(ctx, f.size, f.cream);
     ctx.restore();
   }
 
-  // เฟส 1: บินวนรอบโต๊ะ 1 รอบเต็ม
-  if (elapsed < tOrbitIn) {
-    const u = elapsed / tOrbitIn;
-    const pos = orbitPointAt(u);
-    const alpha = u < 0.08 ? u / 0.08 : 1;
-    drawLivingFlyingOwl(ctx, pos.x, pos.y, pos.heading, tSec * 14, pos.scale, alpha);
-    return;
-  }
-
-  // เฟส 2: โฉบจากวงโคจรลงเกาะบนหัวเหยื่อ
+  // เฟส 1 & 2: บินวนรอบโต๊ะ + โฉบลงเกาะบนหัวเหยื่อ
   if (elapsed < tLand) {
-    const u = easeInOutCubic((elapsed - tOrbitIn) / (tLand - tOrbitIn));
-    const startPos = orbitPointAt(1);
-    const ctrlX = (startPos.x + head.x) * 0.5;
-    const ctrlY = Math.min(startPos.y, head.y) - 70;
-    const x = quadBezier(startPos.x, ctrlX, head.x, u);
-    const y = quadBezier(startPos.y, ctrlY, head.y, u);
-    const nx = quadBezier(startPos.x, ctrlX, head.x, Math.min(1, u + 0.04));
-    const ny = quadBezier(startPos.y, ctrlY, head.y, Math.min(1, u + 0.04));
-    drawLivingFlyingOwl(ctx, x, y, Math.atan2(ny - y, nx - x), tSec * 16, 1.24 - u * 0.08, 1);
+    drawOwlWindRibbon(elapsed, 0, 1);
+    const cur = sampleFlight(elapsed);
+    if (cur) {
+      const wingSpeed = elapsed < tOrbitIn ? 14 : 16.5;
+      drawLivingFlyingOwl(ctx, cur.x, cur.y, cur.heading, tSec * wingSpeed, cur.scale, cur.alpha);
+    }
     return;
   }
 
-  // เฟส 3: เกาะนิ่งบนหัวเหยื่อตลอดเวลาส่องการ์ด 6 วิ (กระพริบตา เอียงคอ มีแสงสแกนสีทอง)
+  // เฟส 3: เกาะนิ่งบนหัวเหยื่อตลอดเวลาส่องการ์ด 6 วิ
   if (elapsed < tLeaveStart) {
     const perchElapsed = elapsed - tLand;
-    if (perchElapsed < 900) {
-      const rp = perchElapsed / 900;
+
+    // ปล่อยให้หางลมจากเฟสโฉบลงค่อยๆ หดจางเนียนๆ
+    if (perchElapsed < 480) {
+      const trailFade = 1 - perchElapsed / 480;
+      drawOwlWindRibbon(tLand - 16, 0, trailFade * 0.85);
+    }
+
+    // วงแหวนร่อนลง + ขนนกฟุ้งเบาๆ ตอนแตะหัวเหยื่อ
+    if (perchElapsed < 950) {
+      const rp = perchElapsed / 950;
+      const easeRp = easeOutCubic(rp);
       ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = (1 - rp) * 0.85;
       ctx.strokeStyle = '#FEF08A';
-      ctx.lineWidth = 3.2 * (1 - rp);
+      ctx.lineWidth = Math.max(0.8, 3.2 * (1 - rp));
       ctx.beginPath();
-      ctx.arc(head.x, head.y + 18, 14 + easeOutCubic(rp) * 62, 0, Math.PI * 2);
+      ctx.ellipse(head.x, head.y + 18, Math.max(0.01, 14 + easeRp * 58), Math.max(0.01, 8 + easeRp * 24), 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#5EEAD4';
+      ctx.globalAlpha = (1 - rp) * 0.65;
+      ctx.lineWidth = Math.max(0.6, 2.2 * (1 - rp));
+      ctx.beginPath();
+      ctx.ellipse(head.x, head.y + 18, Math.max(0.01, 10 + easeRp * 42), Math.max(0.01, 6 + easeRp * 17), 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+
+      if (!isLite) {
+        const puffCount = isMobile ? 4 : 6;
+        for (let k = 0; k < puffCount; k += 1) {
+          const ang = (Math.PI * 2 * k) / puffCount + 0.35;
+          const dist = 12 + easeRp * 44;
+          ctx.save();
+          ctx.translate(head.x + Math.cos(ang) * dist, head.y + 12 + Math.sin(ang) * dist * 0.45 - rp * 12);
+          ctx.rotate(ang + rp * 2.5);
+          ctx.globalAlpha = (1 - rp) * 0.85;
+          drawOwlFeatherShape(ctx, 5.2, k % 2 === 0);
+          ctx.restore();
+        }
+      }
     }
+
+    // วงแหวนสแกนส่องไพ่จังหวะนุ่มๆ + ประกายดาวลอยขึ้นขณะนกฮูกเกาะอยู่
+    const scanPulse = (tSec * 0.85) % 1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = '#FEF08A';
+    ctx.globalAlpha = (1 - scanPulse) * 0.48;
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.ellipse(
+      head.x,
+      head.y + 18,
+      Math.max(0.01, 20 + scanPulse * 38),
+      Math.max(0.01, 9 + scanPulse * 16),
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (!isLite) {
+      for (let m = 0; m < 3; m += 1) {
+        const mp = (tSec * 0.7 + m * 0.33) % 1;
+        const mx = head.x + Math.sin(tSec * 2.2 + m * 2.1) * 24;
+        const my = head.y - 6 - mp * 34;
+        drawStarSprite(ctx, mx, my, 10, m % 2 === 0 ? '#FEF08A' : '#99F6E4', Math.sin(mp * Math.PI) * 0.82, tSec * 3 + m);
+      }
+    }
+    ctx.restore();
+
     drawPerchedLivingOwl(ctx, head.x, head.y, tSec, 1.18, 1);
     return;
   }
 
-  // เฟส 4: กางปีกบินขึ้นจากหัวเหยื่อ วนรอบโต๊ะอีก 1 รอบแล้วบินจากไป
-  const leaveU = clamp01((elapsed - tLeaveStart) / (total - tLeaveStart));
-  if (leaveU < 0.22) {
-    const u = easeInOutCubic(leaveU / 0.22);
-    const endOrbitStart = orbitPointAt(0);
-    const ctrlX = (head.x + endOrbitStart.x) * 0.5;
-    const ctrlY = Math.min(head.y, endOrbitStart.y) - 64;
-    const x = quadBezier(head.x, ctrlX, endOrbitStart.x, u);
-    const y = quadBezier(head.y, ctrlY, endOrbitStart.y, u);
-    const nx = quadBezier(head.x, ctrlX, endOrbitStart.x, Math.min(1, u + 0.05));
-    const ny = quadBezier(head.y, ctrlY, endOrbitStart.y, Math.min(1, u + 0.05));
-    drawLivingFlyingOwl(ctx, x, y, Math.atan2(ny - y, nx - x), tSec * 16, 1.15, 1);
-  } else {
-    const orbU = (leaveU - 0.22) / 0.78;
-    const pos = orbitPointAt(orbU);
-    const liftY = orbU > 0.78 ? -easeInOutCubic((orbU - 0.78) / 0.22) * 140 : 0;
-    const alpha = orbU > 0.8 ? clamp01((1 - orbU) / 0.2) : 1;
-    drawLivingFlyingOwl(ctx, pos.x, pos.y + liftY, pos.heading, tSec * 15, pos.scale, alpha);
+  // เฟส 4: กางปีกบินขึ้นจากหัวเหยื่อ วนรอบโต๊ะอีก 1 รอบพร้อมหางสายลมแล้วบินจากไป
+  const takeOffElapsed = elapsed - tLeaveStart;
+  if (takeOffElapsed < 550) {
+    const tp = takeOffElapsed / 550;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = '#99F6E4';
+    ctx.globalAlpha = (1 - tp) * 0.72;
+    ctx.lineWidth = Math.max(0.6, 2.6 * (1 - tp));
+    ctx.beginPath();
+    ctx.ellipse(head.x, head.y + 16, Math.max(0.01, 14 + easeOutCubic(tp) * 44), Math.max(0.01, 7 + easeOutCubic(tp) * 18), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawOwlWindRibbon(elapsed, tLeaveStart, 1);
+  const cur = sampleFlight(elapsed);
+  if (cur) {
+    const leaveU = clamp01((elapsed - tLeaveStart) / (total - tLeaveStart));
+    const wingSpeed = leaveU < 0.25 ? 17.5 : 15;
+    drawLivingFlyingOwl(ctx, cur.x, cur.y, cur.heading, tSec * wingSpeed, cur.scale, cur.alpha);
   }
 }
-
 function renderAcidFlaskPour(ctx, fx, p) {
   const hoverX = fx.toX + 34;
   const hoverY = fx.toY - 76;

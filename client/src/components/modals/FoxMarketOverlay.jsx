@@ -4,6 +4,131 @@ import { Sparkles } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
 import { SUIT_META } from '../utils/cardHelpers';
 
+function PerchedFoxMascot() {
+  return (
+    <motion.div
+      initial={{ y: 40, scale: 0.65, rotate: -6, opacity: 0 }}
+      animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
+      exit={{ y: 26, scale: 0.78, opacity: 0 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 17, delay: 0.06 }}
+      className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[58px] z-20 w-[136px] h-[76px]"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 136 78" fill="none" className="w-full h-full overflow-visible">
+        <defs>
+          <linearGradient id="foxFurBody" x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stopColor="#FB923C" />
+            <stop offset="55%" stopColor="#EA580C" />
+            <stop offset="100%" stopColor="#C2410C" />
+          </linearGradient>
+          <linearGradient id="foxScarf" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#2DD4BF" />
+            <stop offset="100%" stopColor="#0F766E" />
+          </linearGradient>
+          <linearGradient id="foxGoldCoin" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FEF9C3" />
+            <stop offset="55%" stopColor="#FACC15" />
+            <stop offset="100%" stopColor="#CA8A04" />
+          </linearGradient>
+        </defs>
+
+        {/* หางฟูแกว่งด้านขวา */}
+        <g className="fox-mascot-tail" style={{ transformOrigin: '94px 58px' }}>
+          <path
+            d="M92 56 C106 54, 124 42, 126 24 C127 16, 118 14, 111 21 C104 28, 99 42, 88 49 Z"
+            fill="url(#foxFurBody)"
+            stroke="#FFF7ED"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M113 19 C120 14, 126 16, 126 24 C125 30, 120 33, 114 31 C111 27, 111 22, 113 19 Z"
+            fill="#FFFBF5"
+          />
+        </g>
+
+        {/* หูซ้าย-ขวา */}
+        <g className="fox-mascot-ear-left" style={{ transformOrigin: '48px 26px' }}>
+          <path d="M40 31 L34 6 L56 21 Z" fill="url(#foxFurBody)" stroke="#FFF7ED" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M41 27 L38 12 L51 22 Z" fill="#FED7AA" />
+        </g>
+        <g className="fox-mascot-ear-right" style={{ transformOrigin: '88px 26px' }}>
+          <path d="M96 31 L102 6 L80 21 Z" fill="url(#foxFurBody)" stroke="#FFF7ED" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M95 27 L98 12 L85 22 Z" fill="#FED7AA" />
+        </g>
+
+        {/* ลำตัวช่วงอกที่โผล่เหนือขอบหน้าต่าง */}
+        <path
+          d="M44 58 C44 46, 92 46, 92 58 L94 64 L42 64 Z"
+          fill="url(#foxFurBody)"
+          stroke="#FFF7ED"
+          strokeWidth="1.8"
+        />
+
+        {/* ผ้าพันคอพ่อค้า + เหรียญทอง */}
+        <path
+          d="M45 52 Q68 62 91 52 L89 60 Q68 68 47 60 Z"
+          fill="url(#foxScarf)"
+          stroke="#FFF7ED"
+          strokeWidth="1.5"
+        />
+        <circle cx="68" cy="60.5" r="5" fill="url(#foxGoldCoin)" stroke="#FFFDF9" strokeWidth="1.3" />
+        <circle cx="66.8" cy="59" r="1.4" fill="#FFFFFF" fillOpacity="0.85" />
+
+        {/* หัวจิ้งจอกทรงเซรามิกกลมนุ่ม */}
+        <path
+          d="M36 37 C36 22, 49 16, 68 16 C87 16, 100 22, 100 37 C100 49, 86 58, 68 59 C50 58, 36 49, 36 37 Z"
+          fill="url(#foxFurBody)"
+          stroke="#FFF7ED"
+          strokeWidth="2.2"
+        />
+
+        {/* แก้มครีมสว่าง */}
+        <path
+          d="M37 39 C45 36, 56 41, 68 47 C80 41, 91 36, 99 39 C97 50, 84 57.5, 68 58.2 C52 57.5, 39 50, 37 39 Z"
+          fill="#FFFBF5"
+        />
+
+        {/* ไฮไลต์เงาเซรามิกบนหน้าผาก */}
+        <ellipse cx="56" cy="24" rx="9" ry="3.5" transform="rotate(-14 56 24)" fill="#FFFFFF" fillOpacity="0.34" />
+
+        {/* ตาใสเป็นประกาย */}
+        <circle cx="54" cy="36.5" r="4" fill="#3B1A0A" />
+        <circle cx="82" cy="36.5" r="4" fill="#3B1A0A" />
+        <circle cx="55.4" cy="35" r="1.4" fill="#FFFFFF" />
+        <circle cx="83.4" cy="35" r="1.4" fill="#FFFFFF" />
+        <circle cx="52.6" cy="38" r="0.7" fill="#FFFFFF" fillOpacity="0.7" />
+        <circle cx="80.6" cy="38" r="0.7" fill="#FFFFFF" fillOpacity="0.7" />
+
+        {/* แก้มชมพู */}
+        <ellipse cx="45.5" cy="43" rx="4.5" ry="2.6" fill="#FDA4AF" fillOpacity="0.65" />
+        <ellipse cx="90.5" cy="43" rx="4.5" ry="2.6" fill="#FDA4AF" fillOpacity="0.65" />
+
+        {/* จมูก + รอยยิ้มเจ้าเล่ห์น่ารัก */}
+        <ellipse cx="68" cy="43" rx="3.4" ry="2.4" fill="#3B1A0A" />
+        <path
+          d="M62.5 47.2 Q65.2 50 68 47.2 Q70.8 50 73.5 47.2"
+          stroke="#7C2D12"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          fill="none"
+        />
+
+        {/* อุ้งเท้าสองข้างเกาะขอบบนของหน้าต่างแผงลอย */}
+        <g>
+          <ellipse cx="45" cy="64" rx="9.5" ry="6.5" fill="#FFFBF5" stroke="#9A3412" strokeWidth="1.8" />
+          <line x1="42" y1="62" x2="42" y2="67" stroke="#C2410C" strokeWidth="1.2" strokeLinecap="round" />
+          <line x1="48" y1="62" x2="48" y2="67" stroke="#C2410C" strokeWidth="1.2" strokeLinecap="round" />
+
+          <ellipse cx="91" cy="64" rx="9.5" ry="6.5" fill="#FFFBF5" stroke="#9A3412" strokeWidth="1.8" />
+          <line x1="88" y1="62" x2="88" y2="67" stroke="#C2410C" strokeWidth="1.2" strokeLinecap="round" />
+          <line x1="94" y1="62" x2="94" y2="67" stroke="#C2410C" strokeWidth="1.2" strokeLinecap="round" />
+        </g>
+      </svg>
+    </motion.div>
+  );
+}
+
 export default function FoxMarketOverlay({
   market = null,
   myPlayerId = null,
@@ -53,16 +178,18 @@ export default function FoxMarketOverlay({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-            className="pointer-events-auto w-full max-w-[460px] rounded-[28px] px-4 py-3.5 sm:px-5 sm:py-4 text-center shadow-[0_18px_60px_rgba(32,16,8,0.62)] border-2 border-[#FDE68A]"
+            className="relative mt-10 pointer-events-auto w-full max-w-[460px] rounded-[28px] px-4 pt-5 pb-3.5 sm:px-5 sm:pt-5 sm:pb-4 text-center shadow-[0_18px_60px_rgba(32,16,8,0.62)] border-2 border-[#FDE68A]"
             style={{
               background:
                 'linear-gradient(155deg, rgba(67, 26, 12, 0.94) 0%, rgba(120, 48, 16, 0.92) 55%, rgba(46, 18, 10, 0.95) 100%)',
               backdropFilter: 'blur(16px)'
             }}
           >
+            {/* น้องจิ้งจอกพ่อค้ากระโดดขึ้นมาเกาะขอบบนแผงลอย */}
+            <PerchedFoxMascot />
+
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <div className="flex items-center gap-2 text-left">
-                <span className="text-2xl sm:text-3xl drop-shadow">🦊</span>
                 <div>
                   <div className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#FEF08A]">
                     <span>แผงลอยพ่อค้าจิ้งจอก!</span>
@@ -75,7 +202,7 @@ export default function FoxMarketOverlay({
                   </p>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-black/40 border border-[#FDE047]/70 text-[#FEF08A] text-xs font-black tabular-nums">
+              <span className="px-2.5 py-1 rounded-full bg-black/40 border border-[#FDE047]/70 text-[#FEF08A] text-xs font-black tabular-nums shrink-0">
                 {remainSec}s
               </span>
             </div>

@@ -659,9 +659,51 @@ body,
   }
 }
 
+@keyframes uprightOrbitCardFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes foxTailWag {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes foxEarTwitch {
+  0%, 84%, 100% {
+    transform: rotate(0deg);
+  }
+  89% {
+    transform: rotate(-7deg);
+  }
+  94% {
+    transform: rotate(3deg);
+  }
+}
+
+.fox-mascot-tail {
+  animation: foxTailWag 1.35s ease-in-out infinite;
+}
+
+.fox-mascot-ear-left {
+  animation: foxEarTwitch 3.4s ease-in-out infinite;
+}
+
+.fox-mascot-ear-right {
+  animation: foxEarTwitch 3.4s ease-in-out 1.6s infinite;
+}
+
 .opponent-orbit-plane {
   transform-style: preserve-3d;
-  transform: translate(-50%, -50%) translateZ(56px) rotateX(22deg) rotateY(-12deg);
+  transform: translate(-50%, -50%) translateZ(54px) rotateX(12deg) rotateY(-6deg);
 }
 
 .opponent-orbit-ring {
@@ -673,7 +715,24 @@ body,
 .opponent-orbit-card-body {
   backface-visibility: visible;
   will-change: transform;
-  animation: opponentCardBob 2.6s ease-in-out infinite;
+  animation: uprightOrbitCardFloat 2.6s ease-in-out infinite;
+}
+
+.golden-orbit-plane {
+  transform-style: preserve-3d;
+  transform: translate(-50%, -50%) translateZ(58px) rotateX(10deg);
+}
+
+.golden-orbit-ring {
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: opponentOrbitSpin 7.2s linear infinite;
+}
+
+.golden-orbit-card-body {
+  backface-visibility: visible;
+  will-change: transform;
+  animation: uprightOrbitCardFloat 1.9s ease-in-out infinite;
 }
 
 /* =====================================================================
@@ -2440,6 +2499,10 @@ body,
 .perf-lite-mode .turn-head-mote-orbit,
 .perf-lite-mode .turn-head-mote-rise,
 .perf-lite-mode .opponent-orbit-card-body,
+.perf-lite-mode .golden-orbit-card-body,
+.perf-lite-mode .fox-mascot-tail,
+.perf-lite-mode .fox-mascot-ear-left,
+.perf-lite-mode .fox-mascot-ear-right,
 .perf-lite-mode .table-flat-plaque-glow,
 .perf-lite-mode .spore-veil-fog-overlay,
 .perf-lite-mode .tea-screen-vignette,
@@ -2478,6 +2541,11 @@ body,
   .storm-pre-vortex-mote,
   .opponent-orbit-ring,
   .opponent-orbit-card-body,
+  .golden-orbit-ring,
+  .golden-orbit-card-body,
+  .fox-mascot-tail,
+  .fox-mascot-ear-left,
+  .fox-mascot-ear-right,
   .turn-head-mote-orbit,
   .turn-head-mote-rise,
   .active-turn-magic-ring,

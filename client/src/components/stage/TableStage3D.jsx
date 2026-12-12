@@ -280,6 +280,68 @@ function PersistentTabletopMagicRing({ tableRing }) {
   );
 }
 
+function GoldenWildOrbit() {
+  return (
+    <div className="absolute left-1/2 top-1/2 w-[132px] h-[132px] pointer-events-none golden-orbit-plane">
+      {/* วงแหวนแสงทองสองชั้นรอบตัวละคร */}
+      <div
+        className="absolute inset-0 rounded-full pointer-events-none"
+        style={{
+          border: '1.8px dashed rgba(254, 240, 138, 0.92)',
+          boxShadow: '0 0 22px rgba(250, 204, 21, 0.55), inset 0 0 14px rgba(254, 240, 138, 0.32)'
+        }}
+      />
+
+      <div className="absolute left-1/2 top-1/2 w-0 h-0 pointer-events-none golden-orbit-ring">
+        {/* การ์ดเบอร์รี่ทองคำตั้งตรงโดดเด่น */}
+        <div
+          className="absolute left-0 top-0 preserve-3d"
+          style={{ transform: 'rotateZ(0deg) translateY(64px) rotateX(-82deg)' }}
+        >
+          <div
+            className="golden-orbit-card-body -ml-[16px] -mt-[23px] w-[32px] h-[46px] rounded-[7px] border-2 border-[#FFFBEB] flex flex-col items-center justify-center relative"
+            style={{
+              background: 'linear-gradient(145deg, #FFFBEB 0%, #FDE047 36%, #F59E0B 78%, #B45309 100%)',
+              boxShadow:
+                '0 0 22px rgba(254, 240, 138, 1), 0 0 38px rgba(245, 158, 11, 0.85), 0 6px 14px rgba(92, 45, 12, 0.45)'
+            }}
+          >
+            <div className="w-[24px] h-[38px] rounded-[4px] border border-white/90 bg-white/25 flex flex-col items-center justify-center gap-0.5">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 2L14.8 8.4L21.5 9.2L16.4 13.8L17.9 20.5L12 17L6.1 20.5L7.6 13.8L2.5 9.2L9.2 8.4L12 2Z"
+                  fill="#FFFBEB"
+                  stroke="#B45309"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span className="text-[7px] font-black tracking-tight text-[#78350F] leading-none">WILD</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ดาวประกายทอง 2 ดวงลอยประคองวงโคจร */}
+        {[125, 235].map((ang) => (
+          <div
+            key={`gold-mote-${ang}`}
+            className="absolute left-0 top-0 preserve-3d"
+            style={{ transform: `rotateZ(${ang}deg) translateY(64px) rotateX(-82deg)` }}
+          >
+            <div
+              className="golden-orbit-card-body -ml-[6px] -mt-[6px] w-[12px] h-[12px] rounded-full flex items-center justify-center"
+              style={{
+                background: 'radial-gradient(circle, #FFFBEB 0%, #FDE047 55%, rgba(245, 158, 11, 0) 100%)',
+                boxShadow: '0 0 12px rgba(254, 240, 138, 0.95)'
+              }}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OpponentOrbitingCards({ seat, isActiveTurn }) {
   const count = Math.max(0, Math.min(8, Number(seat.cardCount) || 0));
   if (count === 0) return null;
@@ -310,36 +372,36 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
               key={`${seat.seatIndex}-orb-${idx}`}
               className="absolute left-0 top-0 preserve-3d"
               style={{
-                transform: `rotateZ(${deg}deg) translateY(62px)`
+                transform: `rotateZ(${deg}deg) translateY(62px) rotateX(-82deg)`
               }}
             >
               <div
-                className={`opponent-orbit-card-body -ml-[11px] -mt-[16px] w-[22px] h-[33px] rounded-[5px] border flex items-center justify-center ${
+                className={`opponent-orbit-card-body ${
                   isGoldenOrbitCard
-                    ? 'border-[#FFF8CC] golden-wild-glow'
-                    : 'border-white/95'
-                }`}
+                    ? '-ml-[15px] -mt-[21px] w-[30px] h-[42px] rounded-[7px] border-2 border-[#FFFBEB] golden-wild-glow'
+                    : '-ml-[12px] -mt-[17px] w-[24px] h-[34px] rounded-[6px] border border-white/95'
+                } flex items-center justify-center`}
                 style={{
                   animationDelay: `${idx * 0.25}s`,
                   background: isGoldenOrbitCard
-                    ? 'linear-gradient(145deg, #FFF5B8 0%, #F4B62A 50%, #D98A1A 100%)'
+                    ? 'linear-gradient(145deg, #FFFBEB 0%, #FDE047 38%, #F59E0B 80%, #B45309 100%)'
                     : gradient,
                   boxShadow: isGoldenOrbitCard
-                    ? '0 0 18px rgba(255, 224, 102, 1), 0 0 32px rgba(230, 168, 23, 0.9)'
+                    ? '0 0 22px rgba(254, 240, 138, 1), 0 0 36px rgba(245, 158, 11, 0.88)'
                     : isActiveTurn
                       ? '0 0 12px rgba(42, 157, 143, 0.75), 0 4px 10px rgba(59, 49, 43, 0.3)'
                       : `0 0 9px ${accentColor}65, 0 4px 8px rgba(59, 49, 43, 0.25)`
                 }}
               >
                 <div
-                  className={`w-[14px] h-[25px] rounded-[3px] border flex items-center justify-center ${
+                  className={`${
                     isGoldenOrbitCard
-                      ? 'border-white bg-white/35'
-                      : 'border-white/65 bg-white/15'
-                  }`}
+                      ? 'w-[22px] h-[34px] rounded-[4px] border border-white/90 bg-white/30'
+                      : 'w-[16px] h-[26px] rounded-[3.5px] border border-white/70 bg-white/15'
+                  } flex items-center justify-center`}
                 >
                   {isGoldenOrbitCard ? (
-                    <span className="text-[10px] leading-none drop-shadow">✨</span>
+                    <span className="text-[12px] font-black text-[#FFFBEB] leading-none drop-shadow">★</span>
                   ) : (
                     <span className="w-2 h-2 rotate-45 bg-[#FFFDF9]/90 rounded-[1px]" />
                   )}
@@ -461,6 +523,7 @@ function TableStage3D({
 
   const canDrawDeck = Boolean(privateHand?.canDrawDeck);
   const canTakeDiscard = Boolean(privateHand?.canTakeDiscard);
+  const myHasGoldenWild = Boolean(privateHand?.cards?.some((c) => c?.rank === 'WILD' || c?.type === 'golden_wild'));
 
   const symmetricalNodes = useMemo(() => {
     const occupied = seats
@@ -1173,6 +1236,10 @@ function TableStage3D({
 
                 {status === 'playing' && seat.occupied && !isMe && (
                   <OpponentOrbitingCards seat={seat} isActiveTurn={isActiveTurn} />
+                )}
+
+                {status === 'playing' && seat.occupied && isMe && myHasGoldenWild && (
+                  <GoldenWildOrbit />
                 )}
 
                 {(isMe ||
