@@ -41,7 +41,7 @@ const BOT_PROFILES = [
     name: 'บอทกระต่าย',
     avatar: '🐰',
     outfit: 'berry-knight',
-    staff: 'moon-crescent',
+    staff: 'crescent-moon',
     theme: { start: '#38BDF8', end: '#0284C7', angle: 135 }
   },
   {

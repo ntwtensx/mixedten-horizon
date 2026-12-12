@@ -1292,7 +1292,7 @@ function renderDealCard(ctx, fx, elapsed, now) {
   let endX = fx.toX;
   let endY = fx.toY;
   if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
-    const live = resolveCachedAnchor(fx.targetSelector, now);
+    const live = resolveCachedAnchor(fx.targetSelector, fx.toX, fx.toY, now);
     if (live) {
       endX = live.x;
       endY = live.y;
@@ -1398,7 +1398,7 @@ function renderTurnRelayOrb(ctx, fx, elapsed, now) {
   let endX = fx.toX;
   let endY = fx.toY;
   if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
-    const live = resolveCachedAnchor(fx.targetSelector, now);
+    const live = resolveCachedAnchor(fx.targetSelector, fx.toX, fx.toY, now);
     if (live) {
       endX = live.x;
       endY = live.y;
@@ -1466,7 +1466,7 @@ function renderPileRipple(ctx, fx, elapsed, now) {
   let x = fx.x;
   let y = fx.y;
   if (fx.selector && typeof resolveCachedAnchor === 'function') {
-    const live = resolveCachedAnchor(fx.selector, now);
+    const live = resolveCachedAnchor(fx.selector, fx.x, fx.y, now);
     if (live) {
       x = live.x;
       y = live.y;
@@ -1525,7 +1525,7 @@ function renderMagicProjectileBurst(ctx, fx, elapsed, now) {
   let endX = fx.toX;
   let endY = fx.toY;
   if (fx.targetSelector && typeof resolveCachedAnchor === 'function') {
-    const live = resolveCachedAnchor(fx.targetSelector, now);
+    const live = resolveCachedAnchor(fx.targetSelector, fx.toX, fx.toY, now);
     if (live) {
       endX = live.x;
       endY = live.y;

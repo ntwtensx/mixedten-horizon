@@ -111,7 +111,7 @@ export const MYSTERY_SPECIAL_CARDS = [
   }
 ];
 
-// ฉากบทที่ 7: ระบบรูน 9 ชนิดแบ่งระดับความหายาก
+// ฉากบทที่ 7: ระบบรูน 12 ชนิดแบ่งระดับความหายาก
 export const TUTORIAL_RUNE_GROUPS = [
   {
     rarity: 'common',
@@ -132,7 +132,10 @@ export const TUTORIAL_RUNE_GROUPS = [
     items: [
       { type: 'carousel', name: 'วงเวียนสลับ', short: 'ส่งวนทั้งโต๊ะ' },
       { type: 'acidic_brew', name: 'น้ำยากรด', short: 'ละลายการ์ด' },
-      { type: 'phantom_bloom', name: 'กุหลาบหลอน', short: 'คว่ำวิ่งสลับ' }
+      { type: 'phantom_bloom', name: 'กุหลาบหลอน', short: 'คว่ำวิ่งสลับ' },
+      { type: 'spore_veil', name: 'หมอกสปอร์', short: 'พรางกองทิ้ง 2 เทิร์น' },
+      { type: 'frost_seal', name: 'ผนึกน้ำแข็ง', short: 'ห้ามเก็บกองทิ้ง' },
+      { type: 'chrono_sandglass', name: 'นาฬิกาทรายย้อนกระแส', short: 'สลับทิศเทิร์น' }
     ]
   },
   {
@@ -249,7 +252,7 @@ export const TUTORIAL_STEPS = [
     id: 'rune-system',
     index: 6,
     badge: 'บทที่ 7/7 • ระบบรูนอักขระ',
-    title: 'กระเป๋ารูน 3 ช่อง & รูน 9 ชนิด',
+    title: 'กระเป๋ารูน 3 ช่อง & รูน 12 ชนิด',
     subtitle: 'สุ่มแนบตอนจั่ว • แบ่งระดับความหายาก • ไม่มีทางซ้ำในกระเป๋า',
     mood: 'celebrate',
     autoDurationMs: 10500,

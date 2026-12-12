@@ -301,8 +301,8 @@ export default function App() {
     fairyTimersRef.current = [];
   }, []);
 
-  const showToast = useCallback((text) => {
-    setToast({ id: Date.now() + Math.random(), text });
+  const showToast = useCallback((text, accent) => {
+    setToast({ id: Date.now() + Math.random(), text, ...(accent ? { accent } : {}) });
   }, []);
 
   const clearActionBusy = useCallback(() => {
@@ -3081,8 +3081,6 @@ export default function App() {
           onResetLobby={handleRequestReset}
           onAddBot={handleAddBot}
           onRemoveBot={handleRemoveBot}
-          onOpenRoomTutorial={handleOpenRoomTutorial}
-          onOpenSoloTutorial={() => { setSoloTutorialStep(0); setSoloTutorialAuto(true); setSoloTutorialOpen(true); }}
           busy={actionBusy}
         />
       )}
@@ -3104,7 +3102,8 @@ export default function App() {
           runeState={effectiveRuneState}
           recentRuneId={effectiveRecentRuneId}
           secretRuneCardReveal={effectiveSecretRuneCardReveal}
-          runeOrb={snapshot?.status === 'playing' ? runeOrb : null}
+          runeOrb={effectiveRuneOrb}
+          liteMode={liteMode}
           activeBossEvent={activeBossEvent}
           tier3OrbLocked={tier3OrbLocked}
           onArmRune={demoStage ? handleDemoInteractiveNotice : handleArmRune}

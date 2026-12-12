@@ -43,6 +43,7 @@ function CardHandTray({
   recentRuneId,
   secretRuneCardReveal,
   runeOrb,
+  liteMode = false,
   activeBossEvent,
   tier3OrbLocked,
   onArmRune,
@@ -301,8 +302,17 @@ function CardHandTray({
     );
   }
 
-  const handleCardTiltMove = (e) => {
+  const isLiteActive =
+    liteMode ||
+    (typeof document !== 'undefined' &&
+      document.documentElement.classList.contains('perf-lite-mode'));
+
+  const handleCardTiltMove = (e, disabledTilt = false) => {
     if (e.pointerType !== 'mouse') return;
+    if (isLiteActive || disabledTilt) {
+      handleCardTiltReset(e);
+      return;
+    }
     const target = e.currentTarget.querySelector('[data-tilt-surface="true"]');
     if (!target) return;
     const rect = target.getBoundingClientRect();
@@ -789,6 +799,17 @@ function CardHandTray({
                       ? `burn-asm-${card.id}`
                       : `draw-asm-${card.id}`;
 
+                const isCardTiltDisabled =
+                  isLiteActive ||
+                  busy ||
+                  isLockedByVfx ||
+                  isDragging ||
+                  isPhantomBloomActive ||
+                  isBurningThisCard ||
+                  isStormLifting ||
+                  isStormOrbiting ||
+                  isDealing;
+
                 return (
                   <motion.div
                     key={card.id}
@@ -801,7 +822,7 @@ function CardHandTray({
                     onPointerEnter={(e) => {
                       if (e.pointerType === 'mouse') setHoveredCardId(card.id);
                     }}
-                    onPointerMove={handleCardTiltMove}
+                    onPointerMove={(e) => handleCardTiltMove(e, isCardTiltDisabled)}
                     onPointerLeave={(e) => {
                       if (e.pointerType === 'mouse') {
                         setHoveredCardId((curr) => (curr === card.id ? null : curr));
@@ -1314,7 +1335,13 @@ function CardHandTray({
                           </div>
                         )}
 
-                        {/* ตัวการ์ดเซรามิกด้านใน */}
+                        {/* ตัวการ์ดเซรามิกด้านใน (หุ้มด้วย 3D Foil Tilt Surface แยกจาก Framer Motion transform) */}
+                        <div
+                          data-tilt-surface={isCardTiltDisabled ? undefined : 'true'}
+                          className={`relative z-10 w-full h-full rounded-[14px] sm:rounded-[20px] ${
+                            isCardTiltDisabled ? '' : 'card-3d-tilt-surface'
+                          }`}
+                        >
                         <motion.div
                           initial={
                             isNewlyWarped
@@ -1331,7 +1358,7 @@ function CardHandTray({
                                 ? { duration: 0.22, delay: 0.1, ease: 'easeOut' }
                                 : { duration: 0.15 }
                           }
-                          className={`relative z-10 w-full h-full rounded-[14px] sm:rounded-[20px] p-1 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
+                          className={`relative w-full h-full rounded-[14px] sm:rounded-[20px] p-1 sm:p-2 flex flex-col justify-between overflow-hidden transition-shadow ${
                             isStormLifting
                               ? 'card-storm-lifting ring-2 ring-white'
                               : isBurningThisCard
@@ -1498,6 +1525,7 @@ function CardHandTray({
                             </span>
                           </div>
                         </motion.div>
+                        </div>
                       </>
                     )}
                   </motion.div>
