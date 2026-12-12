@@ -38,7 +38,7 @@ export const BERRY_FAIRY_CATALOG = {
     fruitName: 'ราสป์เบอร์รี',
     blessingName: 'พรแห่งการแลกเปลี่ยน (Twin Exchange)',
     blessingDesc: 'เลือก 1 ใบ หรือหยิบเข้ามือทั้ง 2 ใบแล้วส่งการ์ดในมือ 1 ใบสับคืนกองจั่วแทน',
-    emoji: '\uD83C\uDF47',
+    emoji: '\uD83E\uDE77',
     colorA: '#EC4899',
     colorB: '#F9A8D4'
   },
@@ -49,7 +49,7 @@ export const BERRY_FAIRY_CATALOG = {
     fruitName: 'แบล็กเบอร์รี',
     blessingName: 'พรแห่งม่านเงา (Phantom Veil)',
     blessingDesc: 'เลือกการ์ดแบล็กเบอร์รี 1 ใบเข้ามือ พร้อมเกราะม่านเงา 1 รอบเทิร์นกันถูกดูด/ส่อง',
-    emoji: '\uD83D\uDDA4',
+    emoji: '\uD83C\uDF47',
     colorA: '#8B5CF6',
     colorB: '#DDD6FE'
   }

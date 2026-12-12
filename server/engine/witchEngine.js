@@ -27,7 +27,7 @@ export const BERRY_WITCH_CATALOG = {
     name: 'แม่มดราสป์เบอร์รี',
     title: 'Raspberry Witch',
     fruitName: 'ราสป์เบอร์รี',
-    emoji: '🍇',
+    emoji: '🩷',
     colorA: '#D9548B',
     colorB: '#FF94C6',
     accentDark: '#701A4B'
@@ -37,7 +37,7 @@ export const BERRY_WITCH_CATALOG = {
     name: 'แม่มดแบล็กเบอร์รี',
     title: 'Blackberry Witch',
     fruitName: 'แบล็กเบอร์รี',
-    emoji: '🖤',
+    emoji: '🍇',
     colorA: '#6A4FA3',
     colorB: '#C5A6FF',
     accentDark: '#2E1A5C'

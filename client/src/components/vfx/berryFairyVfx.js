@@ -979,9 +979,13 @@ export function createBerryFairyEffect({
 function sampleFairyGracefulPos(elapsed, cardOriginPos, isMobile) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const stageTopY = Math.max(isMobile ? 312 : 248, vh * (isMobile ? 0.43 : 0.39));
-  const spanX = Math.min(isMobile ? 112 : 205, vw * (isMobile ? 0.27 : 0.21));
-  const arcLiftY = isMobile ? 18 : 28;
+  // วางแนวบินให้อยู่ใต้แบนเนอร์และสูงเหนือหน้าต่างพรนางฟ้า พร้อมกันปีกล้นจอ 360px
+  const stageTopY = isMobile
+    ? Math.max(206, Math.min(vh * 0.35, vh - 368))
+    : Math.max(190, Math.min(vh * 0.32, vh - 392));
+  const wingPad = isMobile ? (vw < 400 ? 94 : 108) : 148;
+  const spanX = Math.max(36, Math.min(isMobile ? 96 : 196, vw * 0.5 - wingPad));
+  const arcLiftY = isMobile ? 14 : 24;
 
   const leftAnchorX = vw * 0.5 - spanX * 0.88;
   const leftAnchorY = stageTopY + (isMobile ? 10 : 14);
@@ -1278,7 +1282,7 @@ export function renderBerryFairyEffect(
     frontCtx.restore();
 
     // 3.4) วาดตัวนางฟ้าขนาดใหญ่คมชัดพร้อมปีกผีเสื้อคริสตัล 4 แฉก
-    const drawSize = (isMobile ? 148 : 196) * cur.scale;
+    const drawSize = (isMobile ? (window.innerWidth < 400 ? 122 : 138) : 186) * cur.scale;
     drawWingedChibiFairy(frontCtx, cur.x, cur.y, drawSize, suit, fairyAlpha, facingRight, tiltRad, tSec);
 
     // 3.5) ละอองดาวหางฟุ้งสลายตอนท้ายอย่างอ่อนโยน (2820 - 3450ms)

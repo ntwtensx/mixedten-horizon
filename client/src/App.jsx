@@ -178,6 +178,7 @@ export default function App() {
 
   const [connected, setConnected] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
+  const [liveOnlineCount, setLiveOnlineCount] = useState(null);
   const [privateHand, setPrivateHand] = useState(null);
   const [roundResult, setRoundResult] = useState(null);
   const [knockShowcase, setKnockShowcase] = useState(null);
@@ -1424,6 +1425,16 @@ export default function App() {
         if (seatIdx === undefined || seatIdx === null) return { x: cx, y: cy };
         return getAnchorCenter(`[data-seat-index="${seatIdx}"]`, cx, cy);
       };
+      const seatOrSelfHandPos = (seatIdx) => {
+        if (
+          typeof seatIdx === 'number' &&
+          seatIdx >= 0 &&
+          seatIdx === mySeatIndexRef.current
+        ) {
+          return getAnchorCenter('[data-vfx-anchor="hand"]', cx, window.innerHeight - 96);
+        }
+        return seatPos(seatIdx);
+      };
 
       let from = { x: cx, y: cy };
       let to = { x: cx, y: cy };
@@ -1443,16 +1454,16 @@ export default function App() {
         to = deckPos;
       } else if (fx.type === 'sticky_honey_trigger') {
         from = deckPos;
-        to = seatPos(fx.seatIndex);
+        to = seatOrSelfHandPos(fx.seatIndex);
       } else if (fx.type === 'sticky_honey_cluster_discard') {
-        from = seatPos(fx.seatIndex);
+        from = seatOrSelfHandPos(fx.seatIndex);
         to = discPos;
       } else if (fx.type === 'acidic_brew_place') {
         from = seatPos(fx.casterSeatIndex);
         to = fx.pile === 'discard' ? discPos : deckPos;
       } else if (fx.type === 'acidic_brew_trigger') {
         from = fx.pile === 'discard' ? discPos : deckPos;
-        to = seatPos(fx.seatIndex);
+        to = seatOrSelfHandPos(fx.seatIndex);
       } else if (
         fx.type === 'inferno_chili_cast' ||
         fx.type === 'phantom_bloom_cast'
@@ -1707,7 +1718,7 @@ export default function App() {
     });
 
     socket.on('server:online_count', ({ onlineCount }) => {
-      setSnapshot((prev) => (prev ? { ...prev, onlineCount } : prev));
+      setLiveOnlineCount(onlineCount);
     });
 
     socket.on('player:theme_updated', ({ player: updated }) => {
@@ -3277,12 +3288,13 @@ export default function App() {
       <AnimatePresence>
         {availableUpdate && (
           <motion.div
+            key="patch-update-banner"
             data-patch-update-banner="true"
             initial={{ opacity: 0, y: -18, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -14, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-            className="fixed top-2.5 left-1/2 -translate-x-1/2 z-[95] px-2 w-[min(94vw,480px)] sm:w-auto flex justify-center pointer-events-none"
+            className="fixed top-[calc(10px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[96] px-2 w-[min(94vw,480px)] sm:w-auto flex justify-center pointer-events-none"
           >
             <div className="pointer-events-auto cozy-glass rounded-2xl sm:rounded-full px-3.5 py-2 border-2 border-[#F59E0B] bg-[#FFFBEB]/95 shadow-[0_12px_30px_rgba(180,83,9,0.32)] flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 text-center">
               <div className="flex items-center gap-1.5 text-[11.5px] sm:text-xs font-extrabold text-[#78350F]">
@@ -3310,8 +3322,10 @@ export default function App() {
 
       {/* คอนเทนเนอร์รวมป้ายแจ้งเตือนอีเวนต์ทั้งหมด (ขนาดเท่ากัน + เรียงแนวตั้งอัตโนมัติไม่ซ้อนทับ) */}
       <div
-        className={`fixed inset-x-0 z-[78] px-3 flex flex-col items-center gap-2 pointer-events-none transition-[top] duration-200 ${
-          snapshot?.resetVote ? 'top-[288px] sm:top-[220px]' : 'top-[132px] sm:top-[64px]'
+        className={`fixed inset-x-0 z-[64] px-3 flex flex-col items-center gap-2 pointer-events-none transition-[top] duration-200 ${
+          snapshot?.resetVote
+            ? 'top-[calc(338px+max(12px,env(safe-area-inset-top,0px)))] sm:top-[calc(268px+env(safe-area-inset-top,0px))]'
+            : 'top-[calc(134px+max(12px,env(safe-area-inset-top,0px)))] sm:top-[calc(64px+env(safe-area-inset-top,0px))]'
         }`}
       >
         <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
@@ -3333,7 +3347,7 @@ export default function App() {
 
       {/* ปุ่มลอยกลับเข้าดูทูทอเรียลพร้อมเพื่อน (แสดงเมื่อกดซ่อนไว้ขณะที่โต๊ะยังฉายอยู่) */}
       {activeRoomTutorial && dismissedTutorialId === activeRoomTutorial.id && (
-        <div className="fixed top-[106px] sm:top-[64px] left-1/2 -translate-x-1/2 z-[48]">
+        <div className="fixed top-[calc(106px+max(12px,env(safe-area-inset-top,0px)))] sm:top-[calc(64px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[48]">
           <button
             type="button"
             onClick={() => {
@@ -3402,7 +3416,7 @@ export default function App() {
         player={player}
         seatIndex={mySeatIndex}
         connected={connected}
-        onlineCount={snapshot?.onlineCount}
+        onlineCount={liveOnlineCount ?? snapshot?.onlineCount}
         dbMode={snapshot?.db?.mode}
         onOpenPalette={handleOpenPalette}
         onSwitchAccount={handleSwitchAccount}
@@ -3658,7 +3672,7 @@ export default function App() {
 
       {/* ปุ่มอีโมตด่วนรอบโต๊ะ (Quick Emote Picker — บนมือถือ <640px อยู่ bottom-[194px] เหนือปุ่มตั้งค่าไม่ทับกัน) */}
       {snapshot?.status === 'playing' && mySeatIndex >= 0 && !demoStage && !hasActiveDuel && (
-        <div className="fixed right-2.5 sm:right-4 bottom-[194px] sm:bottom-[206px] z-[44] flex flex-col items-end gap-1.5">
+        <div className="fixed right-2.5 sm:right-4 bottom-[calc(262px+env(safe-area-inset-bottom,0px))] sm:bottom-[206px] z-[44] flex flex-col items-end gap-1.5">
           {emoteMenuOpen && (
             <div className="cozy-glass rounded-2xl p-1.5 border border-white/80 shadow-xl flex items-center gap-1">
               {[

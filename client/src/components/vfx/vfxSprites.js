@@ -326,39 +326,95 @@ export function getBerrySprite(suit = 'hearts') {
     ctx.fill();
     ctx.stroke();
   } else if (key === 'clubs') {
-    // 🫐 บลูเบอร์รี (ผลกลมสีฟ้าครามพร้อมมงกุฎจุกและใบมิ้นต์)
-    ctx.fillStyle = '#4CA67D';
+    // 🫐 บลูเบอร์รี (พวง 2 ลูก + ใบคู่ + จุกดาว 5 แฉก ตรงกับ BerryIcon.jsx)
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#467E53';
+
+    // ใบไม้ขวาหลัง
+    ctx.fillStyle = '#69AF78';
+    ctx.beginPath();
+    ctx.moveTo(34, 22);
+    ctx.bezierCurveTo(35, 13.6, 43.6, 9.6, 51, 12.8);
+    ctx.bezierCurveTo(49.6, 20.8, 42.4, 25.2, 34, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // ใบไม้ซ้ายหลัง
+    ctx.fillStyle = '#5A9A6E';
+    ctx.beginPath();
+    ctx.moveTo(29, 22.8);
+    ctx.bezierCurveTo(25.6, 14.8, 17.2, 12.4, 11.2, 16.8);
+    ctx.bezierCurveTo(14.4, 23.6, 21.6, 26.4, 29, 22.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // ผลบลูเบอร์รีลูกหลัง (ขวา)
+    const bgBack = ctx.createRadialGradient(36, 31, 2.5, 41.2, 36.4, 14.5);
+    bgBack.addColorStop(0, '#8CCDF8');
+    bgBack.addColorStop(0.55, '#3B7FB8');
+    bgBack.addColorStop(1, '#23517C');
+    ctx.fillStyle = bgBack;
     ctx.strokeStyle = '#FFFDF9';
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.ellipse(44, 20, 9, 4.5, -0.5, 0, Math.PI * 2);
+    ctx.arc(41.2, 36.4, 13.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    const bg = ctx.createRadialGradient(25, 27, 4, 32, 35, 22);
-    bg.addColorStop(0, '#96DBFF');
-    bg.addColorStop(0.52, '#3C85C7');
-    bg.addColorStop(1, '#1F4D82');
-    ctx.fillStyle = bg;
+    ctx.save();
+    ctx.translate(37.2, 31.2);
+    ctx.rotate(-0.35);
+    ctx.fillStyle = 'rgba(198,229,255,0.52)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 3.4, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // ผลบลูเบอร์รีลูกหน้า (ซ้ายใหญ่)
+    const bgFront = ctx.createRadialGradient(21, 33, 3, 26.4, 39.2, 17);
+    bgFront.addColorStop(0, '#A5DCFF');
+    bgFront.addColorStop(0.52, '#4C93CE');
+    bgFront.addColorStop(1, '#255685');
+    ctx.fillStyle = bgFront;
     ctx.strokeStyle = '#FFFDF9';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(32, 36, 18.5, 0, Math.PI * 2);
+    ctx.arc(26.4, 39.2, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // จุกดาวด้านบนผลบลูเบอร์รี
-    ctx.fillStyle = '#193C66';
-    ctx.strokeStyle = '#A8E0FF';
-    ctx.lineWidth = 1.2;
+    // ไฮไลต์มันเงา
+    ctx.save();
+    ctx.translate(19.6, 34.4);
+    ctx.rotate(-0.32);
+    ctx.fillStyle = 'rgba(214,238,255,0.68)';
     ctx.beginPath();
-    ctx.arc(32, 20, 5.2, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 4.2, 6.8, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    // จุกดาว 5 แฉกด้านบนของลูกหน้า
+    ctx.fillStyle = '#26547D';
     ctx.beginPath();
-    ctx.ellipse(23, 30, 3.8, 6.5, -0.4, 0, Math.PI * 2);
+    ctx.moveTo(23.2, 26.4);
+    ctx.lineTo(26.4, 28.8);
+    ctx.lineTo(29.8, 26.2);
+    ctx.lineTo(28.8, 30.2);
+    ctx.lineTo(31.8, 32.2);
+    ctx.lineTo(27.8, 32.2);
+    ctx.lineTo(26.4, 35.4);
+    ctx.lineTo(25, 32.2);
+    ctx.lineTo(21.2, 32.2);
+    ctx.lineTo(24.2, 30);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#8CC4F2';
+    ctx.beginPath();
+    ctx.arc(26.4, 30.4, 2.4, 0, Math.PI * 2);
     ctx.fill();
   } else {
     // 🍇 แบล็กเบอร์รี (ทรงพวงหยดน้ำเรียวยาว 4 ชั้น + กิ่งโค้งใบเดี่ยวเฉียงขวา + ม่วงนิลเข้ม)

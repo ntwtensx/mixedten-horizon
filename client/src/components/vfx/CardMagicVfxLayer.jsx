@@ -3,6 +3,7 @@ import {
   drawGlowSprite,
   drawMistSprite,
   drawStarSprite,
+  drawBerrySprite,
   traceRoundedRect,
   getAdaptiveDpr,
   isMobileViewport
@@ -305,13 +306,19 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(
 
     const cached = anchorCacheRef.current.get(selector);
     if (cached && now - cached.at < 110) {
-      return cached.val;
+      return cached.miss
+        ? cached.val || { x: fallbackX, y: fallbackY, width: 72, height: 106 }
+        : cached.val;
     }
 
     const el = document.querySelector(selector);
-    if (!el) return cached?.val || { x: fallbackX, y: fallbackY, width: 72, height: 106 };
+    if (!el) {
+      anchorCacheRef.current.set(selector, { val: cached?.val || null, miss: true, at: now });
+      return cached?.val || { x: fallbackX, y: fallbackY, width: 72, height: 106 };
+    }
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) {
+      anchorCacheRef.current.set(selector, { val: cached?.val || null, miss: true, at: now });
       return cached?.val || { x: fallbackX, y: fallbackY, width: 72, height: 106 };
     }
 
@@ -321,7 +328,7 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(
       width: rect.width,
       height: rect.height
     };
-    anchorCacheRef.current.set(selector, { val, at: now });
+    anchorCacheRef.current.set(selector, { val, miss: false, at: now });
     return val;
   };
 
@@ -1353,10 +1360,19 @@ function renderDealCard(ctx, fx, elapsed, now) {
     ctx.font = '900 13px system-ui, -apple-system, sans-serif';
     ctx.fillText(fx.rankLabel || '★', -cardW / 2 + 6, -cardH / 2 + 5);
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText(fx.suitSymbol || '✦', 0, 3);
+    if (
+      fx.suitKey === 'hearts' ||
+      fx.suitKey === 'diamonds' ||
+      fx.suitKey === 'clubs' ||
+      fx.suitKey === 'spades'
+    ) {
+      drawBerrySprite(ctx, 0, 5, 32, fx.suitKey, 1, 0);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(fx.suitSymbol || '✦', 0, 3);
+    }
   } else {
     // หลังการ์ดเซรามิกครีม-ทองพาสเทล (Cozy Ceramic)
     const grad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
@@ -2072,6 +2088,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
       const dir = toX >= fromX ? 1 : -1;
       effectsRef.current.push({
         kind: 'deal_card',
+        suitKey,
         startTime: performance.now(),
         delayMs,
         duration: faceUp ? 265 : 230,
@@ -2254,7 +2271,7 @@ function renderKnockFireworks(ctx, fx, elapsed) {
 
       ensureLoopRunning();
     }
-  }));
+  }), []);
 
   return (
     <>
@@ -2272,4 +2289,4 @@ function renderKnockFireworks(ctx, fx, elapsed) {
   );
 });
 
-export default CardMagicVfxLayer;
+export default React.memo(CardMagicVfxLayer);

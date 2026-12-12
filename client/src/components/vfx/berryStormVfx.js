@@ -176,7 +176,7 @@ export function createBerryStormEffect({
   }
 
   // สะเก็ดอนูเวทตอนระเบิดสลายเหนือโต๊ะ
-  const burstCount = isMobile ? 38 : 56;
+  const burstCount = Math.max(12, Math.round((isMobile ? 38 : 56) * pScale));
   const dissolveSparks = Array.from({ length: burstCount }, (_, i) => {
     const ang = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.24;
     const dist = 48 + Math.random() * 155;
@@ -266,11 +266,15 @@ export function renderBerryStormEffect(
   const tableX = (deckPos.x + discardPos.x) / 2;
   const tableY = (deckPos.y + discardPos.y) / 2;
   const nexusX = tableX;
-  const nexusY = Math.max(window.innerHeight * 0.17, tableY - Math.min(154, window.innerHeight * 0.2));
+  // วางจุดรวมพลังพายุให้อยู่ใต้ BerryStormBanner บนจอสั้น 360x640 ไม่โดนแบนเนอร์บัง
+  const nexusY = Math.max(
+    fx.isMobile ? 228 : 158,
+    tableY - Math.min(132, window.innerHeight * 0.18)
+  );
 
-  // รัศมีวงพายุขนาดใหญ่โอบกว้างอ้อมหลังผู้เล่นทุกที่นั่ง
-  const rxBase = Math.min(window.innerWidth * 0.5, fx.isMobile ? 250 : 450);
-  const ryBase = Math.min(window.innerHeight * 0.28, fx.isMobile ? 168 : 235);
+  // รัศมีวงพายุโอบกว้างพอดีกรอบหน้าจอ ไม่ให้การ์ดวงโคจรล้นขอบซ้าย-ขวาบนจอ 360px
+  const rxBase = Math.min(window.innerWidth * (fx.isMobile ? 0.39 : 0.44), fx.isMobile ? 172 : 420);
+  const ryBase = Math.min(window.innerHeight * 0.26, fx.isMobile ? 152 : 228);
 
   const {
     suit,

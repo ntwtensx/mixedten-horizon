@@ -1,4 +1,4 @@
-import { drawGlowSprite, drawMistSprite, drawStarSprite, traceRoundedRect } from './vfxSprites';
+import { drawGlowSprite, drawMistSprite, drawStarSprite, drawBerrySprite, traceRoundedRect } from './vfxSprites';
 
 const SUIT_HEX = {
   hearts: { a: '#E55362', b: '#FDE047', deep: '#9F1239' },
@@ -638,7 +638,7 @@ function drawHoneyJar(ctx, x, y, tiltRad, scale, alpha, accentColor, honeyFillRa
   ctx.restore();
 }
 
-function drawStickyDraggedCard(ctx, x, y, rot, scale, alpha, accentColor) {
+function drawStickyDraggedCard(ctx, x, y, rot, scale, alpha, accentColor, suit = 'hearts') {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
@@ -663,11 +663,8 @@ function drawStickyDraggedCard(ctx, x, y, rot, scale, alpha, accentColor) {
   ctx.arc(12, -12, 4, 0, Math.PI);
   ctx.fill();
 
-  // สัญลักษณ์ผลเบอร์รี่ตรงกลาง
-  ctx.fillStyle = accentColor || '#D94B5A';
-  ctx.beginPath();
-  ctx.arc(0, 6, 8, 0, Math.PI * 2);
-  ctx.fill();
+  // สัญลักษณ์ผลเบอร์รีตรงกลางการ์ดตรงตามชนิดจริง
+  drawBerrySprite(ctx, 0, 7, 22, suit || 'hearts', 1, 0);
 
   ctx.restore();
 }
@@ -888,7 +885,7 @@ export function createNewRuneFxEffect(payload = {}) {
   } = payload;
 
   const sMeta = SUIT_HEX[suit] || SUIT_HEX.hearts;
-  const orbit = getTableOrbitMetrics();
+  const orbit = type === 'news_owl_peek' ? getTableOrbitMetrics() : null;
 
   let duration = 1850;
   if (type === 'sticky_honey_place') duration = 3050;
@@ -986,6 +983,7 @@ export function createNewRuneFxEffect(payload = {}) {
     isMobile: Boolean(mobile),
     orbit,
     discardedCount: Math.max(1, Math.min(6, Number(discardedCount) || 2)),
+    suit,
     targetSeatIndex,
     colorA,
     colorB,
@@ -1258,7 +1256,7 @@ function renderStickyHoneyClusterPull(ctx, fx, p) {
     for (const item of cardPositions) {
       const cAlpha = item.cp >= 0.96 ? clamp01((1 - p) / 0.14) : clamp01(p * 5);
       const rot = (item.c - (cardCount - 1) / 2) * 0.18 * (1 - item.cp) + Math.sin(p * 8 + item.c) * 0.08;
-      drawStickyDraggedCard(ctx, item.cx, item.cy, rot, 1.05 - item.cp * 0.14, cAlpha, fx.colorA);
+      drawStickyDraggedCard(ctx, item.cx, item.cy, rot, 1.05 - item.cp * 0.14, cAlpha, fx.colorA, fx.suit);
     }
   } else {
     // โหมด sticky_honey_trigger: ลูกน้ำผึ้งสีทองพุ่งไปเคลือบมือผู้เล่นที่จั่วโดน
@@ -1725,24 +1723,28 @@ function renderAcidFlaskPour(ctx, fx, p) {
  */
 function renderAcidCardMeltOnSeat(ctx, fx, p) {
   const lite = Boolean(fx.isLite);
-  const cx = fx.toX;
-  const cy = fx.toY - 12;
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+  const cx = Math.max(46, Math.min(vw - 58, fx.toX));
+  const cy = Math.max(132, Math.min(vh - 70, fx.toY - 12));
+  const flaskX = Math.min(vw - 32, cx + 28);
+  const flaskY = Math.max(54, cy - 72);
   const pourP = clamp01(p / 0.42);
   const meltP = clamp01((p - 0.36) / 0.64);
   const fade = p > 0.88 ? clamp01((1 - p) / 0.12) : 1;
 
-  // ขวดน้ำยากรดเอียงเทราดลงมาจากด้านบนขวาของการ์ด
+  // ขวดน้ำยากรดเอียงเทราดลงมาจากด้านบนขวาของการ์ด (คลัมป์ไม่ให้ล้นจอ 360px หรือทับแบนเนอร์)
   if (p < 0.62) {
     const flaskFade = p < 0.1 ? clamp01(p / 0.1) : p > 0.46 ? clamp01((0.62 - p) / 0.16) : 1;
     const tiltEase = p < 0.14 ? easeOutCubic(p / 0.14) : 1;
-    drawAcidFlask(ctx, cx + 30, cy - 74, -2.02 * tiltEase, 0.88, flaskFade, Math.max(0.18, 0.82 - pourP * 0.6));
+    drawAcidFlask(ctx, flaskX, flaskY, -2.02 * tiltEase, 0.88, flaskFade, Math.max(0.18, 0.82 - pourP * 0.6));
   }
 
   // ลำน้ำยากรดสีเขียวเทลงมาจากปากขวดใส่หน้าการ์ด
   if (p < 0.56) {
     const streamFade = p > 0.4 ? clamp01((0.56 - p) / 0.16) : 1;
-    const topX = cx + 10;
-    const topY = cy - 78;
+    const topX = flaskX - 20;
+    const topY = flaskY - 4;
     const curY = topY + (cy - 16 - topY) * easeOutCubic(clamp01(p / 0.2));
     const curX = topX + (cx - topX) * easeOutCubic(clamp01(p / 0.2));
     ctx.save();
@@ -2287,14 +2289,16 @@ function renderFrostSealPlace(ctx, fx, p) {
 
 function renderFrostSealShatter(ctx, fx, p) {
   const lite = Boolean(fx.isLite);
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const radiusScale = vw < 420 ? 0.72 : vw < 640 ? 0.84 : 1;
   const eb = easeOutCubic(p);
   const fade = clamp01(1 - p);
 
   // แสงแฟลชตอนน้ำแข็งแตก + คลื่นกระแทก 2 ชั้น
   if (p < 0.45) {
     const fl = 1 - p / 0.45;
-    drawGlowSprite(ctx, fx.toX, fx.toY, 44 + (1 - fl) * 52, '#38BDF8', 0.86 * fl, '#FFFFFF');
-    drawSnowflakeRune(ctx, fx.toX, fx.toY, 44 + (1 - fl) * 24, (1 - fl) * 0.5, fl * 0.75);
+    drawGlowSprite(ctx, fx.toX, fx.toY, (44 + (1 - fl) * 52) * radiusScale, '#38BDF8', 0.86 * fl, '#FFFFFF');
+    drawSnowflakeRune(ctx, fx.toX, fx.toY, (44 + (1 - fl) * 24) * radiusScale, (1 - fl) * 0.5, fl * 0.75);
   }
 
   ctx.save();
@@ -2302,17 +2306,17 @@ function renderFrostSealShatter(ctx, fx, p) {
   ctx.lineWidth = 3.2 * fade;
   ctx.globalAlpha = 0.9 * fade;
   ctx.beginPath();
-  ctx.arc(fx.toX, fx.toY, 18 + eb * 92, 0, Math.PI * 2);
+  ctx.arc(fx.toX, fx.toY, (18 + eb * 92) * radiusScale, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 
-  // เศษผลึกน้ำแข็งทรงเหลี่ยมแตกปลิวหมุนรอบทิศพร้อมแรงโน้มถ่วง
+  // เศษผลึกน้ำแข็งทรงเหลี่ยมแตกปลิวหมุนรอบทิศพร้อมแรงโน้มถ่วง (ไม่ล้นขอบจอ 360px)
   const shardCount = Math.min(lite ? 8 : 16, fx.particles.length);
   for (let i = 0; i < shardCount; i += 1) {
     const pt = fx.particles[i];
-    const rad = 10 + eb * (pt.dist * 1.15);
-    const sx = fx.toX + Math.cos(pt.ang) * rad;
-    const sy = fx.toY + Math.sin(pt.ang) * rad * 0.84 + p * p * 38;
+    const rad = 10 + eb * (pt.dist * 1.12 * radiusScale);
+    const sx = Math.max(14, Math.min(vw - 14, fx.toX + Math.cos(pt.ang) * rad));
+    const sy = fx.toY + Math.sin(pt.ang) * rad * 0.84 + p * p * 34;
     const sLen = (11 + pt.size * 1.5) * (1 - p * 0.35);
     drawIceCrystalSpike(ctx, sx, sy, sLen, sLen * 0.46, pt.ang + p * pt.spin * 1.4, fade * 0.95);
     if (!lite && i % 2 === 0) {
