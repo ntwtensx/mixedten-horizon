@@ -506,11 +506,12 @@ export function dealRoundHands(firstSeatIndex) {
     ...createBerryFairyCards(),
     ...createBlackCatCards(1)
   ];
-  // วางการ์ดพิเศษกระจายสมดุล: กันหัวกอง 2 ใบแรกเป็นการ์ดปกติ + แมวดำไม่โผล่หัวกองทันทีและไม่จมก้นกอง
+  // วางการ์ดพิเศษกระจายสมดุล + ระยะห่างแบบสุ่มไม่ตายตัว: กันหัวกอง 3 ใบแรก + ระยะคั่นอีเวนต์ขั้นต่ำ 3 ใบ
   const deckWithMagic = distributeSpecialCardsEvenly(deck, allSpecials, {
     allowRareDouble: false,
-    topSafeNormals: 2,
-    keepBlackCatAwayFromTop: 4,
+    topSafeNormals: 3,
+    minGap: 3,
+    keepBlackCatAwayFromTop: 5,
     keepBlackCatWithinTopRatio: 0.72
   });
   const firstSeat = room.seats[firstSeatIndex];
@@ -819,6 +820,14 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
       replacementCard
     });
   }
+
+  // จัดระยะห่างการ์ดอีเวนต์ใหม่อีกรอบหลังดึงการ์ดปกติชดเชยออกจากหัวกอง เพื่อกันอีเวนต์ไหลมากองติดกัน
+  room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, [], {
+    allowRareDouble: false,
+    topSafeNormals: 2,
+    minGap: 3,
+    keepBlackCatAwayFromTop: 3
+  });
 
   syncSeatGoldenFlags();
   room.deckCount = room.deck.length;

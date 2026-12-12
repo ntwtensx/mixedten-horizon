@@ -1,5 +1,24 @@
 import { randomInt } from 'node:crypto';
 
+const RANK_VALUE = {
+  A: 1,
+  '2': 2,
+  '3': 3,
+  '4': 4,
+  '5': 5,
+  '6': 6,
+  '7': 7,
+  '8': 8,
+  '9': 9,
+  '10': 10,
+  J: 10,
+  Q: 10,
+  K: 10
+};
+
+const HIGH_RANKS = new Set(['10', 'J', 'Q', 'K']);
+const LOW_RANKS = new Set(['A', '2', '3', '4']);
+
 export function isDeckSpecialEventCard(card) {
   return Boolean(
     card &&
@@ -15,6 +34,20 @@ function isGoldenWild(card) {
     card &&
       (card.type === 'golden_wild' || card.rank === 'WILD' || card.suit === 'golden')
   );
+}
+
+function isTenComplement(r1, r2) {
+  if (!r1 || !r2 || r1 === r2) return false;
+  const v1 = RANK_VALUE[r1];
+  const v2 = RANK_VALUE[r2];
+  return Boolean(v1 && v2 && v1 + v2 === 10);
+}
+
+function getRankTier(rank) {
+  if (!rank) return null;
+  if (HIGH_RANKS.has(rank)) return 'high';
+  if (LOW_RANKS.has(rank)) return 'low';
+  return 'mid';
 }
 
 export function cryptoShuffle(list) {
@@ -35,10 +68,8 @@ export function deepCryptoShuffle(list, rounds = 3) {
 
   const safeRounds = Math.max(1, Math.min(6, Number(rounds) || 3));
   for (let r = 0; r < safeRounds; r += 1) {
-    // 1) Fisher-Yates
     arr = cryptoShuffle(arr);
 
-    // 2) Riffle shuffle (แบ่งกองแถวกึ่งกลางแล้วกรีดสลับทีละ 1-2 ใบ)
     if (arr.length >= 6) {
       const mid = Math.floor(arr.length / 2);
       const jitter = Math.min(3, Math.floor(arr.length / 6));
@@ -71,7 +102,6 @@ export function deepCryptoShuffle(list, rounds = 3) {
       }
       arr = riffled;
 
-      // 3) Random Cut
       const cutAt = randomInt(1, arr.length);
       arr = [...arr.slice(cutAt), ...arr.slice(0, cutAt)];
     }
@@ -81,98 +111,218 @@ export function deepCryptoShuffle(list, rounds = 3) {
 }
 
 /**
- * คำนวณคะแนนการเกาะกลุ่มรอบตำแหน่ง idx (ยิ่งต่ำยิ่งแตกกระจายดี)
+ * คำนวณคะแนนการกระจุกรอบตำแหน่ง idx ทั้งระยะใกล้ (1-3 ใบ) และหน้าต่าง 5-6 ใบ
  */
-function localClumpPenalty(arr, idx) {
+function localSpreadPenalty(arr, idx, maxSuitRun = 2, maxRankRun = 1) {
   const curr = arr[idx];
   if (!curr) return 0;
   let score = 0;
+  const len = arr.length;
 
   const prev = idx > 0 ? arr[idx - 1] : null;
   const prev2 = idx > 1 ? arr[idx - 2] : null;
-  const next = idx + 1 < arr.length ? arr[idx + 1] : null;
-  const next2 = idx + 2 < arr.length ? arr[idx + 2] : null;
+  const prev3 = idx > 2 ? arr[idx - 3] : null;
+  const next = idx + 1 < len ? arr[idx + 1] : null;
+  const next2 = idx + 2 < len ? arr[idx + 2] : null;
+  const next3 = idx + 3 < len ? arr[idx + 3] : null;
 
-  // โทษหนักเมื่อเลขซ้ำติดกัน (เช่น 7-7, K-K)
-  if (curr.rank && prev?.rank === curr.rank) score += 10;
-  if (curr.rank && next?.rank === curr.rank) score += 10;
+  // 1) เลขซ้ำติดกันหรือใกล้กันเกินไป (เช่น 7-7, 7-x-7, 7-x-x-7)
+  if (curr.rank && !isGoldenWild(curr)) {
+    if (maxRankRun <= 1) {
+      if (prev?.rank === curr.rank) score += 28;
+      if (next?.rank === curr.rank) score += 28;
+    } else {
+      if (prev?.rank === curr.rank && prev2?.rank === curr.rank) score += 28;
+      if (prev?.rank === curr.rank && next?.rank === curr.rank) score += 28;
+      if (next?.rank === curr.rank && next2?.rank === curr.rank) score += 28;
+    }
+    if (prev2?.rank === curr.rank) score += 11;
+    if (next2?.rank === curr.rank) score += 11;
+    if (prev3?.rank === curr.rank) score += 4;
+    if (next3?.rank === curr.rank) score += 4;
 
-  // โทษหนักเมื่อผลไม้ชนิดเดียวกันติดกัน 3 ใบ
-  if (curr.suit) {
-    if (prev?.suit === curr.suit && prev2?.suit === curr.suit) score += 12;
-    if (prev?.suit === curr.suit && next?.suit === curr.suit) score += 12;
-    if (next?.suit === curr.suit && next2?.suit === curr.suit) score += 12;
+    // โทษเบาเมื่อคู่ผสมสิบ (เช่น 3-7, 4-6) วางติดกันเป๊ะ เพื่อไม่ให้คู่ไหลมาเป็นพวง
+    if (isTenComplement(curr.rank, prev?.rank)) score += 5;
+    if (isTenComplement(curr.rank, next?.rank)) score += 5;
+  }
 
-    // โทษเบาเมื่อผลไม้ชนิดเดียวกันติดกัน 2 ใบ เพื่อช่วยกระจายสีให้สลับตาขึ้น
-    if (prev?.suit === curr.suit) score += 2;
-    if (next?.suit === curr.suit) score += 2;
+  // 2) เบอร์รีชนิดเดียวกันกระจุกตัวทั้งติดกันและในหน้าต่าง 5-6 ใบ
+  if (curr.suit && !isGoldenWild(curr)) {
+    if (maxSuitRun >= 2) {
+      if (prev?.suit === curr.suit && prev2?.suit === curr.suit) score += 26;
+      if (prev?.suit === curr.suit && next?.suit === curr.suit) score += 26;
+      if (next?.suit === curr.suit && next2?.suit === curr.suit) score += 26;
+    }
+    // โทษเบาสำหรับติดกัน 2 ใบ (ไม่ห้าม 100% เพื่อไม่ให้ผู้เล่นเดาได้ว่าใบถัดไปไม่มีทางซ้ำสีเดิม)
+    if (prev?.suit === curr.suit) score += 4;
+    if (next?.suit === curr.suit) score += 4;
+
+    let sameInWindow5 = 0;
+    const w5Start = Math.max(0, idx - 2);
+    const w5End = Math.min(len - 1, idx + 2);
+    for (let k = w5Start; k <= w5End; k += 1) {
+      if (arr[k]?.suit === curr.suit) sameInWindow5 += 1;
+    }
+    if (sameInWindow5 >= 3) {
+      score += (sameInWindow5 - 2) * 9;
+    }
+
+    let sameInWindow6 = 0;
+    const w6Start = Math.max(0, idx - 3);
+    const w6End = Math.min(len - 1, idx + 2);
+    for (let k = w6Start; k <= w6End; k += 1) {
+      if (arr[k]?.suit === curr.suit) sameInWindow6 += 1;
+    }
+    if (sameInWindow6 >= 4) {
+      score += (sameInWindow6 - 3) * 14;
+    }
+  }
+
+  // 3) กันไพ่สูง (10/J/Q/K) หรือไพ่ต่ำ (A-4) เรียงเป็นแถบยาว 4 ใบติด
+  const tier = getRankTier(curr.rank);
+  if (tier === 'high' || tier === 'low') {
+    let run = 1;
+    for (let k = idx - 1; k >= Math.max(0, idx - 3); k -= 1) {
+      if (getRankTier(arr[k]?.rank) === tier) run += 1;
+      else break;
+    }
+    for (let k = idx + 1; k <= Math.min(len - 1, idx + 3); k += 1) {
+      if (getRankTier(arr[k]?.rank) === tier) run += 1;
+      else break;
+    }
+    if (run >= 4) score += (run - 3) * 8;
   }
 
   return score;
 }
 
 /**
- * สับการ์ดปกติให้แตกกระจาย ลดเลขซ้ำติดกันและผลไม้ชนิดเดียวกันเรียงติดกัน
+ * สับการ์ดปกติให้แตกกระจายทั่วทั้งกอง (Multi-Scale Anti-Clump + 3-Zone Balance)
+ * ใช้ลำดับสุ่มใหม่ทุก pass เพื่อทำลายแพทเทิร์นตายตัว
  */
 export function breakNormalClumps(cards, maxSuitRun = 2, maxRankRun = 1) {
   const arr = deepCryptoShuffle(cards, 3);
-  if (arr.length < 4) return arr;
+  const len = arr.length;
+  if (len < 4) return arr;
 
-  const sampleSize = Math.min(14, arr.length);
+  const zoneCount = len >= 18 ? 3 : 1;
+  const getZone = (idx) => Math.min(zoneCount - 1, Math.floor((idx * zoneCount) / len));
 
-  for (let pass = 0; pass < 6; pass += 1) {
+  const totalBySuit = new Map();
+  let totalHigh = 0;
+  const zoneSuitCounts = Array.from({ length: zoneCount }, () => new Map());
+  const zoneHighCounts = new Array(zoneCount).fill(0);
+
+  for (let i = 0; i < len; i += 1) {
+    const c = arr[i];
+    const z = getZone(i);
+    if (c?.suit && !isGoldenWild(c)) {
+      totalBySuit.set(c.suit, (totalBySuit.get(c.suit) || 0) + 1);
+      zoneSuitCounts[z].set(c.suit, (zoneSuitCounts[z].get(c.suit) || 0) + 1);
+    }
+    if (HIGH_RANKS.has(c?.rank)) {
+      totalHigh += 1;
+      zoneHighCounts[z] += 1;
+    }
+  }
+
+  const updateZone = (card, zone, delta) => {
+    if (!card || zoneCount <= 1) return;
+    if (card.suit && !isGoldenWild(card)) {
+      zoneSuitCounts[zone].set(card.suit, (zoneSuitCounts[zone].get(card.suit) || 0) + delta);
+    }
+    if (HIGH_RANKS.has(card.rank)) {
+      zoneHighCounts[zone] += delta;
+    }
+  };
+
+  const zoneImbalancePenalty = (zone) => {
+    if (zoneCount <= 1) return 0;
+    let p = 0;
+    for (const [suit, total] of totalBySuit.entries()) {
+      const cap = Math.ceil(total / zoneCount) + 1;
+      const cnt = zoneSuitCounts[zone].get(suit) || 0;
+      if (cnt > cap) p += (cnt - cap) * 7;
+    }
+    const highCap = Math.ceil(totalHigh / zoneCount) + 1;
+    if (zoneHighCounts[zone] > highCap) {
+      p += (zoneHighCounts[zone] - highCap) * 6;
+    }
+    return p;
+  };
+
+  const sampleSize = Math.min(20, len);
+
+  for (let pass = 0; pass < 8; pass += 1) {
     let improved = false;
+    const visitOrder = cryptoShuffle(Array.from({ length: len }, (_, i) => i));
 
-    for (let i = 1; i < arr.length; i += 1) {
-      const sameRankAdjacent =
-        maxRankRun <= 1
-          ? Boolean(arr[i]?.rank && arr[i].rank === arr[i - 1]?.rank)
-          : Boolean(
-              i >= 2 &&
-                arr[i]?.rank &&
-                arr[i].rank === arr[i - 1]?.rank &&
-                arr[i].rank === arr[i - 2]?.rank
-            );
+    for (const i of visitOrder) {
+      const zi = getZone(i);
+      const baseLocalI = localSpreadPenalty(arr, i, maxSuitRun, maxRankRun);
+      const baseZoneI = zoneImbalancePenalty(zi);
+      if (baseLocalI < 8 && baseZoneI === 0) continue;
 
-      const sameSuitRun =
-        maxSuitRun >= 2 &&
-        i >= 2 &&
-        Boolean(
-          arr[i]?.suit &&
-            arr[i].suit === arr[i - 1]?.suit &&
-            arr[i].suit === arr[i - 2]?.suit
-        );
-
-      // แตกคู่ผลไม้ชนิดเดียวกันติดกันบางส่วนเพื่อเพิ่มความกระจาย (55%)
-      const softSuitPair =
-        pass < 2 &&
-        Boolean(arr[i]?.suit && arr[i].suit === arr[i - 1]?.suit) &&
-        randomInt(0, 100) < 55;
-
-      if (!sameRankAdjacent && !sameSuitRun && !softSuitPair) continue;
-
-      const beforeLocal = localClumpPenalty(arr, i);
       let bestSwap = -1;
       let bestGain = 0;
 
       for (let s = 0; s < sampleSize; s += 1) {
-        const cand = randomInt(0, arr.length);
+        const cand = randomInt(0, len);
         if (cand === i || Math.abs(cand - i) <= 1) continue;
 
-        const beforeCand = localClumpPenalty(arr, cand);
-        [arr[i], arr[cand]] = [arr[cand], arr[i]];
-        const afterTotal = localClumpPenalty(arr, i) + localClumpPenalty(arr, cand);
-        [arr[i], arr[cand]] = [arr[cand], arr[i]];
+        const zc = getZone(cand);
+        const beforeScore =
+          baseLocalI +
+          localSpreadPenalty(arr, cand, maxSuitRun, maxRankRun) +
+          baseZoneI +
+          (zc !== zi ? zoneImbalancePenalty(zc) : 0);
 
-        const gain = beforeLocal + beforeCand - afterTotal;
-        if (gain > bestGain) {
+        const ci = arr[i];
+        const cc = arr[cand];
+        arr[i] = cc;
+        arr[cand] = ci;
+        if (zi !== zc) {
+          updateZone(ci, zi, -1);
+          updateZone(ci, zc, 1);
+          updateZone(cc, zc, -1);
+          updateZone(cc, zi, 1);
+        }
+
+        const afterScore =
+          localSpreadPenalty(arr, i, maxSuitRun, maxRankRun) +
+          localSpreadPenalty(arr, cand, maxSuitRun, maxRankRun) +
+          zoneImbalancePenalty(zi) +
+          (zc !== zi ? zoneImbalancePenalty(zc) : 0);
+
+        // คืนค่าเดิมก่อนประเมินตัวถัดไป
+        arr[i] = ci;
+        arr[cand] = cc;
+        if (zi !== zc) {
+          updateZone(ci, zc, -1);
+          updateZone(ci, zi, 1);
+          updateZone(cc, zi, -1);
+          updateZone(cc, zc, 1);
+        }
+
+        const gain = beforeScore - afterScore;
+        if (gain > bestGain || (gain === bestGain && gain > 0 && randomInt(0, 2) === 0)) {
           bestGain = gain;
           bestSwap = cand;
         }
       }
 
       if (bestSwap >= 0) {
-        [arr[i], arr[bestSwap]] = [arr[bestSwap], arr[i]];
+        const zc = getZone(bestSwap);
+        const ci = arr[i];
+        const cc = arr[bestSwap];
+        arr[i] = cc;
+        arr[bestSwap] = ci;
+        if (zi !== zc) {
+          updateZone(ci, zi, -1);
+          updateZone(ci, zc, 1);
+          updateZone(cc, zc, -1);
+          updateZone(cc, zi, 1);
+        }
         improved = true;
       }
     }
@@ -184,7 +334,9 @@ export function breakNormalClumps(cards, maxSuitRun = 2, maxRankRun = 1) {
 }
 
 /**
- * จัดลำดับการ์ดพิเศษแบบสุ่ม โดยไม่ให้การ์ดพิเศษชนิดเดียวกัน (เช่น แม่มด-แม่มด / เพลิง-เพลิง) ออกต่อกัน
+ * จัดลำดับการ์ดอีเวนต์แบบสุ่ม:
+ * - ห้ามชนิดเดียวกันออกติดกัน (lastType)
+ * - ลดโอกาสสลับเป็นแพทเทิร์น A-B-A-B (เลี่ยง secondLastType และสีผลไม้เดียวกับใบก่อน)
  */
 export function interleaveSpecialCardTypes(specialCards = []) {
   if (!Array.isArray(specialCards) || specialCards.length <= 1) {
@@ -200,6 +352,8 @@ export function interleaveSpecialCardTypes(specialCards = []) {
 
   const ordered = [];
   let lastType = null;
+  let secondLastType = null;
+  let lastSuit = null;
   let remaining = specialCards.length;
 
   while (remaining > 0) {
@@ -212,29 +366,49 @@ export function interleaveSpecialCardTypes(specialCards = []) {
 
     let pool = eligible;
     if (pool.length === 0) {
-      // Fallback เฉพาะกรณีเหลือกองเดียวในรอบกลางเกม
       pool = [...byType.entries()].filter(([, list]) => list.length > 0);
     }
 
-    // ถ้ามีชนิดใดเหลือจำนวนเกินครึ่งของที่เหลือ ต้องเลือกออกก่อนทันทีเพื่อกันไปชนกันท้ายกอง
     const mustThreshold = Math.ceil((remaining - 1) / 2);
     const urgent = pool.filter(([, list]) => list.length > mustThreshold);
     const pickPool = urgent.length > 0 ? urgent : pool;
 
-    const totalWeight = pickPool.reduce((sum, [, list]) => sum + list.length, 0);
+    const weighted = pickPool.map(([type, list]) => {
+      let w = list.length * 10;
+      if (type !== secondLastType) w *= 3;
+      const topCard = list[list.length - 1];
+      if (lastSuit && topCard?.suit && topCard.suit !== lastSuit) w = Math.round(w * 1.5);
+      return { type, list, weight: Math.max(1, w) };
+    });
+
+    const totalWeight = weighted.reduce((sum, entry) => sum + entry.weight, 0);
     let ticket = randomInt(0, totalWeight);
-    let chosen = pickPool[0];
-    for (const entry of pickPool) {
-      ticket -= entry[1].length;
+    let chosen = weighted[0];
+    for (const entry of weighted) {
+      ticket -= entry.weight;
       if (ticket < 0) {
         chosen = entry;
         break;
       }
     }
 
-    const [chosenType, chosenList] = chosen;
-    ordered.push(chosenList.pop());
-    lastType = chosenType;
+    // ถ้ามีหลายใบในชนิดที่เลือก ให้สุ่มใบที่สีต่างจากใบก่อนหน้าถ้าทำได้
+    let pickIdx = chosen.list.length - 1;
+    if (lastSuit && chosen.list.length > 1) {
+      const diffSuitIndices = [];
+      for (let k = 0; k < chosen.list.length; k += 1) {
+        if (chosen.list[k]?.suit !== lastSuit) diffSuitIndices.push(k);
+      }
+      if (diffSuitIndices.length > 0) {
+        pickIdx = diffSuitIndices[randomInt(0, diffSuitIndices.length)];
+      }
+    }
+
+    const [pickedCard] = chosen.list.splice(pickIdx, 1);
+    ordered.push(pickedCard);
+    secondLastType = lastType;
+    lastType = chosen.type;
+    lastSuit = pickedCard?.suit || null;
     remaining -= 1;
   }
 
@@ -242,14 +416,13 @@ export function interleaveSpecialCardTypes(specialCards = []) {
 }
 
 /**
- * สลับการ์ดพิเศษในกองเพื่อคุมตำแหน่งแมวดำโดยไม่ทำลายระยะห่างระหว่างการ์ดพิเศษ
+ * สลับการ์ดพิเศษในกองเพื่อคุมตำแหน่งแมวดำโดยไม่ทำลายระยะห่างระหว่างการ์ดอีเวนต์
  */
 function adjustBlackCatZone(deck, { keepBlackCatAwayFromTop = 0, keepBlackCatWithinTopRatio = 0 } = {}) {
   if (!Array.isArray(deck) || deck.length < 6) return deck;
   const catIdx = deck.findIndex((c) => c?.type === 'black_cat');
   if (catIdx < 0) return deck;
 
-  // deck.pop() จั่วจากท้ายอาร์เรย์ -> ท้ายอาร์เรย์คือหัวกองจั่ว
   const maxSafeIdx =
     keepBlackCatAwayFromTop > 0
       ? Math.max(0, deck.length - 1 - keepBlackCatAwayFromTop)
@@ -263,7 +436,6 @@ function adjustBlackCatZone(deck, { keepBlackCatAwayFromTop = 0, keepBlackCatWit
     return deck;
   }
 
-  // วิธีหลัก: สลับตำแหน่งกับ "การ์ดพิเศษใบอื่น" ที่อยู่ในโซนเป้าหมาย เพื่อรักษาระยะห่างการ์ดพิเศษเป๊ะ
   const specialTargets = [];
   for (let i = minSweetIdx; i <= maxSafeIdx; i += 1) {
     if (i === catIdx) continue;
@@ -278,11 +450,10 @@ function adjustBlackCatZone(deck, { keepBlackCatAwayFromTop = 0, keepBlackCatWit
     return deck;
   }
 
-  // Fallback: สลับกับช่องการ์ดปกติที่ห่างจากการ์ดพิเศษใบอื่น
   const safeNormalTargets = [];
   const anyNormalTargets = [];
   for (let i = minSweetIdx; i <= maxSafeIdx; i += 1) {
-    if (isDeckSpecialEventCard(deck[i])) continue;
+    if (isDeckSpecialEventCard(deck[i]) || isGoldenWild(deck[i])) continue;
     anyNormalTargets.push(i);
     const leftSpec = i > 0 && isDeckSpecialEventCard(deck[i - 1]);
     const rightSpec = i + 1 < deck.length && isDeckSpecialEventCard(deck[i + 1]);
@@ -300,18 +471,19 @@ function adjustBlackCatZone(deck, { keepBlackCatAwayFromTop = 0, keepBlackCatWit
 }
 
 /**
- * แจกจ่ายการ์ดพิเศษลงในกองการ์ดปกติอย่างสมดุล:
- * - ไม่ให้การ์ดพิเศษชนติดกัน (คุมระยะห่างขั้นต่ำอัตโนมัติตามสัดส่วนกอง)
- * - ไม่ให้การ์ดพิเศษชนิดเดียวกันออกต่อกัน
- * - กันหัวกองจั่ว (topSafeNormals) ไม่ให้เปิดมาเจอการ์ดพิเศษทันทีเทิร์นแรก
- * - คุมโซนแมวดำไม่ให้อยู่หัวกองทันทีและไม่จมลึกจนเกินไป
+ * แจกจ่ายการ์ดอีเวนต์ลงในกองการ์ดปกติด้วยระยะห่างขั้นต่ำ + Organic Jitter:
+ * - ไม่ให้การ์ดอีเวนต์ออกติดกัน (คุม minGap อัตโนมัติตามสัดส่วนกอง)
+ * - ระยะคั่นระหว่างอีเวนต์แปรผันแบบสุ่ม (ไม่ซ้ำจังหวะตายตัวจนจับทางได้)
+ * - กันหัวกองจั่ว (topSafeNormals) พร้อมสุ่มบวกเผื่อไม่ให้อีเวนต์แรกออกเทิร์นเดิมทุกเกม
+ * - กันเบอร์รี่ทองคำไม่ให้วางชิดการ์ดอีเวนต์หรือจมก้นกอง
  */
 export function distributeSpecialCardsEvenly(
   normalDeck,
   specialCards,
   {
     allowRareDouble = false,
-    topSafeNormals = 0,
+    topSafeNormals = 2,
+    minGap = 3,
     keepBlackCatAwayFromTop = 0,
     keepBlackCatWithinTopRatio = 0
   } = {}
@@ -322,27 +494,23 @@ export function distributeSpecialCardsEvenly(
 
   const S = specials.length;
   const N = base.length;
-
-  // ถ้าการ์ดปกติน้อยมาก ให้สลับแทรกดีที่สุดเท่าที่มี
   if (N === 0) return specials;
 
-  // แบ่งการ์ดปกติเป็น S + 1 ช่วง:
-  // seg[0] = ใต้สุดของกอง (จั่วหลังสุด)
-  // seg[1..S-1] = ช่วงคั่นระหว่างการ์ดพิเศษแต่ละใบ
-  // seg[S] = บนสุดของกองจั่ว (จั่วก่อนสุด เพราะ room.deck.pop() ดึงจากท้ายอาร์เรย์)
+  // seg[0] = ก้นกอง (จั่วหลังสุด), seg[1..S-1] = ช่วงคั่นระหว่างอีเวนต์, seg[S] = หัวกอง (จั่วก่อนสุด)
   const segments = new Array(S + 1).fill(0);
   let remaining = N;
 
   // 1) กันหัวกองจั่ว (seg[S]) เป็นการ์ดปกติ
-  const safeTop = Math.min(Math.max(0, topSafeNormals), remaining);
+  const safeTop = Math.min(Math.max(0, Number(topSafeNormals) || 0), remaining);
   segments[S] = safeTop;
   remaining -= safeTop;
 
-  // 2) กำหนดระยะห่างขั้นต่ำระหว่างการ์ดพิเศษทุกคู่ (seg[1..S-1])
+  // 2) ล็อกระยะห่างขั้นต่ำระหว่างการ์ดอีเวนต์ทุกคู่ (seg[1..S-1])
   const internalCount = S - 1;
+  let actualMinGap = 0;
   if (internalCount > 0 && remaining > 0) {
-    const desiredMinGap = allowRareDouble ? 1 : remaining >= internalCount * 2 + 1 ? 2 : 1;
-    const actualMinGap = Math.min(desiredMinGap, Math.floor(remaining / internalCount));
+    const desiredMinGap = allowRareDouble ? 1 : Math.max(1, Number(minGap) || 3);
+    actualMinGap = Math.min(desiredMinGap, Math.floor(remaining / internalCount));
     for (let i = 1; i <= internalCount; i += 1) {
       segments[i] = actualMinGap;
       remaining -= actualMinGap;
@@ -355,25 +523,40 @@ export function distributeSpecialCardsEvenly(
     remaining -= 1;
   }
 
-  // 4) กระจายการ์ดปกติที่เหลือแบบสุ่มพร้อมเพดานไม่ให้ช่วงใดยาวเหยียดเกินไป
+  // 4) กระจายการ์ดปกติที่เหลือแบบ Organic Jitter (สุ่มเติมทีละ 1-3 ใบ) เพื่อทำลายแพทเทิร์นระยะเท่ากันเป๊ะ
   const avgPerSeg = Math.max(1, Math.ceil(N / (S + 1)));
-  const maxSegCap = avgPerSeg + 2;
+  const maxSegCap = Math.max(actualMinGap + 4, avgPerSeg + 4);
+  const topMaxCap = Math.min(maxSegCap, safeTop + 3);
   let guard = 0;
-  while (remaining > 0 && guard < 1000) {
+
+  while (remaining > 0 && guard < 1200) {
     guard += 1;
     const candidates = [];
     for (let i = 0; i <= S; i += 1) {
-      if (segments[i] < maxSegCap) candidates.push(i);
+      const cap = i === S ? topMaxCap : maxSegCap;
+      if (segments[i] < cap) candidates.push(i);
     }
+
     const targetSeg =
       candidates.length > 0
         ? candidates[randomInt(0, candidates.length)]
         : randomInt(0, S + 1);
-    segments[targetSeg] += 1;
-    remaining -= 1;
+    const cap = targetSeg === S ? topMaxCap : maxSegCap;
+    const roomLeft = Math.max(1, cap - segments[targetSeg]);
+    const burst = Math.min(remaining, roomLeft, randomInt(1, 4));
+    segments[targetSeg] += burst;
+    remaining -= burst;
   }
 
-  // 5) ประกอบกองการ์ดจากล่างขึ้นบน (seg[0], special[0], seg[1], special[1], ..., seg[S])
+  // สลับลำดับระยะห่างช่วงกลาง (seg[1..S-1]) เพื่อไม่ให้ช่วงยาว/สั้นกระจุกฝั่งใดฝั่งหนึ่ง
+  if (internalCount > 1) {
+    const shuffledGaps = cryptoShuffle(segments.slice(1, S));
+    for (let i = 1; i < S; i += 1) {
+      segments[i] = shuffledGaps[i - 1];
+    }
+  }
+
+  // 5) ประกอบกองการ์ดจากล่างขึ้นบน
   const result = [];
   let cursor = 0;
   for (let i = 0; i < S; i += 1) {
@@ -388,15 +571,32 @@ export function distributeSpecialCardsEvenly(
     result.push(...base.slice(cursor));
   }
 
-  // 6) หาก Golden Wild ยังอยู่ในกองจั่วและบังเอิญไปอยู่ที่ index 0 (ใบสุดท้ายของกอง) ให้ขยับขึ้นมากลางกอง
-  if (result.length >= 10 && isGoldenWild(result[0])) {
-    const midCandidates = [];
-    for (let i = Math.floor(result.length * 0.25); i < Math.floor(result.length * 0.85); i += 1) {
-      if (!isDeckSpecialEventCard(result[i])) midCandidates.push(i);
-    }
-    if (midCandidates.length > 0) {
-      const swapIdx = midCandidates[randomInt(0, midCandidates.length)];
-      [result[0], result[swapIdx]] = [result[swapIdx], result[0]];
+  // 6) จัดตำแหน่ง Golden Wild ไม่ให้วางติดการ์ดอีเวนต์หรืออยู่สุดขอบกอง
+  if (result.length >= 10) {
+    for (let gIdx = 0; gIdx < result.length; gIdx += 1) {
+      if (!isGoldenWild(result[gIdx])) continue;
+      const nearEdge = gIdx === 0 || gIdx >= result.length - 2;
+      const touchingSpecial =
+        (gIdx > 0 && isDeckSpecialEventCard(result[gIdx - 1])) ||
+        (gIdx + 1 < result.length && isDeckSpecialEventCard(result[gIdx + 1]));
+      if (!nearEdge && !touchingSpecial) continue;
+
+      const idealSlots = [];
+      const fallbackSlots = [];
+      const minPos = Math.floor(result.length * 0.2);
+      const maxPos = Math.floor(result.length * 0.85);
+      for (let i = minPos; i < maxPos; i += 1) {
+        if (isDeckSpecialEventCard(result[i]) || isGoldenWild(result[i])) continue;
+        fallbackSlots.push(i);
+        const leftSpec = i > 0 && isDeckSpecialEventCard(result[i - 1]);
+        const rightSpec = i + 1 < result.length && isDeckSpecialEventCard(result[i + 1]);
+        if (!leftSpec && !rightSpec) idealSlots.push(i);
+      }
+      const pool = idealSlots.length > 0 ? idealSlots : fallbackSlots;
+      if (pool.length > 0) {
+        const swapIdx = pool[randomInt(0, pool.length)];
+        [result[gIdx], result[swapIdx]] = [result[swapIdx], result[gIdx]];
+      }
     }
   }
 
@@ -408,17 +608,16 @@ export function distributeSpecialCardsEvenly(
 }
 
 /**
- * คืนการ์ดกลับเข้ากองจั่วและสับใหม่โดยยังคงระยะห่างการ์ดพิเศษที่เหลือไว้
- * - ล้างธง veilProtected ออกจากการ์ดที่ถูกส่งคืนเข้ากอง
- * - รองรับ keepBlackCatAwayFromTop เพื่อกันแมวดำโผล่หัวกองทันที (deck.pop() จั่วจากท้ายอาร์เรย์)
+ * คืนการ์ดกลับเข้ากองจั่วและสับใหม่โดยรักษาระยะห่างการ์ดอีเวนต์และกันหัวกองไม่ให้อีเวนต์โผล่ซ้อนทันที
  */
 export function reinsertCardsPreservingSpecialSpacing(
   currentDeck,
   cardsToAdd = [],
   {
     allowRareDouble = false,
-    keepBlackCatAwayFromTop = 0,
-    topSafeNormals = 0
+    keepBlackCatAwayFromTop = 3,
+    topSafeNormals = 2,
+    minGap = 3
   } = {}
 ) {
   const normals = [];
@@ -443,6 +642,7 @@ export function reinsertCardsPreservingSpecialSpacing(
   return distributeSpecialCardsEvenly(normals, specials, {
     allowRareDouble,
     topSafeNormals,
+    minGap,
     keepBlackCatAwayFromTop
   });
 }
