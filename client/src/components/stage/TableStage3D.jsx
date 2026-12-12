@@ -877,20 +877,34 @@ function TableStage3D({
                   );
                 })()}
 
-                {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองจั่ว */}
+                {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองจั่ว (ควันพิษมรกต + ฟองกรดลอยปุดๆ) */}
                 {snapshot?.tableTraps?.acidDeck && (
                   <div
                     title="กับดักน้ำยากรดบนกองจั่ว"
-                    className="pointer-events-none absolute -inset-2 z-20 rounded-[13px] border-2 border-[#A3E635]"
+                    className="pointer-events-none absolute -inset-2 z-20 rounded-[13px] border-2 border-[#A3E635] overflow-visible"
                     style={{
                       background:
-                        'radial-gradient(circle at 50% 62%, rgba(163, 230, 53, 0.56) 0%, rgba(22, 163, 74, 0.35) 58%, transparent 100%)',
-                      boxShadow: '0 0 18px rgba(132, 204, 22, 0.85), inset 0 0 14px rgba(190, 242, 100, 0.7)'
+                        'radial-gradient(circle at 50% 62%, rgba(163, 230, 53, 0.56) 0%, rgba(22, 163, 74, 0.36) 58%, transparent 100%)',
+                      boxShadow: '0 0 20px rgba(132, 204, 22, 0.88), inset 0 0 14px rgba(190, 242, 100, 0.72)'
                     }}
                   >
-                    <span className="acid-bubble-dot absolute bottom-3 left-2.5 w-2.5 h-2.5 rounded-full bg-[#D9F99D] border border-white/80" />
-                    <span className="acid-bubble-dot absolute bottom-5 right-3 w-2 h-2 rounded-full bg-[#BEF264] border border-white/80" style={{ animationDelay: '0.45s' }} />
-                    <span className="acid-bubble-dot absolute bottom-2 left-1/2 w-2 h-2 rounded-full bg-[#84CC16] border border-white/80" style={{ animationDelay: '0.9s' }} />
+                    {/* ควันพิษสีเขียวมรกตลอยคลุ้งขึ้นต่อเนื่อง */}
+                    <span className="acid-fume-plume absolute top-1 left-0 w-10 h-10 rounded-full" style={{ '--fume-dx': '-7px', animationDelay: '0s' }} />
+                    <span className="acid-fume-plume absolute -top-1 left-1/2 -ml-6 w-12 h-12 rounded-full" style={{ '--fume-dx': '4px', animationDelay: '0.75s' }} />
+                    <span className="acid-fume-plume absolute top-2 right-0 w-9 h-9 rounded-full" style={{ '--fume-dx': '8px', animationDelay: '1.45s' }} />
+
+                    {/* ฟองเดือดผุดพองบนผิวแอ่งกรด */}
+                    <span className="acid-surface-boil absolute bottom-6 left-4 w-3 h-3 rounded-full" style={{ animationDelay: '0.15s' }} />
+                    <span className="acid-surface-boil absolute bottom-4 right-4 w-2.5 h-2.5 rounded-full" style={{ animationDelay: '0.85s' }} />
+
+                    {/* ฟองกรดมันเงาลอยส่ายปุดๆ แตกหลายขนาด */}
+                    <span className="acid-bubble-dot absolute bottom-3 left-2 w-3 h-3 rounded-full" style={{ '--bub-dx': '-5px', animationDelay: '0s', animationDuration: '1.55s' }} />
+                    <span className="acid-bubble-dot absolute bottom-6 right-2.5 w-2.5 h-2.5 rounded-full" style={{ '--bub-dx': '6px', animationDelay: '0.32s', animationDuration: '1.35s' }} />
+                    <span className="acid-bubble-dot absolute bottom-2 left-1/2 -ml-1 w-2 h-2 rounded-full" style={{ '--bub-dx': '-3px', animationDelay: '0.68s', animationDuration: '1.45s' }} />
+                    <span className="acid-bubble-dot absolute bottom-8 left-5 w-1.5 h-1.5 rounded-full" style={{ '--bub-dx': '4px', animationDelay: '0.96s', animationDuration: '1.2s' }} />
+                    <span className="acid-bubble-dot absolute bottom-4 right-6 w-2 h-2 rounded-full" style={{ '--bub-dx': '-4px', animationDelay: '1.22s', animationDuration: '1.6s' }} />
+                    <span className="acid-bubble-dot absolute bottom-10 right-3 w-1.5 h-1.5 rounded-full" style={{ '--bub-dx': '5px', animationDelay: '0.52s', animationDuration: '1.28s' }} />
+
                     <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-[#14532D]/95 border border-[#BEF264] text-[#ECFCCB] text-[9px] font-black whitespace-nowrap shadow-md">
                       🧪 กรด!
                     </div>
@@ -1031,19 +1045,35 @@ function TableStage3D({
                     }}
                   />
                 )}
-                {/* 🍄 หมอกสปอร์สีม่วงคลุมกองทิ้ง 2 เทิร์น (บังหน้าไพ่) */}
+                {/* 🍄 หมอกสปอร์สีม่วงคลุมกองทิ้ง 2 เทิร์น (ไอดอกเห็ดลอยคลุ้ง + ละอองสปอร์เรืองแสง) */}
                 {isDiscardVeiled && (
                   <div
                     title="หมอกสปอร์พรางกองทิ้ง: บังหน้าไพ่กองทิ้ง"
                     className="spore-veil-fog-overlay pointer-events-none absolute -inset-2 z-[32] rounded-[18px] border-2 border-[#E879F9] flex flex-col items-center justify-center overflow-visible"
                   >
-                    <span className="spore-cloud-puff absolute -top-2 -left-2 w-7 h-7 rounded-full" />
-                    <span className="spore-cloud-puff absolute -bottom-2 -right-2 w-8 h-8 rounded-full" style={{ animationDelay: '0.6s' }} />
-                    <span className="spore-cloud-puff absolute top-5 -right-2.5 w-6 h-6 rounded-full" style={{ animationDelay: '1.1s' }} />
-                    <span className="text-2xl font-black text-[#FAF5FF] drop-shadow-[0_0_12px_rgba(232,121,249,0.95)]">
+                    {/* ไอดอกเห็ดสีม่วง-ชมพูคลุ้งลอยขึ้นต่อเนื่องเหนือหน้ากอง */}
+                    <span className="spore-fume-wisp absolute top-2 -left-2 w-12 h-12 rounded-full" style={{ '--wisp-dx': '-10px', animationDelay: '0s' }} />
+                    <span className="spore-fume-wisp absolute -top-1 left-1/2 -ml-7 w-14 h-14 rounded-full" style={{ '--wisp-dx': '6px', animationDelay: '0.65s' }} />
+                    <span className="spore-fume-wisp absolute top-3 -right-2 w-11 h-11 rounded-full" style={{ '--wisp-dx': '10px', animationDelay: '1.3s' }} />
+                    <span className="spore-fume-wisp absolute bottom-4 left-3 w-12 h-12 rounded-full" style={{ '--wisp-dx': '-6px', animationDelay: '1.95s' }} />
+
+                    {/* ละอองเกสรสปอร์เรืองแสงลอยเอื่อยขึ้นจากกอง */}
+                    <span className="spore-mote-rise absolute bottom-5 left-2.5 w-2 h-2 rounded-full" style={{ '--mote-dx': '-7px', animationDelay: '0.1s' }} />
+                    <span className="spore-mote-rise absolute bottom-8 right-2.5 w-1.5 h-1.5 rounded-full" style={{ '--mote-dx': '8px', animationDelay: '0.55s' }} />
+                    <span className="spore-mote-rise absolute bottom-4 left-1/2 w-2 h-2 rounded-full" style={{ '--mote-dx': '-4px', animationDelay: '1.05s' }} />
+                    <span className="spore-mote-rise absolute top-6 left-4 w-1.5 h-1.5 rounded-full" style={{ '--mote-dx': '6px', animationDelay: '1.5s' }} />
+                    <span className="spore-mote-rise absolute top-7 right-4 w-2 h-2 rounded-full" style={{ '--mote-dx': '-6px', animationDelay: '1.85s' }} />
+
+                    {/* ก้อนหมอกฟูเกาะรอบขอบกอง */}
+                    <span className="spore-cloud-puff absolute -top-2.5 -left-2.5 w-8 h-8 rounded-full" />
+                    <span className="spore-cloud-puff absolute -bottom-2.5 -right-2.5 w-9 h-9 rounded-full" style={{ animationDelay: '0.6s' }} />
+                    <span className="spore-cloud-puff absolute top-5 -right-3 w-7 h-7 rounded-full" style={{ animationDelay: '1.1s' }} />
+                    <span className="spore-cloud-puff absolute bottom-4 -left-3 w-7 h-7 rounded-full" style={{ animationDelay: '1.55s' }} />
+
+                    <span className="relative z-10 text-2xl font-black text-[#FAF5FF] drop-shadow-[0_0_12px_rgba(232,121,249,0.95)]">
                       ?
                     </span>
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-[#4C1D95]/95 border border-[#F5D0FE] text-[#FAF5FF] text-[8.5px] font-black whitespace-nowrap shadow-md">
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-[#4C1D95]/95 border border-[#F5D0FE] text-[#FAF5FF] text-[8.5px] font-black whitespace-nowrap shadow-md">
                       🍄 หมอกสปอร์ ({snapshot?.tableTraps?.sporeVeil?.remainingTurns || 1} ตา)
                     </div>
                   </div>
@@ -1084,21 +1114,35 @@ function TableStage3D({
                   </div>
                 )}
 
-                {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองทิ้ง */}
+                {/* 🧪 กับดักน้ำยากรดกัดกร่อนบนกองทิ้ง (ควันพิษมรกต + ฟองกรดลอยปุดๆ) */}
                 {snapshot?.tableTraps?.acidDiscard && (
                   <div
                     title="กับดักน้ำยากรดบนกองทิ้ง"
-                    className="pointer-events-none absolute -inset-1 z-30 rounded-[14px] border-2 border-[#A3E635]"
+                    className="pointer-events-none absolute -inset-1 z-30 rounded-[14px] border-2 border-[#A3E635] overflow-visible"
                     style={{
                       background:
-                        'radial-gradient(circle at 50% 60%, rgba(163, 230, 53, 0.52) 0%, rgba(16, 185, 129, 0.34) 58%, transparent 100%)',
-                      boxShadow: '0 0 18px rgba(132, 204, 22, 0.85), inset 0 0 14px rgba(190, 242, 100, 0.65)'
+                        'radial-gradient(circle at 50% 60%, rgba(163, 230, 53, 0.54) 0%, rgba(16, 185, 129, 0.36) 58%, transparent 100%)',
+                      boxShadow: '0 0 20px rgba(132, 204, 22, 0.88), inset 0 0 14px rgba(190, 242, 100, 0.68)'
                     }}
                   >
-                    <span className="acid-bubble-dot absolute bottom-3 left-3 w-2.5 h-2.5 rounded-full bg-[#D9F99D] border border-white/80" />
-                    <span className="acid-bubble-dot absolute bottom-5 right-3.5 w-2 h-2 rounded-full bg-[#BEF264] border border-white/80" style={{ animationDelay: '0.5s' }} />
-                    <span className="acid-bubble-dot absolute bottom-2 left-1/2 w-2 h-2 rounded-full bg-[#84CC16] border border-white/80" style={{ animationDelay: '0.95s' }} />
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-[#064E3B]/95 border border-[#BEF264] text-[#ECFCCB] text-[9px] font-black whitespace-nowrap shadow-md">
+                    {/* ควันพิษสีเขียวมรกตลอยคลุ้งขึ้นต่อเนื่อง */}
+                    <span className="acid-fume-plume absolute top-1 -left-1 w-10 h-10 rounded-full" style={{ '--fume-dx': '-7px', animationDelay: '0.1s' }} />
+                    <span className="acid-fume-plume absolute -top-1 left-1/2 -ml-6 w-12 h-12 rounded-full" style={{ '--fume-dx': '5px', animationDelay: '0.85s' }} />
+                    <span className="acid-fume-plume absolute top-2 -right-1 w-9 h-9 rounded-full" style={{ '--fume-dx': '8px', animationDelay: '1.55s' }} />
+
+                    {/* ฟองเดือดผุดพองบนผิวแอ่งกรด */}
+                    <span className="acid-surface-boil absolute bottom-6 left-3.5 w-3 h-3 rounded-full" style={{ animationDelay: '0.25s' }} />
+                    <span className="acid-surface-boil absolute bottom-4 right-3.5 w-2.5 h-2.5 rounded-full" style={{ animationDelay: '0.95s' }} />
+
+                    {/* ฟองกรดมันเงาลอยส่ายปุดๆ แตกหลายขนาด */}
+                    <span className="acid-bubble-dot absolute bottom-3 left-2.5 w-3 h-3 rounded-full" style={{ '--bub-dx': '-5px', animationDelay: '0s', animationDuration: '1.5s' }} />
+                    <span className="acid-bubble-dot absolute bottom-5 right-3 w-2.5 h-2.5 rounded-full" style={{ '--bub-dx': '6px', animationDelay: '0.38s', animationDuration: '1.35s' }} />
+                    <span className="acid-bubble-dot absolute bottom-2 left-1/2 -ml-1 w-2 h-2 rounded-full" style={{ '--bub-dx': '-3px', animationDelay: '0.72s', animationDuration: '1.45s' }} />
+                    <span className="acid-bubble-dot absolute bottom-8 left-5 w-1.5 h-1.5 rounded-full" style={{ '--bub-dx': '4px', animationDelay: '1.02s', animationDuration: '1.2s' }} />
+                    <span className="acid-bubble-dot absolute bottom-4 right-6 w-2 h-2 rounded-full" style={{ '--bub-dx': '-4px', animationDelay: '1.28s', animationDuration: '1.6s' }} />
+                    <span className="acid-bubble-dot absolute bottom-10 right-3.5 w-1.5 h-1.5 rounded-full" style={{ '--bub-dx': '5px', animationDelay: '0.58s', animationDuration: '1.25s' }} />
+
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-[#064E3B]/95 border border-[#BEF264] text-[#ECFCCB] text-[9px] font-black whitespace-nowrap shadow-md">
                       🧪 กรด!
                     </div>
                   </div>
