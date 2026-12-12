@@ -1,148 +1,65 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wind, ArrowRight, Sparkles } from 'lucide-react';
+import { Wind } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
 import { SUIT_META } from '../utils/cardHelpers';
 
-function MiniStormCard({ card }) {
-  if (!card) return null;
-  const suit = SUIT_META[card.suit] || SUIT_META.hearts;
-  return (
-    <div
-      className="w-9 h-12 sm:w-10 sm:h-[52px] rounded-lg sm:rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none shrink-0 py-0.5"
-      style={{
-        background: suit.cardBg,
-        borderColor: suit.borderColor,
-        color: suit.color
-      }}
-    >
-      <span className="text-[11px] sm:text-xs font-black">
-        {card.rank === 'WILD' ? '★' : card.rank}
-      </span>
-      <BerryIcon suit={card.suit} size={14} />
-    </div>
-  );
-}
+const STORM_PILL_BG = {
+  hearts: 'linear-gradient(135deg, rgba(88, 22, 42, 0.80) 0%, rgba(190, 24, 93, 0.62) 55%, rgba(49, 24, 72, 0.78) 100%)',
+  clubs: 'linear-gradient(135deg, rgba(15, 42, 74, 0.82) 0%, rgba(2, 132, 199, 0.62) 55%, rgba(30, 41, 82, 0.80) 100%)',
+  diamonds: 'linear-gradient(135deg, rgba(84, 20, 56, 0.80) 0%, rgba(219, 39, 119, 0.60) 55%, rgba(68, 24, 94, 0.78) 100%)',
+  spades: 'linear-gradient(135deg, rgba(36, 18, 72, 0.84) 0%, rgba(109, 40, 217, 0.62) 55%, rgba(24, 20, 58, 0.82) 100%)'
+};
 
 export default function BerryStormBanner({ stormInfo }) {
-  const suitMeta = stormInfo?.suit ? SUIT_META[stormInfo.suit] || SUIT_META.hearts : SUIT_META.hearts;
-  const isRevealed = Boolean(stormInfo?.revealed);
-  const hasMyCards = Boolean(stormInfo?.oldCards?.length && stormInfo?.newCards?.length);
+  const suit = stormInfo?.suit || 'hearts';
+  const suitMeta = SUIT_META[suit] || SUIT_META.hearts;
+  const fruitName = stormInfo?.fruitName || suitMeta.name || 'เบอร์รี';
+  // แสดงเฉพาะตอนพายุกำลังโหมกระหน่ำ พอพายุสงบ (revealed) ให้ซ่อนทันทีไม่บังหน้าจอ
+  const shouldShow = Boolean(stormInfo) && !stormInfo.revealed;
+  const bg = STORM_PILL_BG[suit] || STORM_PILL_BG.hearts;
 
   return (
     <AnimatePresence>
-      {stormInfo && (
+      {shouldShow && (
         <motion.div
           layout
-          key={stormInfo.id}
-          initial={{ opacity: 0, y: -16, scale: 0.94 }}
+          key={stormInfo.id || 'berry-storm-banner'}
+          initial={{ opacity: 0, y: -14, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -12, scale: 0.94 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className="w-[min(92vw,344px)] sm:w-[392px] shrink-0"
+          exit={{ opacity: 0, y: -10, scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 25 }}
+          className="liquid-glass-event relative overflow-hidden w-[min(92vw,344px)] sm:w-[392px] h-[58px] sm:h-[62px] rounded-full px-3.5 sm:px-4 flex items-center gap-3 text-white shadow-xl shrink-0"
+          style={{ background: bg }}
         >
-          <div
-            className="p-[2.5px] rounded-[24px] shadow-2xl"
-            style={{
-              background: isRevealed
-                ? `linear-gradient(125deg, ${suitMeta.color}, #FFFFFF, ${suitMeta.sparkColor}, ${suitMeta.color})`
-                : `linear-gradient(125deg, #2C3348, ${suitMeta.color}, #4B5572, ${suitMeta.sparkColor})`
-            }}
-          >
-            <div
-              className={`rounded-[22px] backdrop-blur-xl px-4 py-3 text-center space-y-2 transition-colors duration-500 ${
-                isRevealed
-                  ? 'liquid-glass-event bg-white/45 text-[#3B312B]'
-                  : 'liquid-glass-event bg-[#18122E]/52 text-[#F5F7FF]'
-              }`}
-            >
-              <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold">
-                <Wind
-                  className={`w-4 h-4 shrink-0 ${isRevealed ? 'animate-pulse' : 'animate-spin'}`}
-                  style={{ color: isRevealed ? suitMeta.color : suitMeta.sparkColor }}
-                />
-                <BerryIcon suit={stormInfo.suit} size={18} />
-                <span className="truncate">
-                  {isRevealed
-                    ? `พายุสงบ! สลับการ์ด${stormInfo.fruitName}เรียบร้อย`
-                    : `พายุทอนาโด${stormInfo.fruitName}กำลังโหมกระหน่ำ!`}
-                </span>
-                <Sparkles
-                  className="w-3.5 h-3.5 shrink-0"
-                  style={{ color: isRevealed ? suitMeta.color : suitMeta.sparkColor }}
-                />
-              </div>
+          <div className="w-9 h-9 rounded-full bg-white/15 border border-white/40 flex items-center justify-center shrink-0 shadow-inner">
+            <BerryIcon suit={suit} size={24} className="drop-shadow-md" />
+          </div>
 
-              {!isRevealed ? (
-                <div className="space-y-2">
-                  <p className="text-[11px] font-semibold text-[#D6DDF2] leading-snug">
-                    {stormInfo.triggeredByAvatar} {stormInfo.triggeredByName} ปลุกพายุหมุนยักษ์! กำลังกวาดการ์ด{stormInfo.fruitName}ทั้งมือและกองทิ้งรวม{' '}
-                    <span className="font-extrabold text-white">
-                      {stormInfo.totalCardsScrambled || 0} ใบ
-                    </span>{' '}
-                    ขึ้นไปยำสุ่มกลางอากาศ...
-                  </p>
-
-                  <div className="h-2 rounded-full bg-white/15 overflow-hidden border border-white/25">
-                    <motion.div
-                      initial={{ width: '4%' }}
-                      animate={{ width: '100%' }}
-                      transition={{ duration: 4.75, ease: 'linear' }}
-                      className="h-full rounded-full"
-                      style={{
-                        background: `linear-gradient(90deg, ${suitMeta.color}, #FFFFFF, ${suitMeta.sparkColor})`
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-2"
-                >
-                  <p className="text-[11px] font-semibold text-[#5B4D42] leading-snug">
-                    อนูเวทส่งการ์ด{stormInfo.fruitName}ที่ยำสุ่มแล้ว ({stormInfo.totalCardsScrambled || 0} ใบ{stormInfo.discardScrambledCount ? ` • รวมกองทิ้ง ${stormInfo.discardScrambledCount} ใบ` : ''}) คืนเข้ามือและกองทิ้งตามจำนวนเดิมครบแล้ว!
-                  </p>
-
-                  {hasMyCards ? (
-                    <div className="rounded-2xl bg-[#F7F1E8] border border-[#EFE7DB] p-2 flex items-center justify-center gap-2.5 flex-wrap">
-                      <div className="flex flex-col items-center gap-1">
-                        <span className="px-2 py-0.5 rounded-full bg-[#FCE8E4] text-[#C95B49] text-[9px] font-extrabold">
-                          ลอยขึ้นพายุ ({stormInfo.oldCards.length})
-                        </span>
-                        <div className="flex items-center gap-1">
-                          {stormInfo.oldCards.map((c) => (
-                            <MiniStormCard key={`old-${c.id}`} card={c} />
-                          ))}
-                        </div>
-                      </div>
-
-                      <ArrowRight
-                        className="w-4 h-4 animate-pulse shrink-0 mt-3"
-                        style={{ color: suitMeta.color }}
-                      />
-
-                      <div className="flex flex-col items-center gap-1">
-                        <span className="px-2 py-0.5 rounded-full bg-[#DCF5F0] text-[#1F7F73] text-[9px] font-extrabold">
-                          ✨ ได้รับคืน ({stormInfo.newCards.length})
-                        </span>
-                        <div className="flex items-center gap-1">
-                          {stormInfo.newCards.map((c) => (
-                            <MiniStormCard key={`new-${c.id}`} card={c} />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-[10px] font-bold text-[#7D6C5E]">
-                      มือคุณไม่มีการ์ด{stormInfo.fruitName} จึงไม่ได้รับผลกระทบจากพายุรอบนี้
-                    </p>
-                  )}
-                </motion.div>
-              )}
+          <div className="text-left leading-tight min-w-0 flex-1 pb-0.5">
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black tracking-tight drop-shadow-sm">
+              <Wind
+                className="w-3.5 h-3.5 shrink-0 animate-spin"
+                style={{ color: suitMeta.sparkColor || '#FEF08A' }}
+              />
+              <span className="truncate">พายุทอนาโด{fruitName}!</span>
             </div>
+            <p className="text-[10.5px] sm:text-xs font-semibold text-white/90 truncate mt-0.5">
+              กำลังกวาดยำสุ่มการ์ด{fruitName}รวม {stormInfo.totalCardsScrambled || 0} ใบ...
+            </p>
+          </div>
+
+          {/* แถบเวลาบางๆ ติดขอบล่างในป้าย ไม่ดันกล่องให้สูงขึ้น */}
+          <div className="pointer-events-none absolute inset-x-5 bottom-[3px] h-[3px] rounded-full bg-white/20 overflow-hidden">
+            <motion.div
+              initial={{ width: '4%' }}
+              animate={{ width: '100%' }}
+              transition={{ duration: 4.75, ease: 'linear' }}
+              className="h-full rounded-full"
+              style={{
+                background: `linear-gradient(90deg, ${suitMeta.color}, #FFFFFF, ${suitMeta.sparkColor})`
+              }}
+            />
           </div>
         </motion.div>
       )}
