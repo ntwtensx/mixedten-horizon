@@ -849,7 +849,7 @@ function sampleWitchPosition(elapsed, deckPos, isMobile) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const hoverX = vw * 0.5;
-  const hoverY = Math.max(96, vh * (isMobile ? 0.23 : 0.24));
+  const hoverY = Math.max(isMobile ? 248 : 200, vh * (isMobile ? 0.365 : 0.355));
   const swayAmpX = isMobile ? Math.min(82, vw * 0.22) : Math.min(138, vw * 0.14);
   const bobAmpY = isMobile ? 16 : 22;
 
@@ -895,7 +895,7 @@ function sampleWitchPosition(elapsed, deckPos, isMobile) {
   const ctrlX = vw * 0.78;
   const ctrlY = hoverY + (isMobile ? 28 : 42);
   const endX = vw + 160;
-  const endY = Math.max(12, hoverY - (isMobile ? 115 : 170));
+  const endY = Math.max(isMobile ? 210 : 145, hoverY - (isMobile ? 56 : 95));
 
   return {
     x: quadBezier(startX, ctrlX, endX, p),
@@ -1077,7 +1077,7 @@ export function renderBerryWitchEffect(
     const fade = safeElapsed > 440 ? Math.max(0, 1 - (safeElapsed - 440) / 240) : 1;
 
     const showX = window.innerWidth * 0.5;
-    const showY = Math.max(96, deckPos.y - (isMobile ? 54 : 74));
+    const showY = Math.max(isMobile ? 255 : 210, Math.min(window.innerHeight * 0.46, deckPos.y - (isMobile ? 24 : 36)));
     const cx = deckPos.x + (showX - deckPos.x) * clampedLift;
     const cy = deckPos.y + (showY - deckPos.y) * clampedLift;
     const flipX =

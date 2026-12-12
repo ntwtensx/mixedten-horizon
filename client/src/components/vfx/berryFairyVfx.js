@@ -978,7 +978,7 @@ export function createBerryFairyEffect({
 function sampleFairyGracefulPos(elapsed, cardOriginPos, isMobile) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const stageTopY = Math.max(102, vh * (isMobile ? 0.235 : 0.255));
+  const stageTopY = Math.max(isMobile ? 248 : 200, vh * (isMobile ? 0.365 : 0.355));
   const spanX = Math.min(isMobile ? 112 : 205, vw * (isMobile ? 0.27 : 0.21));
   const arcLiftY = isMobile ? 28 : 42;
 
@@ -1120,7 +1120,7 @@ export function renderBerryFairyEffect(
   );
 
   const cardShowX = window.innerWidth * 0.5;
-  const cardShowY = Math.max(110, deckPos.y - (isMobile ? 54 : 74));
+  const cardShowY = Math.max(isMobile ? 255 : 210, Math.min(window.innerHeight * 0.46, deckPos.y - (isMobile ? 24 : 38)));
   const cardOriginPos = { x: cardShowX, y: cardShowY };
 
   // =========================================================================
@@ -1191,7 +1191,7 @@ export function renderBerryFairyEffect(
     const mw = (isMobile ? 40 : 50) * Math.min(1.04, appearP);
     const mh = (isMobile ? 56 : 70) * Math.min(1.04, appearP);
     const spreadX = (isMobile ? 96 : 148) * Math.min(1, appearP);
-    const baseY = Math.max(114, window.innerHeight * (isMobile ? 0.285 : 0.305)) + Math.sin(tSec * 2.8) * 6;
+    const baseY = Math.max(isMobile ? 262 : 218, window.innerHeight * (isMobile ? 0.4 : 0.39)) + Math.sin(tSec * 2.8) * 6;
 
     for (const side of [-1, 1]) {
       const px = window.innerWidth * 0.5 + side * spreadX;

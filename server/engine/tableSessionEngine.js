@@ -55,6 +55,70 @@ export function getReadySummary() {
   };
 }
 
+const ORBIT_NORMAL_SUITS = ['hearts', 'diamonds', 'clubs', 'spades'];
+const ORBIT_SUIT_ORDER = { hearts: 0, diamonds: 1, clubs: 2, spades: 3 };
+
+function hashOrbitMaskSuit(seedStr) {
+  let h = 2166136261;
+  const str = String(seedStr || 'card');
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ORBIT_NORMAL_SUITS[(h >>> 0) % ORBIT_NORMAL_SUITS.length];
+}
+
+function resolveSeatHandCards(room, seat) {
+  if (!seat?.occupied || !seat?.playerId) return [];
+  const pid = seat.playerId;
+  const stores = [
+    room?.hands,
+    memoryStore?.hands,
+    room?.playerHands,
+    memoryStore?.playerHands,
+    room?.privateHands,
+    memoryStore?.privateHands
+  ];
+  for (const store of stores) {
+    if (!store) continue;
+    if (store instanceof Map) {
+      const v = store.get(pid) ?? store.get(seat.seatIndex);
+      if (Array.isArray(v)) return v;
+      if (v && Array.isArray(v.cards)) return v.cards;
+    } else {
+      const v = store[pid] ?? store[seat.seatIndex];
+      if (Array.isArray(v)) return v;
+      if (v && Array.isArray(v.cards)) return v.cards;
+    }
+  }
+  if (Array.isArray(seat.hand)) return seat.hand;
+  if (Array.isArray(seat.cards)) return seat.cards;
+  return [];
+}
+
+function buildPublicOrbitSuits(room, seat) {
+  if (room?.status !== 'playing' || !seat?.occupied || seat.waitingNextRound) return [];
+  const hand = resolveSeatHandCards(room, seat);
+  if (!hand.length) return [];
+  const suits = hand.map((card, idx) => {
+    const isSpecial =
+      !card ||
+      card.type === 'golden_wild' ||
+      card.rank === 'WILD' ||
+      card.suit === 'golden' ||
+      card.type === 'black_cat' ||
+      card.type === 'rainbow_burn' ||
+      !ORBIT_NORMAL_SUITS.includes(card.suit);
+    if (isSpecial) {
+      // Anti-Spoiler (C1): พรางไพ่พิเศษเป็นสีผลไม้คงที่จาก ID ไม่ให้เพื่อนรู้ว่าใครถือไพ่ทอง/แมวดำ
+      return hashOrbitMaskSuit(`${room.roundNumber || 1}:${seat.playerId}:${card?.id || idx}`);
+    }
+    return card.suit;
+  });
+  suits.sort((a, b) => (ORBIT_SUIT_ORDER[a] ?? 9) - (ORBIT_SUIT_ORDER[b] ?? 9));
+  return suits;
+}
+
 export function getPublicTableSnapshot() {
   const { room, logs } = memoryStore;
   const topDiscard = room.discardPile[room.discardPile.length - 1] || null;
@@ -105,7 +169,10 @@ export function getPublicTableSnapshot() {
       : null,
     discardCount: room.discardPile.length,
     readySummary: getReadySummary(),
-    seats: room.seats.map((s) => ({ ...s })),
+    seats: room.seats.map((s) => ({
+      ...s,
+      orbitSuits: buildPublicOrbitSuits(room, s)
+    })),
     recentLogs: logs.slice(-16)
   };
 }

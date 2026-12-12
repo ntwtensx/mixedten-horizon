@@ -342,11 +342,35 @@ function GoldenWildOrbit() {
   );
 }
 
+const ORBIT_BERRY_STYLES = {
+  hearts: {
+    bg: 'linear-gradient(145deg, #FF9AA8 0%, #E54861 58%, #B91C3C 100%)',
+    border: '#FFE4E6',
+    glow: 'rgba(229, 72, 97, 0.72)'
+  },
+  diamonds: {
+    bg: 'linear-gradient(145deg, #FFB3DA 0%, #D9468F 58%, #A21D60 100%)',
+    border: '#FCE7F3',
+    glow: 'rgba(217, 70, 143, 0.72)'
+  },
+  clubs: {
+    bg: 'linear-gradient(145deg, #93C5FD 0%, #3B82F6 58%, #1D4ED8 100%)',
+    border: '#E0F2FE',
+    glow: 'rgba(59, 130, 246, 0.72)'
+  },
+  spades: {
+    bg: 'linear-gradient(145deg, #C4B5FD 0%, #7C3AED 58%, #4C1D95 100%)',
+    border: '#F3E8FF',
+    glow: 'rgba(124, 58, 237, 0.72)'
+  }
+};
+
 function OpponentOrbitingCards({ seat, isActiveTurn }) {
-  const count = Math.max(0, Math.min(8, Number(seat.cardCount) || 0));
+  const orbitSuits = Array.isArray(seat.orbitSuits) ? seat.orbitSuits : [];
+  const count = Math.max(0, Math.min(8, Number(seat.cardCount) || orbitSuits.length || 0));
   if (count === 0) return null;
 
-  const gradient = buildGradientCss(seat.theme);
+  const fallbackGradient = buildGradientCss(seat.theme);
   const accentColor = seat.theme?.start || '#D98A4E';
 
   return (
@@ -366,7 +390,8 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
       >
         {Array.from({ length: count }).map((_, idx) => {
           const deg = (360 / count) * idx;
-          const isGoldenOrbitCard = Boolean(seat.hasGoldenWild) && idx === 0;
+          const cardSuit = orbitSuits[idx] || null;
+          const berryStyle = cardSuit ? ORBIT_BERRY_STYLES[cardSuit] : null;
           return (
             <div
               key={`${seat.seatIndex}-orb-${idx}`}
@@ -376,32 +401,27 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
               }}
             >
               <div
-                className={`opponent-orbit-card-body ${
-                  isGoldenOrbitCard
-                    ? '-ml-[15px] -mt-[21px] w-[30px] h-[42px] rounded-[7px] border-2 border-[#FFFBEB] golden-wild-glow'
-                    : '-ml-[12px] -mt-[17px] w-[24px] h-[34px] rounded-[6px] border border-white/95'
-                } flex items-center justify-center`}
+                className="opponent-orbit-card-body -ml-[12px] -mt-[17px] w-[24px] h-[34px] rounded-[6px] border flex items-center justify-center"
                 style={{
                   animationDelay: `${idx * 0.25}s`,
-                  background: isGoldenOrbitCard
-                    ? 'linear-gradient(145deg, #FFFBEB 0%, #FDE047 38%, #F59E0B 80%, #B45309 100%)'
-                    : gradient,
-                  boxShadow: isGoldenOrbitCard
-                    ? '0 0 22px rgba(254, 240, 138, 1), 0 0 36px rgba(245, 158, 11, 0.88)'
+                  background: berryStyle ? berryStyle.bg : fallbackGradient,
+                  borderColor: berryStyle ? berryStyle.border : 'rgba(255, 255, 255, 0.95)',
+                  boxShadow: berryStyle
+                    ? `0 0 11px ${berryStyle.glow}, 0 4px 9px rgba(59, 49, 43, 0.28)`
                     : isActiveTurn
                       ? '0 0 12px rgba(42, 157, 143, 0.75), 0 4px 10px rgba(59, 49, 43, 0.3)'
                       : `0 0 9px ${accentColor}65, 0 4px 8px rgba(59, 49, 43, 0.25)`
                 }}
               >
                 <div
-                  className={`${
-                    isGoldenOrbitCard
-                      ? 'w-[22px] h-[34px] rounded-[4px] border border-white/90 bg-white/30'
-                      : 'w-[16px] h-[26px] rounded-[3.5px] border border-white/70 bg-white/15'
-                  } flex items-center justify-center`}
+                  className={`w-[17px] h-[27px] rounded-[4px] border flex items-center justify-center ${
+                    berryStyle
+                      ? 'border-white/80 bg-[#FFFDF9]/90'
+                      : 'border-white/70 bg-white/15'
+                  }`}
                 >
-                  {isGoldenOrbitCard ? (
-                    <span className="text-[12px] font-black text-[#FFFBEB] leading-none drop-shadow">★</span>
+                  {cardSuit ? (
+                    <BerryIcon suit={cardSuit} size={13} />
                   ) : (
                     <span className="w-2 h-2 rotate-45 bg-[#FFFDF9]/90 rounded-[1px]" />
                   )}

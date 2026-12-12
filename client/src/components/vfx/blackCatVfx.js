@@ -604,7 +604,7 @@ export function renderBlackCatEffect(
   // =========================================================================
   if (phase === 'drawn') {
     const showX = window.innerWidth * 0.5;
-    const showY = Math.max(96, deckPos.y - (isMobile ? 54 : 74));
+    const showY = Math.max(isMobile ? 252 : 210, Math.min(window.innerHeight * 0.46, deckPos.y - (isMobile ? 20 : 32)));
 
     // 1A) รอยแยกมิติสีดำเปิดเหนือหัวกองจั่ว + ดวงตาเหลืองอำพันวาบในความมืด (0 - 920ms)
     if (safeElapsed <= 940) {
@@ -657,7 +657,7 @@ export function renderBlackCatEffect(
     if (safeElapsed >= 540 && safeElapsed <= 1920) {
       const p = easeInOutCubic((safeElapsed - 540) / 1060);
       const ctrlX = (showX + actorPos.x) * 0.5 + (actorPos.x >= showX ? 96 : -96);
-      const ctrlY = Math.min(showY, actorPos.y) - (isMobile ? 92 : 138);
+      const ctrlY = Math.max(isMobile ? 225 : 175, Math.min(showY, actorPos.y) - (isMobile ? 48 : 82));
 
       const catX = quadBezier(showX, ctrlX, actorPos.x, p);
       const catY = quadBezier(showY, ctrlY, actorPos.y, p);

@@ -1,30 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import BerryIcon from '../utils/BerryIcon';
 import { SUIT_META } from '../utils/cardHelpers';
 
-function PerchedFoxMascot() {
+const PerchedFoxMascot = React.memo(function PerchedFoxMascot() {
+  const uid = useId().replace(/:/g, '');
   return (
     <motion.div
-      initial={{ y: 40, scale: 0.65, rotate: -6, opacity: 0 }}
-      animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
-      exit={{ y: 26, scale: 0.78, opacity: 0 }}
-      transition={{ type: 'spring', stiffness: 360, damping: 17, delay: 0.06 }}
+      initial={{ y: 34, scale: 0.72, opacity: 0 }}
+      animate={{ y: 0, scale: 1, opacity: 1 }}
+      exit={{ y: 20, scale: 0.84, opacity: 0 }}
+      transition={{ type: 'spring', stiffness: 340, damping: 20, delay: 0.05 }}
       className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[58px] z-20 w-[136px] h-[76px]"
       aria-hidden="true"
     >
       <svg viewBox="0 0 136 78" fill="none" className="w-full h-full overflow-visible">
         <defs>
-          <linearGradient id="foxFurBody" x1="20%" y1="0%" x2="80%" y2="100%">
+          <linearGradient id={`foxFurBody-${uid}`} x1="20%" y1="0%" x2="80%" y2="100%">
             <stop offset="0%" stopColor="#FB923C" />
             <stop offset="55%" stopColor="#EA580C" />
             <stop offset="100%" stopColor="#C2410C" />
           </linearGradient>
-          <linearGradient id="foxScarf" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={`foxScarf-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#2DD4BF" />
             <stop offset="100%" stopColor="#0F766E" />
           </linearGradient>
-          <linearGradient id="foxGoldCoin" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={`foxGoldCoin-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FEF9C3" />
             <stop offset="55%" stopColor="#FACC15" />
             <stop offset="100%" stopColor="#CA8A04" />
@@ -35,7 +36,7 @@ function PerchedFoxMascot() {
         <g className="fox-mascot-tail" style={{ transformOrigin: '94px 58px' }}>
           <path
             d="M92 56 C106 54, 124 42, 126 24 C127 16, 118 14, 111 21 C104 28, 99 42, 88 49 Z"
-            fill="url(#foxFurBody)"
+            fill={`url(#foxFurBody-${uid})`}
             stroke="#FFF7ED"
             strokeWidth="2"
             strokeLinejoin="round"
@@ -48,18 +49,18 @@ function PerchedFoxMascot() {
 
         {/* หูซ้าย-ขวา */}
         <g className="fox-mascot-ear-left" style={{ transformOrigin: '48px 26px' }}>
-          <path d="M40 31 L34 6 L56 21 Z" fill="url(#foxFurBody)" stroke="#FFF7ED" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M40 31 L34 6 L56 21 Z" fill={`url(#foxFurBody-${uid})`} stroke="#FFF7ED" strokeWidth="2" strokeLinejoin="round" />
           <path d="M41 27 L38 12 L51 22 Z" fill="#FED7AA" />
         </g>
         <g className="fox-mascot-ear-right" style={{ transformOrigin: '88px 26px' }}>
-          <path d="M96 31 L102 6 L80 21 Z" fill="url(#foxFurBody)" stroke="#FFF7ED" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M96 31 L102 6 L80 21 Z" fill={`url(#foxFurBody-${uid})`} stroke="#FFF7ED" strokeWidth="2" strokeLinejoin="round" />
           <path d="M95 27 L98 12 L85 22 Z" fill="#FED7AA" />
         </g>
 
         {/* ลำตัวช่วงอกที่โผล่เหนือขอบหน้าต่าง */}
         <path
           d="M44 58 C44 46, 92 46, 92 58 L94 64 L42 64 Z"
-          fill="url(#foxFurBody)"
+          fill={`url(#foxFurBody-${uid})`}
           stroke="#FFF7ED"
           strokeWidth="1.8"
         />
@@ -67,17 +68,17 @@ function PerchedFoxMascot() {
         {/* ผ้าพันคอพ่อค้า + เหรียญทอง */}
         <path
           d="M45 52 Q68 62 91 52 L89 60 Q68 68 47 60 Z"
-          fill="url(#foxScarf)"
+          fill={`url(#foxScarf-${uid})`}
           stroke="#FFF7ED"
           strokeWidth="1.5"
         />
-        <circle cx="68" cy="60.5" r="5" fill="url(#foxGoldCoin)" stroke="#FFFDF9" strokeWidth="1.3" />
+        <circle cx="68" cy="60.5" r="5" fill={`url(#foxGoldCoin-${uid})`} stroke="#FFFDF9" strokeWidth="1.3" />
         <circle cx="66.8" cy="59" r="1.4" fill="#FFFFFF" fillOpacity="0.85" />
 
         {/* หัวจิ้งจอกทรงเซรามิกกลมนุ่ม */}
         <path
           d="M36 37 C36 22, 49 16, 68 16 C87 16, 100 22, 100 37 C100 49, 86 58, 68 59 C50 58, 36 49, 36 37 Z"
-          fill="url(#foxFurBody)"
+          fill={`url(#foxFurBody-${uid})`}
           stroke="#FFF7ED"
           strokeWidth="2.2"
         />
@@ -126,7 +127,67 @@ function PerchedFoxMascot() {
       </svg>
     </motion.div>
   );
-}
+});
+
+/**
+ * แยกตัวนับเวลา + หลอดเวลาออกมาเป็นคอมโพเนนต์ลูกเพื่อไม่ให้หน้าต่างและหีบ 3 กล่อง Re-render รัวๆ บนมือถือ
+ */
+const FoxMarketCountdown = React.memo(function FoxMarketCountdown({
+  marketId,
+  remainingMs,
+  deadlineAt,
+  iAlreadyClaimed
+}) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [localDeadline, setLocalDeadline] = useState(0);
+  const [totalMs, setTotalMs] = useState(4200);
+
+  useEffect(() => {
+    const now = Date.now();
+    const rem =
+      typeof remainingMs === 'number'
+        ? remainingMs
+        : Math.max(0, (deadlineAt || now + 4200) - now);
+    setLocalDeadline(now + rem);
+    setTotalMs(Math.max(4200, rem));
+    setNowMs(now);
+    const id = setInterval(() => setNowMs(Date.now()), 100);
+    return () => clearInterval(id);
+  }, [marketId, remainingMs, deadlineAt]);
+
+  const remainMs = localDeadline ? Math.max(0, localDeadline - nowMs) : 0;
+  const remainSec = (remainMs / 1000).toFixed(1);
+  const ratio = Math.max(0, Math.min(1, remainMs / totalMs));
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center gap-2 text-left">
+          <div>
+            <div className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#FEF08A]">
+              <span>แผงลอยพ่อค้าจิ้งจอก!</span>
+            </div>
+            <p className="text-[10px] sm:text-[11px] font-bold text-[#FDE68A]/90">
+              {iAlreadyClaimed
+                ? 'คุณคว้ากล่องสำเร็จแล้ว! รอเพื่อนแย่งที่เหลือ...'
+                : 'รีบแตะการ์ดที่อยากได้ก่อนโดนแย่ง! (แลกไพ่เดี่ยว 1 ใบ)'}
+            </p>
+          </div>
+        </div>
+        <span className="px-2.5 py-1 rounded-full bg-black/40 border border-[#FDE047]/70 text-[#FEF08A] text-xs font-black tabular-nums shrink-0">
+          {remainSec}s
+        </span>
+      </div>
+
+      <div className="w-full h-1.5 rounded-full bg-black/40 overflow-hidden mb-3.5">
+        <div
+          className="h-full w-full rounded-full bg-gradient-to-r from-[#F59E0B] via-[#FEF08A] to-[#F97316] transition-transform duration-100 ease-linear"
+          style={{ transform: `scaleX(${ratio})`, transformOrigin: 'left center' }}
+        />
+      </div>
+    </>
+  );
+});
 
 export default function FoxMarketOverlay({
   market = null,
@@ -134,30 +195,6 @@ export default function FoxMarketOverlay({
   busy = false,
   onClaimChest
 }) {
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [localDeadline, setLocalDeadline] = useState(0);
-  const [totalMs, setTotalMs] = useState(4200);
-
-  useEffect(() => {
-    if (!market) {
-      setLocalDeadline(0);
-      return;
-    }
-    const now = Date.now();
-    const rem =
-      typeof market.remainingMs === 'number'
-        ? market.remainingMs
-        : Math.max(0, (market.deadlineAt || now + 4200) - now);
-    setLocalDeadline(now + rem);
-    setTotalMs(Math.max(4200, rem));
-    setNowMs(now);
-    const id = setInterval(() => setNowMs(Date.now()), 60);
-    return () => clearInterval(id);
-  }, [market?.id, market?.remainingMs]);
-
-  const remainMs = localDeadline ? Math.max(0, localDeadline - nowMs) : 0;
-  const remainSec = (remainMs / 1000).toFixed(1);
-  const pct = Math.max(0, Math.min(100, (remainMs / totalMs) * 100));
   const iAlreadyClaimed = Boolean(
     market && myPlayerId && (market.chests || []).some((c) => c.claimedByPlayerId === myPlayerId)
   );
@@ -170,47 +207,31 @@ export default function FoxMarketOverlay({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           className="fixed inset-0 z-[76] flex items-center justify-center pointer-events-none px-3"
+          style={{ isolation: 'isolate', transform: 'translateZ(0)' }}
         >
           <motion.div
-            initial={{ opacity: 0, y: 26, scale: 0.88 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.9 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-            className="relative mt-10 pointer-events-auto w-full max-w-[460px] rounded-[28px] px-4 pt-5 pb-3.5 sm:px-5 sm:pt-5 sm:pb-4 text-center shadow-[0_18px_60px_rgba(32,16,8,0.62)] border-2 border-[#FDE68A]"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="relative mt-10 pointer-events-auto w-full max-w-[460px] rounded-[28px] px-4 pt-5 pb-3.5 sm:px-5 sm:pt-5 sm:pb-4 text-center shadow-[0_18px_52px_rgba(32,16,8,0.62)] border-2 border-[#FDE68A]"
             style={{
               background:
-                'linear-gradient(155deg, rgba(67, 26, 12, 0.94) 0%, rgba(120, 48, 16, 0.92) 55%, rgba(46, 18, 10, 0.95) 100%)',
-              backdropFilter: 'blur(16px)'
+                'linear-gradient(155deg, rgba(67, 26, 12, 0.98) 0%, rgba(118, 47, 16, 0.97) 55%, rgba(46, 18, 10, 0.99) 100%)',
+              transform: 'translateZ(0)'
             }}
           >
             {/* น้องจิ้งจอกพ่อค้ากระโดดขึ้นมาเกาะขอบบนแผงลอย */}
             <PerchedFoxMascot />
 
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <div className="flex items-center gap-2 text-left">
-                <div>
-                  <div className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#FEF08A]">
-                    <span>แผงลอยพ่อค้าจิ้งจอก!</span>
-                  </div>
-                  <p className="text-[10px] sm:text-[11px] font-bold text-[#FDE68A]/90">
-                    {iAlreadyClaimed
-                      ? 'คุณคว้ากล่องสำเร็จแล้ว! รอเพื่อนแย่งที่เหลือ...'
-                      : 'รีบแตะการ์ดที่อยากได้ก่อนโดนแย่ง! (แลกไพ่เดี่ยว 1 ใบ)'}
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-black/40 border border-[#FDE047]/70 text-[#FEF08A] text-xs font-black tabular-nums shrink-0">
-                {remainSec}s
-              </span>
-            </div>
-
-            <div className="w-full h-1.5 rounded-full bg-black/40 overflow-hidden mb-3.5">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] via-[#FEF08A] to-[#F97316] transition-[width] duration-75"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <FoxMarketCountdown
+              marketId={market.id}
+              remainingMs={market.remainingMs}
+              deadlineAt={market.deadlineAt}
+              iAlreadyClaimed={iAlreadyClaimed}
+            />
 
             <div className="flex items-stretch justify-center gap-2.5 sm:gap-3 flex-wrap">
               {(market.chests || []).map((chest, idx) => {
@@ -225,18 +246,18 @@ export default function FoxMarketOverlay({
                     key={`fox-chest-${market.id}-${chest.index}`}
                     type="button"
                     disabled={disabled}
-                    initial={{ y: 24, scale: 0.72, opacity: 0 }}
-                    animate={{ y: 0, scale: isClaimed ? 0.94 : 1, opacity: 1 }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 20, delay: idx * 0.06 }}
-                    whileHover={disabled ? undefined : { y: -8, scale: 1.07 }}
-                    whileTap={disabled ? undefined : { scale: 0.93 }}
+                    initial={{ y: 18, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.2, delay: idx * 0.05, ease: 'easeOut' }}
+                    whileHover={disabled ? undefined : { y: -6, scale: 1.05 }}
+                    whileTap={disabled ? undefined : { scale: 0.94 }}
                     onClick={() => onClaimChest?.(chest.index)}
-                    className={`fox-chest-3d relative w-[92px] sm:w-[104px] rounded-[20px] p-2 flex flex-col items-center gap-1.5 border-2 transition-all ${
+                    className={`fox-chest-3d relative w-[92px] sm:w-[104px] rounded-[20px] p-2 flex flex-col items-center gap-1.5 border-2 transition-colors ${
                       isMine
-                        ? 'border-[#FEF08A] ring-4 ring-[#FDE047]/70 bg-gradient-to-b from-[#F59E0B]/40 to-[#78350F]/80'
+                        ? 'border-[#FEF08A] ring-4 ring-[#FDE047]/70 bg-gradient-to-b from-[#F59E0B]/40 to-[#78350F]/85'
                         : isClaimed
-                          ? 'border-white/25 bg-black/45 opacity-75'
-                          : 'border-[#FDE68A] bg-gradient-to-b from-[#B45309]/85 via-[#78350F]/90 to-[#451A03]/95 hover:shadow-[0_0_26px_rgba(254,240,138,0.85)] cursor-pointer'
+                          ? 'border-white/25 bg-black/50 opacity-75'
+                          : 'border-[#FDE68A] bg-gradient-to-b from-[#B45309]/90 via-[#78350F]/95 to-[#451A03] hover:shadow-[0_0_24px_rgba(254,240,138,0.85)] cursor-pointer'
                     }`}
                   >
                     {isClaimed && (
