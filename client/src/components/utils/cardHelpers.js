@@ -111,6 +111,8 @@ export function isGoldenWildCard(card) {
 
 export function isValidPairRank(rankA, rankB) {
   if (!rankA || !rankB) return false;
+  // แมวดำ (CAT) และใบที่ถูกปิดบัง ('?') จับคู่กับใครไม่ได้ รวมถึง Wild ด้วย
+  if (rankA === 'CAT' || rankB === 'CAT' || rankA === '?' || rankB === '?') return false;
   if (rankA === 'WILD' || rankB === 'WILD') return true;
   if (SAME_FACE_RANKS.includes(rankA) || SAME_FACE_RANKS.includes(rankB)) {
     return rankA === rankB;
@@ -222,18 +224,28 @@ export function checkDiscardMatchHint(cards = [], discardTop = null) {
   const simulated = [...cards, discardTop];
   const simResult = analyzeHandPairs(simulated);
 
+  // เคสหยิบแล้วปลดล็อก Wild: ใบที่จับคู่กับ Wild อยู่แล้วไปจับกับกองทิ้ง แล้ว Wild หลุดไปจับใบเดี่ยวใบอื่นแทน
+  // ในมือปัจจุบันไม่มีใบเดี่ยวตรงๆ ที่ตรงกับกองทิ้ง แต่คู่รวมเพิ่มขึ้นจริง
+  const pairGain = (simResult.pairCount || 0) > (current.pairCount || 0);
+  let reshuffleMatchIds = [];
+  if (pairGain && directMatchIds.length === 0) {
+    const nonWild = cards.filter((c) => matchesTop(c) && !isGoldenWildCard(c));
+    reshuffleMatchIds = (nonWild.length > 0 ? nonWild : cards.filter(matchesTop)).map((c) => c.id);
+  }
+  const allMatchIds = directMatchIds.length > 0 ? directMatchIds : reshuffleMatchIds;
+
   if (simResult.isCompleteKnock) {
     const knockMatchIds =
-      directMatchIds.length > 0
-        ? directMatchIds
+      allMatchIds.length > 0
+        ? allMatchIds
         : cards.filter(matchesTop).map((c) => c.id).slice(0, 1);
     return { canKnockWithIt: true, makesPair: true, matchingCardIds: knockMatchIds };
   }
 
   return {
     canKnockWithIt: false,
-    makesPair: directMatchIds.length > 0,
-    matchingCardIds: directMatchIds
+    makesPair: allMatchIds.length > 0,
+    matchingCardIds: allMatchIds
   };
 }
 

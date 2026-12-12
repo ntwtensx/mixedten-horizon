@@ -381,6 +381,7 @@ export function getPublicDuelState() {
     challengerFailed: Boolean(d.challengerFailed),
     swappedDone: Boolean(d.swappedDone),
     deadlineAt: d.deadlineAt || null,
+    remainingMs: d.deadlineAt ? Math.max(0, d.deadlineAt - Date.now()) : null,
     updatedAt: d.updatedAt
   };
 }

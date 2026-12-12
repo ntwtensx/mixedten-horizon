@@ -1122,11 +1122,18 @@ io.on('connection', async (socket) => {
     const seatIdx = mySeat.seatIndex;
     const emoji = typeof payload.emoji === 'string' ? payload.emoji.slice(0, 8) : '✨';
     const label = typeof payload.label === 'string' ? payload.label.slice(0, 18) : '';
+    // reaction รับเฉพาะ happy/panic, clientId ให้ผู้ส่งข้าม echo ของตัวเอง (กันเด้งเบิ้ล)
+    const reaction = payload.reaction === 'panic' ? 'panic' : 'happy';
+    const clientId =
+      typeof payload.clientId === 'string' && /^[\w-]{1,40}$/.test(payload.clientId)
+        ? payload.clientId
+        : null;
     io.emit('table:emote', {
-      id: `em_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      id: clientId || `em_${now}_${Math.random().toString(36).slice(2, 6)}`,
       seatIndex: seatIdx,
       emoji,
-      label
+      label,
+      reaction
     });
   });
 

@@ -80,6 +80,8 @@ import {
 
 const STORAGE_KEY = 'phasomsib_player_id';
 const PERF_LITE_STORAGE_KEY = 'phasomsib_perf_lite';
+// ต้องตรงกับ FAIRY_PICK_TIMEOUT_MS ใน server/engine/fairyEngine.js
+const FAIRY_PICK_TIMEOUT_MS = 5000;
 
 function safeStorageGet(key) {
   try {
@@ -162,6 +164,8 @@ export default function App() {
   const witchTimersRef = useRef([]);
   const fairyTimersRef = useRef([]);
   const latestWitchPrivateRef = useRef(null);
+  const latestWitchPublicRef = useRef(null);
+  const witchVisualStartedIdRef = useRef(null);
   const dismissedPeekIdsRef = useRef(new Set());
 
   const lastCountdownSecRef = useRef(null);
@@ -188,8 +192,10 @@ export default function App() {
   const [mythicFlash, setMythicFlash] = useState(null);
   const mythicFlashTimerRef = useRef(null);
   const flashedWildIdsRef = useRef(new Set());
+  const lastFlashRoundRef = useRef(null);
   const [seatEmotes, setSeatEmotes] = useState({});
   const seatEmoteTimersRef = useRef({});
+  const seatEmoteLastIdRef = useRef({});
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
 
   const triggerMythicImpact = useCallback((colorA = '#F59E0B', colorB = '#FEF08A', title = '') => {
@@ -205,6 +211,9 @@ export default function App() {
   const showSeatEmote = useCallback((seatIdx, { id, emoji, label = '', reaction = '' }) => {
     if (typeof seatIdx !== 'number' || seatIdx < 0) return;
     const eid = id || `em_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    // id ซ้ำ (เช่น echo จาก Server ของ emote ที่เราส่งเอง) ไม่ต้องแสดงและรีสตาร์ทอีก
+    if (seatEmoteLastIdRef.current[seatIdx] === eid) return;
+    seatEmoteLastIdRef.current[seatIdx] = eid;
     setSeatEmotes((prev) => ({
       ...prev,
       [seatIdx]: { id: eid, emoji, label, reaction }
@@ -227,8 +236,16 @@ export default function App() {
       if (typeof seatIdx !== 'number' || seatIdx < 0) return;
       playCeramicTap();
       setEmoteMenuOpen(false);
-      showSeatEmote(seatIdx, { emoji, label, reaction });
-      socketRef.current?.emit('table:emote', { seatIndex: seatIdx, emoji, label });
+      // ใช้ id เดียวกันทั้งแสดงในเครื่องและส่งไป Server เมื่อ Server ส่งกลับมาจะถูกข้าม (ไม่เด้งเบิ้ล/ไม่ทับ reaction)
+      const clientId = `em_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      showSeatEmote(seatIdx, { id: clientId, emoji, label, reaction });
+      socketRef.current?.emit('table:emote', {
+        seatIndex: seatIdx,
+        emoji,
+        label,
+        reaction,
+        clientId
+      });
     },
     [showSeatEmote]
   );
@@ -793,6 +810,11 @@ export default function App() {
 
     socket.on('table:snapshot', (data) => {
       setSnapshot(data);
+      // เริ่มรอบใหม่ (เลขรอบเปลี่ยนหรือกลับล็อบบี้): ล้างรายการ Wild ที่เคยแสดงแฟลชไปแล้ว ไม่ให้สะสมข้ามรอบ
+      if (data.status === 'waiting' || data.roundNumber !== lastFlashRoundRef.current) {
+        flashedWildIdsRef.current.clear();
+        lastFlashRoundRef.current = data.roundNumber;
+      }
       if (data.status === 'waiting') {
         clearAllRoomTimers();
         stopDuelBeamLoop();
@@ -967,8 +989,9 @@ export default function App() {
       const rawRem =
         typeof payload.remainingMs === 'number'
           ? payload.remainingMs
-          : Math.max(0, (payload.deadlineAt || now + 8500) - now);
-      const isFreshTrigger = rawRem > 8600;
+          : Math.max(0, (payload.deadlineAt || now + FAIRY_PICK_TIMEOUT_MS) - now);
+      // Server ให้เวลาเลือก 5000ms: ถ้าเหลือใกล้เต็ม แปลว่าเพิ่งเกิดใหม่ (ไม่ใช่รีเคนเน็กต์กลางคัน) ให้รอแอนิเมชันนางฟ้าก่อน
+      const isFreshTrigger = rawRem >= FAIRY_PICK_TIMEOUT_MS - 600;
       const openDelay = isFreshTrigger ? 850 : 0;
 
       const applyPick = () => {
@@ -1137,6 +1160,38 @@ export default function App() {
       }
     });
 
+    // เริ่มแอนิเมชันการ์ดในมือผู้ถูกสาป (ใช้ร่วมกันทั้ง witch:triggered และ witch:triggered_private กัน race)
+    const startWitchCardVisual = (pub, cardIds, oldCardByNewId) => {
+      witchVisualStartedIdRef.current = pub.id;
+      setActiveWitchVisual({
+        id: pub.id,
+        suit: pub.suit || 'hearts',
+        colorA: pub.colorA || '#A855F7',
+        colorB: pub.colorB || '#FEF08A',
+        phase: 'glimmer',
+        cardIds,
+        oldCardByNewId
+      });
+
+      const tFlip = setTimeout(() => {
+        setActiveWitchVisual((curr) =>
+          curr && curr.id === pub.id ? { ...curr, phase: 'flip' } : curr
+        );
+      }, 1000);
+
+      const tBurst = setTimeout(() => {
+        setActiveWitchVisual((curr) =>
+          curr && curr.id === pub.id ? { ...curr, phase: 'burst' } : curr
+        );
+      }, 2200);
+
+      const tDone = setTimeout(() => {
+        setActiveWitchVisual((curr) => (curr && curr.id === pub.id ? null : curr));
+      }, 3820);
+
+      witchTimersRef.current.push(tFlip, tBurst, tDone);
+    };
+
     socket.on('witch:triggered_private', (payload) => {
       if (!payload) return;
       latestWitchPrivateRef.current = payload;
@@ -1155,11 +1210,23 @@ export default function App() {
         }
         return curr;
       });
+
+      // กัน race: ถ้า witch:triggered (สาธารณะ) มาถึงก่อนและยังไม่ได้เริ่มแอนิเมชันการ์ด ให้เริ่มตอนข้อมูลลับมาถึง
+      const pub = latestWitchPublicRef.current;
+      if (
+        cardIds.length > 0 &&
+        pub?.id === payload.id &&
+        witchVisualStartedIdRef.current !== payload.id
+      ) {
+        startWitchCardVisual(pub, cardIds, oldCardByNewId);
+      }
     });
 
     socket.on('witch:triggered', (payload) => {
       if (!payload) return;
       clearWitchVisualTimers();
+      latestWitchPublicRef.current = payload;
+      witchVisualStartedIdRef.current = null;
       playBerryWitchAppear();
       triggerMythicImpact(payload.colorA || '#A855F7', payload.colorB || '#FEF08A');
 
@@ -1190,33 +1257,7 @@ export default function App() {
 
       // ลำดับแอนิเมชันการ์ดในมือสำหรับผู้ที่ถูกสาป: 0-1.0s เรืองแสง -> 1.0-2.2s พลิก 3D -> 2.2-3.8s ระเบิดปุ้มซ้ายไปขวา
       if (cardIds.length > 0) {
-        setActiveWitchVisual({
-          id: payload.id,
-          suit: payload.suit || 'hearts',
-          colorA: payload.colorA || '#A855F7',
-          colorB: payload.colorB || '#FEF08A',
-          phase: 'glimmer',
-          cardIds,
-          oldCardByNewId
-        });
-
-        const tFlip = setTimeout(() => {
-          setActiveWitchVisual((curr) =>
-            curr && curr.id === payload.id ? { ...curr, phase: 'flip' } : curr
-          );
-        }, 1000);
-
-        const tBurst = setTimeout(() => {
-          setActiveWitchVisual((curr) =>
-            curr && curr.id === payload.id ? { ...curr, phase: 'burst' } : curr
-          );
-        }, 2200);
-
-        const tDone = setTimeout(() => {
-          setActiveWitchVisual((curr) => (curr && curr.id === payload.id ? null : curr));
-        }, 3820);
-
-        witchTimersRef.current.push(tFlip, tBurst, tDone);
+        startWitchCardVisual(payload, cardIds, oldCardByNewId);
       }
 
       // เสียง "ปุ้ม!" ไล่ซ้ายไปขวาให้ทุกคนได้ยินพร้อมกันในช่วง 2.2 - 3.0 วิ
@@ -1258,8 +1299,9 @@ export default function App() {
             : payload.peekSession
         );
       } else if (!payload.peekSession) {
+        // ไม่สั่ง setAstralPresence(null) ที่นี่: พื้นหลังดวงตาพิศวงเป็นของทุกคนบนโต๊ะ ให้บินหมดเวลาเอง
+        // (rune:private_state ถูกส่งหาเจ้าของบ่อย ไม่ได้หมายความว่าการส่องของทุกคนจบ)
         setPeekSession(null);
-        setAstralPresence(null);
       }
     });
 
@@ -1708,7 +1750,7 @@ export default function App() {
         id: payload.id,
         emoji: payload.emoji || '✨',
         label: payload.label || '',
-        reaction: 'happy'
+        reaction: payload.reaction === 'panic' ? 'panic' : 'happy'
       });
     });
 
@@ -3444,6 +3486,7 @@ export default function App() {
           onBlockedDiscard={showToast}
           onDeclareKnock={demoStage ? handleDemoInteractiveNotice : handleDeclareKnock}
           onResetLobby={demoStage ? handleDemoInteractiveNotice : handleRequestReset}
+          myPlayerId={effectiveMyPlayerId}
         />
       )}
 

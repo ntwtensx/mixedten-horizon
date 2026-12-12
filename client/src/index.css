@@ -2046,15 +2046,23 @@ body,
 @keyframes activeTurnGreenPulse {
   0%, 100% {
     box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
       0 0 0 3px rgba(52, 211, 153, 0.95),
       0 0 22px rgba(16, 185, 129, 0.85),
-      0 0 42px rgba(52, 211, 153, 0.52);
+      0 0 42px rgba(52, 211, 153, 0.52),
+      2px 2px 0 #c2a47a,
+      3px 3px 0 #ad8e63;
   }
   50% {
     box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
       0 0 0 5px rgba(167, 243, 208, 1),
       0 0 32px rgba(16, 185, 129, 1),
-      0 0 56px rgba(52, 211, 153, 0.72);
+      0 0 56px rgba(52, 211, 153, 0.72),
+      2px 2px 0 #c2a47a,
+      3px 3px 0 #ad8e63;
   }
 }
 
@@ -2389,6 +2397,13 @@ body,
     0 14px 26px rgba(96, 76, 86, 0.2) !important;
 }
 
+.perf-lite-mode .ceramic-slab-round.final-stretch-table {
+  box-shadow:
+    0 6px 0 #c9b79f,
+    0 14px 26px rgba(96, 76, 86, 0.2),
+    0 0 30px rgba(217, 119, 6, 0.32) !important;
+}
+
 .perf-lite-mode .board-ambient-shadow-round,
 .perf-lite-mode .magic-flame-halo,
 .perf-lite-mode .pair-halo-slim,
@@ -2517,10 +2532,12 @@ body,
     will-change: auto !important;
   }
 
-  .active-turn-green-disc {
+  .seat-throne-dais.active-turn-green-disc {
     box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
       0 0 0 3px rgba(52, 211, 153, 0.95),
-      0 0 20px rgba(16, 185, 129, 0.8) !important;
+      0 0 20px rgba(16, 185, 129, 0.8);
   }
 
   .stage-board-3d,
@@ -2546,6 +2563,13 @@ body,
     box-shadow:
       0 5px 0 #c9b79f,
       0 12px 24px rgba(96, 76, 86, 0.2) !important;
+  }
+
+  .ceramic-slab-round.final-stretch-table {
+    box-shadow:
+      0 5px 0 #c9b79f,
+      0 12px 24px rgba(96, 76, 86, 0.2),
+      0 0 30px rgba(217, 119, 6, 0.32) !important;
   }
 
   .ambient-cozy-fancy::before {
@@ -2963,20 +2987,34 @@ body,
   75% { transform: translateX(4px) rotate(3deg); }
 }
 
-/* 6. Final Stretch Atmosphere (deckCount <= 12) */
-.final-stretch-table {
+/* 6. Final Stretch Atmosphere (deckCount <= 12)
+ * ไม่ลบขอบหนา 3D ของ .ceramic-slab-round: ต่อเลเยอร์เรืองแสงท้ายชุดเงาเดิมแทนการทับด้วย !important */
+.ceramic-slab-round.final-stretch-table {
   box-shadow:
+    1px 1px 0 #e6dac8,
+    2px 2px 0 #dfd2be,
+    3px 3px 0 #dfd2be,
+    4px 4px 0 #cebea6,
+    5px 5px 0 #cebea6,
+    6px 6px 0 #bca98f,
+    7px 7px 0 #bca98f,
+    8px 8px 0 #aa967b,
+    9px 9px 0 #aa967b,
+    10px 10px 0 #9a8569,
+    22px 28px 46px rgba(96, 76, 86, 0.22),
     0 0 38px rgba(217, 119, 6, 0.34),
-    0 0 72px rgba(245, 158, 11, 0.2) !important;
+    0 0 72px rgba(245, 158, 11, 0.2);
 }
 
+/* แสงกองไพ่ช่วงท้าย: วาดด้วย box-shadow บน element แบน (พี่น้องของปริซึม)
+ * ห้ามใช้ filter บน element ที่เป็น preserve-3d เพราะจะบีบกองไพ่แบนเป็น 2D */
 .final-stretch-deck-pulse {
   animation: finalStretchDeckPulse 1.35s ease-in-out infinite;
 }
 
 @keyframes finalStretchDeckPulse {
-  0%, 100% { filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.45)); }
-  50% { filter: drop-shadow(0 0 18px rgba(254, 240, 138, 0.95)); }
+  0%, 100% { box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.45); }
+  50% { box-shadow: 0 0 26px 7px rgba(254, 240, 138, 0.85); }
 }
 
 
@@ -3050,16 +3088,20 @@ body,
   box-shadow: 0 6px 14px rgba(91, 77, 66, 0.14), inset 0 1px 4px rgba(255, 255, 255, 0.7);
 }
 
-/* 4. แท่นบัลลังก์ 3D ใต้ตัวละคร */
+/* 4. แท่นบัลลังก์ 3D ใต้ตัวละคร
+ * ไม่ใช้ !important: ให้ ring-4 / .active-turn-green-disc (animation box-shadow) แสดงทับได้
+ * และรวมตัวแปร ring ของ Tailwind เข้า box-shadow เพื่อให้วงแหวนเทิร์นโผล่คู่กับขอบหนา 3D */
 .seat-throne-dais {
-  background: radial-gradient(circle at 35% 30%, #FFFDF9 0%, #F4E9D8 68%, #DFC8A6 100%) !important;
-  border: 2px solid #D8B272 !important;
+  background: radial-gradient(circle at 35% 30%, #FFFDF9 0%, #F4E9D8 68%, #DFC8A6 100%);
+  border: 2px solid #D8B272;
   box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
     1px 1px 0 #d5bc96,
     2px 2px 0 #c2a47a,
     3px 3px 0 #ad8e63,
     0 8px 16px rgba(72, 54, 38, 0.22),
-    inset 0 2px 6px rgba(255, 255, 255, 0.95) !important;
+    inset 0 2px 6px rgba(255, 255, 255, 0.95);
 }
 
 .seat-throne-rim {

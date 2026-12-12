@@ -40,29 +40,69 @@ function jitter(value, pct = 0.035) {
   return value * (1 + (Math.random() * 2 - 1) * pct);
 }
 
+let audioErrorWarned = false;
+function reportAudioError(err) {
+  if (audioErrorWarned) return;
+  audioErrorWarned = true;
+  console.warn('[SoundEngine] Web Audio error (ข้ามเสียงไป ไม่กระทบการเล่นเกม):', err?.message || err);
+}
+
+/**
+ * ห่อฟังก์ชันเสียงด้วย try/catch เพื่อให้ Audio error (เช่น Android WebView/อุปกรณ์เสียงไม่พร้อม)
+ * ไม่ลามไปทำให้ onClick ของปุ่มเกมทำงานไม่ครบ
+ */
+function safeAudioFn(fn) {
+  return function safeAudioWrapper(...args) {
+    try {
+      return fn(...args);
+    } catch (err) {
+      reportAudioError(err);
+      return undefined;
+    }
+  };
+}
+
+function safeDisconnect(...nodes) {
+  for (const n of nodes) {
+    try {
+      n?.disconnect?.();
+    } catch {
+      // ignore
+    }
+  }
+}
+
 function getContext() {
   if (typeof window === 'undefined') return null;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
 
-  if (!audioCtx) {
-    audioCtx = new Ctx();
-    const compressor = audioCtx.createDynamicsCompressor();
-    compressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
-    compressor.knee.setValueAtTime(16, audioCtx.currentTime);
-    compressor.ratio.setValueAtTime(5, audioCtx.currentTime);
-    compressor.attack.setValueAtTime(0.004, audioCtx.currentTime);
-    compressor.release.setValueAtTime(0.18, audioCtx.currentTime);
+  try {
+    if (!audioCtx) {
+      audioCtx = new Ctx();
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+      compressor.knee.setValueAtTime(16, audioCtx.currentTime);
+      compressor.ratio.setValueAtTime(5, audioCtx.currentTime);
+      compressor.attack.setValueAtTime(0.004, audioCtx.currentTime);
+      compressor.release.setValueAtTime(0.18, audioCtx.currentTime);
 
-    masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(soundEnabled ? soundVolume * MAX_MASTER_GAIN : 0, audioCtx.currentTime);
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(soundEnabled ? soundVolume * MAX_MASTER_GAIN : 0, audioCtx.currentTime);
 
-    masterGain.connect(compressor);
-    compressor.connect(audioCtx.destination);
-  }
+      masterGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+    }
 
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  } catch (err) {
+    // สร้าง AudioContext ไม่ได้/ต่อกราฟไม่สำเร็จ -> เลิกใช้เสียงเซสชันนี้แทนที่จะทำเกมพัง
+    reportAudioError(err);
+    audioCtx = null;
+    masterGain = null;
+    return null;
   }
 
   return audioCtx;
@@ -88,9 +128,10 @@ function connectWithOptionalPan(ctx, node, pan = 0) {
     panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime);
     node.connect(panner);
     panner.connect(masterGain);
-    return;
+    return panner;
   }
   node.connect(masterGain);
+  return null;
 }
 
 function playTone({
@@ -109,42 +150,51 @@ function playTone({
   filterQ = 1.2
 }) {
   if (!soundEnabled) return;
-  const ctx = getContext();
-  if (!ctx || !masterGain) return;
+  try {
+    const ctx = getContext();
+    if (!ctx || !masterGain) return;
 
-  const t = ctx.currentTime + delay;
-  const osc = ctx.createOscillator();
-  const env = ctx.createGain();
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    let filterNode = null;
 
-  osc.type = type;
-  osc.detune.setValueAtTime(detune, t);
-  osc.frequency.setValueAtTime(Math.max(20, freq), t);
-  if (endFreq !== null && endFreq > 0) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
-  }
-
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(Math.max(0.0002, gain), t + Math.min(attack, duration * 0.45));
-  env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-  let tail = osc;
-  if (filterFreq) {
-    const filter = ctx.createBiquadFilter();
-    filter.type = filterType;
-    filter.Q.setValueAtTime(filterQ, t);
-    filter.frequency.setValueAtTime(filterFreq, t);
-    if (filterEndFreq && filterEndFreq > 0) {
-      filter.frequency.exponentialRampToValueAtTime(filterEndFreq, t + duration);
+    osc.type = type;
+    osc.detune.setValueAtTime(detune, t);
+    osc.frequency.setValueAtTime(Math.max(20, freq), t);
+    if (endFreq !== null && endFreq > 0) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
     }
-    tail.connect(filter);
-    tail = filter;
+
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(Math.max(0.0002, gain), t + Math.min(attack, duration * 0.45));
+    env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    let tail = osc;
+    if (filterFreq) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.Q.setValueAtTime(filterQ, t);
+      filter.frequency.setValueAtTime(filterFreq, t);
+      if (filterEndFreq && filterEndFreq > 0) {
+        filter.frequency.exponentialRampToValueAtTime(filterEndFreq, t + duration);
+      }
+      tail.connect(filter);
+      tail = filter;
+      filterNode = filter;
+    }
+
+    tail.connect(env);
+    const panner = connectWithOptionalPan(ctx, env, pan);
+
+    // ครบเสียงแล้วตัดการเชื่อมต่อทิ้ง ไม่ให้ node ค้างใน graph สะสมจนเครื่อง Android สะดุด
+    osc.onended = () => safeDisconnect(osc, filterNode, env, panner);
+
+    osc.start(t);
+    osc.stop(t + duration + 0.05);
+  } catch (err) {
+    reportAudioError(err);
   }
-
-  tail.connect(env);
-  connectWithOptionalPan(ctx, env, pan);
-
-  osc.start(t);
-  osc.stop(t + duration + 0.05);
 }
 
 function playNoise({
@@ -160,35 +210,43 @@ function playNoise({
   pan = 0
 }) {
   if (!soundEnabled) return;
-  const ctx = getContext();
-  if (!ctx || !masterGain) return;
+  try {
+    const ctx = getContext();
+    if (!ctx || !masterGain) return;
 
-  const t = ctx.currentTime + delay;
-  const src = ctx.createBufferSource();
-  src.buffer = getNoiseBuffer(ctx);
+    const t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    // บัฟเฟอร์ไซร์ยาวแค่ 2 วิ ถ้าไม่วนลูป เสียงพายุ/หลุมดำที่ยาวกว่า 2 วิจะขาดกลางคัน
+    src.loop = true;
 
-  const filter = ctx.createBiquadFilter();
-  filter.type = filterType;
-  filter.Q.setValueAtTime(q, t);
-  filter.frequency.setValueAtTime(Math.max(50, startFreq), t);
-  if (midFreq && midFreq > 0) {
-    filter.frequency.exponentialRampToValueAtTime(Math.max(50, midFreq), t + duration * 0.42);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(50, endFreq), t + duration);
-  } else if (endFreq && endFreq > 0) {
-    filter.frequency.exponentialRampToValueAtTime(Math.max(50, endFreq), t + duration);
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.Q.setValueAtTime(q, t);
+    filter.frequency.setValueAtTime(Math.max(50, startFreq), t);
+    if (midFreq && midFreq > 0) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(50, midFreq), t + duration * 0.42);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(50, endFreq), t + duration);
+    } else if (endFreq && endFreq > 0) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(50, endFreq), t + duration);
+    }
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(Math.max(0.0002, gain), t + Math.min(attack, duration * 0.4));
+    env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    src.connect(filter);
+    filter.connect(env);
+    const panner = connectWithOptionalPan(ctx, env, pan);
+
+    src.onended = () => safeDisconnect(src, filter, env, panner);
+
+    src.start(t);
+    src.stop(t + duration + 0.05);
+  } catch (err) {
+    reportAudioError(err);
   }
-
-  const env = ctx.createGain();
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(Math.max(0.0002, gain), t + Math.min(attack, duration * 0.4));
-  env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-  src.connect(filter);
-  filter.connect(env);
-  connectWithOptionalPan(ctx, env, pan);
-
-  src.start(t);
-  src.stop(t + duration + 0.05);
 }
 
 function playMysticBell(freq, { delay = 0, duration = 0.65, gain = 0.16, pan = 0 } = {}) {
@@ -262,7 +320,7 @@ function tearDownBeamLoopImmediate() {
   }
 }
 
-export function startDuelBeamLoop(initialBalance = 0) {
+export const startDuelBeamLoop = safeAudioFn(function startDuelBeamLoop(initialBalance = 0) {
   beamLoopDesired = true;
   beamLoopBalance = Number(initialBalance) || 0;
 
@@ -423,9 +481,9 @@ export function startDuelBeamLoop(initialBalance = 0) {
   };
 
   updateDuelBeamLoop(beamLoopBalance);
-}
+});
 
-export function updateDuelBeamLoop(balance = 0) {
+export const updateDuelBeamLoop = safeAudioFn(function updateDuelBeamLoop(balance = 0) {
   beamLoopBalance = Number(balance) || 0;
   if (!activeBeamLoop) return;
 
@@ -438,7 +496,7 @@ export function updateDuelBeamLoop(balance = 0) {
   plasmaFilter.frequency.setTargetAtTime(760 + intensity * 620, now, 0.08);
   buzzCarrier.frequency.setTargetAtTime(320 + intensity * 145, now, 0.08);
   sizzleFilter.frequency.setTargetAtTime(3100 + intensity * 1200, now, 0.08);
-}
+});
 
 export function stopDuelBeamLoop() {
   beamLoopDesired = false;
@@ -490,7 +548,7 @@ export function setSoundEnabled(next) {
   return soundEnabled;
 }
 
-export function playCeramicTap() {
+export const playCeramicTap = safeAudioFn(function playCeramicTap() {
   playMysticBell(jitter(987.77), { duration: 0.16, gain: 0.11 });
   playTone({
     freq: jitter(580),
@@ -500,9 +558,9 @@ export function playCeramicTap() {
     gain: 0.12,
     attack: 0.003
   });
-}
+});
 
-export function playReadyToggle(isReady) {
+export const playReadyToggle = safeAudioFn(function playReadyToggle(isReady) {
   if (isReady) {
     playArcaneWhoosh({ duration: 0.34, startFreq: 320, peakFreq: 1800, endFreq: 700, gain: 0.1 });
     playMysticBell(523.25, { duration: 0.5, gain: 0.14, pan: -0.25 });
@@ -512,16 +570,16 @@ export function playReadyToggle(isReady) {
     playMysticBell(659.25, { duration: 0.32, gain: 0.12 });
     playMysticBell(440, { delay: 0.075, duration: 0.38, gain: 0.11 });
   }
-}
+});
 
-export function playCountdownTick(sec) {
+export const playCountdownTick = safeAudioFn(function playCountdownTick(sec) {
   const noteMap = { 3: 440, 2: 554.37, 1: 659.25 };
   const f = noteMap[sec] || 440;
   playTone({ freq: f * 0.5, type: 'sine', duration: 0.5, gain: 0.14, attack: 0.02 });
   playMysticBell(f, { duration: 0.6, gain: 0.18 });
-}
+});
 
-export function playDealFan() {
+export const playDealFan = safeAudioFn(function playDealFan() {
   playArcaneWhoosh({ duration: 0.8, startFreq: 240, peakFreq: 2200, endFreq: 520, gain: 0.16 });
   playTone({ freq: 146.83, type: 'sine', duration: 1.0, gain: 0.15, attack: 0.1 });
   const notes = [440, 523.25, 659.25, 783.99, 987.77, 1318.51];
@@ -533,9 +591,9 @@ export function playDealFan() {
       pan: ((idx - 2.5) / 2.5) * 0.5
     });
   });
-}
+});
 
-export function playDrawWarp(isOtherPlayer = false) {
+export const playDrawWarp = safeAudioFn(function playDrawWarp(isOtherPlayer = false) {
   const scale = isOtherPlayer ? 0.55 : 1;
 
   playTone({ freq: 210, endFreq: 310, type: 'sine', duration: 0.46, gain: 0.14 * scale, attack: 0.02 });
@@ -563,9 +621,9 @@ export function playDrawWarp(isOtherPlayer = false) {
   playMysticBell(jitter(659.25), { delay: 0.4, duration: 0.52, gain: 0.18 * scale, pan: -0.2 });
   playMysticBell(jitter(987.77), { delay: 0.45, duration: 0.58, gain: 0.16 * scale, pan: 0.2 });
   playMysticBell(jitter(1318.51), { delay: 0.5, duration: 0.62, gain: 0.12 * scale });
-}
+});
 
-export function playDiscardDissolve(isOtherPlayer = false) {
+export const playDiscardDissolve = safeAudioFn(function playDiscardDissolve(isOtherPlayer = false) {
   const scale = isOtherPlayer ? 0.55 : 1;
 
   playMysticBell(jitter(1046.5), { duration: 0.36, gain: 0.14 * scale });
@@ -598,9 +656,9 @@ export function playDiscardDissolve(isOtherPlayer = false) {
   });
   playMysticBell(jitter(1318.51), { delay: 0.63, duration: 0.58, gain: 0.15 * scale });
   playMysticBell(jitter(1567.98), { delay: 0.7, duration: 0.52, gain: 0.11 * scale });
-}
+});
 
-export function playPairSparkle(pairCount = 1) {
+export const playPairSparkle = safeAudioFn(function playPairSparkle(pairCount = 1) {
   const chords = {
     1: [523.25, 659.25, 783.99, 1046.5],
     2: [587.33, 739.99, 880, 1174.66, 1479.98],
@@ -616,9 +674,9 @@ export function playPairSparkle(pairCount = 1) {
       pan: ((i - (notes.length - 1) / 2) / Math.max(1, notes.length)) * 0.8
     });
   });
-}
+});
 
-export function playDuelCharge() {
+export const playDuelCharge = safeAudioFn(function playDuelCharge() {
   playTone({ freq: 110, endFreq: 420, type: 'sine', duration: 1.32, gain: 0.2, attack: 0.14 });
   playTone({
     freq: 165,
@@ -660,23 +718,23 @@ export function playDuelCharge() {
       q: 3.2
     });
   });
-}
+});
 
-export function playDuelStart() {
+export const playDuelStart = safeAudioFn(function playDuelStart() {
   playArcaneWhoosh({ duration: 0.34, startFreq: 360, peakFreq: 3400, endFreq: 1200, gain: 0.26 });
   playTone({ freq: 260, endFreq: 880, type: 'sawtooth', duration: 0.26, gain: 0.16, attack: 0.01, filterFreq: 1400, filterEndFreq: 3200 });
   playTone({ freq: 155, endFreq: 42, type: 'sine', duration: 0.48, delay: 0.25, gain: 0.34, attack: 0.006 });
   playNoise({ duration: 0.44, delay: 0.25, gain: 0.28, attack: 0.01, filterType: 'bandpass', startFreq: 3200, midFreq: 1500, endFreq: 680, q: 1.8 });
   playMysticBell(1046.5, { delay: 0.26, duration: 0.55, gain: 0.15 });
-}
+});
 
-export function playDuelChoiceLock() {
+export const playDuelChoiceLock = safeAudioFn(function playDuelChoiceLock() {
   playArcaneWhoosh({ duration: 0.25, startFreq: 550, peakFreq: 2400, endFreq: 950, gain: 0.11 });
   playMysticBell(783.99, { duration: 0.32, gain: 0.15 });
   playMysticBell(1174.66, { delay: 0.04, duration: 0.36, gain: 0.12 });
-}
+});
 
-export function playBeamClash(outcome = 'draw') {
+export const playBeamClash = safeAudioFn(function playBeamClash(outcome = 'draw') {
   playTone({ freq: 290, endFreq: outcome === 'draw' ? 310 : 620, type: 'sawtooth', duration: 0.55, gain: 0.18, filterFreq: 2200, filterEndFreq: 3600, filterQ: 3 });
   playTone({ freq: 145, endFreq: outcome === 'draw' ? 140 : 280, type: 'sawtooth', duration: 0.55, gain: 0.16, detune: 18, filterFreq: 1400 });
   playNoise({ duration: 0.58, gain: 0.28, attack: 0.015, filterType: 'bandpass', startFreq: 3600, midFreq: 1900, endFreq: 900, q: 2.2 });
@@ -698,9 +756,9 @@ export function playBeamClash(outcome = 'draw') {
   if (outcome !== 'draw') {
     playMysticBell(987.77, { delay: 0.14, duration: 0.52, gain: 0.14 });
   }
-}
+});
 
-export function playDuelExplosion() {
+export const playDuelExplosion = safeAudioFn(function playDuelExplosion() {
   stopDuelBeamLoop();
   playTone({ freq: 160, endFreq: 30, type: 'sine', duration: 0.88, gain: 0.38, attack: 0.008 });
   playTone({ freq: 240, endFreq: 48, type: 'triangle', duration: 0.68, gain: 0.24, attack: 0.008 });
@@ -714,25 +772,25 @@ export function playDuelExplosion() {
       pan: (idx - 1.5) * 0.45
     });
   });
-}
+});
 
-export function playShieldDeflect() {
+export const playShieldDeflect = safeAudioFn(function playShieldDeflect() {
   stopDuelBeamLoop();
   playArcaneWhoosh({ duration: 0.52, startFreq: 800, peakFreq: 3200, endFreq: 1200, gain: 0.16 });
   [783.99, 987.77, 1174.66, 1567.98].forEach((f, idx) => {
     playMysticBell(f, { delay: idx * 0.06, duration: 0.7, gain: 0.14 });
   });
-}
+});
 
-export function playCardSwap() {
+export const playCardSwap = safeAudioFn(function playCardSwap() {
   playArcaneWhoosh({ duration: 0.82, startFreq: 320, peakFreq: 2400, endFreq: 480, gain: 0.18, pan: -0.65 });
   playArcaneWhoosh({ delay: 0.1, duration: 0.82, startFreq: 2400, peakFreq: 750, endFreq: 320, gain: 0.18, pan: 0.65 });
   playMysticBell(659.25, { delay: 0.14, duration: 0.65, gain: 0.14, pan: -0.5 });
   playMysticBell(987.77, { delay: 0.3, duration: 0.65, gain: 0.14, pan: 0.5 });
   playMysticBell(1318.51, { delay: 0.64, duration: 0.78, gain: 0.16, pan: 0 });
-}
+});
 
-export function playKnockFanfare() {
+export const playKnockFanfare = safeAudioFn(function playKnockFanfare() {
   stopDuelBeamLoop();
   playArcaneWhoosh({ duration: 0.95, startFreq: 260, peakFreq: 3000, endFreq: 900, gain: 0.18 });
   playTone({ freq: 130.81, type: 'sine', duration: 1.7, gain: 0.18, attack: 0.08 });
@@ -746,9 +804,9 @@ export function playKnockFanfare() {
       pan: (idx % 2 === 0 ? -1 : 1) * 0.32
     });
   });
-}
+});
 
-export function playRainbowBurn() {
+export const playRainbowBurn = safeAudioFn(function playRainbowBurn() {
   playTone({ freq: 128, endFreq: 34, type: 'sine', duration: 0.72, gain: 0.44, attack: 0.015 });
   playTone({ freq: 195, endFreq: 50, type: 'triangle', duration: 0.58, delay: 0.02, gain: 0.25, attack: 0.016 });
 
@@ -809,7 +867,7 @@ export function playRainbowBurn() {
   playMysticBell(659.25, { delay: 1.4, duration: 0.62, gain: 0.17, pan: -0.3 });
   playMysticBell(987.77, { delay: 1.48, duration: 0.68, gain: 0.17, pan: 0.3 });
   playMysticBell(1318.51, { delay: 1.56, duration: 0.76, gain: 0.15, pan: 0 });
-}
+});
 
 /**
  * 16) Revamp พายุหมุนเบอร์รี่ (ซิงค์ 2.75 วิ):
@@ -817,7 +875,7 @@ export function playRainbowBurn() {
  * - 1.50s - 2.00s: การ์ดลอยขึ้นรวมกันเหนือโต๊ะ -> ระเบิดสลายเป็นอนูเวท (1.92s)
  * - 2.00s - 2.65s: อนูเวทพุ่งกลับเข้ามือทุกคนตามจำนวนเดิมและประกอบเป็นการ์ด
  */
-export function playBerryStorm() {
+export const playBerryStorm = safeAudioFn(function playBerryStorm() {
   // 0.00s - 4.30s: เสียงพายุทอนาโดลูกยักษ์คำราม (Sub-Bass Rumble + ลมกรรโชกสเตอริโอซ้าย-ขวา)
   playTone({
     delay: 0,
@@ -925,29 +983,29 @@ export function playBerryStorm() {
       pan: ((idx - 1.5) / 1.5) * 0.45
     });
   });
-}
+});
 
 // =============================================================================
 // 17) เสียงระบบรูนอักขระ (Arcane Rune Audio)
 // =============================================================================
 
 /** ได้รับรูนลับแนบมากับการ์ดตอนจั่ว (ได้ยินเฉพาะเจ้าตัวแบบนุ่มลึกและลึกลับ) */
-export function playRuneSecretChime() {
+export const playRuneSecretChime = safeAudioFn(function playRuneSecretChime() {
   playTone({ freq: 293.66, endFreq: 440, type: 'sine', duration: 0.52, gain: 0.11, attack: 0.04 });
   playMysticBell(880, { delay: 0.06, duration: 0.58, gain: 0.13, pan: -0.28 });
   playMysticBell(1318.51, { delay: 0.16, duration: 0.65, gain: 0.14, pan: 0.28 });
   playMysticBell(1760, { delay: 0.28, duration: 0.72, gain: 0.1, pan: 0 });
-}
+});
 
 /** กดตั้งรูนในกระเป๋า 3 ช่อง (เสียงผนึกเงียบคม รอทำงานตอนจบเทิร์น) */
-export function playRuneArm() {
+export const playRuneArm = safeAudioFn(function playRuneArm() {
   playTone({ freq: 220, endFreq: 330, type: 'triangle', duration: 0.22, gain: 0.13, attack: 0.01, filterFreq: 1400 });
   playMysticBell(1046.5, { delay: 0.03, duration: 0.34, gain: 0.13 });
   playMysticBell(1567.98, { delay: 0.09, duration: 0.38, gain: 0.09 });
-}
+});
 
 /** วงเวียนสลับการ์ด (Arcane Carousel): เสียงวงแหวนทอง-มรกตหมุนส่งการ์ดข้ามโต๊ะ */
-export function playRuneCarousel() {
+export const playRuneCarousel = safeAudioFn(function playRuneCarousel() {
   playTone({ freq: 196, endFreq: 392, type: 'sine', duration: 1.85, gain: 0.15, attack: 0.12 });
   [0.05, 0.45, 0.9, 1.35].forEach((d, idx) => {
     playArcaneWhoosh({
@@ -973,10 +1031,10 @@ export function playRuneCarousel() {
 
   playMysticBell(1046.5, { delay: 1.72, duration: 0.72, gain: 0.16, pan: -0.25 });
   playMysticBell(1567.98, { delay: 1.78, duration: 0.78, gain: 0.14, pan: 0.25 });
-}
+});
 
 /** หลุมดำดูดการ์ด (Arcane Black Hole): แรงดูดความถี่ต่ำ -> เงียบวูบ -> ระเบิดคายการ์ดใหม่คืนมือ */
-export function playRuneBlackHole() {
+export const playRuneBlackHole = safeAudioFn(function playRuneBlackHole() {
   // 0.00 - 4.15s: แรงดูดสุญญากาศยักษ์ความถี่ต่ำ + พายุพลาสมาหมุนรอบโต๊ะ
   playTone({ freq: 132, endFreq: 28, type: 'sine', duration: 4.15, gain: 0.38, attack: 0.18 });
   playTone({
@@ -1047,10 +1105,10 @@ export function playRuneBlackHole() {
       pan: ((idx - 2) / 2) * 0.55
     });
   });
-}
+});
 
 /** เปิดมิติพิศวงเนตรคริสตัล (Astral Peek Open): ฉากเฟดมืดลึกลับและดวงตาจับจ้อง */
-export function playAstralPeekOpen() {
+export const playAstralPeekOpen = safeAudioFn(function playAstralPeekOpen() {
   playTone({ freq: 98, endFreq: 110, type: 'sine', duration: 1.35, gain: 0.18, attack: 0.22 });
   playTone({ freq: 146.83, endFreq: 138.59, type: 'triangle', duration: 1.25, delay: 0.05, gain: 0.1, attack: 0.25, filterFreq: 680 });
   playArcaneWhoosh({
@@ -1063,19 +1121,19 @@ export function playAstralPeekOpen() {
   });
   playMysticBell(622.25, { delay: 0.12, duration: 0.85, gain: 0.11, pan: -0.55 });
   playMysticBell(932.33, { delay: 0.28, duration: 0.9, gain: 0.11, pan: 0.55 });
-}
+});
 
 /** เนตรคริสตัลส่องเห็นการ์ดสุ่ม 2 ใบของเพื่อน */
-export function playAstralPeekReveal() {
+export const playAstralPeekReveal = safeAudioFn(function playAstralPeekReveal() {
   playMysticBell(783.99, { delay: 0, duration: 0.62, gain: 0.14, pan: -0.35 });
   playMysticBell(1174.66, { delay: 0.08, duration: 0.72, gain: 0.15, pan: 0.35 });
   playMysticBell(1567.98, { delay: 0.16, duration: 0.8, gain: 0.12, pan: 0 });
-}
+});
 
 // =============================================================================
 // 18) เสียงแม่มดทั้ง 4 เบอร์รีขี่ไม้กวาดร่ายเวท (The 4 Berry Witches Audio)
 // =============================================================================
-export function playBerryWitchAppear() {
+export const playBerryWitchAppear = safeAudioFn(function playBerryWitchAppear() {
   // 0.00 - 0.45s: การ์ดเปิดผนึก + ไม้กวาดพุ่งทะยานออกจากกองจั่ว
   playTone({ freq: 261.63, endFreq: 523.25, type: 'triangle', duration: 0.42, gain: 0.14, attack: 0.03, filterFreq: 1800 });
   playArcaneWhoosh({
@@ -1113,12 +1171,12 @@ export function playBerryWitchAppear() {
   // 1.75s: เสียงวิบวับตอนแม่มดจิ๋วลงจอดช่อง Banish ข้างกระดาน
   playMysticBell(1046.5, { delay: 1.72, duration: 0.64, gain: 0.13, pan: -0.55 });
   playMysticBell(1567.98, { delay: 1.84, duration: 0.72, gain: 0.12, pan: -0.65 });
-}
+});
 
 // =============================================================================
 // 19) เสียงนางฟ้าทั้ง 4 เบอร์รีกระพือปีกร่ายพร (The 4 Berry Fairies Audio)
 // =============================================================================
-export function playBerryFairyAppear() {
+export const playBerryFairyAppear = safeAudioFn(function playBerryFairyAppear() {
   // 0.00 - 0.50s: ลมปีกนางฟ้าเบาใส + ละอองประกายแสง
   playArcaneWhoosh({
     delay: 0.04,
@@ -1151,9 +1209,9 @@ export function playBerryFairyAppear() {
     attack: 0.02,
     filterFreq: 2800
   });
-}
+});
 
-export function playBerryFairyPick() {
+export const playBerryFairyPick = safeAudioFn(function playBerryFairyPick() {
   // เสียงยืนยันรับพรจากนางฟ้า (คอร์ดคริสตัล 3 โน้ต)
   const chord = [880.0, 1108.73, 1318.51, 1760.0];
   chord.forEach((f, idx) => {
@@ -1164,9 +1222,9 @@ export function playBerryFairyPick() {
       pan: (idx - 1.5) * 0.25
     });
   });
-}
+});
 
-export function playWitchCardPop(index = 0) {
+export const playWitchCardPop = safeAudioFn(function playWitchCardPop(index = 0) {
   // เสียงปุ้ม! เปลี่ยนหน้าการ์ดสำเร็จทีละใบจากซ้ายไปขวา (ไล่โน้ตสดใสขึ้นทีละขั้น)
   const scale = [587.33, 659.25, 783.99, 987.77, 1174.66, 1318.51];
   const baseFreq = scale[index % scale.length];
@@ -1184,9 +1242,9 @@ export function playWitchCardPop(index = 0) {
     gain: 0.1,
     pan
   });
-}
+});
 
-export function playBlackCatAppear() {
+export const playBlackCatAppear = safeAudioFn(function playBlackCatAppear() {
   // เสียงรอยแยกมิติสีดำเปิดออก + เสียงแมววิญญาณลึกลับ + โน้ตทองกังวาน
   playArcaneWhoosh({
     delay: 0.01,
@@ -1233,9 +1291,9 @@ export function playBlackCatAppear() {
 
   playMysticBell(392.0, { delay: 0.18, duration: 0.56, gain: 0.11, pan: -0.35 });
   playMysticBell(587.33, { delay: 0.34, duration: 0.62, gain: 0.12, pan: 0.35 });
-}
+});
 
-export function playBlackCatWarpBurst() {
+export const playBlackCatWarpBurst = safeAudioFn(function playBlackCatWarpBurst() {
   // เสียงวาร์ปสีดำดูดเข้าจุด + แสงระเบิดสีทองประทับอุ้งเท้าแมวดำ
   playTone({
     freq: 180,
@@ -1267,9 +1325,9 @@ export function playBlackCatWarpBurst() {
       pan: (idx - 1) * 0.3
     });
   });
-}
+});
 
-export function playBlackCatEscape() {
+export const playBlackCatEscape = safeAudioFn(function playBlackCatEscape() {
   // เสียงแมวดำกระโดดเข้าหลุมมิติกลับกองจั่ว + รอยเท้าอาถรรพ์ประทับสลับการ์ด
   playArcaneWhoosh({
     delay: 0.01,
@@ -1290,14 +1348,14 @@ export function playBlackCatEscape() {
       pan: (idx - 1) * 0.36
     });
   });
-}
+});
 
 
 /**
  * เสียงเอฟเฟกต์สังเคราะห์เฉพาะตัวสำหรับ 6 รูนใหม่
  * (Sticky Honey, Inferno Chili, Phantom Bloom, Acidic Brew, Mischief Tea, News Owl)
  */
-export function playNewRuneFxSound(type = '') {
+export const playNewRuneFxSound = safeAudioFn(function playNewRuneFxSound(type = '') {
   if (type === 'frost_seal_shatter') { playFrostShatter(); return; }
   if (type === 'frost_seal_place') { playFrostSealCast(); return; }
   if (type === 'spore_veil_place') { playSporeVeilCast(); return; }
@@ -1399,13 +1457,13 @@ export function playNewRuneFxSound(type = '') {
       tone(f, f * 1.12, 0.22, 'sine', 0.15, 2.05 + idx * 0.19);
     });
   }
-}
+});
 
 
 /**
  * เสียงกระดิ่งเวทนางฟ้าสีทองสำหรับเปลี่ยนฉากทูทอเรียลไกด์
  */
-export function playFairyGuideChime(stepIndex = 0) {
+export const playFairyGuideChime = safeAudioFn(function playFairyGuideChime(stepIndex = 0) {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1426,13 +1484,13 @@ export function playFairyGuideChime(stepIndex = 0) {
     osc.start(t0);
     osc.stop(t0 + 0.36);
   });
-}
+});
 
 
 /**
  * เสียงกระดิ่งคริสตัลใสๆ นุ่มหู แจ้งเตือนเมื่อถึงตาของผู้เล่น
  */
-export function playMyTurnChime() {
+export const playMyTurnChime = safeAudioFn(function playMyTurnChime() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1458,12 +1516,12 @@ export function playMyTurnChime() {
     osc.start(t0);
     osc.stop(t0 + n.dur + 0.03);
   });
-}
+});
 
 /**
  * เสียงอิมแพกต์นุ่มลึก + ประกายคริสตัลตอนจั่วโดนการ์ด/รูนระดับตำนาน
  */
-export function playMythicPullImpact() {
+export const playMythicPullImpact = safeAudioFn(function playMythicPullImpact() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1498,12 +1556,12 @@ export function playMythicPullImpact() {
     osc.start(t0);
     osc.stop(t0 + 0.45);
   });
-}
+});
 
 /**
  * เสียงเปิดแผงกล่องพ่อค้าจิ้งจอก (ร่าเริง ตื่นเต้น)
  */
-export function playFoxMarketOpen() {
+export const playFoxMarketOpen = safeAudioFn(function playFoxMarketOpen() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1522,12 +1580,12 @@ export function playFoxMarketOpen() {
     osc.start(t0);
     osc.stop(t0 + 0.26);
   });
-}
+});
 
 /**
  * เสียงคว้ากล่องพ่อค้าจิ้งจอกแตกกระจายแสง
  */
-export function playFoxChestClaim() {
+export const playFoxChestClaim = safeAudioFn(function playFoxChestClaim() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1546,12 +1604,12 @@ export function playFoxChestClaim() {
     osc.start(t0);
     osc.stop(t0 + 0.32);
   });
-}
+});
 
 /**
  * เสียงผลึกน้ำแข็งแตกร้าวตอนคลายตราผนึกน้ำแข็ง
  */
-export function playFrostShatter() {
+export const playFrostShatter = safeAudioFn(function playFrostShatter() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1571,12 +1629,12 @@ export function playFrostShatter() {
     osc.start(t0);
     osc.stop(t0 + 0.18);
   });
-}
+});
 
 /**
  * เสียงร่าย 🍄 หมอกสปอร์ (ฟู่เบาๆ + ระฆังลึกลับ)
  */
-export function playSporeVeilCast() {
+export const playSporeVeilCast = safeAudioFn(function playSporeVeilCast() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1596,12 +1654,12 @@ export function playSporeVeilCast() {
     osc.start(t0);
     osc.stop(t0 + 0.38);
   });
-}
+});
 
 /**
  * เสียงร่าย ❄️ ตราผนึกน้ำแข็ง (คริสตัลเยือกแข็ง)
  */
-export function playFrostSealCast() {
+export const playFrostSealCast = safeAudioFn(function playFrostSealCast() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1620,12 +1678,12 @@ export function playFrostSealCast() {
     osc.start(t0);
     osc.stop(t0 + 0.3);
   });
-}
+});
 
 /**
  * เสียงร่าย ⏳ นาฬิกาทรายย้อนกระแส (ทำนองย้อนหลัง)
  */
-export function playChronoReverse() {
+export const playChronoReverse = safeAudioFn(function playChronoReverse() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1645,12 +1703,12 @@ export function playChronoReverse() {
     osc.start(t0);
     osc.stop(t0 + 0.26);
   });
-}
+});
 
 /**
  * เสียงลมพัดหวิวเบาๆ เตือนพายุเบอร์รี่สะสมครบ 2/3
  */
-export function playStormWindWarning() {
+export const playStormWindWarning = safeAudioFn(function playStormWindWarning() {
   if (!soundEnabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
@@ -1683,7 +1741,7 @@ export function playStormWindWarning() {
   g.connect(masterGain);
   src.start(now);
   src.stop(now + 0.72);
-}
+});
 
 export function getSoundVolume() {
   return soundVolume;
@@ -1701,17 +1759,27 @@ export function setSoundVolume(nextVolume) {
     try {
       localStorage.setItem(SOUND_STORAGE_KEY, 'false');
     } catch {}
+    // ปิดเสียงแล้วต้องหยุดลูปลำแสงดวลด้วย ไม่งั้น oscillator ค้างทำงานเงียบๆ กิน CPU
+    tearDownBeamLoopImmediate();
   } else if (clamped > 0 && !soundEnabled) {
     soundEnabled = true;
     try {
       localStorage.setItem(SOUND_STORAGE_KEY, 'true');
     } catch {}
+    // เปิดเสียงกลับมากลางดวลลำแสง -> ต่อลูปให้เหมือนตอนกดปุ่มเปิดเสียง
+    if (beamLoopDesired) {
+      startDuelBeamLoop(beamLoopBalance);
+    }
   }
 
   if (audioCtx && masterGain) {
-    const target = soundEnabled ? soundVolume * MAX_MASTER_GAIN : 0;
-    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-    masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.02);
+    try {
+      const target = soundEnabled ? soundVolume * MAX_MASTER_GAIN : 0;
+      masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.02);
+    } catch (err) {
+      reportAudioError(err);
+    }
   }
   return { volume: soundVolume, enabled: soundEnabled };
 }

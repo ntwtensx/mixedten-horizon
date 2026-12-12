@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Shield, Eye, Repeat, Gift, X } from 'lucide-react';
 import FairyIcon from '../utils/FairyIcon';
 import BerryIcon from '../utils/BerryIcon';
-import { SUIT_META } from '../utils/cardHelpers';
+import BlackCatIcon from '../utils/BlackCatIcon';
+import { SUIT_META, isBlackCatCard } from '../utils/cardHelpers';
 import { playCeramicTap } from '../utils/soundEngine';
 
 const BLESSING_BADGES = {
@@ -43,6 +44,7 @@ const FAIRY_GLASS_THEMES = {
 function isSpecialOrWildCard(card) {
   return Boolean(
     !card ||
+      isBlackCatCard(card) ||
       card.type === 'golden_wild' ||
       card.rank === 'WILD' ||
       card.suit === 'golden'
@@ -50,6 +52,7 @@ function isSpecialOrWildCard(card) {
 }
 
 function FairyChoiceCard({ card, accentColor, disabled, onClick }) {
+  const isCat = isBlackCatCard(card);
   const suitMeta = SUIT_META[card?.suit] || SUIT_META.hearts;
   return (
     <motion.button
@@ -68,13 +71,17 @@ function FairyChoiceCard({ card, accentColor, disabled, onClick }) {
     >
       <div className="w-full flex items-center justify-between leading-none">
         <span className="text-base sm:text-lg font-black">
-          {card?.rank === 'WILD' ? '★' : card?.rank}
+          {isCat ? 'CAT' : card?.rank === 'WILD' ? '★' : card?.rank}
         </span>
-        <BerryIcon suit={card?.suit} size={15} />
+        {isCat ? <span className="text-[11px]">🐾</span> : <BerryIcon suit={card?.suit} size={15} />}
       </div>
 
       <div className="flex flex-col items-center gap-0.5">
-        <BerryIcon suit={card?.suit} size={34} className="sm:w-10 sm:h-10 drop-shadow-sm" />
+        {isCat ? (
+          <BlackCatIcon size={38} className="drop-shadow-[0_0_8px_rgba(253,224,71,0.6)]" />
+        ) : (
+          <BerryIcon suit={card?.suit} size={34} className="sm:w-10 sm:h-10 drop-shadow-sm" />
+        )}
         <span className="text-[9px] font-extrabold opacity-85 leading-none">
           {suitMeta.name}
         </span>
@@ -102,8 +109,12 @@ export default function BerryFairyPickModal({
   const [totalWindowMs, setTotalWindowMs] = useState(5000);
   const [twinMode, setTwinMode] = useState(false);
 
+  // รีเซ็ตโหมดแลกคู่เฉพาะตอนเป็นรอบใหม่ (id เปลี่ยน) ไม่ให้หลุดตอน snapshot อัปเดต
   useEffect(() => {
     setTwinMode(false);
+  }, [pickState?.id]);
+
+  useEffect(() => {
     if (!pickState) {
       setLocalDeadline(0);
       return;

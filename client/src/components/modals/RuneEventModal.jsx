@@ -10,9 +10,11 @@ import {
   Lock
 } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import BlackCatIcon from '../utils/BlackCatIcon';
 import RuneIcon from '../utils/RuneIcon';
-import { SUIT_META, isGoldenWildCard } from '../utils/cardHelpers';
+import { SUIT_META, isGoldenWildCard, isBlackCatCard } from '../utils/cardHelpers';
 import { playCeramicTap } from '../utils/soundEngine';
+import { useLocalDeadline } from '../utils/serverClock';
 
 function MiniResultCard({ card, badgeText, badgeClass }) {
   if (!card) return null;
@@ -23,7 +25,7 @@ function MiniResultCard({ card, badgeText, badgeClass }) {
         {badgeText}
       </span>
       <div
-        className="w-10 h-13 sm:w-11 sm:h-14 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none py-1"
+        className="w-10 h-[52px] sm:w-11 sm:h-14 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none py-1"
         style={{
           background: suit.cardBg,
           borderColor: suit.borderColor,
@@ -31,9 +33,9 @@ function MiniResultCard({ card, badgeText, badgeClass }) {
         }}
       >
         <span className="text-xs sm:text-sm font-black">
-          {card.rank === 'WILD' ? '★' : card.rank}
+          {isBlackCatCard(card) ? 'CAT' : card.rank === 'WILD' ? '★' : card.rank}
         </span>
-        <BerryIcon suit={card.suit} size={16} />
+        {isBlackCatCard(card) ? <BlackCatIcon size={19} /> : <BerryIcon suit={card.suit} size={16} />}
       </div>
     </div>
   );
@@ -51,19 +53,22 @@ export default function RuneEventModal({
 }) {
   const [secondsLeft, setSecondsLeft] = useState(null);
 
+  // ตรึง remainingMs จาก Server กับนาฬิกาเครื่องเรา (กัน Clock Skew)
+  const runeLocalDeadline = useLocalDeadline(runeEvent?.remainingMs, runeEvent?.id);
+
   useEffect(() => {
-    if (!runeEvent?.deadlineAt || runeEvent.phase !== 'picking') {
+    if (!runeEvent?.deadlineAt || runeLocalDeadline === null || runeEvent.phase !== 'picking') {
       setSecondsLeft(null);
       return undefined;
     }
     const update = () => {
-      const rem = Math.max(0, Math.ceil((runeEvent.deadlineAt - Date.now()) / 1000));
+      const rem = Math.max(0, Math.ceil((runeLocalDeadline - Date.now()) / 1000));
       setSecondsLeft(rem);
     };
     update();
     const t = setInterval(update, 200);
     return () => clearInterval(t);
-  }, [runeEvent?.deadlineAt, runeEvent?.phase]);
+  }, [runeEvent?.deadlineAt, runeLocalDeadline, runeEvent?.phase]);
 
   const isVisible = Boolean(runeEvent || privateRuneResult);
   const activeType = runeEvent?.type || privateRuneResult?.type || 'carousel';
@@ -238,9 +243,13 @@ export default function RuneEventModal({
                                 }}
                               >
                                 <span className="text-xs sm:text-base font-black leading-none self-start">
-                                  {isWild ? '★' : card.rank}
+                                  {isBlackCatCard(card) ? 'CAT' : isWild ? '★' : card.rank}
                                 </span>
-                                <BerryIcon suit={card.suit} size={20} className="sm:w-7 sm:h-7" />
+                                {isBlackCatCard(card) ? (
+                                  <BlackCatIcon size={24} className="sm:w-7 sm:h-7" />
+                                ) : (
+                                  <BerryIcon suit={card.suit} size={20} className="sm:w-7 sm:h-7" />
+                                )}
                                 <span className="text-[8px] sm:text-[9px] font-extrabold opacity-85 inline-flex items-center gap-0.5">
                                   {blocked ? (
                                     <>

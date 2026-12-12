@@ -7,6 +7,7 @@ import BlackCatIcon from '../utils/BlackCatIcon';
 import RuneIcon from '../utils/RuneIcon';
 import { SUIT_META, isGoldenWildCard, isBlackCatCard } from '../utils/cardHelpers';
 import { playCeramicTap } from '../utils/soundEngine';
+import { anchorDeadline } from '../utils/serverClock';
 
 function PeekedBerryCard({ card, index, compact = false }) {
   if (!card) return null;
@@ -103,13 +104,21 @@ export default function AstralPeekOverlay({
   const totalMs = isOwl ? 6000 : 5000;
   const [msLeft, setMsLeft] = useState(totalMs);
 
+  const peekId = peekSession?.id;
+  const peekStage = peekSession?.stage;
+  const peekRemainingMs = peekSession?.remainingMs;
+
   useEffect(() => {
-    if (!peekSession || peekSession.stage !== 'peeking' || !peekSession.expiresAt) {
+    if (peekStage !== 'peeking') {
       return undefined;
     }
 
+    // ตรึงเวลาที่เหลือจาก Server แล้วนับตามนาฬิกาเครื่องเรา (ไม่เอา expiresAt ของ Server มาลบกับ Date.now() ตรงๆ)
+    const localDeadline =
+      anchorDeadline(typeof peekRemainingMs === 'number' ? peekRemainingMs : totalMs) ?? Date.now() + totalMs;
+
     const tick = () => {
-      const rem = Math.max(0, peekSession.expiresAt - Date.now());
+      const rem = Math.max(0, localDeadline - Date.now());
       setMsLeft(rem);
       if (rem <= 0) {
         onClose?.();
@@ -118,7 +127,8 @@ export default function AstralPeekOverlay({
     tick();
     const timer = setInterval(tick, 100);
     return () => clearInterval(timer);
-  }, [peekSession, onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peekId, peekStage, peekRemainingMs, totalMs, onClose]);
 
   const secLeft = Math.max(0, Math.ceil(msLeft / 1000));
   const pctLeft = Math.max(0, Math.min(100, (msLeft / totalMs) * 100));

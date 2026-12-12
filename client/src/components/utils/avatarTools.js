@@ -48,6 +48,39 @@ export const STAFF_OPTIONS = [
   }
 ];
 
+// รับเฉพาะรูปแรสเตอร์ ไม่รับ SVG (SVG ฝังสคริปต์/ลิงก์ภายนอกได้)
+export const ALLOWED_AVATAR_MIME = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+export const MAX_AVATAR_UPLOAD_BYTES = 5 * 1024 * 1024; // ไฟล์ต้นฉบับที่เลือกอัปโหลดได้ไม่เกิน 5MB
+export const MAX_AVATAR_DATA_URL_CHARS = 120_000; // ผลลัพธ์หลังบีบอัด (~90KB) เกินนี้ไม่แสดง
+
+const SAFE_DATA_URL_RE = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+=*$/i;
+
+/**
+ * ตรวจว่า URL รูปโปรไฟล์ปลอดภัยพอจะใส่ <img src> / SVG <image href>
+ * - ผ่านเฉพาะ data URL แรสเตอร์ (base64) ขนาดไม่เกินกำหนด หรือ https:// หรือพาธในเว็บเดียวกัน
+ * - ตัด javascript:, data:image/svg+xml, blob:, http:// ทิ้งทั้งหมด
+ */
+export function isSafeAvatarImageUrl(value) {
+  if (typeof value !== 'string') return false;
+  const url = value.trim();
+  if (!url || /[\s<>"'`]/.test(url)) return false;
+
+  if (/^data:/i.test(url)) {
+    return url.length <= MAX_AVATAR_DATA_URL_CHARS && SAFE_DATA_URL_RE.test(url);
+  }
+  if (url.startsWith('//')) return false;
+  if (url.startsWith('/')) return !/\.svg(?:[?#].*)?$/i.test(url);
+  if (/^https:\/\//i.test(url)) {
+    return url.length <= 2048 && !/\.svg(?:[?#].*)?$/i.test(url);
+  }
+  return false;
+}
+
+/** คืน URL ที่ปลอดภัย หรือ '' ถ้าไม่ผ่าน (ให้ UI ถอยไปใช้ emoji แทน) */
+export function sanitizeAvatarImageUrl(value) {
+  return isSafeAvatarImageUrl(value) ? value.trim() : '';
+}
+
 /**
  * ครอปภาพโปรไฟล์เป็นสี่เหลี่ยมจัตุรัสตรงกลางและย่อขนาดเหลือ 128x128px (WebP/JPEG ~10-18KB)
  * เพื่อให้เก็บใน MongoDB และซิงค์ผ่าน Socket.io ได้ลื่นไม่หน่วง
@@ -56,6 +89,14 @@ export function compressProfileImage(file) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type?.startsWith('image/')) {
       reject(new Error('กรุณาเลือกไฟล์รูปภาพเท่านั้น'));
+      return;
+    }
+    if (!ALLOWED_AVATAR_MIME.includes(String(file.type).toLowerCase())) {
+      reject(new Error('รองรับเฉพาะรูป PNG, JPG, WebP หรือ GIF (ไม่รับไฟล์ SVG)'));
+      return;
+    }
+    if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
+      reject(new Error('ไฟล์ใหญ่เกิน 5MB เลือกรูปที่เล็กกว่านี้นะ'));
       return;
     }
 

@@ -26,6 +26,7 @@ import {
   isBlackCatCard
 } from '../utils/cardHelpers';
 import { playCeramicTap, playPairSparkle } from '../utils/soundEngine';
+import { useLocalDeadline } from '../utils/serverClock';
 
 function CardHandTray({
   activeTeaVisual = null,
@@ -56,7 +57,8 @@ function CardHandTray({
   onDiscardCard,
   onBlockedDiscard,
   onDeclareKnock,
-  onResetLobby
+  onResetLobby,
+  myPlayerId = null
 }) {
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [draggingCardId, setDraggingCardId] = useState(null);
@@ -81,7 +83,11 @@ function CardHandTray({
   const canTakeDiscard = Boolean(privateHand?.canTakeDiscard);
   const canDiscard = Boolean(privateHand?.canDiscard);
   const canKnock = Boolean(privateHand?.canKnock);
-  const activeChiliDeadline = privateHand?.activeChiliDeadline || null;
+  // ใช้ remainingMs จาก Server แล้วตรึงกับนาฬิกาเครื่องเรา (กัน Clock Skew)
+  const chiliRemainingFromServer = privateHand?.activeChiliRemainingMs;
+  const chiliLocalDeadline = useLocalDeadline(chiliRemainingFromServer);
+  const activeChiliDeadline =
+    typeof chiliRemainingFromServer === 'number' ? chiliLocalDeadline : null;
   const isPhantomBloomActive = Boolean(privateHand?.phantomBloomActive && isMyTurn && canDiscard);
   const hasMischiefTea = Boolean(privateHand?.hasMischiefTea);
   const stickyCount = rawCards.filter((c) => c?.sticky).length;
@@ -350,6 +356,12 @@ function CardHandTray({
   };
 
   const triggerDiscardWithRect = (card) => {
+    // Golden Wild ห้ามทิ้งลงกอง (กันทุกทาง: แตะซ้ำ ปัดขึ้น และปุ่ม "ทิ้งใบที่เลือก")
+    if (isGoldenWildCard(card)) {
+      playCeramicTap();
+      onBlockedDiscard?.('✨ ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+      return;
+    }
     const el = document.querySelector(`[data-card-id="${card.id}"]`);
     const rect = el ? el.getBoundingClientRect() : null;
     setSelectedCardId(null);
@@ -583,20 +595,26 @@ function CardHandTray({
                 </motion.button>
               )}
 
-              {canDiscard && selectedCardId && (
+              {canDiscard && selectedCardId && (() => {
+                const selectedIsWild = isGoldenWildCard(
+                  displayCards.find((c) => c.id === selectedCardId)
+                );
+                return (
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || selectedIsWild}
+                  title={selectedIsWild ? 'Golden Wild ทิ้งไม่ได้' : undefined}
                   onClick={() => {
                     const targetCard = displayCards.find((c) => c.id === selectedCardId);
                     if (targetCard) triggerDiscardWithRect(targetCard);
                   }}
-                  className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-sm font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-lg flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 cursor-pointer"
+                  className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-[22px] text-xs sm:text-sm font-extrabold text-white bg-[#C95B49] hover:bg-[#b54c3b] shadow-lg flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <ArrowUp className="w-4 h-4 shrink-0" />
-                  <span>ทิ้งใบที่เลือก</span>
+                  <span>{selectedIsWild ? 'Wild ทิ้งไม่ได้' : 'ทิ้งใบที่เลือก'}</span>
                 </button>
-              )}
+                );
+              })()}
 
               {!canKnockNow && !selectedCardId && (
                 <div className="cozy-glass rounded-full px-4 sm:px-5 py-1.5 sm:py-2 shadow-md flex items-center gap-2 text-[11px] sm:text-sm font-bold text-[#5B4D42]">
@@ -743,7 +761,7 @@ function CardHandTray({
                     !isDiscardVeiled &&
                     discardTop?.rank &&
                     renderedCard?.rank === discardTop.rank &&
-                    (!discardTop.discardedByPlayerId || discardTop.discardedByPlayerId !== privateHand?.playerId)
+                    (!discardTop.discardedByPlayerId || discardTop.discardedByPlayerId !== myPlayerId)
                 );
 
                 const isTenpaiWaitingCard = Boolean(

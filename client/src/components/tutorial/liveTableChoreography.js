@@ -707,8 +707,12 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
     activeFairyPick: null,
     banishedWitches: [],
     banishedFairies: [],
-    tableTraps,
+    tableTraps: { ...tableTraps, sporeVeil: null, frostSeal: null },
     playerCurses,
+    // ล้างสถานะของห้องจริงไม่ให้รั่วเข้าฉาก Tutorial (เช่น หมอกเห็ดบังกองทิ้ง / ป้ายทวนเข็ม)
+    activeFoxMarket: null,
+    resetVote: null,
+    turnDirection: 1,
     eventState: {
       ...(realSnapshot?.eventState || {}),
       runeOrb: { status: runeOrbStatus, locked: false }
@@ -735,6 +739,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
     lastDrawnCardId: newlyDrawnCardId,
     myDuelChoice: null,
     activeChiliDeadline: null,
+    activeChiliRemainingMs: null,
     phantomBloomActive: false,
     hasMischiefTea: false,
     stickySuit: null

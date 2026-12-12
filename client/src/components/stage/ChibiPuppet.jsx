@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { sanitizeAvatarImageUrl } from '../utils/avatarTools';
 
 function ChibiPuppet({
   avatar = '🦊',
@@ -17,6 +18,7 @@ function ChibiPuppet({
   enableTipAnchor = true
 }) {
   const uid = useId().replace(/:/g, '');
+  const safeAvatarImage = sanitizeAvatarImageUrl(avatarImage);
   const colorA = theme?.start || '#D98A4E';
   const colorB = theme?.end || '#D49A2A';
   const isLeft = facing === 'left';
@@ -226,9 +228,9 @@ function ChibiPuppet({
               strokeWidth="2.4"
             />
 
-            {avatarImage ? (
+            {safeAvatarImage ? (
               <image
-                href={avatarImage}
+                href={safeAvatarImage}
                 x="30"
                 y="24"
                 width="48"

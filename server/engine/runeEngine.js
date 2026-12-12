@@ -481,6 +481,10 @@ export function getPrivateCurseSummary(playerId) {
   return {
     activeChiliDeadline:
       c.infernoChili?.stage === 'active' ? c.infernoChili.deadlineAt || null : null,
+    activeChiliRemainingMs:
+      c.infernoChili?.stage === 'active' && c.infernoChili.deadlineAt
+        ? Math.max(0, c.infernoChili.deadlineAt - Date.now())
+        : null,
     hasPendingChili: Boolean(c.infernoChili),
     phantomBloomActive: c.phantomBloom?.stage === 'active',
     hasPendingPhantomBloom: Boolean(c.phantomBloom),
@@ -511,6 +515,7 @@ export function getPublicRuneEventState() {
     casterAvatar: ev.casterAvatar,
     direction: ev.direction || null,
     deadlineAt: ev.deadlineAt || null,
+    remainingMs: ev.deadlineAt ? Math.max(0, ev.deadlineAt - Date.now()) : null,
     participants: ev.participants.map((p) => ({
       playerId: p.playerId,
       seatIndex: p.seatIndex,
@@ -519,6 +524,15 @@ export function getPublicRuneEventState() {
     })),
     hasPicked: pickedMap,
     updatedAt: ev.updatedAt
+  };
+}
+
+// แนบ remainingMs ให้ client นับถอยหลังจากนาฬิกาเครื่องตัวเอง (กัน Clock Skew)
+function withPeekRemaining(session) {
+  if (!session) return session;
+  return {
+    ...session,
+    remainingMs: session.expiresAt ? Math.max(0, session.expiresAt - Date.now()) : null
   };
 }
 
@@ -564,7 +578,7 @@ export function getPrivateRuneState(playerId) {
   return {
     bag,
     armed,
-    peekSession,
+    peekSession: withPeekRemaining(peekSession),
     activePickCardId,
     maxSlots: GAME_CONFIG.RUNES?.MAX_SLOTS ?? 3
   };
@@ -856,7 +870,7 @@ export function activatePendingTier4Runes() {
           expiresAt: Date.now() + 25_000
         };
         room.privatePeekByPlayer[item.playerId] = session;
-        activatedPeeks.push({ playerId: item.playerId, session });
+        activatedPeeks.push({ playerId: item.playerId, session: withPeekRemaining(session) });
       }
       return;
     }
@@ -1882,7 +1896,7 @@ export function selectAstralPeekTarget(playerId, targetSeatIndex) {
   };
 
   room.privatePeekByPlayer[playerId] = updatedSession;
-  return updatedSession;
+  return withPeekRemaining(updatedSession);
 }
 
 function removeArmedRuneFromBag(playerId, runeId) {

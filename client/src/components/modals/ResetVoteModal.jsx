@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, CheckCircle2, XCircle, Users } from 'lucide-react';
 import { playCeramicTap } from '../utils/soundEngine';
+import { useLocalDeadline } from '../utils/serverClock';
 
 export default function ResetVoteModal({
   resetVote = null,
@@ -10,15 +11,21 @@ export default function ResetVoteModal({
   onVote
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // ตรึง remainingMs จาก Server กับนาฬิกาเครื่องเรา (กัน Clock Skew)
+  const voteLocalDeadline = useLocalDeadline(resetVote?.remainingMs, resetVote?.id);
 
   useEffect(() => {
-    if (!resetVote?.expiresAt) return undefined;
+    if (voteLocalDeadline === null) return undefined;
     setNowMs(Date.now());
     const id = setInterval(() => setNowMs(Date.now()), 120);
     return () => clearInterval(id);
-  }, [resetVote?.id, resetVote?.expiresAt]);
+  }, [resetVote?.id, voteLocalDeadline]);
 
-  const remainMs = resetVote?.expiresAt ? Math.max(0, resetVote.expiresAt - nowMs) : 0;
+  // clamp ไม่ให้เกินเวลาที่ Server บอก (กัน nowMs เก่าค้างจากตอน mount ทำให้เลขวาบเดียว)
+  const remainMs =
+    voteLocalDeadline !== null
+      ? Math.max(0, Math.min(voteLocalDeadline - nowMs, resetVote?.remainingMs ?? 20000))
+      : 0;
   const remainSec = Math.ceil(remainMs / 1000);
   const progressPct = Math.max(0, Math.min(100, (remainMs / 20000) * 100));
 

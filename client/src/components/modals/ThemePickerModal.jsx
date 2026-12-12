@@ -17,17 +17,25 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
   const [uploadError, setUploadError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // เก็บ player ล่าสุดไว้ใน ref เพื่อรีเซ็ตฟอร์มเฉพาะตอน "เปิดหน้าต่าง" (หรือเปลี่ยนบัญชี)
+  // ไม่ให้ player อัปเดตกลางคัน (เช่น เหรียญ/สถิติเปลี่ยน) มาทับสิ่งที่กำลังแต่งอยู่
+  const playerRef = useRef(player);
+  playerRef.current = player;
+  const hasPlayer = Boolean(player);
+  const playerKey = player?.playerId || null;
+
   useEffect(() => {
-    if (open && player) {
-      setTheme(player.theme);
-      setAvatar(player.avatar || '🦊');
-      setAvatarImage(player.avatarImage || '');
-      setOutfit(player.outfit || 'mage-robe');
-      setStaff(player.staff || 'crystal-orb');
+    const p = playerRef.current;
+    if (open && p) {
+      setTheme(p.theme);
+      setAvatar(p.avatar || '🦊');
+      setAvatarImage(p.avatarImage || '');
+      setOutfit(p.outfit || 'mage-robe');
+      setStaff(p.staff || 'crystal-orb');
       setUploadError('');
       setPreviewDuelPose(false);
     }
-  }, [open, player]);
+  }, [open, hasPlayer, playerKey]);
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];

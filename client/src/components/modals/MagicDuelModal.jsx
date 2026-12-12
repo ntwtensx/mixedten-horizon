@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, ShieldCheck, Crown, Sparkles, ArrowLeftRight, Clock } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
+import BlackCatIcon from '../utils/BlackCatIcon';
 import AvatarBadge from '../utils/AvatarBadge';
-import { SUIT_META } from '../utils/cardHelpers';
+import { SUIT_META, isBlackCatCard } from '../utils/cardHelpers';
 import { buildGradientCss } from '../utils/theme';
 import { playDuelChoiceLock, playCeramicTap } from '../utils/soundEngine';
+import { useLocalDeadline } from '../utils/serverClock';
 
 const RPS_OPTIONS = [
   { id: 'rock', label: 'ค้อน', emoji: '✊', beat: 'ชนะกรรไกร' },
@@ -24,15 +26,15 @@ function MiniBerryCard({ card }) {
   const suit = SUIT_META[card.suit] || SUIT_META.hearts;
   return (
     <div
-      className="w-10 h-13 sm:w-11 sm:h-14 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none shrink-0 py-1"
+      className="w-10 h-[52px] sm:w-11 sm:h-14 rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none shrink-0 py-1"
       style={{
         background: suit.cardBg,
         borderColor: suit.borderColor,
         color: suit.color
       }}
     >
-      <span className="text-xs sm:text-sm font-black">{card.rank === 'WILD' ? '★' : card.rank}</span>
-      <BerryIcon suit={card.suit} size={17} />
+      <span className="text-xs sm:text-sm font-black">{isBlackCatCard(card) ? 'CAT' : card.rank === 'WILD' ? '★' : card.rank}</span>
+      {isBlackCatCard(card) ? <BlackCatIcon size={20} /> : <BerryIcon suit={card.suit} size={17} />}
     </div>
   );
 }
@@ -49,19 +51,22 @@ function MagicDuelModal({
 }) {
   const [secondsLeft, setSecondsLeft] = useState(null);
 
+  // ตรึง remainingMs จาก Server กับนาฬิกาเครื่องเรา (กัน Clock Skew)
+  const duelLocalDeadline = useLocalDeadline(duel?.remainingMs, duel?.id);
+
   useEffect(() => {
-    if (!duel?.deadlineAt) {
+    if (!duel?.deadlineAt || duelLocalDeadline === null) {
       setSecondsLeft(null);
       return undefined;
     }
     const update = () => {
-      const rem = Math.max(0, Math.ceil((duel.deadlineAt - Date.now()) / 1000));
+      const rem = Math.max(0, Math.ceil((duelLocalDeadline - Date.now()) / 1000));
       setSecondsLeft(rem);
     };
     update();
     const t = setInterval(update, 250);
     return () => clearInterval(t);
-  }, [duel?.deadlineAt]);
+  }, [duel?.deadlineAt, duelLocalDeadline]);
 
   const isChallenger = Boolean(duel && myPlayerId === duel.challenger?.playerId);
   const isDefender = Boolean(duel && myPlayerId === duel.defender?.playerId);
@@ -369,9 +374,13 @@ function MagicDuelModal({
                                 }}
                               >
                                 <span className="text-xs sm:text-base font-black leading-none self-start">
-                                  {card.rank === 'WILD' ? '★' : card.rank}
+                                  {isBlackCatCard(card) ? 'CAT' : card.rank === 'WILD' ? '★' : card.rank}
                                 </span>
-                                <BerryIcon suit={card.suit} size={20} className="sm:w-7 sm:h-7" />
+                                {isBlackCatCard(card) ? (
+                                  <BlackCatIcon size={24} className="sm:w-7 sm:h-7" />
+                                ) : (
+                                  <BerryIcon suit={card.suit} size={20} className="sm:w-7 sm:h-7" />
+                                )}
                                 <span className="text-[8px] sm:text-[9px] font-bold opacity-80">ส่งสลับ</span>
                               </button>
                             );

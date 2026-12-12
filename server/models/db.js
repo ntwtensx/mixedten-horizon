@@ -77,7 +77,7 @@ export function isMongoConnected() {
   return dbStatus.connected && mongoose.connection.readyState === 1;
 }
 
-export async function pushActivityLog({
+export function pushActivityLog({
   type = 'system',
   actorName = 'โต๊ะจับคู่ผสมสิบ',
   actorAvatar = '✨',
@@ -100,18 +100,17 @@ export async function pushActivityLog({
   }
 
   if (isMongoConnected()) {
-    try {
-      await EventLogModel.create({
-        roomId: GAME_CONFIG.ROOM_ID_DEFAULT,
-        type,
-        actorName,
-        actorAvatar,
-        message,
-        accent
-      });
-    } catch {
+    // เขียน Log ลง DB แบบ non-blocking ไม่ขวางคิวเกม
+    EventLogModel.create({
+      roomId: GAME_CONFIG.ROOM_ID_DEFAULT,
+      type,
+      actorName,
+      actorAvatar,
+      message,
+      accent
+    }).catch(() => {
       // ไม่ให้การบันทึก Log มาขัดจังหวะเกม
-    }
+    });
   }
 
   return entry;

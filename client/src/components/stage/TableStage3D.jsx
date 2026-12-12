@@ -35,7 +35,11 @@ function PersistentTabletopMagicRing({ tableRing }) {
 
   useEffect(() => {
     if (tableRing?.state === 'reversing') {
-      const age = Date.now() - (tableRing.updatedAt || 0);
+      // ใช้อายุวงแหวนจาก Server (ageMs) แทนการเอา Date.now() ไปลบ updatedAt ของ Server (กัน Clock Skew)
+      const age =
+        typeof tableRing.ageMs === 'number'
+          ? tableRing.ageMs
+          : 0;
       if (age > 2400) {
         setHiddenAfterReverse(true);
         return undefined;
@@ -669,11 +673,14 @@ function TableStage3D({
                 aria-hidden="true"
                 className="chrono-reverse-table-ring pointer-events-none absolute inset-[21%] rounded-full"
               />
+              {/* ป้ายทิศทาง: หัน billboard ให้ตั้งตรงหน้าจอ ไม่เอียงตามระนาบโต๊ะ 45° */}
               <div
-                className="chrono-reverse-badge pointer-events-none absolute left-1/2 top-[15.5%] -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-[#451A03]/90 border border-[#FEF08A] text-[#FEF08A] text-[9.5px] font-black shadow-[0_0_16px_rgba(245,158,11,0.75)] whitespace-nowrap"
-                style={{ transform: 'translate(-50%, 0) translateZ(4px)' }}
+                className="pointer-events-none absolute left-1/2 top-[15.5%] z-20 preserve-3d"
+                style={{ transform: 'translate(-50%, -50%) translateZ(16px)' }}
               >
-                ⏳ ↺ ทวนเข็มนาฬิกา
+                <div className="billboard-upright chrono-reverse-badge px-2.5 py-0.5 rounded-full bg-[#451A03]/90 border border-[#FEF08A] text-[#FEF08A] text-[9.5px] font-black shadow-[0_0_16px_rgba(245,158,11,0.75)] whitespace-nowrap">
+                  ⏳ ↺ ทวนเข็มนาฬิกา
+                </div>
               </div>
             </>
           )}
@@ -711,6 +718,13 @@ function TableStage3D({
               className="table-pile-pedestal pointer-events-none absolute -inset-2.5 rounded-[18px]"
               style={{ transform: 'translateZ(-2px)' }}
             />
+            {isFinalStretch && (
+              <div
+                aria-hidden="true"
+                className="final-stretch-deck-pulse pointer-events-none absolute -inset-2.5 rounded-[18px]"
+                style={{ transform: 'translateZ(1px)' }}
+              />
+            )}
             {canDrawDeck && (
               <div
                 className="absolute -inset-3 rounded-2xl pointer-events-none animate-pulse"
@@ -734,7 +748,7 @@ function TableStage3D({
               borderRadius={14}
               onClick={onDrawDeck}
               title={canDrawDeck ? 'กดเพื่อจั่วการ์ด 1 ใบจากกองกลาง' : 'กองจั่วกลาง'}
-              className={`${canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''} ${deckBouncePulse ? 'deck-pile-bounce' : ''} ${isFinalStretch ? 'final-stretch-deck-pulse' : ''}`.trim()}
+              className={`${canDrawDeck ? 'ring-4 ring-[#FDECD8] rounded-[14px]' : ''} ${deckBouncePulse ? 'deck-pile-bounce' : ''}`.trim()}
             >
               <div
                 data-vfx-anchor="deck"
@@ -1227,7 +1241,7 @@ function TableStage3D({
                   className="absolute left-1/2 top-1/2 pointer-events-none preserve-3d"
                   style={{ transform: 'translate(-50%, -100%) translateZ(8px)' }}
                 >
-                  <div className="billboard-upright-grounded flex flex-col items-center">
+                  <div className="billboard-upright-grounded relative flex flex-col items-center">
                     {isPeekTarget && (() => {
                       const isOwlPeek = peekSession?.mode === 'news_owl';
                       return (
@@ -1396,7 +1410,7 @@ function TableStage3D({
 
                     {seat.occupied && status !== 'playing' && (
                       <div
-                        className={`mt-1 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
+                        className={`absolute left-1/2 top-full -translate-x-1/2 mt-1 z-10 px-2 py-0.5 rounded-full border border-white shadow-sm whitespace-nowrap text-[11px] font-bold flex items-center gap-1 ${
                           seat.ready
                             ? 'bg-[#DCF5F0] text-[#2A9D8F]'
                             : 'bg-[#F7F1E8]/95 text-[#7D6C5E]'
@@ -1417,13 +1431,13 @@ function TableStage3D({
                     )}
 
                     {seat.occupied && status === 'playing' && seat.waitingNextRound && (
-                      <div className="mt-1 px-2 py-0.5 rounded-full border border-white/80 bg-[#FEF5D6]/90 text-[#B07A16] shadow-sm whitespace-nowrap text-[10px] font-bold">
+                      <div className="absolute left-1/2 top-full -translate-x-1/2 mt-1 z-10 px-2 py-0.5 rounded-full border border-white/80 bg-[#FEF5D6]/90 text-[#B07A16] shadow-sm whitespace-nowrap text-[10px] font-bold">
                         ⏳ รอรอบถัดไป
                       </div>
                     )}
 
                     {relIdx === 0 && !seat.occupied && (
-                      <span className="mt-0.5 text-[11px] font-medium text-[#7D6C5E] bg-[#FFFDF9]/85 px-2 py-0.5 rounded-full">
+                      <span className="absolute left-1/2 top-full -translate-x-1/2 mt-0.5 z-10 whitespace-nowrap text-[11px] font-medium text-[#7D6C5E] bg-[#FFFDF9]/85 px-2 py-0.5 rounded-full">
                         จุดประจำของคุณ
                       </span>
                     )}

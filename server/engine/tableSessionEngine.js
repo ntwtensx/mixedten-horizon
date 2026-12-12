@@ -68,7 +68,10 @@ export function getPublicTableSnapshot() {
     firstPlayerSeatIndex: room.firstPlayerSeatIndex,
     turnPhase: room.turnPhase,
     turnDirection: room.turnDirection === -1 ? -1 : 1,
-    tableRing: room.tableRing ? { ...room.tableRing } : null,
+    // ageMs = อายุวงแหวน ณ ตอนส่ง (ให้ client นับต่อจากเวลาเครื่องตัวเอง กันนาฬิกาเพี้ยน)
+    tableRing: room.tableRing
+      ? { ...room.tableRing, ageMs: Math.max(0, Date.now() - (room.tableRing.updatedAt || Date.now())) }
+      : null,
     duel: getPublicDuelState(),
     activeRuneEvent: getPublicRuneEventState(),
     tableTraps: getPublicTableTraps(),
@@ -689,7 +692,8 @@ export function getPublicResetVoteState() {
     approvedPlayerIds: approvedIds,
     approvedCount: approvedIds.length,
     totalRequired: rv.requiredPlayerIds.length,
-    expiresAt: rv.expiresAt
+    expiresAt: rv.expiresAt,
+    remainingMs: Math.max(0, (rv.expiresAt || 0) - Date.now())
   };
 }
 

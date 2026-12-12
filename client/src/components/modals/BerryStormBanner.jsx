@@ -10,7 +10,7 @@ function MiniStormCard({ card }) {
   const suit = SUIT_META[card.suit] || SUIT_META.hearts;
   return (
     <div
-      className="w-9 h-12 sm:w-10 sm:h-13 rounded-lg sm:rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none shrink-0 py-0.5"
+      className="w-9 h-12 sm:w-10 sm:h-[52px] rounded-lg sm:rounded-xl border-2 shadow-sm flex flex-col items-center justify-center gap-0.5 leading-none shrink-0 py-0.5"
       style={{
         background: suit.cardBg,
         borderColor: suit.borderColor,

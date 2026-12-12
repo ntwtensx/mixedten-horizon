@@ -371,7 +371,7 @@ export default function TutorialGuideModal({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -14, scale: 0.96 }}
         transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        className="pointer-events-auto cozy-glass w-full max-w-[600px] rounded-[22px] sm:rounded-[26px] border-2 border-[#FEF08A]/95 shadow-[0_14px_38px_rgba(32,18,8,0.28)] overflow-hidden"
+        className="pointer-events-auto cozy-glass w-full max-w-[600px] rounded-[22px] sm:rounded-[26px] border-2 border-[#FEF08A]/95 shadow-[0_14px_38px_rgba(32,18,8,0.28)] overflow-x-hidden overflow-y-auto overscroll-contain max-h-[56dvh]"
         style={{
           background:
             'linear-gradient(160deg, rgba(255,253,247,0.95) 0%, rgba(254,247,232,0.93) 100%)'
@@ -566,7 +566,7 @@ export default function TutorialGuideModal({
 
       {/* พื้นที่กลางจอสำหรับแผงช่วยโปร่งแสง (บท 2,3,4,6 เปิดโล่งให้เห็นโต๊ะ 3D เต็มตา!) */}
       <div
-        className={`w-full flex-1 flex flex-col items-center ${
+        className={`w-full flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col items-center ${
           isPureLiveScene ? 'justify-start pt-2' : 'justify-center'
         } pb-[200px] sm:pb-[240px]`}
       >
