@@ -3,9 +3,13 @@ import { getLeaderboard } from './playerService.js';
 import {
   getPublicTableSnapshot,
   getOnlinePlayerIds,
-  clearResetVoteState,
-  cancelRoundCountdown
+  cancelRoundCountdown,
+  togglePlayerReady,
+  submitResetLobbyVote,
+  resetRoundToLobby,
+  syncResetVoteAfterSeatLeave
 } from './tableSessionEngine.js';
+import { isTableActionBlocked } from './eventDirector.js';
 import {
   performDrawFromDeck,
   performTakeLatestDiscard,
@@ -193,6 +197,7 @@ export async function removeBotFromTable() {
   }
 
   const targetSeat = botSeats[botSeats.length - 1];
+  const removedId = targetSeat.playerId;
   const removedName = targetSeat.name;
   const removedAvatar = targetSeat.avatar;
   room.seats[targetSeat.seatIndex] = createEmptySeat(targetSeat.seatIndex);
@@ -200,6 +205,7 @@ export async function removeBotFromTable() {
   if (room.status === 'starting') {
     cancelRoundCountdown();
   }
+  await syncResetVoteAfterSeatLeave(removedId);
 
   await pushActivityLog({
     type: 'leave',
@@ -297,28 +303,34 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
         // 1. ยืนยันขอเริ่มรอบใหม่ให้อัตโนมัติถ้ามีคำขอค้างอยู่
         if (room.resetVote && Array.isArray(room.resetVote.requiredPlayerIds)) {
           for (const seat of botSeats) {
-            if (
-              room.resetVote.requiredPlayerIds.includes(seat.playerId) &&
-              !room.resetVote.approvedPlayerIds?.includes(seat.playerId)
-            ) {
-              const res = await clearResetVoteState({ playerId: seat.playerId, approve: true });
-              await emitFullSync(res?.toastText || null, '#2A9D8F', true);
+            const alreadyVoted =
+              Boolean(room.resetVote.votes?.[seat.playerId]) ||
+              Boolean(room.resetVote.approvedPlayerIds?.includes(seat.playerId));
+            if (room.resetVote.requiredPlayerIds.includes(seat.playerId) && !alreadyVoted) {
+              const res = submitResetLobbyVote(seat.playerId, true);
+              if (res?.approvedAll) {
+                await resetRoundToLobby({ playerId: seat.playerId });
+              }
+              await emitFullSync(
+                res?.toastText || null,
+                res?.approvedAll ? '#DC2626' : '#2A9D8F',
+                Boolean(res?.approvedAll)
+              );
               return;
             }
           }
         }
 
-        // 2. ช่วงรอเริ่มรอบ: ให้บอทกดพร้อมอัตโนมัติ
+        // 2. ช่วงรอเริ่มรอบ: ให้บอทกดพร้อมอัตโนมัติผ่าน togglePlayerReady เพื่อให้เริ่มนับถอยหลังได้ปกติ
         if (room.status === 'waiting') {
-          let changed = false;
+          let lastRes = null;
           for (const seat of botSeats) {
             if (!seat.ready) {
-              seat.ready = true;
-              changed = true;
+              lastRes = await togglePlayerReady({ playerId: seat.playerId, ready: true });
             }
           }
-          if (changed) {
-            await emitFullSync(null, '#2A9D8F', false);
+          if (lastRes) {
+            await emitFullSync(lastRes.toastMsg || null, '#2A9D8F', true);
           }
           return;
         }
@@ -408,14 +420,18 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
         if (room.activeRuneEvent && room.activeRuneEvent.phase === 'picking') {
           const ev = room.activeRuneEvent;
           for (const seat of botSeats) {
-            const isParticipant = ev.participantIds?.includes(seat.playerId);
+            const isParticipant = Array.isArray(ev.participants)
+              ? ev.participants.some((p) => p.playerId === seat.playerId)
+              : Boolean(ev.participantIds?.includes(seat.playerId));
             const alreadyPicked = Boolean(ev.picks?.[seat.playerId]);
             if (isParticipant && !alreadyPicked) {
               const hand = room.hands?.[seat.playerId] || [];
               const card = pickSafeEventCard(hand);
               if (card) {
                 const res = await submitRuneCardPick(seat.playerId, card.id);
-                await emitFullSync(res?.toastText || null, '#6C3CE9', true);
+                if (!res?.resolved) {
+                  await emitFullSync(res?.toastText || null, '#6C3CE9', false);
+                }
                 return;
               }
             }
@@ -423,8 +439,8 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
           return;
         }
 
-        // 6. รออีเวนต์ใหญ่บนโต๊ะจบก่อน
-        if (room.activeBerryStorm || room.activeRainbowBurn || room.activeWitchVisual || room.activeRuneEvent) {
+        // 6. รออีเวนต์ใหญ่บนโต๊ะจบก่อน (Single Source of Truth จาก EventDirector)
+        if (isTableActionBlocked()) {
           return;
         }
 
@@ -436,12 +452,14 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
         const hand = room.hands?.[botId] || [];
 
         // เว้นจังหวะให้อนิเมชันและเสียงของตาก่อนหน้าเล่นจบก่อนบอทลงมือ (ยกเว้นโดนพริกไฟเร่งเวลา)
-        const activeChili = Boolean(room.activeChiliByPlayer?.[botId]);
+        const activeChili = Boolean(room.cursesByPlayer?.[botId]?.infernoChili);
         const sinceLastAction = room.lastAction?.at ? Date.now() - Number(room.lastAction.at) : 9999;
         if (!activeChili && sinceLastAction < 900) return;
 
         if (room.turnPhase === 'draw') {
           const topDiscard = room.discardPile?.[room.discardPile.length - 1] || null;
+          const canDrawDeck = room.deck.length > 0 || room.discardPile.length > 1;
+          const forceTakeDiscard = !canDrawDeck && Boolean(topDiscard);
           const hasAcidOnDiscard = Boolean(room.tableTraps?.acidDiscard);
           const hasFrostOnDiscard = Boolean(room.tableTraps?.frostSeal);
           const hasSporeOnDiscard = Boolean(room.tableTraps?.sporeVeil);
@@ -454,7 +472,7 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
               : canHandKnock([...hand, topDiscard]) || hand.some((c) => cardsFormPair(c, topDiscard)));
 
           tryArmBotRune(botId);
-          if (wantsDiscard) {
+          if (forceTakeDiscard || wantsDiscard) {
             const res = await performTakeLatestDiscard(botId);
             await emitBotActionResult('take_discard', res, res?.toastText || null, '#2A9D8F');
           } else {

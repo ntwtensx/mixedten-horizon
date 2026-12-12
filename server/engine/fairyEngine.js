@@ -1,7 +1,12 @@
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
 import { cryptoShuffle, reinsertCardsPreservingSpecialSpacing } from './deckShuffler.js';
-import { grantBonusRuneToPlayer } from './runeEngine.js';
+import {
+  grantBonusRuneToPlayer,
+  consumeFrostSealOnDraw,
+  activateTurnDiscardCursesOnDraw
+} from './runeEngine.js';
+import { resetTier3OrbOnCardReceived } from './eventDirector.js';
 
 export const BERRY_FAIRY_CATALOG = {
   hearts: {
@@ -377,6 +382,22 @@ export async function startBerryFairyPick(casterSeat, fairyCard, { drawsFromEnd 
   };
 }
 
+export function clearFairyPickForPlayer(playerId) {
+  const room = memoryStore.room;
+  const pick = room.activeFairyPick;
+  if (!pick || pick.playerId !== playerId) return false;
+  clearFairyTimers();
+  if (Array.isArray(pick.options) && pick.options.length > 0) {
+    room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, pick.options, {
+      allowRareDouble: false,
+      keepBlackCatAwayFromTop: 3
+    });
+    room.deckCount = room.deck.length;
+  }
+  room.activeFairyPick = null;
+  return true;
+}
+
 export async function resolveFairyPick(
   playerId,
   { choiceIndex = 0, exchangeHandCardId = null, autoPicked = false } = {}
@@ -388,6 +409,19 @@ export async function resolveFairyPick(
   }
   if (pick.playerId !== playerId) {
     throw new Error('สิทธิ์เลือกพรนางฟ้านี้เป็นของผู้เล่นที่จั่วพบเท่านั้น');
+  }
+
+  if (room.status !== 'playing') {
+    clearFairyTimers();
+    room.activeFairyPick = null;
+    throw new Error('รอบเกมไม่ได้กำลังดำเนินอยู่');
+  }
+  const casterSeat = room.seats.find(
+    (s) => s.occupied && !s.waitingNextRound && s.playerId === playerId
+  );
+  if (!casterSeat || !Array.isArray(room.hands[playerId])) {
+    clearFairyPickForPlayer(playerId);
+    throw new Error('ผู้เล่นออกจากโต๊ะไปแล้ว');
   }
 
   clearFairyTimers();
@@ -476,6 +510,15 @@ export async function resolveFairyPick(
   room.turnPhase = hand.length >= 6 ? 'discard' : 'draw';
   syncSeatCountsLocal();
 
+  resetTier3OrbOnCardReceived();
+  room.lastDrawSource = 'fairy';
+  room.lastDrawCard = chosenCards[chosenCards.length - 1] || null;
+  const runeFxList = [];
+  const frostBreak = consumeFrostSealOnDraw();
+  if (frostBreak?.fx) runeFxList.push(frostBreak.fx);
+  const curseRes = activateTurnDiscardCursesOnDraw(casterSeat);
+  if (curseRes?.runeFxList?.length) runeFxList.push(...curseRes.runeFxList);
+
   let toastText = `✨ ${meta.name}`;
   if (returnedHandCard) {
     toastText = `✨ พรแลกเปลี่ยน`;
@@ -516,6 +559,7 @@ export async function resolveFairyPick(
     toast: { text: toastText, accent: meta.colorA },
     syncHands: true,
     syncRunes: true,
+    runeFxList,
     privateResolution,
     publicResolution: {
       id: pick.id,

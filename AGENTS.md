@@ -1,4 +1,3 @@
-$agentsMd = @'
 # Mixed Ten (จับคู่ผสมสิบ) — Permanent Agent Workflow & Craft Rules
 
 ## 1. Project Identity & Tone
@@ -76,6 +75,3 @@ Whenever creating UI components, pages, modals, tooltips, or in-game text, **act
 - **3D Tabletop Geometry:** `.stage-board-3d` uses `--board-tilt-x: 56deg` and `--board-rotate-z: 45deg`; screen left/right lies diagonally on the board plane. Keep seat puppets grounded with `.billboard-upright-grounded` (`transform-origin: 50% 100%`).
 - **Bot Awareness:** Bots (`server/engine/botEngine.js`) must respect all table traps (`acidDiscard`, `frostSeal`, `sporeVeil`) and blocking events (`duel`, `activeRuneEvent`, `activeFairyPick`, `activeFoxMarket`).
 - **Secrets Protection:** Never read, print, commit, or modify `.env` files.
-'@
-[System.IO.File]::WriteAllText((Join-Path (Get-Location) "AGENTS.md"), $agentsMd, [System.Text.UTF8Encoding]::new($false))
-Write-Host "[OK] Upgraded AGENTS.md with 4-Step Workflow, Auto-Push on Approval, and Anti-AI-Slop rules!" -ForegroundColor Green

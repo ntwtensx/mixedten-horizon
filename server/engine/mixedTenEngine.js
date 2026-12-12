@@ -16,9 +16,14 @@ import {
   clearTurnDiscardCurses,
   triggerMischiefTeaAfterDiscard,
   consumeFrostSealOnDraw,
-  tickDiscardTableTrapsOnTurnEnd
+  tickDiscardTableTrapsOnTurnEnd,
+  autoShatterFrostIfDeckExhausted
 } from './runeEngine.js';
-import { resetFoxMarketState, maybeTriggerFoxMarket } from './foxMarketEngine.js';
+import {
+  resetFoxMarketState,
+  maybeTriggerFoxMarket,
+  removePlayerFromFoxMarket
+} from './foxMarketEngine.js';
 import {
   resetEventDirector,
   isTableActionBlocked,
@@ -48,7 +53,8 @@ import {
   isBerryFairyCard,
   resetAllFairyState,
   startBerryFairyPick,
-  tickPlayerVeilOnDiscard
+  tickPlayerVeilOnDiscard,
+  clearFairyPickForPlayer
 } from './fairyEngine.js';
 import {
   createBlackCatCards,
@@ -62,11 +68,15 @@ export function clearEventLocks() {
   resetEventDirector();
   resetBanishedWitches();
   resetAllFairyState();
+  resetFoxMarketState();
 }
 
 function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
   scheduleTier2BerryStormLock(stormId, durationMs, async () => {
     const t4 = activatePendingTier4Runes();
+    const autoFrostFx = autoShatterFrostIfDeckExhausted();
+    const runeFxList = [...(t4.runeFxList || [])];
+    if (autoFrostFx) runeFxList.push(autoFrostFx);
     const activeSeat = memoryStore.room.seats[memoryStore.room.activeSeatIndex];
 
     duelAsyncNotifier?.({
@@ -78,7 +88,7 @@ function scheduleBerryStormUnlock(stormId, durationMs = 5300) {
       syncHands: true,
       syncRunes: true,
       activatedPeeks: t4.activatedPeeks || [],
-      runeFxList: t4.runeFxList || []
+      runeFxList
     });
   });
 }
@@ -159,15 +169,21 @@ function scheduleRingCleanup(ringId, updatedAt) {
   clearRingTimer();
   ringClearTimer = setTimeout(() => {
     ringClearTimer = null;
-    const current = memoryStore.room.tableRing;
-    if (
-      current &&
-      current.id === ringId &&
-      current.state === 'reversing' &&
-      current.updatedAt === updatedAt
-    ) {
-      memoryStore.room.tableRing = null;
-    }
+    gameActionQueue
+      .enqueue('table:ring_cleanup', () => {
+        const current = memoryStore.room.tableRing;
+        if (
+          current &&
+          current.id === ringId &&
+          current.state === 'reversing' &&
+          current.updatedAt === updatedAt
+        ) {
+          memoryStore.room.tableRing = null;
+        }
+      })
+      .catch((err) => {
+        console.warn('⚠️  [RingTimer]:', err?.message || err);
+      });
   }, 2500);
 }
 
@@ -387,6 +403,8 @@ export function getPrivateHandPayload(playerId) {
   const lastDrawnCardId =
     recentDraw && Date.now() - recentDraw.at < 2400 ? recentDraw.cardId : null;
 
+  const deckExhausted = room.deck.length === 0 && room.discardPile.length <= 1;
+
   return {
     cards,
     isMyTurn,
@@ -394,7 +412,11 @@ export function getPrivateHandPayload(playerId) {
     turnPhase: isMyTurn ? room.turnPhase : null,
     canDrawDeck:
       isMyTurn && room.turnPhase === 'draw' && (room.deck.length > 0 || room.discardPile.length > 1),
-    canTakeDiscard: isMyTurn && room.turnPhase === 'draw' && room.discardPile.length > 0 && !room.tableTraps?.frostSeal,
+    canTakeDiscard:
+      isMyTurn &&
+      room.turnPhase === 'draw' &&
+      room.discardPile.length > 0 &&
+      (!room.tableTraps?.frostSeal || deckExhausted),
     canDiscard: isMyTurn && room.turnPhase === 'discard' && cards.length === 6,
     canKnock: isMyTurn && room.turnPhase === 'discard' && Boolean(winningPairs),
     winningPairs,
@@ -728,6 +750,7 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
     });
   }
 
+  const burnedIdSet = new Set(burnedRecords.map((r) => r.burnedCard.id));
   for (const rec of burnedRecords) {
     room.deck.push(
       rec.burnedCard.type
@@ -752,14 +775,33 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
   for (const rec of burnedRecords) {
     let pickIdx = -1;
     for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-      if (room.deck[i].type !== 'rainbow_burn' && room.deck[i].type !== 'berry_witch' && room.deck[i].type !== 'berry_fairy' && room.deck[i].type !== 'black_cat') {
+      if (
+        room.deck[i].type !== 'rainbow_burn' &&
+        room.deck[i].type !== 'berry_witch' &&
+        room.deck[i].type !== 'berry_fairy' &&
+        room.deck[i].type !== 'black_cat'
+      ) {
         pickIdx = i;
         break;
       }
     }
 
-    const [replacementCard] =
-      pickIdx >= 0 ? room.deck.splice(pickIdx, 1) : [rec.burnedCard];
+    if (pickIdx < 0) {
+      pickIdx = room.deck.findIndex((c) => c.id === rec.burnedCard.id);
+    }
+    if (pickIdx < 0) {
+      pickIdx = room.deck.findIndex((c) => burnedIdSet.has(c.id));
+    }
+
+    let replacementCard;
+    if (pickIdx >= 0) {
+      [replacementCard] = room.deck.splice(pickIdx, 1);
+    } else {
+      replacementCard = {
+        ...rec.burnedCard,
+        id: `${rec.burnedCard.id}_rb_${now}_${rec.seatIndex}`
+      };
+    }
 
     room.hands[rec.playerId][rec.burnedIndex] = replacementCard;
     rec.seat.cardCount = room.hands[rec.playerId].length;
@@ -835,6 +877,7 @@ export async function performDrawFromDeck(playerId) {
 
   const reshuffled = ensureDeckHasCards();
   if (room.deck.length === 0) {
+    autoShatterFrostIfDeckExhausted();
     throw new Error('ไม่มีการ์ดเหลือในกองจั่วแล้ว กรุณาเก็บการ์ดทิ้งล่าสุด');
   }
 
@@ -1000,6 +1043,9 @@ export async function performDrawFromDeck(playerId) {
   if (acidRes) {
     runeFxList.push(acidRes.fx);
     overrideToast = acidRes.toast.text;
+    tickPlayerVeilOnDiscard(playerId);
+    const trapTickFx = tickDiscardTableTrapsOnTurnEnd();
+    if (trapTickFx.length > 0) runeFxList.push(...trapTickFx);
 
     const nextSeatIdx = getNextOccupiedSeatIndex(seat.seatIndex);
     const nextSeat = room.seats[nextSeatIdx];
@@ -1009,6 +1055,8 @@ export async function performDrawFromDeck(playerId) {
     room.lastDrawCard = null;
     const runeTrigger = await processRunesAfterCleanDiscard();
     if (runeTrigger?.runeFxList?.length) runeFxList.push(...runeTrigger.runeFxList);
+    const autoFrostFx = autoShatterFrostIfDeckExhausted();
+    if (autoFrostFx) runeFxList.push(autoFrostFx);
 
     return {
       isRainbowBurn: false,
@@ -1060,6 +1108,7 @@ export async function performTakeLatestDiscard(playerId) {
   if (hand.length !== 5) {
     throw new Error('จำนวนการ์ดในมือไม่ถูกต้องสำหรับการเก็บการ์ด');
   }
+  const initialAutoFrostFx = autoShatterFrostIfDeckExhausted();
   if (room.tableTraps?.frostSeal) {
     throw new Error('❄️ กองทิ้งถูกผนึกน้ำแข็งอยู่ ห้ามเก็บในเทิร์นนี้ กรุณาจั่วจากกองกลาง');
   }
@@ -1112,7 +1161,7 @@ export async function performTakeLatestDiscard(playerId) {
     accent: '#2A9D8F'
   });
 
-  const runeFxList = [];
+  const runeFxList = initialAutoFrostFx ? [initialAutoFrostFx] : [];
   let overrideToast = null;
 
   // ตรวจกับดัก 🧪 น้ำยากรดบนกองทิ้ง (แบบ A: ละลายสุ่ม 1 ใบ เหลือ 5 ใบแล้วจบเทิร์นทันที)
@@ -1120,6 +1169,9 @@ export async function performTakeLatestDiscard(playerId) {
   if (acidRes) {
     runeFxList.push(acidRes.fx);
     overrideToast = acidRes.toast.text;
+    tickPlayerVeilOnDiscard(playerId);
+    const trapTickFx = tickDiscardTableTrapsOnTurnEnd();
+    if (trapTickFx.length > 0) runeFxList.push(...trapTickFx);
 
     const nextSeatIdx = getNextOccupiedSeatIndex(seat.seatIndex);
     const nextSeat = room.seats[nextSeatIdx];
@@ -1129,6 +1181,8 @@ export async function performTakeLatestDiscard(playerId) {
     room.lastDrawCard = null;
     const runeTrigger = await processRunesAfterCleanDiscard();
     if (runeTrigger?.runeFxList?.length) runeFxList.push(...runeTrigger.runeFxList);
+    const postFrostFx = autoShatterFrostIfDeckExhausted();
+    if (postFrostFx) runeFxList.push(postFrostFx);
 
     return {
       actionId,
@@ -1341,16 +1395,21 @@ async function resolveBothDuelChoices() {
         memoryStore.room.turnPhase = 'draw';
 
         const _t4Res = activatePendingTier4Runes();
-      const activatedPeeks = _t4Res.activatedPeeks || [];
+        const autoFrostFx = autoShatterFrostIfDeckExhausted();
+        const runeFxList = [...(_t4Res.runeFxList || [])];
+        if (autoFrostFx) runeFxList.push(autoFrostFx);
+        const activatedPeeks = _t4Res.activatedPeeks || [];
 
         duelAsyncNotifier?.({
-          toast: {
-            text: `จบศึกดวลเวท`,
-            accent: '#2A9D8F'
-          },
+          toast:
+            _t4Res.extraToasts?.[0] || {
+              text: `จบศึกดวลเวท`,
+              accent: '#2A9D8F'
+            },
           syncHands: true,
           syncRunes: true,
-          activatedPeeks
+          activatedPeeks,
+          runeFxList
         });
       });
     });
@@ -1441,15 +1500,26 @@ async function executeWinnerCardSwap(playerId, cardId) {
     const nextIdx = latestDuel.pendingNextSeatIndex;
     const nextSeat = memoryStore.room.seats[nextIdx];
     memoryStore.room.duel = null;
+    markDuelFinished();
     memoryStore.room.activeSeatIndex = nextIdx;
     memoryStore.room.turnPhase = 'draw';
 
+    const t4Res = activatePendingTier4Runes();
+    const autoFrostFx = autoShatterFrostIfDeckExhausted();
+    const runeFxList = [...(t4Res.runeFxList || [])];
+    if (autoFrostFx) runeFxList.push(autoFrostFx);
+    const activatedPeeks = t4Res.activatedPeeks || [];
+
     duelAsyncNotifier?.({
-      toast: {
-        text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
-        accent: '#2A9D8F'
-      },
-      syncHands: true
+      toast:
+        t4Res.extraToasts?.[0] || {
+          text: `จบศึกดวลเวท • ถึงตา ${nextSeat?.name || 'ผู้เล่นคนถัดไป'}`,
+          accent: '#2A9D8F'
+        },
+      syncHands: true,
+      syncRunes: true,
+      activatedPeeks,
+      runeFxList
     });
   });
 
@@ -1555,8 +1625,12 @@ export async function performDiscardCard(playerId, cardId) {
       at: Date.now()
     };
 
-    // เปิดหน้าต่างรูนหลังแมวดำกระโดดกลับกองจั่วและสลับการ์ดรอยเท้าอาถรรพ์เสร็จเรียบร้อยแล้ว
+    // นับลดเทิร์นกับดักบนกองทิ้งและเปิดหน้าต่างรูนหลังแมวดำกระโดดกลับกองจั่วเรียบร้อยแล้ว
+    const catTrapTickFx = tickDiscardTableTrapsOnTurnEnd();
+    if (catTrapTickFx.length > 0) discardRuneFxList.push(...catTrapTickFx);
     const runeTrigger = await processRunesAfterCleanDiscard();
+    const catFrostFx = autoShatterFrostIfDeckExhausted();
+    if (catFrostFx) discardRuneFxList.push(catFrostFx);
 
     return {
       discarded: catDiscRes.placedOnDiscard || catCard,
@@ -1741,6 +1815,7 @@ export async function performDiscardCard(playerId, cardId) {
   }
 
   delete room.lastDrawnCardByPlayer[playerId];
+  tickPlayerVeilOnDiscard(playerId);
   syncSeatGoldenFlags();
 
   // ตรวจคำสาปออกฤทธิ์ช้า 🍵 ชาสมุนไพรปั่นป่วน (สับ 5 ใบคืนกองแล้วจั่วใหม่ยกชุดทันทีหลังทิ้ง)
@@ -1784,6 +1859,9 @@ export async function performDiscardCard(playerId, cardId) {
   const nextSeat = room.seats[nextSeatIdx];
   const label = formatCardLabel(discarded);
   const actionId = makeActionId('discard');
+
+  const trapTickFx = tickDiscardTableTrapsOnTurnEnd();
+  if (trapTickFx.length > 0) discardRuneFxList.push(...trapTickFx);
 
   const defenderSeat =
     prevTop &&
@@ -1915,14 +1993,14 @@ export async function performDiscardCard(playerId, cardId) {
 
   // หากเกิดพายุทอนาโดเบอร์รี่ 5.3 วิ ให้ล็อกโต๊ะและพักรูนในคิวไว้ก่อน เพื่อไม่ให้เกิดเหตุการณ์ซ้อนทับกัน
   let runeTrigger = { startedBlockingEvent: null, activatedPeeks: [] };
-  const trapTickFx = tickDiscardTableTrapsOnTurnEnd();
-  if (trapTickFx.length > 0) discardRuneFxList.push(...trapTickFx);
 
   let foxMarketStarted = null;
   if (berryStormEvent) {
     scheduleBerryStormUnlock(berryStormEvent.id, 5300);
   } else {
     runeTrigger = await processRunesAfterCleanDiscard();
+    const autoFrostFx = autoShatterFrostIfDeckExhausted();
+    if (autoFrostFx) discardRuneFxList.push(autoFrostFx);
     if (!runeTrigger?.startedBlockingEvent) {
       foxMarketStarted = maybeTriggerFoxMarket();
     }
@@ -1984,7 +2062,6 @@ export async function submitDuelSwapCard({ playerId, cardId }) {
 }
 
 export async function performDeclareKnock(playerId) {
-  clearChiliTimer();
   const seat = assertMyTurn(playerId, 'discard');
   const room = memoryStore.room;
   const hand = room.hands[playerId] || [];
@@ -1997,6 +2074,8 @@ export async function performDeclareKnock(playerId) {
   if (!winningPairs) {
     throw new Error('การ์ดในมือยังไม่ครบ 3 คู่ที่ถูกต้องตามกติกาผสมสิบ');
   }
+
+  clearChiliTimer();
 
   const isInstantKnock = room.lastDrawSource === 'initial';
   const isDiscardKnock = room.lastDrawSource === 'discard';
@@ -2115,6 +2194,8 @@ export async function performDeclareKnock(playerId) {
 export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
   const room = memoryStore.room;
   clearPlayerRuneState(vacatedPlayerId);
+  clearFairyPickForPlayer(vacatedPlayerId);
+  removePlayerFromFoxMarket(vacatedPlayerId);
   if (room.status !== 'playing') return { aborted: false };
 
   const leftCards = room.hands[vacatedPlayerId] || [];
@@ -2133,6 +2214,7 @@ export function handleSeatVacatedDuringPlay(vacatedSeatIndex, vacatedPlayerId) {
     clearDuelTimers();
     const fallbackNext = getNextOccupiedSeatIndex(vacatedSeatIndex);
     room.duel = null;
+    markDuelFinished();
     room.activeSeatIndex = fallbackNext;
     room.turnPhase = 'draw';
   }

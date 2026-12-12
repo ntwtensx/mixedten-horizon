@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { PlayerModel } from '../models/Player.js';
 import { memoryStore, isMongoConnected } from '../models/db.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
@@ -7,6 +8,14 @@ const PIN_SALT = process.env.PIN_SALT || 'phasomsib-cozy-ceramic-salt-v1';
 const MAX_AVATAR_IMAGE_CHARS = 75_000;
 const VALID_OUTFITS = GAME_CONFIG.OUTFITS || ['mage-robe', 'cozy-scarf', 'berry-knight', 'alchemist'];
 const VALID_STAFFS = GAME_CONFIG.STAFFS || ['crystal-orb', 'crescent-moon', 'berry-wand', 'star-scepter'];
+
+const AVATAR_URL_RE = /^\/api\/players\/([^/?#]+)\/avatar(?:\?.*)?$/;
+
+function normalizePlayerId(playerId) {
+  if (typeof playerId !== 'string') return null;
+  const t = playerId.trim();
+  return t.length > 0 && t.length <= 64 ? t : null;
+}
 
 const _avatarBinaryCache = new Map();
 const _avatarRawCache = new Map();
@@ -30,7 +39,8 @@ function toAvatarUrl(playerId, rawValue) {
   return `/api/players/${encodeURIComponent(playerId)}/avatar?v=${decoded.hash}`;
 }
 
-export async function getPlayerAvatarBinary(playerId) {
+export async function getPlayerAvatarBinary(rawPlayerId) {
+  const playerId = normalizePlayerId(rawPlayerId);
   if (!playerId) return null;
   const hit = _avatarBinaryCache.get(playerId);
   if (hit) return hit;
@@ -68,9 +78,14 @@ export function sanitizeAvatarImage(value) {
   if (!value || typeof value !== 'string') return '';
   const trimmed = value.trim();
   if (!trimmed) return '';
-  const urlMatch = /^\/api\/players\/([^/?#]+)\/avatar(?:\?.*)?$/.exec(trimmed);
+  const urlMatch = AVATAR_URL_RE.exec(trimmed);
   if (urlMatch) {
-    const pid = decodeURIComponent(urlMatch[1]);
+    let pid;
+    try {
+      pid = decodeURIComponent(urlMatch[1]);
+    } catch {
+      throw new Error('รูปโปรไฟล์ไม่ถูกต้อง');
+    }
     return _avatarRawCache.get(pid) || '';
   }
   if (trimmed.length > MAX_AVATAR_IMAGE_CHARS) {
@@ -149,7 +164,8 @@ export async function getLeaderboard(onlinePlayerIds = new Set(), forceRefresh =
   }));
 }
 
-export async function getPlayerById(playerId) {
+export async function getPlayerById(rawPlayerId) {
+  const playerId = normalizePlayerId(rawPlayerId);
   if (!playerId) return null;
   if (isMongoConnected()) {
     const doc = await PlayerModel.findOne({ playerId }).lean();
@@ -178,7 +194,7 @@ export async function registerAccount({ name, pin, avatar, avatarImage, outfit, 
 
   if (isMongoConnected()) {
     const existing = await PlayerModel.findOne({
-      name: { $regex: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }
+      name: mongoose.trusted({ $regex: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') })
     }).lean();
     if (existing) {
       throw new Error('ชื่อนี้มีผู้ใช้งานแล้ว กรุณาเลือกชื่ออื่นหรือเลือกจากรายชื่อบัญชี');
@@ -229,7 +245,8 @@ export async function registerAccount({ name, pin, avatar, avatarImage, outfit, 
   return toPublicPlayer(record);
 }
 
-export async function loginWithPin({ playerId, pin }) {
+export async function loginWithPin({ playerId: rawPlayerId, pin }) {
+  const playerId = normalizePlayerId(rawPlayerId);
   if (!playerId) throw new Error('กรุณาเลือกบัญชีก่อนเข้าสู่ระบบ');
   if (!/^\d{4}$/.test(String(pin || ''))) {
     throw new Error('รหัส PIN ต้องเป็นตัวเลข 4 หลัก');
@@ -255,12 +272,34 @@ export async function loginWithPin({ playerId, pin }) {
   return toPublicPlayer(record);
 }
 
-export async function updatePlayerAppearance({ playerId, theme, avatar, avatarImage, outfit, staff }) {
+export async function updatePlayerAppearance({ playerId: rawPlayerId, theme, avatar, avatarImage, outfit, staff }) {
+  const playerId = normalizePlayerId(rawPlayerId);
   if (!playerId) throw new Error('ไม่พบรหัสผู้เล่น');
   const cleanTheme = sanitizeTheme(theme);
   const cleanAvatar = avatar ? String(avatar).trim().slice(0, 4) : null;
-  const hasAvatarImageField = avatarImage !== undefined;
-  const cleanAvatarImage = hasAvatarImageField ? sanitizeAvatarImage(avatarImage) : undefined;
+  // เก็บรูปเดิมใน DB ไว้ถ้าไคลเอนต์ส่ง URL รูปของตัวเองกลับมา (กันรูปหายหลังรีสตาร์ท)
+  let hasAvatarImageField = avatarImage !== undefined;
+  let cleanAvatarImage;
+  if (hasAvatarImageField) {
+    const trimmedImg = typeof avatarImage === 'string' ? avatarImage.trim() : '';
+    const urlMatch = trimmedImg ? AVATAR_URL_RE.exec(trimmedImg) : null;
+    if (urlMatch) {
+      let urlPid = null;
+      try {
+        urlPid = decodeURIComponent(urlMatch[1]);
+      } catch {
+        throw new Error('รูปโปรไฟล์ไม่ถูกต้อง');
+      }
+      if (urlPid !== playerId) throw new Error('ไม่สามารถใช้รูปโปรไฟล์ของบัญชีอื่นได้');
+      hasAvatarImageField = false;
+    } else if (!trimmedImg) {
+      cleanAvatarImage = '';
+      _avatarBinaryCache.delete(playerId);
+      _avatarRawCache.delete(playerId);
+    } else {
+      cleanAvatarImage = sanitizeAvatarImage(trimmedImg);
+    }
+  }
   const cleanOutfit = outfit !== undefined ? sanitizeOutfit(outfit) : undefined;
   const cleanStaff = staff !== undefined ? sanitizeStaff(staff) : undefined;
 
@@ -290,6 +329,7 @@ export async function updatePlayerAppearance({ playerId, theme, avatar, avatarIm
   if (cleanOutfit) record.outfit = cleanOutfit;
   if (cleanStaff) record.staff = cleanStaff;
   record.lastSeenAt = new Date().toISOString();
+  invalidateLeaderboardCache();
   return toPublicPlayer(record);
 }
 
@@ -327,6 +367,7 @@ export async function recordRoundOutcome({
       if (updated) updatedMap.set(pid, toPublicPlayer(updated));
     } else {
       const rec = memoryStore.players.get(pid);
+      invalidateLeaderboardCache();
       if (rec) {
         rec.coins = (rec.coins || 0) + coinDelta;
         rec.wins = (rec.wins || 0) + winDelta;

@@ -1,8 +1,9 @@
 import { getPublicFairyPickState, getPublicBanishedFairies } from './fairyEngine.js';
-import { getPublicFoxMarketState } from './foxMarketEngine.js';
+import { getPublicFoxMarketState, resetFoxMarketState } from './foxMarketEngine.js';
 import { getPublicBanishedWitches } from './witchEngine.js';
 import { getPublicEventDirectorState } from './eventDirector.js';
 import { getPublicRuneEventState, getPublicTableTraps, getPublicPlayerCurses, resetAllRuneState } from './runeEngine.js';
+import { gameActionQueue } from './actionQueue.js';
 import { memoryStore, createEmptySeat, pushActivityLog } from '../models/db.js';
 import { getPlayerById, updatePlayerAppearance, getLeaderboard } from './playerService.js';
 import {
@@ -20,7 +21,7 @@ const socketToPlayer = new Map();
 const playerSockets = new Map();
 const disconnectTimers = new Map();
 
-let countdownInterval = null;
+let countdownTimer = null;
 let broadcastHook = null;
 
 export function registerTableBroadcaster(fn) {
@@ -119,10 +120,10 @@ function cancelGraceTimer(playerId) {
 }
 
 export function cancelRoundCountdown(reasonMessage = null) {
-  const wasCounting = Boolean(countdownInterval || memoryStore.room.status === 'starting');
-  if (countdownInterval) {
-    clearInterval(countdownInterval);
-    countdownInterval = null;
+  const wasCounting = Boolean(countdownTimer || memoryStore.room.status === 'starting');
+  if (countdownTimer) {
+    clearTimeout(countdownTimer);
+    countdownTimer = null;
   }
   if (memoryStore.room.status === 'starting') {
     memoryStore.room.status = 'waiting';
@@ -200,38 +201,49 @@ export async function startRoundNow({ triggeredByName = 'โต๊ะจับ�
 }
 
 function beginAutoCountdown() {
-  if (countdownInterval || memoryStore.room.status === 'playing') return;
+  if (countdownTimer || memoryStore.room.status === 'playing' || memoryStore.room.status === 'starting') return;
 
   memoryStore.room.status = 'starting';
   memoryStore.room.countdownSec = 3;
 
-  countdownInterval = setInterval(async () => {
-    const summary = getReadySummary();
-    if (!summary.canStart) {
-      cancelRoundCountdown();
-      await emitFullSync('ยกเลิกการนับถอยหลังเนื่องจากสถานะผู้เล่นเปลี่ยนไป', '#C95B49', false);
-      return;
-    }
+  const scheduleNextTick = () => {
+    countdownTimer = setTimeout(() => {
+      countdownTimer = null;
+      gameActionQueue
+        .enqueue('table:auto_countdown_tick', async () => {
+          if (memoryStore.room.status !== 'starting') return;
 
-    const nextSec = (memoryStore.room.countdownSec ?? 1) - 1;
-    if (nextSec > 0) {
-      memoryStore.room.countdownSec = nextSec;
-      await emitFullSync(null, '#D98A4E', false);
-      return;
-    }
+          const summary = getReadySummary();
+          if (!summary.canStart) {
+            cancelRoundCountdown();
+            await emitFullSync('ยกเลิกการนับถอยหลังเนื่องจากสถานะผู้เล่นเปลี่ยนไป', '#C95B49', false);
+            return;
+          }
 
-    clearInterval(countdownInterval);
-    countdownInterval = null;
+          const nextSec = (memoryStore.room.countdownSec ?? 1) - 1;
+          if (nextSec > 0) {
+            memoryStore.room.countdownSec = nextSec;
+            await emitFullSync(null, '#D98A4E', false);
+            scheduleNextTick();
+            return;
+          }
 
-    try {
-      const started = await startRoundNow({ triggeredByName: 'ระบบโต๊ะอัตโนมัติ' });
-      await emitFullSync(started.log.message, '#2A9D8F', true);
-    } catch (err) {
-      memoryStore.room.status = 'waiting';
-      memoryStore.room.countdownSec = null;
-      await emitFullSync(err.message, '#C95B49', false);
-    }
-  }, 1000);
+          try {
+            const started = await startRoundNow({ triggeredByName: 'ระบบโต๊ะอัตโนมัติ' });
+            await emitFullSync(started.log.message, '#2A9D8F', true);
+          } catch (err) {
+            memoryStore.room.status = 'waiting';
+            memoryStore.room.countdownSec = null;
+            await emitFullSync(err.message, '#C95B49', false);
+          }
+        })
+        .catch((err) => {
+          console.warn('⚠️  [CountdownTimer]:', err?.message || err);
+        });
+    }, 1000);
+  };
+
+  scheduleNextTick();
 }
 
 export async function togglePlayerReady({ playerId, ready }) {
@@ -298,6 +310,7 @@ export async function resetRoundToLobby({ playerId } = {}) {
   cancelRoundCountdown();
   clearDuelTimers();
   clearEventLocks();
+  resetFoxMarketState();
   resetAllRuneState();
   clearRingTimer();
 
@@ -375,8 +388,10 @@ export async function joinTableAutoSeat({ socketId, playerId }) {
         .reverse()
         .find((s) => s.occupied && String(s.playerId || '').startsWith('bot_'));
       if (vacatedBot) {
+        const vacatedBotId = vacatedBot.playerId;
         memoryStore.room.seats[vacatedBot.seatIndex] = createEmptySeat(vacatedBot.seatIndex);
         emptySeat = memoryStore.room.seats[vacatedBot.seatIndex];
+        await syncResetVoteAfterSeatLeave(vacatedBotId);
       }
     }
     if (emptySeat) {
@@ -468,6 +483,7 @@ export async function leaveTableExplicit({ socketId, playerId }) {
     if (memoryStore.room.status === 'playing') {
       handleSeatVacatedDuringPlay(idx, targetId);
     }
+    await syncResetVoteAfterSeatLeave(targetId);
 
     log = await pushActivityLog({
       type: 'system',
@@ -502,39 +518,46 @@ export function handleSocketDisconnect(socketId, onVacateSeat) {
     seat.online = false;
 
     cancelGraceTimer(playerId);
-    const timer = setTimeout(async () => {
+    const timer = setTimeout(() => {
       disconnectTimers.delete(playerId);
-      if (playerSockets.has(playerId)) return;
+      gameActionQueue
+        .enqueue('player:disconnect_grace_expire', async () => {
+          if (playerSockets.has(playerId)) return;
 
-      const currentSeat = findPlayerSeat(playerId);
-      if (currentSeat) {
-        const leftName = currentSeat.name;
-        const leftAvatar = currentSeat.avatar;
-        const idx = currentSeat.seatIndex;
-        memoryStore.room.seats[idx] = createEmptySeat(idx);
+          const currentSeat = findPlayerSeat(playerId);
+          if (currentSeat) {
+            const leftName = currentSeat.name;
+            const leftAvatar = currentSeat.avatar;
+            const idx = currentSeat.seatIndex;
+            memoryStore.room.seats[idx] = createEmptySeat(idx);
 
-        if (memoryStore.room.status === 'starting' && !getReadySummary().canStart) {
-          cancelRoundCountdown();
-        }
-        if (memoryStore.room.status === 'playing') {
-          handleSeatVacatedDuringPlay(idx, playerId);
-        }
+            if (memoryStore.room.status === 'starting' && !getReadySummary().canStart) {
+              cancelRoundCountdown();
+            }
+            if (memoryStore.room.status === 'playing') {
+              handleSeatVacatedDuringPlay(idx, playerId);
+            }
+            await syncResetVoteAfterSeatLeave(playerId);
 
-        const log = await pushActivityLog({
-          type: 'system',
-          actorName: leftName,
-          actorAvatar: leftAvatar,
-          message: `${leftName} ขาดการเชื่อมต่อและคืนที่นั่งว่างแล้ว`,
-          accent: '#8C7A6B'
+            const log = await pushActivityLog({
+              type: 'system',
+              actorName: leftName,
+              actorAvatar: leftAvatar,
+              message: `${leftName} ขาดการเชื่อมต่อและคืนที่นั่งว่างแล้ว`,
+              accent: '#8C7A6B'
+            });
+
+            const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+            onVacateSeat?.({
+              log,
+              snapshot: getPublicTableSnapshot(),
+              leaderboard
+            });
+          }
+        })
+        .catch((err) => {
+          console.warn('⚠️  [DisconnectGraceTimer]:', err?.message || err);
         });
-
-        const leaderboard = await getLeaderboard(getOnlinePlayerIds());
-        onVacateSeat?.({
-          log,
-          snapshot: getPublicTableSnapshot(),
-          leaderboard
-        });
-      }
     }, GAME_CONFIG.TABLE.DISCONNECT_GRACE_MS);
 
     disconnectTimers.set(playerId, timer);
@@ -615,6 +638,45 @@ export function clearResetVoteState() {
   }
 }
 
+export async function syncResetVoteAfterSeatLeave(vacatedPlayerId) {
+  const room = memoryStore?.room;
+  const rv = room?.resetVote;
+  if (!rv) return null;
+
+  // หากรอบเกมถูกยกเลิกกลับหน้า waiting ไปแล้ว (เช่น คนเหลือไม่ถึงขั้นต่ำ) ให้ล้างโหวตที่ค้างทันที
+  if (room.status === 'waiting') {
+    clearResetVoteState();
+    return { cleared: true, approvedAll: false };
+  }
+
+  const seatedSet = new Set(
+    room.seats.filter((s) => s.occupied && s.playerId).map((s) => s.playerId)
+  );
+  rv.requiredPlayerIds = (rv.requiredPlayerIds || []).filter(
+    (pid) => pid !== vacatedPlayerId && seatedSet.has(pid)
+  );
+  if (rv.votes && vacatedPlayerId) {
+    delete rv.votes[vacatedPlayerId];
+  }
+
+  const approvedCount = rv.requiredPlayerIds.filter((pid) => rv.votes?.[pid] === true).length;
+  if (rv.requiredPlayerIds.length === 0 || approvedCount === 0) {
+    clearResetVoteState();
+    return { cleared: true, approvedAll: false };
+  }
+
+  if (approvedCount >= rv.requiredPlayerIds.length) {
+    const requesterId = seatedSet.has(rv.requesterId)
+      ? rv.requesterId
+      : rv.requiredPlayerIds[0];
+    clearResetVoteState();
+    await resetRoundToLobby({ playerId: requesterId });
+    return { cleared: true, approvedAll: true };
+  }
+
+  return { cleared: false, approvedAll: false, resetVote: getPublicResetVoteState() };
+}
+
 export function getPublicResetVoteState() {
   const rv = memoryStore?.room?.resetVote;
   if (!rv) return null;
@@ -669,11 +731,18 @@ export function requestResetLobbyVote(playerId, onExpired) {
 
   if (resetVoteTimer) clearTimeout(resetVoteTimer);
   resetVoteTimer = setTimeout(() => {
-    const curr = memoryStore.room?.resetVote;
-    if (curr && curr.id === voteId) {
-      clearResetVoteState();
-      onExpired?.();
-    }
+    resetVoteTimer = null;
+    gameActionQueue
+      .enqueue('game:reset_vote_expire', async () => {
+        const curr = memoryStore.room?.resetVote;
+        if (curr && curr.id === voteId) {
+          clearResetVoteState();
+          await onExpired?.();
+        }
+      })
+      .catch((err) => {
+        console.warn('⚠️  [ResetVoteTimer]:', err?.message || err);
+      });
   }, 20000);
 
   return {
@@ -748,6 +817,9 @@ export function getPublicTutorialShowState() {
 
 export function openTutorialShow({ playerId, playerName, playerAvatar } = {}) {
   const room = memoryStore.room;
+  if (!playerId) {
+    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนเปิดโหมดฉายทูทอเรียล');
+  }
   if (room.status !== 'waiting') {
     throw new Error('โหมดฉายพร้อมกันทั้งโต๊ะใช้ได้เฉพาะตอนรอเริ่มรอบ (กดดูแบบส่วนตัวได้ตลอดเวลา)');
   }
@@ -758,7 +830,7 @@ export function openTutorialShow({ playerId, playerName, playerAvatar } = {}) {
   room.tutorialShow = {
     id: `tut_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     active: true,
-    hostPlayerId: playerId || 'guest',
+    hostPlayerId: playerId,
     hostName,
     hostAvatar,
     stepIndex: 0,
@@ -773,18 +845,27 @@ export function openTutorialShow({ playerId, playerName, playerAvatar } = {}) {
   };
 }
 
+function isTutorialHostOnline(room, hostPlayerId) {
+  if (!hostPlayerId) return false;
+  return (
+    playerSockets.has(hostPlayerId) ||
+    room.seats.some((s) => s.occupied && s.online && s.playerId === hostPlayerId)
+  );
+}
+
 export function syncTutorialShowStep({ playerId, stepIndex, isPlayingAuto } = {}) {
   const room = memoryStore.room;
   const show = room.tutorialShow;
   if (!show || !show.active) {
     throw new Error('ยังไม่ได้เปิดโหมดฉายทูทอเรียลพร้อมกันทั้งโต๊ะ');
   }
+  if (!playerId) {
+    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนควบคุมหน้าไกด์ทูทอเรียล');
+  }
 
   // Host คุมสไลด์ได้เสมอ หรือหาก Host ออกจากห้องไปแล้วให้คนอื่นคุมต่อได้
-  const hostStillOnline = room.seats.some(
-    (s) => s.occupied && s.online && s.playerId === show.hostPlayerId
-  );
-  if (hostStillOnline && playerId && show.hostPlayerId && playerId !== show.hostPlayerId) {
+  const hostStillOnline = isTutorialHostOnline(room, show.hostPlayerId);
+  if (hostStillOnline && playerId !== show.hostPlayerId) {
     throw new Error(`ตอนนี้ ${show.hostName} กำลังคุมหน้าไกด์ของโต๊ะอยู่`);
   }
 
@@ -806,11 +887,12 @@ export function closeTutorialShow({ playerId } = {}) {
   if (!show || !show.active) {
     return { closed: false, tutorialShow: null };
   }
+  if (!playerId) {
+    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนปิดทูทอเรียลของโต๊ะ');
+  }
 
-  const hostStillOnline = room.seats.some(
-    (s) => s.occupied && s.online && s.playerId === show.hostPlayerId
-  );
-  if (hostStillOnline && playerId && show.hostPlayerId && playerId !== show.hostPlayerId) {
+  const hostStillOnline = isTutorialHostOnline(room, show.hostPlayerId);
+  if (hostStillOnline && playerId !== show.hostPlayerId) {
     throw new Error(`เฉพาะ ${show.hostName} เท่านั้นที่ปิดของทั้งโต๊ะได้ (กด "ซ่อนเฉพาะจอฉัน" แทนได้เลย)`);
   }
 

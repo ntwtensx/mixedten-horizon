@@ -41,6 +41,9 @@ router.post('/api/auth/login', async (req, res) => {
 router.post('/api/auth/session', async (req, res) => {
   try {
     const { playerId } = req.body || {};
+    if (typeof playerId !== 'string' || !playerId.trim()) {
+      return res.status(400).json({ ok: false, error: 'รหัสเซสชันไม่ถูกต้อง' });
+    }
     const player = await getPlayerById(playerId);
     if (!player) {
       return res.status(404).json({ ok: false, error: 'ไม่พบเซสชันเดิม' });

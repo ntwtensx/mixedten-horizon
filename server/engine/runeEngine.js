@@ -5,6 +5,7 @@ import {
   cryptoShuffle
 } from './deckShuffler.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
+import { tickPlayerVeilOnDiscard } from './fairyEngine.js';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
 import {
@@ -247,14 +248,59 @@ function syncGoldenFlags() {
 
 function getNextOccupiedSeatIndexLocal(currentSeatIndex) {
   const room = memoryStore.room;
+  const dir = room.turnDirection === -1 ? -1 : 1;
   for (let offset = 1; offset <= room.seats.length; offset += 1) {
-    const idx = (currentSeatIndex + offset) % room.seats.length;
+    const idx = (currentSeatIndex + offset * dir + room.seats.length * 4) % room.seats.length;
     const s = room.seats[idx];
     if (s.occupied && !s.waitingNextRound && (room.hands[s.playerId]?.length || 0) > 0) {
       return idx;
     }
   }
   return currentSeatIndex;
+}
+
+/**
+ * จั่วการ์ดปกติ 1 ใบให้ได้เสมอ: กองจั่ว -> สับกองทิ้งคืน -> หยิบจากกองทิ้งตรงๆ (กันมือค้าง 4 ใบ)
+ */
+function drawGuaranteedNormalCard(room) {
+  const takeFromDeck = () => {
+    for (let i = room.deck.length - 1; i >= 0; i -= 1) {
+      if (!isDeckSpecialEventCard(room.deck[i])) {
+        return room.deck.splice(i, 1)[0];
+      }
+    }
+    return null;
+  };
+
+  let card = takeFromDeck();
+  if (card) return card;
+
+  if (room.discardPile.length > 1) {
+    const latest = room.discardPile.pop();
+    const recycled = room.discardPile.map(stripTransientCardFlags);
+    room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, recycled, { allowRareDouble: false });
+    room.discardPile = [latest];
+    card = takeFromDeck();
+    if (card) return card;
+  }
+
+  const dIdx = room.discardPile.findIndex((c) => !isDeckSpecialEventCard(c) && !isGoldenWild(c));
+  if (dIdx >= 0) {
+    return stripTransientCardFlags(room.discardPile.splice(dIdx, 1)[0]);
+  }
+  return null;
+}
+
+/**
+ * คลายตราผนึกน้ำแข็งอัตโนมัติถ้ากองจั่วหมดและสับใหม่ไม่ได้ (กันโต๊ะ deadlock)
+ */
+export function autoShatterFrostIfDeckExhausted() {
+  const room = memoryStore.room;
+  if (room.tableTraps?.frostSeal && room.deck.length === 0 && room.discardPile.length <= 1) {
+    room.tableTraps.frostSeal = null;
+    return { id: makeRuneId('frost_break'), type: 'frost_seal_shatter' };
+  }
+  return null;
 }
 
 export function ensureRuneStore() {
@@ -289,7 +335,7 @@ export function clearPlayerRuneState(playerId) {
   delete room.runesByPlayer[playerId];
   delete room.privatePeekByPlayer[playerId];
   delete room.runeCooldownByPlayer[playerId];
-  if (room.cursesByPlayer?.[playerId]?.infernoChili) {
+  if (room.cursesByPlayer?.[playerId]?.infernoChili?.stage === 'active') {
     clearChiliTimer();
   }
   delete room.cursesByPlayer[playerId];
@@ -752,13 +798,36 @@ export function activatePendingTier4Runes() {
 
   const toRun = [...room.pendingTier4Runes];
   room.pendingTier4Runes = [];
-  for (const item of toRun) {
-    removeArmedRuneFromBag(item.playerId, item.id);
-  }
+  const deferredItems = [];
 
   const nextVictimSeat = room.seats[room.activeSeatIndex];
+  const isCurseType = (t) => t === 'inferno_chili' || t === 'phantom_bloom' || t === 'mischief_tea';
 
   for (const item of toRun) {
+    // คำสาปที่ไม่มีเหยื่อที่ถูกต้อง (หรือเป็นตัวเอง) -> เก็บรอรอบหน้า ไม่กินรูนทิ้ง
+    if (
+      isCurseType(item.type) &&
+      (!nextVictimSeat?.occupied ||
+        !nextVictimSeat.playerId ||
+        nextVictimSeat.playerId === item.playerId)
+    ) {
+      deferredItems.push(item);
+      continue;
+    }
+    if (item.type === 'astral_peek' || item.type === 'news_owl') {
+      const hasTarget = getActivePlayingSeats().some((s) => s.playerId !== item.playerId);
+      if (!hasTarget) {
+        deferredItems.push(item);
+        continue;
+      }
+    }
+    removeArmedRuneFromBag(item.playerId, item.id);
+    activateOneTier4Item(item);
+  }
+  room.pendingTier4Runes = deferredItems;
+  return { activatedPeeks, runeFxList, extraToasts };
+
+  function activateOneTier4Item(item) {
     // 1) เนตรส่อง (2 ใบ) & นกฮูกบอกข่าว (ครบทุกใบ)
     if (item.type === 'astral_peek' || item.type === 'news_owl') {
       const targets = getActivePlayingSeats()
@@ -789,7 +858,7 @@ export function activatePendingTier4Runes() {
         room.privatePeekByPlayer[item.playerId] = session;
         activatedPeeks.push({ playerId: item.playerId, session });
       }
-      continue;
+      return;
     }
 
     // 2) กับดักน้ำผึ้งสุดเหนียวบนกองจั่ว
@@ -820,7 +889,7 @@ export function activatePendingTier4Runes() {
         casterSeatIndex: item.seatIndex,
         suit
       });
-      continue;
+      return;
     }
 
     // 3) กับดักน้ำยากรดบนกองจั่วหรือกองทิ้ง
@@ -853,7 +922,7 @@ export function activatePendingTier4Runes() {
         casterSeatIndex: item.seatIndex,
         pile
       });
-      continue;
+      return;
     }
 
     // 3.5) กับดัก 🍄 หมอกสปอร์พรางกองทิ้ง (บังหน้ากองทิ้ง 2 เทิร์น)
@@ -881,7 +950,7 @@ export function activatePendingTier4Runes() {
         type: 'spore_veil_place',
         casterSeatIndex: item.seatIndex
       });
-      continue;
+      return;
     }
 
     // 3.6) กับดัก ❄️ ตราผนึกน้ำแข็ง (ล็อกกองทิ้ง 1 เทิร์น)
@@ -909,7 +978,7 @@ export function activatePendingTier4Runes() {
         type: 'frost_seal_place',
         casterSeatIndex: item.seatIndex
       });
-      continue;
+      return;
     }
 
     // 3.7) ⏳ นาฬิกาทรายย้อนกระแส — กลับทิศลำดับเทิร์นทั้งโต๊ะ
@@ -931,7 +1000,7 @@ export function activatePendingTier4Runes() {
         casterSeatIndex: item.seatIndex,
         direction: room.turnDirection
       });
-      continue;
+      return;
     }
 
     // 4) คำสาปใส่ผู้เล่นคนถัดไป: พริกปีศาจ / ดอกไม้หลอนประสาท / ชาสมุนไพรปั่นป่วน
@@ -1019,8 +1088,6 @@ export function activatePendingTier4Runes() {
       }
     }
   }
-
-  return { activatedPeeks, runeFxList, extraToasts };
 }
 
 /**

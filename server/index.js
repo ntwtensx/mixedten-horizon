@@ -115,6 +115,14 @@ app.use('/', authRoutes);
 
 let onlineSockets = 0;
 
+function requireSocketPlayerId(socket) {
+  const pid = socket?.data?.playerId;
+  if (!pid || typeof pid !== 'string') {
+    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนทำรายการนี้');
+  }
+  return pid;
+}
+
 function emitPrivateRuneState(playerId) {
   if (!playerId) return;
   const payload = getPrivateRuneState(playerId);
@@ -215,7 +223,8 @@ registerDuelNotifier(
     duelExplosion,
     duelSwapArc,
     privateSwapPayloads,
-    activatedPeeks
+    activatedPeeks,
+    runeFxList
   } = {}) => {
     const leaderboard = await getLeaderboard(getOnlinePlayerIds());
     broadcastTableState(getPublicTableSnapshot(), leaderboard, toast, Boolean(syncHands));
@@ -228,6 +237,9 @@ registerDuelNotifier(
     }
     if (duelSwapArc) {
       io.emit('duel:swap_arc', duelSwapArc);
+    }
+    if (Array.isArray(runeFxList) && runeFxList.length > 0) {
+      for (const fx of runeFxList) io.emit('rune:fx', fx);
     }
     emitPrivateSwapPayloads(privateSwapPayloads);
     emitActivatedPeeks(activatedPeeks);
@@ -300,9 +312,21 @@ io.on('connection', async (socket) => {
 
   socket.on('player:join_table', async ({ playerId } = {}, ack) => {
     try {
+      const requestedPlayerId = typeof playerId === 'string' ? playerId.trim() : '';
+      if (!requestedPlayerId || requestedPlayerId.startsWith('bot_')) {
+        throw new Error('รหัสผู้เล่นไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่');
+      }
+
       const result = await gameActionQueue.enqueue('player:join_table', async () => {
-        return joinTableAutoSeat({ socketId: socket.id, playerId });
+        if (socket.data.playerId && socket.data.playerId !== requestedPlayerId) {
+          await leaveTableExplicit({ socketId: socket.id, playerId: socket.data.playerId });
+        }
+        const joined = await joinTableAutoSeat({ socketId: socket.id, playerId: requestedPlayerId });
+        socket.data.playerId = joined.player.playerId;
+        return joined;
       });
+
+      const boundPlayerId = result.player.playerId;
 
       broadcastTableState(
         result.snapshot,
@@ -311,10 +335,10 @@ io.on('connection', async (socket) => {
         false
       );
 
-      const privateRuneState = getPrivateRuneState(playerId);
+      const privateRuneState = getPrivateRuneState(boundPlayerId);
       socket.emit('hand:private', result.privateHand);
       socket.emit('rune:private_state', privateRuneState);
-      const activeFairy = getPrivateFairyPickState(playerId);
+      const activeFairy = getPrivateFairyPickState(boundPlayerId);
       if (activeFairy) socket.emit('fairy:pick_private', activeFairy);
 
       if (typeof ack === 'function') {
@@ -333,8 +357,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('player:toggle_ready', async ({ playerId, ready } = {}, ack) => {
+  socket.on('player:toggle_ready', async ({ ready } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('player:toggle_ready', async () => {
         return togglePlayerReady({ playerId, ready });
       });
@@ -352,11 +377,15 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:start_round', async ({ playerId } = {}, ack) => {
+  socket.on('game:start_round', async (_payload, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:start_round', async () => {
-        const seat = getPublicTableSnapshot().seats.find((s) => s.playerId === playerId);
-        return startRoundNow({ triggeredByName: seat?.name || 'ผู้เล่นบนโต๊ะ' });
+        const seat = memoryStore.room.seats.find((s) => s.occupied && s.playerId === playerId);
+        if (!seat) {
+          throw new Error('เฉพาะผู้เล่นที่นั่งบนโต๊ะเท่านั้นที่เริ่มรอบได้');
+        }
+        return startRoundNow({ triggeredByName: seat.name || 'ผู้เล่นบนโต๊ะ' });
       });
 
       broadcastTableState(
@@ -372,8 +401,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:draw_deck', async ({ playerId } = {}, ack) => {
+  socket.on('game:draw_deck', async (_payload, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:draw_deck', async () => {
         return performDrawFromDeck(playerId);
       });
@@ -478,8 +508,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:take_discard', async ({ playerId } = {}, ack) => {
+  socket.on('game:take_discard', async (_payload, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:take_discard', async () => {
         return performTakeLatestDiscard(playerId);
       });
@@ -515,8 +546,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:discard_card', async ({ playerId, cardId } = {}, ack) => {
+  socket.on('game:discard_card', async ({ cardId } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:discard_card', async () => {
         return performDiscardCard(playerId, cardId);
       });
@@ -593,8 +625,9 @@ io.on('connection', async (socket) => {
   // - Tier 3 (พักจั่ว): จองแท่นวงกลมด้านบน -> Broadcast ให้ทุกคนเห็นวงกลมเรืองแสงลับทันที
   // - Tier 4 (เนตรส่อง): เงียบสนิทเฉพาะเจ้าตัว
   // =========================================================================
-  socket.on('fox:claim_chest', async ({ playerId, chestIndex } = {}, ack) => {
+  socket.on('fox:claim_chest', async ({ chestIndex } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('fox:claim_chest', async () => {
         return claimFoxMarketChest(playerId, chestIndex);
       });
@@ -622,8 +655,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('fairy:resolve_pick', async ({ playerId, choiceIndex, exchangeHandCardId } = {}, ack) => {
+  socket.on('fairy:resolve_pick', async ({ choiceIndex, exchangeHandCardId } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('fairy:resolve_pick', async () => {
         return resolveFairyPick(playerId, { choiceIndex, exchangeHandCardId });
       });
@@ -649,8 +683,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('rune:cancel_arm', async ({ playerId, runeId } = {}, ack) => {
+  socket.on('rune:cancel_arm', async ({ runeId } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('rune:cancel_arm', async () => {
         return cancelArmedRune(playerId, runeId);
       });
@@ -674,8 +709,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('rune:arm', async ({ playerId, runeId, options } = {}, ack) => {
+  socket.on('rune:arm', async ({ runeId, options } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('rune:arm', async () => {
         return armPlayerRune(playerId, runeId, options || {});
       });
@@ -701,8 +737,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('rune:pick_card', async ({ playerId, cardId } = {}, ack) => {
+  socket.on('rune:pick_card', async ({ cardId } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('rune:pick_card', async () => {
         return submitRuneCardPick(playerId, cardId);
       });
@@ -721,8 +758,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('rune:peek_select', async ({ playerId, targetSeatIndex } = {}, ack) => {
+  socket.on('rune:peek_select', async ({ targetSeatIndex } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const session = await gameActionQueue.enqueue('rune:peek_select', async () => {
         return selectAstralPeekTarget(playerId, targetSeatIndex);
       });
@@ -756,8 +794,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('duel:submit_choice', async ({ playerId, choice } = {}, ack) => {
+  socket.on('duel:submit_choice', async ({ choice } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('duel:submit_choice', async () => {
         return submitDuelChoice({ playerId, choice });
       });
@@ -776,8 +815,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('duel:pick_swap_card', async ({ playerId, cardId } = {}, ack) => {
+  socket.on('duel:pick_swap_card', async ({ cardId } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('duel:pick_swap_card', async () => {
         return submitDuelSwapCard({ playerId, cardId });
       });
@@ -801,8 +841,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:declare_knock', async ({ playerId } = {}, ack) => {
+  socket.on('game:declare_knock', async (_payload, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:declare_knock', async () => {
         return performDeclareKnock(playerId);
       });
@@ -830,8 +871,9 @@ io.on('connection', async (socket) => {
   // =========================================================================
   // Socket ระบบทูทอเรียลไกด์นางฟ้าสีทอง (Watch Together ซิงก์หน้าจอเดียวกัน)
   // =========================================================================
-  socket.on('tutorial:open', async ({ playerId, playerName, playerAvatar } = {}, ack) => {
+  socket.on('tutorial:open', async ({ playerName, playerAvatar } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('tutorial:open', async () => {
         return openTutorialShow({ playerId, playerName, playerAvatar });
       });
@@ -850,8 +892,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('tutorial:sync_step', async ({ playerId, stepIndex, isPlayingAuto } = {}, ack) => {
+  socket.on('tutorial:sync_step', async ({ stepIndex, isPlayingAuto } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('tutorial:sync_step', async () => {
         return syncTutorialShowStep({ playerId, stepIndex, isPlayingAuto });
       });
@@ -865,8 +908,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('tutorial:close', async ({ playerId } = {}, ack) => {
+  socket.on('tutorial:close', async (_payload, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('tutorial:close', async () => {
         return closeTutorialShow({ playerId });
       });
@@ -885,8 +929,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:request_reset', async ({ playerId } = {}, ack) => {
+  socket.on('game:request_reset', async (_payload, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:request_reset', async () => {
         const res = requestResetLobbyVote(playerId, async () => {
           const lb = await getLeaderboard(getOnlinePlayerIds());
@@ -898,7 +943,7 @@ io.on('connection', async (socket) => {
           );
         });
         if (res.approvedAll) {
-          resetRoundToLobby(playerId);
+          await resetRoundToLobby({ playerId });
         }
         return res;
       });
@@ -916,12 +961,13 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:vote_reset', async ({ playerId, approve = true } = {}, ack) => {
+  socket.on('game:vote_reset', async ({ approve = true } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:vote_reset', async () => {
         const res = submitResetLobbyVote(playerId, Boolean(approve));
         if (res.approvedAll) {
-          resetRoundToLobby(playerId);
+          await resetRoundToLobby({ playerId });
         }
         return res;
       });
@@ -942,10 +988,18 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('game:reset_lobby', async ({ playerId } = {}, ack) => {
+  socket.on('game:reset_lobby', async (_payload, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('game:reset_lobby', async () => {
-        return resetRoundToLobby({ playerId });
+        if (memoryStore.room.status !== 'round_over') {
+          throw new Error('ใช้คำสั่งเตรียมรอบถัดไปได้เฉพาะหลังจบรอบแล้วเท่านั้น');
+        }
+        const seat = memoryStore.room.seats.find((s) => s.occupied && s.playerId === playerId);
+        if (!seat) {
+          throw new Error('เฉพาะผู้เล่นที่นั่งบนโต๊ะเท่านั้นที่เตรียมรอบถัดไปได้');
+        }
+        return await resetRoundToLobby({ playerId });
       });
 
       broadcastTableState(
@@ -963,6 +1017,7 @@ io.on('connection', async (socket) => {
 
   socket.on('bot:add', async (_payload, ack) => {
     try {
+      requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('bot:add', () => addBotToTable());
       broadcastTableState(
         result.snapshot,
@@ -978,6 +1033,7 @@ io.on('connection', async (socket) => {
 
   socket.on('bot:remove', async (_payload, ack) => {
     try {
+      requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('bot:remove', () => removeBotFromTable());
       broadcastTableState(
         result.snapshot,
@@ -991,10 +1047,12 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('player:leave_table', async ({ playerId } = {}, ack) => {
+  socket.on('player:leave_table', async (_payload, ack) => {
     try {
+      const boundPlayerId = socket.data.playerId || null;
       const result = await gameActionQueue.enqueue('player:leave_table', async () => {
-        return leaveTableExplicit({ socketId: socket.id, playerId });
+        socket.data.playerId = null;
+        return leaveTableExplicit({ socketId: socket.id, playerId: boundPlayerId });
       });
 
       broadcastTableState(result.snapshot, result.leaderboard, null, true);
@@ -1004,8 +1062,9 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('player:update_theme', async ({ playerId, theme, avatar, avatarImage, outfit, staff } = {}, ack) => {
+  socket.on('player:update_theme', async ({ theme, avatar, avatarImage, outfit, staff } = {}, ack) => {
     try {
+      const playerId = requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('player:update_theme', async () => {
         return syncPlayerTheme({ playerId, theme, avatar, avatarImage, outfit, staff });
       });
@@ -1026,6 +1085,7 @@ io.on('connection', async (socket) => {
 
   socket.on('world:set_atmosphere', async ({ mode } = {}, ack) => {
     try {
+      requireSocketPlayerId(socket);
       const result = await gameActionQueue.enqueue('world:set_atmosphere', async () => {
         return toggleAtmosphere(mode);
       });
@@ -1038,13 +1098,16 @@ io.on('connection', async (socket) => {
 
   let lastEmoteAt = 0;
   socket.on('table:emote', (payload = {}) => {
+    const pid = socket.data?.playerId;
+    if (!pid) return;
     const now = Date.now();
     if (now - lastEmoteAt < 1200) return;
+    const mySeat = memoryStore.room.seats.find((s) => s.occupied && s.playerId === pid);
+    if (!mySeat) return;
     lastEmoteAt = now;
-    const seatIdx = Number(payload.seatIndex);
+    const seatIdx = mySeat.seatIndex;
     const emoji = typeof payload.emoji === 'string' ? payload.emoji.slice(0, 8) : '✨';
     const label = typeof payload.label === 'string' ? payload.label.slice(0, 18) : '';
-    if (!Number.isInteger(seatIdx) || seatIdx < 0 || seatIdx > 7) return;
     io.emit('table:emote', {
       id: `em_${now}_${Math.random().toString(36).slice(2, 6)}`,
       seatIndex: seatIdx,
@@ -1057,13 +1120,20 @@ io.on('connection', async (socket) => {
     onlineSockets = Math.max(0, onlineSockets - 1);
     io.emit('server:online_count', { onlineCount: onlineSockets });
 
-    const res = handleSocketDisconnect(socket.id, ({ snapshot, leaderboard }) => {
-      broadcastTableState(snapshot, leaderboard, null, true);
-    });
+    try {
+      const res = await gameActionQueue.enqueue('player:socket_disconnect', async () => {
+        socket.data.playerId = null;
+        return handleSocketDisconnect(socket.id, ({ snapshot, leaderboard }) => {
+          broadcastTableState(snapshot, leaderboard, null, true);
+        });
+      });
 
-    if (res) {
-      const leaderboard = await getLeaderboard(getOnlinePlayerIds());
-      broadcastTableState(res.snapshot, leaderboard, null, false);
+      if (res) {
+        const leaderboard = await getLeaderboard(getOnlinePlayerIds());
+        broadcastTableState(res.snapshot, leaderboard, null, false);
+      }
+    } catch (err) {
+      console.warn('⚠️  [Disconnect] Error:', err?.message || err);
     }
   });
 });

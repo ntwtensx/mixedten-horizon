@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
-import { cryptoShuffle, isDeckSpecialEventCard } from './deckShuffler.js';
+import { reinsertCardsPreservingSpecialSpacing, isDeckSpecialEventCard } from './deckShuffler.js';
 import { isValidMixedTenPair } from '../config/gameConfig.js';
 
 const FOX_MARKET_DURATION_MS = 4200;
@@ -90,6 +90,10 @@ async function finishFoxMarket(marketId) {
   const room = memoryStore.room;
   const m = room.activeFoxMarket;
   if (!m || (marketId && m.id !== marketId)) return null;
+  if (room.status !== 'playing') {
+    room.activeFoxMarket = null;
+    return null;
+  }
 
   const returnPool = [...(m.paymentCards || [])];
   for (const ch of m.chests) {
@@ -99,7 +103,10 @@ async function finishFoxMarket(marketId) {
   }
 
   if (returnPool.length > 0) {
-    room.deck = cryptoShuffle([...room.deck, ...returnPool]);
+    room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, returnPool, {
+      allowRareDouble: false,
+      keepBlackCatAwayFromTop: 3
+    });
     room.deckCount = room.deck.length;
   }
 
@@ -190,6 +197,22 @@ export function maybeTriggerFoxMarket() {
   return getPublicFoxMarketState();
 }
 
+export function removePlayerFromFoxMarket(playerId) {
+  const m = memoryStore.room.activeFoxMarket;
+  if (!m) return;
+  m.participantIds = (m.participantIds || []).filter((pid) => pid !== playerId);
+  if (m.participantIds.length === 0) {
+    const room = memoryStore.room;
+    const pool = [...(m.paymentCards || [])];
+    for (const ch of m.chests) if (!ch.claimedByPlayerId && ch.card) pool.push(ch.card);
+    if (pool.length > 0 && room.status === 'playing') {
+      room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, pool, { allowRareDouble: false, keepBlackCatAwayFromTop: 3 });
+      room.deckCount = room.deck.length;
+    }
+    resetFoxMarketState();
+  }
+}
+
 export async function claimFoxMarketChest(playerId, chestIndex) {
   const room = memoryStore.room;
   const m = room.activeFoxMarket;
@@ -201,7 +224,13 @@ export async function claimFoxMarketChest(playerId, chestIndex) {
     throw new Error('คุณแย่งกล่องไปแล้วในรอบนี้');
   }
 
-  const idx = Number(chestIndex);
+  const isValidIndexInput =
+    typeof chestIndex === 'number' ||
+    (typeof chestIndex === 'string' && /^\d+$/.test(chestIndex.trim()));
+  const idx = isValidIndexInput ? Number(chestIndex) : -1;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= m.chests.length) {
+    throw new Error('ไม่พบกล่องที่เลือก');
+  }
   const chest = m.chests[idx];
   if (!chest) throw new Error('ไม่พบกล่องที่เลือก');
   if (chest.claimedByPlayerId) {
@@ -213,6 +242,10 @@ export async function claimFoxMarketChest(playerId, chestIndex) {
   let givenCard = null;
   if (payIdx >= 0 && hand.length >= 5) {
     [givenCard] = hand.splice(payIdx, 1);
+    delete givenCard.sticky;
+    delete givenCard.stickySuit;
+    delete givenCard.veilProtected;
+    delete givenCard.veilTurnsLeft;
     m.paymentCards.push(givenCard);
   }
 

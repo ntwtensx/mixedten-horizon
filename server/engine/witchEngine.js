@@ -282,8 +282,23 @@ export async function resolveBerryWitchDraw(casterSeat, witchCard) {
           break;
         }
       }
-      const [replacement] =
-        pickIdx >= 0 ? room.deck.splice(pickIdx, 1) : [slot.stolenCard];
+      let replacement = null;
+      if (pickIdx >= 0) {
+        [replacement] = room.deck.splice(pickIdx, 1);
+      } else {
+        // ไม่มีการ์ดปกติในกองจั่ว: ลองหยิบจากกองทิ้ง (เว้นใบบนสุด) ก่อน
+        const discIdx = room.discardPile.findIndex(
+          (c, i) => !isSpecialEventCard(c) && !isGoldenWild(c) && (room.discardPile.length === 1 || i < room.discardPile.length - 1)
+        );
+        if (discIdx >= 0) {
+          replacement = clonePlainCard(room.discardPile.splice(discIdx, 1)[0]);
+        } else {
+          // ไพ่ที่ขโมยยังตกค้างอยู่ในกองจั่ว -> ดึงกลับให้เจ้าของเดิม (กัน ID ซ้ำ 2 ที่)
+          const backIdx = room.deck.findIndex((c) => c.id === slot.stolenCard.id);
+          if (backIdx >= 0) [replacement] = room.deck.splice(backIdx, 1);
+        }
+      }
+      if (!replacement) continue;
 
       const oppHand = room.hands[slot.playerId];
       if (oppHand && slot.handIdx < oppHand.length) {

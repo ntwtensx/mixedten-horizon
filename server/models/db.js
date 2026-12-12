@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import { GAME_CONFIG, FULL_DECK_SIZE } from '../config/gameConfig.js';
 import { EventLogModel } from './EventLog.js';
 
+mongoose.set('sanitizeFilter', true);
+
 export function createEmptySeat(seatIndex) {
   return {
     seatIndex,

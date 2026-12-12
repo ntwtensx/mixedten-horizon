@@ -426,13 +426,13 @@ export function reinsertCardsPreservingSpecialSpacing(
 
   for (const raw of [...(currentDeck || []), ...(cardsToAdd || [])]) {
     if (!raw) continue;
-    const card = raw.veilProtected
-      ? { ...raw, veilProtected: undefined, veilTurnsLeft: undefined }
-      : raw;
-    if (card.veilProtected === undefined) {
-      delete card.veilProtected;
-      delete card.veilTurnsLeft;
-    }
+    const card = { ...raw };
+    delete card.veilProtected;
+    delete card.veilTurnsLeft;
+    delete card.sticky;
+    delete card.stickySuit;
+    delete card.discardedByPlayerId;
+    delete card.discardedBySeatIndex;
     if (isDeckSpecialEventCard(card)) {
       specials.push(card);
     } else {
