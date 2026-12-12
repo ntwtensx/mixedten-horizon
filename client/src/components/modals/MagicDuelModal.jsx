@@ -106,7 +106,7 @@ function MagicDuelModal({
                   <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current animate-pulse shrink-0" />
                   <span className="text-[11px] sm:text-sm font-extrabold tracking-tight truncate">
                     {duel.phase === 'charging'
-                      ? `✨ หน้า ${duel.triggerRank} ชนกัน! กำลังชาร์จพลังที่ปลายคทา...`
+                      ? `หน้า ${duel.triggerRank} ชนกัน! กำลังชาร์จพลังที่ปลายคทา...`
                       : duel.phase === 'picking_swap'
                         ? `💥 ${duel.winnerName} ชนะดวล! เลือกการ์ดสลับกับคู่อริ`
                         : duel.phase === 'finished'

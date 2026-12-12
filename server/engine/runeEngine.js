@@ -5,7 +5,6 @@ import {
   cryptoShuffle
 } from './deckShuffler.js';
 import { GAME_CONFIG } from '../config/gameConfig.js';
-import { tickPlayerVeilOnDiscard } from './fairyEngine.js';
 import { memoryStore, pushActivityLog } from '../models/db.js';
 import { gameActionQueue } from './actionQueue.js';
 import {
@@ -21,10 +20,10 @@ import {
 } from './eventDirector.js';
 
 const BERRY_SUIT_NAMES = {
-  hearts: 'สตรอเบอร์รี่',
-  diamonds: 'ราสเบอร์รี่',
-  clubs: 'บลูเบอร์รี่',
-  spades: 'แบล็กเบอร์รี่'
+  hearts: 'สตรอว์เบอร์รี',
+  diamonds: 'ราสป์เบอร์รี',
+  clubs: 'บลูเบอร์รี',
+  spades: 'แบล็กเบอร์รี'
 };
 
 export const RUNE_CATALOG = {
@@ -260,38 +259,6 @@ function getNextOccupiedSeatIndexLocal(currentSeatIndex) {
 }
 
 /**
- * จั่วการ์ดปกติ 1 ใบให้ได้เสมอ: กองจั่ว -> สับกองทิ้งคืน -> หยิบจากกองทิ้งตรงๆ (กันมือค้าง 4 ใบ)
- */
-function drawGuaranteedNormalCard(room) {
-  const takeFromDeck = () => {
-    for (let i = room.deck.length - 1; i >= 0; i -= 1) {
-      if (!isDeckSpecialEventCard(room.deck[i])) {
-        return room.deck.splice(i, 1)[0];
-      }
-    }
-    return null;
-  };
-
-  let card = takeFromDeck();
-  if (card) return card;
-
-  if (room.discardPile.length > 1) {
-    const latest = room.discardPile.pop();
-    const recycled = room.discardPile.map(stripTransientCardFlags);
-    room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, recycled, { allowRareDouble: false });
-    room.discardPile = [latest];
-    card = takeFromDeck();
-    if (card) return card;
-  }
-
-  const dIdx = room.discardPile.findIndex((c) => !isDeckSpecialEventCard(c) && !isGoldenWild(c));
-  if (dIdx >= 0) {
-    return stripTransientCardFlags(room.discardPile.splice(dIdx, 1)[0]);
-  }
-  return null;
-}
-
-/**
  * คลายตราผนึกน้ำแข็งอัตโนมัติถ้ากองจั่วหมดและสับใหม่ไม่ได้ (กันโต๊ะ deadlock)
  */
 export function autoShatterFrostIfDeckExhausted() {
@@ -376,11 +343,6 @@ export function clearPlayerRuneState(playerId) {
       });
     }
   }
-}
-
-export function hasBlockingRuneEvent() {
-  const room = ensureRuneStore();
-  return Boolean(room.activeRuneEvent);
 }
 
 export function getPublicTableTraps() {
@@ -723,13 +685,13 @@ export function armPlayerRune(playerId, runeId, options = {}) {
   if (targetRune.type === 'sticky_honey') {
     const suit = options?.suit;
     if (!['hearts', 'diamonds', 'clubs', 'spades'].includes(suit)) {
-      throw new Error('กรุณาเลือกชนิดเบอร์รี่สำหรับวางกับดักน้ำผึ้ง');
+      throw new Error('เลือกชนิดเบอร์รีก่อนวางกับดักน้ำผึ้งนะ');
     }
     cleanOptions.suit = suit;
   } else if (targetRune.type === 'acidic_brew') {
     const pile = options?.pile;
     if (!['deck', 'discard'].includes(pile)) {
-      throw new Error('กรุณาเลือกวางน้ำยากรดบนกองจั่วหรือกองทิ้ง');
+      throw new Error('เลือกกองที่จะราดน้ำยากรดก่อนนะ (กองจั่วหรือกองทิ้ง)');
     }
     cleanOptions.pile = pile;
   }
@@ -1619,7 +1581,7 @@ export async function submitRuneCardPick(playerId, cardId) {
     throw new Error('การ์ดใบนี้ติดเกราะม่านเงาของนางฟ้าแบล็กเบอร์รี ป้องกันการถูกสลับหรือดูด!');
   }
   if (ev.type === 'black_hole' && isGoldenWild(card)) {
-    throw new Error('✨ ห้ามโยนการ์ดเบอร์รี่ทองคำ (Wild) ลงหลุมดำ!');
+    throw new Error('เบอร์รี่ทองคำโยนลงหลุมดำไม่ได้นะ เก็บไว้ผสมสิบดีกว่า!');
   }
 
   ev.picks[playerId] = card.id;
@@ -1843,7 +1805,7 @@ async function resolveActiveRuneEvent() {
 export function selectAstralPeekTarget(playerId, targetSeatIndex) {
   const room = ensureRuneStore();
   if (room.status !== 'playing' || isTableActionBlocked()) {
-    throw new Error('ไม่สามารถส่องมือระหว่างมีเหตุการณ์ใหญ่บนโต๊ะได้');
+    throw new Error('โต๊ะกำลังชุลมุนอยู่ รออีเวนต์ใหญ่จบก่อนค่อยส่องนะ');
   }
 
   const session = room.privatePeekByPlayer[playerId];

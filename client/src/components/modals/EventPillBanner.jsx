@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 
 export default function EventPillBanner({
   show,
@@ -36,10 +35,6 @@ export default function EventPillBanner({
               style={{ color: titleColor }}
             >
               <span className="truncate">{title}</span>
-              <Sparkles
-                className="w-3.5 h-3.5 shrink-0"
-                style={{ color: sparkleColor }}
-              />
             </div>
             <p
               className="text-[10.5px] sm:text-xs font-semibold truncate mt-0.5"

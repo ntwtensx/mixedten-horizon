@@ -144,7 +144,7 @@ export function sanitizeAvatarImage(value) {
     return getLruCache(_avatarRawCache, pid) || '';
   }
   if (trimmed.length > MAX_AVATAR_IMAGE_CHARS) {
-    throw new Error('ขนาดรูปโปรไฟล์ใหญ่เกินไป กรุณาเลือกรูปอื่น');
+    throw new Error('ไฟล์รูปใหญ่ไปนิด ลองเลือกรูปอื่นแทนนะ');
   }
   if (!/^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
     throw new Error('รองรับเฉพาะไฟล์รูปภาพ PNG, JPG หรือ WebP เท่านั้น');
@@ -244,10 +244,10 @@ export async function getPlayerById(rawPlayerId) {
 export async function registerAccount({ name, pin, avatar, avatarImage, outfit, staff, theme }) {
   const cleanName = String(name || '').trim().slice(0, 24);
   if (cleanName.length < 2) {
-    throw new Error('กรุณาตั้งชื่ออย่างน้อย 2 ตัวอักษร');
+    throw new Error('ตั้งชื่ออย่างน้อย 2 ตัวอักษรนะ');
   }
   if (!/^\d{4}$/.test(String(pin || ''))) {
-    throw new Error('กรุณาตั้งรหัส PIN เป็นตัวเลข 4 หลักเท่านั้น');
+    throw new Error('ตั้งรหัส PIN เป็นตัวเลข 4 หลักเท่านั้นนะ');
   }
 
   const cleanAvatar = String(avatar || '🦊').trim().slice(0, 4) || '🦊';
@@ -263,7 +263,7 @@ export async function registerAccount({ name, pin, avatar, avatarImage, outfit, 
       name: mongoose.trusted({ $regex: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') })
     }).select('_id').lean();
     if (existing) {
-      throw new Error('ชื่อนี้มีผู้ใช้งานแล้ว กรุณาเลือกชื่ออื่นหรือเลือกจากรายชื่อบัญชี');
+      throw new Error('ชื่อนี้มีคนใช้แล้ว ลองตั้งชื่ออื่นหรือจิ้มเลือกบัญชีเดิมนะ');
     }
 
     invalidateLeaderboardCache();
@@ -287,7 +287,7 @@ export async function registerAccount({ name, pin, avatar, avatarImage, outfit, 
 
   for (const p of memoryStore.players.values()) {
     if (p.name.toLowerCase() === cleanName.toLowerCase()) {
-      throw new Error('ชื่อนี้มีผู้ใช้งานแล้ว กรุณาเลือกชื่ออื่นหรือเลือกจากรายชื่อบัญชี');
+      throw new Error('ชื่อนี้มีคนใช้แล้ว ลองตั้งชื่ออื่นหรือจิ้มเลือกบัญชีเดิมนะ');
     }
   }
 
@@ -313,7 +313,7 @@ export async function registerAccount({ name, pin, avatar, avatarImage, outfit, 
 
 export async function loginWithPin({ playerId: rawPlayerId, pin }) {
   const playerId = normalizePlayerId(rawPlayerId);
-  if (!playerId) throw new Error('กรุณาเลือกบัญชีก่อนเข้าสู่ระบบ');
+  if (!playerId) throw new Error('จิ้มเลือกบัญชีก่อนเข้าโต๊ะนะ');
   if (!/^\d{4}$/.test(String(pin || ''))) {
     throw new Error('รหัส PIN ต้องเป็นตัวเลข 4 หลัก');
   }
@@ -356,7 +356,7 @@ export async function updatePlayerAppearance({ playerId: rawPlayerId, theme, ava
       } catch {
         throw new Error('รูปโปรไฟล์ไม่ถูกต้อง');
       }
-      if (urlPid !== playerId) throw new Error('ไม่สามารถใช้รูปโปรไฟล์ของบัญชีอื่นได้');
+      if (urlPid !== playerId) throw new Error('เอารูปโปรไฟล์ของเพื่อนมาใช้ไม่ได้นะ!');
       hasAvatarImageField = false;
     } else if (!trimmedImg) {
       cleanAvatarImage = '';

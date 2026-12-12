@@ -390,7 +390,7 @@ export default function TutorialGuideModal({
               </span>
             ) : (
               <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[9.5px] font-black whitespace-nowrap">
-                ✨ สาธิตสดบนโต๊ะ 3D
+                สาธิตสดบนโต๊ะ 3D
               </span>
             )}
           </div>

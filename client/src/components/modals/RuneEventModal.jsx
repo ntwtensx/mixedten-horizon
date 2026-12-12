@@ -225,7 +225,7 @@ export default function RuneEventModal({
                                 onClick={() => {
                                   if (blocked) {
                                     playCeramicTap();
-                                    onBlockedPick?.('✨ ห้ามโยนการ์ดเบอร์รี่ทองคำ (Wild) ลงหลุมดำ!');
+                                    onBlockedPick?.('เบอร์รี่ทองคำโยนลงหลุมดำไม่ได้นะ เก็บไว้ผสมสิบดีกว่า!');
                                     return;
                                   }
                                   playCeramicTap();

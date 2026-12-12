@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, Sparkles, Clock, X } from 'lucide-react';
+import { Eye, Clock, X } from 'lucide-react';
 import AvatarBadge from '../utils/AvatarBadge';
 import BerryIcon from '../utils/BerryIcon';
 import BlackCatIcon from '../utils/BlackCatIcon';
@@ -163,7 +163,6 @@ export default function AstralPeekOverlay({
                 <div className="text-left min-w-0">
                   <div className={`flex items-center gap-1 text-xs sm:text-sm font-extrabold ${isOwl ? 'text-[#FEF08A]' : 'text-[#E0F2FE]'}`}>
                     <span>{isOwl ? 'นกฮูกบอกข่าว (ส่องหมดมือ!)' : 'เนตรคริสตัลส่องมือ'}</span>
-                    <Sparkles className={`w-3.5 h-3.5 shrink-0 ${isOwl ? 'text-[#FDE047]' : 'text-[#7DD3FC]'}`} />
                   </div>
                   <p className="text-[10.5px] text-white/85 font-semibold truncate">
                     {isOwl

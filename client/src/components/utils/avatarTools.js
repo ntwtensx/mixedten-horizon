@@ -68,7 +68,7 @@ export function sanitizeAvatarImageUrl(value) {
 export function compressProfileImage(file) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type?.startsWith('image/')) {
-      reject(new Error('กรุณาเลือกไฟล์รูปภาพเท่านั้น'));
+      reject(new Error('เลือกเป็นไฟล์รูปภาพเท่านั้นนะ'));
       return;
     }
     if (!ALLOWED_AVATAR_MIME.includes(String(file.type).toLowerCase())) {
@@ -81,7 +81,7 @@ export function compressProfileImage(file) {
     }
 
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+    reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ ลองรูปอื่นดูนะ'));
     reader.onload = () => {
       const img = new Image();
       img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Palette, X, Check, Upload, Trash2, Sparkles, Wand2, Shirt } from 'lucide-react';
+import { Palette, X, Check, Upload, Trash2, Wand2, Shirt } from 'lucide-react';
 import GradientControls from './GradientControls';
 import ChibiPuppet from '../stage/ChibiPuppet';
 import { AVATAR_EMOJIS, buildGradientCss } from '../utils/theme';
@@ -112,7 +112,7 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
                     onClick={() => setPreviewDuelPose((v) => !v)}
                     className="mt-1 px-2.5 py-0.5 rounded-full bg-[#EDE6FA] hover:bg-[#DFD2F6] text-[#6D4EA8] text-[10px] font-extrabold transition-colors"
                   >
-                    {previewDuelPose ? '⚡ ท่าดวลเวท' : '✨ ลองท่าดวล'}
+                    {previewDuelPose ? '⚡ ท่าดวลเวท' : 'ลองท่าดวล'}
                   </button>
                 </div>
 
@@ -227,8 +227,7 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
               {/* เลือกอีโมจิสำรอง (เมื่อไม่ได้ใช้รูปโปรไฟล์) */}
               {!avatarImage && (
                 <div>
-                  <p className="text-xs font-bold text-[#5B4D42] mb-1.5 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#D49A2A]" />
+                  <p className="text-xs font-bold text-[#5B4D42] mb-1.5">
                     <span>หรือเลือกอีโมจิบนหัวโมเดล</span>
                   </p>
                   <div className="grid grid-cols-6 gap-1.5">

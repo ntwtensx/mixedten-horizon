@@ -37,7 +37,7 @@ export default function ResetVoteModal({
   );
 
   return (
-    <div className="fixed inset-x-0 top-[74px] sm:top-[64px] z-[78] px-3 flex justify-center pointer-events-none">
+    <div className="fixed inset-x-0 top-[132px] sm:top-[64px] z-[82] px-3 flex justify-center pointer-events-none">
       <AnimatePresence>
         {resetVote && (
           <motion.div
@@ -46,41 +46,41 @@ export default function ResetVoteModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 330, damping: 25 }}
-            className="pointer-events-auto w-full max-w-[380px] rounded-[24px] liquid-glass-dark border border-[#FCA5A5]/70 px-4 py-3 text-white shadow-2xl space-y-2.5"
+            className="pointer-events-auto w-full max-w-[380px] rounded-[24px] bg-[#FFFDF9]/96 backdrop-blur-md border-2 border-[#EFE7DB] px-4 py-3 text-[#3B312B] shadow-[0_14px_34px_rgba(59,49,43,0.18)] space-y-2.5"
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#DC2626] flex items-center justify-center shadow border border-white/40 shrink-0">
-                  <RotateCcw className="w-4 h-4 text-white" />
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#FDECD8] flex items-center justify-center shadow-sm border border-[#DFD2BE] shrink-0">
+                  <RotateCcw className="w-4 h-4 text-[#C95B49]" />
                 </div>
                 <div className="text-left min-w-0">
-                  <h3 className="text-xs sm:text-sm font-black text-[#FEE2E2] leading-tight">
-                    ขอเริ่มรอบใหม่ (ต้องยืนยันครบทุกคน)
+                  <h3 className="text-xs sm:text-sm font-black text-[#3B312B] leading-tight">
+                    โหวตล้างไพ่เริ่มตาใหม่ (ต้องตกลงครบโต๊ะ)
                   </h3>
-                  <p className="text-[11px] text-white/85 font-semibold truncate">
-                    {resetVote.requesterName} เสนอเริ่มรอบใหม่
+                  <p className="text-[11px] text-[#7D6C5E] font-bold truncate mt-0.5">
+                    {resetVote.requesterName} ชวนเริ่มตาใหม่
                   </p>
                 </div>
               </div>
 
-              <span className="px-2 py-0.5 rounded-full bg-[#DC2626]/35 border border-[#FCA5A5]/60 text-[#FEE2E2] text-[11px] font-black tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-full bg-[#FCE8E4] border border-[#C95B49]/35 text-[#B54B3A] text-[11px] font-black tabular-nums shrink-0">
                 {remainSec}s
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] font-bold text-white/90">
+            <div className="flex items-center justify-between rounded-xl bg-[#F7F1E8] border border-[#EFE7DB] px-2.5 py-1.5 text-[11px] font-bold text-[#5B4D42]">
               <span className="inline-flex items-center gap-1">
-                <Users className="w-3.5 h-3.5 text-[#FCA5A5]" />
-                ยืนยันแล้ว {resetVote.approvedCount}/{resetVote.totalRequired} คน
+                <Users className="w-3.5 h-3.5 text-[#D98A4E]" />
+                ตกลงแล้ว {resetVote.approvedCount}/{resetVote.totalRequired} คน
               </span>
-              <span className="text-[#FDE68A]">
-                {hasApproved ? 'คุณยืนยันแล้ว รอเพื่อน...' : 'กรุณาตัดสินใจ'}
+              <span className={hasApproved ? 'text-[#2A9D8F] font-extrabold' : 'text-[#C95B49] font-extrabold'}>
+                {hasApproved ? 'ตกลงแล้ว รอเพื่อนแป๊บ...' : 'เอาไงดี?'}
               </span>
             </div>
 
-            <div className="h-1.5 rounded-full bg-white/20 overflow-hidden">
+            <div className="h-1.5 rounded-full bg-[#EFE7DB] overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#EF4444] to-[#F59E0B] transition-[width] duration-100 ease-linear"
+                className="h-full rounded-full bg-gradient-to-r from-[#C95B49] to-[#D98A4E] transition-[width] duration-100 ease-linear"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -94,10 +94,10 @@ export default function ResetVoteModal({
                     playCeramicTap();
                     onVote?.(true);
                   }}
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-extrabold shadow-md inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-55 cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#C95B49] hover:bg-[#B54B3A] text-white text-xs font-extrabold shadow-sm inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-55 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>ยืนยันเริ่มรอบใหม่</span>
+                  <span>เอาเลย เริ่มใหม่</span>
                 </button>
                 <button
                   type="button"
@@ -106,10 +106,10 @@ export default function ResetVoteModal({
                     playCeramicTap();
                     onVote?.(false);
                   }}
-                  className="flex-1 py-2 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-55 cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#F7F1E8] hover:bg-[#EFE7DB] border border-[#DFD2BE] text-[#3B312B] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-55 cursor-pointer"
                 >
-                  <XCircle className="w-4 h-4 shrink-0" />
-                  <span>ไม่ตกลง • เล่นต่อ</span>
+                  <XCircle className="w-4 h-4 shrink-0 text-[#7D6C5E]" />
+                  <span>ไม่เอา เล่นต่อ!</span>
                 </button>
               </div>
             )}

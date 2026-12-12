@@ -136,7 +136,7 @@ export async function addBotToTable() {
   const { room } = memoryStore;
   const emptySeat = room.seats.find((s) => !s.occupied);
   if (!emptySeat) {
-    throw new Error('โต๊ะเต็ม 4 ที่นั่งแล้ว ไม่สามารถเพิ่มบอทได้');
+    throw new Error('โต๊ะเต็ม 4 ขาแล้ว เพิ่มบอทไม่ได้จ้า');
   }
 
   const usedIds = new Set(room.seats.filter((s) => s.occupied).map((s) => s.playerId));
@@ -188,7 +188,7 @@ export async function addBotToTable() {
 export async function removeBotFromTable() {
   const { room } = memoryStore;
   if (room.status === 'playing') {
-    throw new Error('ไม่สามารถลบบอทระหว่างกำลังเล่นได้');
+    throw new Error('กำลังเล่นกันอยู่ เตะบอทออกกลางคันไม่ได้นะ!');
   }
 
   const botSeats = room.seats.filter((s) => s.occupied && isBotPlayerId(s.playerId));

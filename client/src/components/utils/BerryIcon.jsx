@@ -2,10 +2,10 @@ import React from 'react';
 
 /**
  * ไอคอนผลไม้ตระกูลเบอร์รี่สไตล์ Cozy Ceramic SVG (คมชัดทุกขนาด ไม่ชน ID เมื่อเรนเดอร์หลายใบ)
- * - hearts   -> Strawberry (สตรอเบอร์รี่)
- * - diamonds -> Raspberry  (ราสเบอร์รี่)
- * - clubs    -> Blueberry  (บลูเบอร์รี่)
- * - spades   -> Blackberry (แบล็กเบอร์รี่)
+ * - hearts   -> Strawberry (สตรอว์เบอร์รี)
+ * - diamonds -> Raspberry  (ราสป์เบอร์รี)
+ * - clubs    -> Blueberry  (บลูเบอร์รี)
+ * - spades   -> Blackberry (แบล็กเบอร์รี)
  */
 export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }) {
   // 0. เบอร์รี่ทองคำ (Golden Berry Wild — จับคู่ได้ทุกใบ)
@@ -55,7 +55,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
     );
   }
 
-  // 1. สตรอเบอร์รี่ (Strawberry)
+  // 1. สตรอว์เบอร์รี (Strawberry)
   if (suit === 'hearts') {
     return (
       <svg
@@ -65,7 +65,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={className}
-        aria-label="สตรอเบอร์รี่"
+        aria-label="สตรอว์เบอร์รี"
       >
         {/* ก้านและใบเขียว */}
         <path d="M16 4.5C16.2 6.8 16 8.2 16 8.2" stroke="#4F8A5B" strokeWidth="2.2" strokeLinecap="round" />
@@ -76,7 +76,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
           strokeWidth="1.2"
           strokeLinejoin="round"
         />
-        {/* ผลสตรอเบอร์รี่ */}
+        {/* ผลสตรอว์เบอร์รี */}
         <path
           d="M16 9.5C10.2 9.5 6.8 13.6 7.8 19.2C8.7 24.2 12.8 28.5 16 28.5C19.2 28.5 23.3 24.2 24.2 19.2C25.2 13.6 21.8 9.5 16 9.5Z"
           fill="#E55362"
@@ -98,7 +98,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
     );
   }
 
-  // 2. ราสเบอร์รี่ (Raspberry)
+  // 2. ราสป์เบอร์รี (Raspberry)
   if (suit === 'diamonds') {
     return (
       <svg
@@ -108,7 +108,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={className}
-        aria-label="ราสเบอร์รี่"
+        aria-label="ราสป์เบอร์รี"
       >
         {/* ก้านและใบมงกุฎ */}
         <path d="M16 4.2V8.2" stroke="#4D8A5A" strokeWidth="2.1" strokeLinecap="round" />
@@ -119,7 +119,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
           strokeWidth="1.2"
           strokeLinejoin="round"
         />
-        {/* กลุ่มเม็ดราสเบอร์รี่เรียงกลมน่ารัก */}
+        {/* กลุ่มเม็ดราสป์เบอร์รีเรียงกลมน่ารัก */}
         <g stroke="#A63263" strokeWidth="1.15">
           {/* แถวล่าง */}
           <circle cx="16" cy="24.4" r="3.6" fill="#D14B82" />
@@ -144,7 +144,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
     );
   }
 
-  // 3. บลูเบอร์รี่ (Blueberry)
+  // 3. บลูเบอร์รี (Blueberry)
   if (suit === 'clubs') {
     return (
       <svg
@@ -154,7 +154,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={className}
-        aria-label="บลูเบอร์รี่"
+        aria-label="บลูเบอร์รี"
       >
         {/* ใบไม้คู่ด้านหลัง */}
         <path
@@ -171,14 +171,14 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
           strokeWidth="1.2"
           strokeLinejoin="round"
         />
-        {/* ผลบลูเบอร์รี่ลูกหลัง (ขวา) */}
+        {/* ผลบลูเบอร์รีลูกหลัง (ขวา) */}
         <circle cx="20.6" cy="18.2" r="6.8" fill="#3B7FB8" stroke="#285C8A" strokeWidth="1.35" />
         <ellipse cx="18.6" cy="15.6" rx="1.8" ry="2.6" transform="rotate(-20 18.6 15.6)" fill="#9BD0FA" fillOpacity="0.5" />
-        {/* ผลบลูเบอร์รี่ลูกหน้า (ซ้ายใหญ่) */}
+        {/* ผลบลูเบอร์รีลูกหน้า (ซ้ายใหญ่) */}
         <circle cx="13.2" cy="19.6" r="8" fill="#4C93CE" stroke="#2B6293" strokeWidth="1.4" />
         {/* ไฮไลต์มันเงา */}
         <ellipse cx="9.8" cy="17.2" rx="2.1" ry="3.4" transform="rotate(-18 9.8 17.2)" fill="#C6E5FF" fillOpacity="0.65" />
-        {/* จุกดาวด้านบนของบลูเบอร์รี่ */}
+        {/* จุกดาวด้านบนของบลูเบอร์รี */}
         <path
           d="M11.6 13.2L13.2 14.4L14.9 13.1L14.4 15.1L15.9 16.1L13.9 16.1L13.2 17.7L12.5 16.1L10.6 16.1L12.1 15L11.6 13.2Z"
           fill="#26547D"
@@ -188,7 +188,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
     );
   }
 
-  // 4. แบล็กเบอร์รี่ (Blackberry — spades)
+  // 4. แบล็กเบอร์รี (Blackberry — spades)
   return (
     <svg
       width={size}
@@ -197,7 +197,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      aria-label="แบล็กเบอร์รี่"
+      aria-label="แบล็กเบอร์รี"
     >
       {/* ก้านและใบเขียว */}
       <path d="M16 4V8.2" stroke="#4D8A5A" strokeWidth="2.1" strokeLinecap="round" />
@@ -208,7 +208,7 @@ export default function BerryIcon({ suit = 'hearts', size = 20, className = '' }
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
-      {/* กลุ่มเม็ดแบล็กเบอร์รี่โทนม่วงพลัมเข้มเงา */}
+      {/* กลุ่มเม็ดแบล็กเบอร์รีโทนม่วงพลัมเข้มเงา */}
       <g stroke="#38255E" strokeWidth="1.2">
         {/* แถวล่าง */}
         <circle cx="16" cy="24.6" r="3.6" fill="#523A82" />

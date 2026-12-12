@@ -1,8 +1,8 @@
 export const SUIT_META = {
   hearts: {
     key: 'hearts',
-    name: 'สตรอเบอร์รี่',
-    shortName: 'สตรอฯ',
+    name: 'สตรอว์เบอร์รี',
+    shortName: 'สตรอว์ฯ',
     emoji: '🍓',
     color: '#D94B5A',
     sparkColor: '#FF9AA8',
@@ -15,8 +15,8 @@ export const SUIT_META = {
   },
   diamonds: {
     key: 'diamonds',
-    name: 'ราสเบอร์รี่',
-    shortName: 'ราสฯ',
+    name: 'ราสป์เบอร์รี',
+    shortName: 'ราสป์ฯ',
     emoji: '🩷',
     color: '#C44B7D',
     sparkColor: '#FF94C6',
@@ -29,7 +29,7 @@ export const SUIT_META = {
   },
   clubs: {
     key: 'clubs',
-    name: 'บลูเบอร์รี่',
+    name: 'บลูเบอร์รี',
     shortName: 'บลูฯ',
     emoji: '🫐',
     color: '#3B7FB8',
@@ -43,7 +43,7 @@ export const SUIT_META = {
   },
   spades: {
     key: 'spades',
-    name: 'แบล็กเบอร์รี่',
+    name: 'แบล็กเบอร์รี',
     shortName: 'แบล็กฯ',
     emoji: '🍇',
     color: '#6A4FA3',

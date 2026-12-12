@@ -29,13 +29,6 @@ const RAINBOW_SPECTRUM = [
   '#FF66C4'
 ];
 
-const FRUIT_STORM_COLORS = {
-  hearts: { a: '#E55362', b: '#FF9AA8' },
-  diamonds: { a: '#D9548B', b: '#FF94C6' },
-  clubs: { a: '#4C93CE', b: '#7FD1FF' },
-  spades: { a: '#795CB5', b: '#C5A6FF' }
-};
-
 function easeOutCubic(t) {
   return 1 - Math.pow(1 - t, 3);
 }
@@ -80,69 +73,6 @@ function drawCrispFlashBlink(ctx, x, y, p, maxRadius, colorA, colorB) {
   ctx.stroke();
 
   drawStarSprite(ctx, x, y, 36 * intensity, '#FFFFFF', intensity, p * 0.9);
-}
-
-function drawCardLightAssembly(ctx, x, y, w, h, p, colorA, colorB) {
-  if (p < 0 || p > 1) return;
-  const cardW = Math.max(48, Math.min(92, w || 72));
-  const cardH = Math.max(74, Math.min(136, h || 106));
-  const left = x - cardW / 2;
-  const top = y - cardH / 2;
-  const right = x + cardW / 2;
-  const bottom = y + cardH / 2;
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-
-  const edgeP = easeOutCubic(Math.min(1, p / 0.52));
-  const fadeAlpha = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 1;
-
-  ctx.globalAlpha = fadeAlpha * edgeP * 0.36;
-  ctx.fillStyle = colorB;
-  traceRoundedRect(ctx, left, top, cardW, cardH, 14);
-  ctx.fill();
-
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 3.2;
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.globalAlpha = fadeAlpha * 0.96;
-
-  ctx.beginPath();
-  ctx.moveTo(x - (cardW / 2) * edgeP, top);
-  ctx.lineTo(x + (cardW / 2) * edgeP, top);
-  ctx.moveTo(x - (cardW / 2) * edgeP, bottom);
-  ctx.lineTo(x + (cardW / 2) * edgeP, bottom);
-  ctx.moveTo(left, y - (cardH / 2) * edgeP);
-  ctx.lineTo(left, y + (cardH / 2) * edgeP);
-  ctx.moveTo(right, y - (cardH / 2) * edgeP);
-  ctx.lineTo(right, y + (cardH / 2) * edgeP);
-  ctx.stroke();
-
-  ctx.lineWidth = 6.2;
-  ctx.strokeStyle = colorA;
-  ctx.globalAlpha = fadeAlpha * 0.52;
-  traceRoundedRect(ctx, left, top, cardW, cardH, 14);
-  ctx.stroke();
-
-  if (p >= 0.25 && p <= 0.92) {
-    const scanP = (p - 0.25) / 0.67;
-    const scanY = top + cardH * easeInOutCubic(scanP);
-    ctx.globalAlpha = Math.sin(scanP * Math.PI) * 0.88;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(left - 2, scanY - 4, cardW + 4, 8);
-    ctx.globalAlpha = Math.sin(scanP * Math.PI) * 0.45;
-    ctx.fillStyle = colorB;
-    ctx.fillRect(left - 4, scanY - 10, cardW + 8, 20);
-  }
-
-  if (edgeP > 0.82 && fadeAlpha > 0.1) {
-    drawStarSprite(ctx, left, top, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
-    drawStarSprite(ctx, right, top, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
-    drawStarSprite(ctx, left, bottom, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
-    drawStarSprite(ctx, right, bottom, 11 * fadeAlpha, '#FFFFFF', fadeAlpha * 0.9, p * 4);
-  }
-
-  ctx.restore();
 }
 
 function drawElectricClashSparks(ctx, clashX, clashY, colorA, colorB, now, isMobile, isLite = false) {
@@ -832,66 +762,6 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(
       mobileRef.current,
       liteModeRef.current
     );
-  };
-
-  const renderBerryStorm = (ctx, fx, elapsed, now) => {
-    const discardPos = resolveCachedAnchor(
-      '[data-vfx-anchor="discard"]',
-      window.innerWidth * 0.56,
-      window.innerHeight * 0.42,
-      now
-    );
-    const deckPos = resolveCachedAnchor(
-      '[data-vfx-anchor="deck"]',
-      window.innerWidth * 0.44,
-      window.innerHeight * 0.45,
-      now
-    );
-    const { colorA, colorB, petals } = fx;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-
-    if (elapsed < 650) {
-      const p = elapsed / 650;
-      const intensity = Math.sin(p * Math.PI);
-      for (let ring = 0; ring < 3; ring += 1) {
-        const r = (24 + ring * 22) * (1 - p * 0.35);
-        ctx.globalAlpha = intensity * (0.85 - ring * 0.18);
-        ctx.strokeStyle = ring % 2 === 0 ? colorA : colorB;
-        ctx.lineWidth = 4 - ring * 0.8;
-        ctx.beginPath();
-        const startA = now * 0.014 + ring * 2.1;
-        ctx.arc(discardPos.x, discardPos.y, Math.max(6, r), startA, startA + Math.PI * 1.45);
-        ctx.stroke();
-      }
-      drawCrispFlashBlink(ctx, discardPos.x, discardPos.y, p, 95, colorA, colorB);
-    }
-
-    const ctrlX = (discardPos.x + deckPos.x) / 2;
-    const ctrlY = Math.min(discardPos.y, deckPos.y) - 82;
-
-    for (const pt of petals) {
-      if (elapsed < pt.delay) continue;
-      const lp = Math.min(1, (elapsed - pt.delay) / pt.life);
-      if (lp >= 1) continue;
-      const eased = easeInOutCubic(lp);
-
-      const baseX = quadBezier(discardPos.x, ctrlX, deckPos.x, eased);
-      const baseY = quadBezier(discardPos.y, ctrlY, deckPos.y, eased);
-      const spiralR = Math.sin(eased * Math.PI) * pt.orbitR;
-      const ang = pt.startAng + eased * Math.PI * 5;
-      const x = baseX + Math.cos(ang) * spiralR;
-      const y = baseY + Math.sin(ang) * spiralR * 0.65;
-
-      drawGlowSprite(ctx, x, y, pt.size * 2.8, pt.color, Math.sin(lp * Math.PI) * 0.95);
-    }
-
-    if (elapsed >= 720 && elapsed <= 1150) {
-      drawCrispFlashBlink(ctx, deckPos.x, deckPos.y, (elapsed - 720) / 430, 88, colorA, colorB);
-    }
-
-    ctx.restore();
   };
 
   const renderDuelExplosion = (ctx, fx, elapsed, now) => {

@@ -4,9 +4,9 @@ import { reinsertCardsPreservingSpecialSpacing } from './deckShuffler.js';
 export const BERRY_WITCH_CATALOG = {
   hearts: {
     suit: 'hearts',
-    name: 'แม่มดสตรอเบอร์รี่',
+    name: 'แม่มดสตรอว์เบอร์รี',
     title: 'Strawberry Witch',
-    fruitName: 'สตรอเบอร์รี่',
+    fruitName: 'สตรอว์เบอร์รี',
     emoji: '🍓',
     colorA: '#E55362',
     colorB: '#FF9AA8',
@@ -14,9 +14,9 @@ export const BERRY_WITCH_CATALOG = {
   },
   clubs: {
     suit: 'clubs',
-    name: 'แม่มดบลูเบอร์รี่',
+    name: 'แม่มดบลูเบอร์รี',
     title: 'Blueberry Witch',
-    fruitName: 'บลูเบอร์รี่',
+    fruitName: 'บลูเบอร์รี',
     emoji: '🫐',
     colorA: '#3B7FB8',
     colorB: '#7FD1FF',
@@ -24,9 +24,9 @@ export const BERRY_WITCH_CATALOG = {
   },
   diamonds: {
     suit: 'diamonds',
-    name: 'แม่มดราสเบอร์รี่',
+    name: 'แม่มดราสป์เบอร์รี',
     title: 'Raspberry Witch',
-    fruitName: 'ราสเบอร์รี่',
+    fruitName: 'ราสป์เบอร์รี',
     emoji: '🍇',
     colorA: '#D9548B',
     colorB: '#FF94C6',
@@ -34,9 +34,9 @@ export const BERRY_WITCH_CATALOG = {
   },
   spades: {
     suit: 'spades',
-    name: 'แม่มดแบล็กเบอร์รี่',
+    name: 'แม่มดแบล็กเบอร์รี',
     title: 'Blackberry Witch',
-    fruitName: 'แบล็กเบอร์รี่',
+    fruitName: 'แบล็กเบอร์รี',
     emoji: '🖤',
     colorA: '#6A4FA3',
     colorB: '#C5A6FF',
@@ -112,33 +112,6 @@ export function createBerryWitchCards() {
       witchTitle: meta.title
     };
   });
-}
-
-export function insertWitchesIntoPlayableDeck(deck, witchCards, drawsFromEnd = true) {
-  const result = [...deck];
-  const shuffledWitches = shuffleLocal(witchCards);
-  const bands = [
-    [1, 4],
-    [5, 10],
-    [11, 17],
-    [18, 24]
-  ];
-
-  for (let i = shuffledWitches.length - 1; i >= 0; i -= 1) {
-    const [minOff, maxOff] = bands[i] || [2, Math.max(3, result.length)];
-    const clampedMin = Math.min(minOff, result.length);
-    const clampedMax = Math.min(maxOff, result.length);
-    const offsetFromTop =
-      clampedMin + Math.floor(Math.random() * (Math.max(0, clampedMax - clampedMin) + 1));
-
-    const insertIdx = drawsFromEnd
-      ? Math.max(0, result.length - offsetFromTop)
-      : Math.min(result.length, offsetFromTop);
-
-    result.splice(insertIdx, 0, shuffledWitches[i]);
-  }
-
-  return result;
 }
 
 export function resetBanishedWitches() {

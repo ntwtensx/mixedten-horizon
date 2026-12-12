@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ceramicCard" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF9" />
+      <stop offset="60%" stop-color="#F7F1E8" />
+      <stop offset="100%" stop-color="#EFE7DB" />
+    </linearGradient>
+    <linearGradient id="goldRim" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2C879" />
+      <stop offset="100%" stop-color="#C9823B" />
+    </linearGradient>
+    <linearGradient id="berryCrimson" x1="22" y1="22" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F06A78" />
+      <stop offset="100%" stop-color="#C93B4B" />
+    </linearGradient>
+  </defs>
+
+  <!-- เงาฐานเซรามิก -->
+  <rect x="12" y="8" width="42" height="52" rx="11" fill="#BCA98F" opacity="0.45" />
+
+  <!-- แผ่นการ์ดเซรามิกสีครีมอุ่น -->
+  <rect x="10" y="5" width="42" height="52" rx="11" fill="url(#ceramicCard)" stroke="url(#goldRim)" stroke-width="2.6" />
+  <rect x="14" y="9" width="34" height="44" rx="7.5" stroke="#DFD2BE" stroke-width="1.2" />
+
+  <!-- เลข 10 มุมการ์ด -->
+  <text x="16.5" y="19" fill="#3B312B" font-family="system-ui, sans-serif" font-size="9.5" font-weight="900">10</text>
+
+  <!-- ผลสตรอว์เบอร์รีกลางการ์ด -->
+  <path d="M31 20.5V23.5" stroke="#4D8A5A" stroke-width="2.2" stroke-linecap="round" />
+  <path
+    d="M31 24.8C27.4 21 21.8 21.8 21 25.5C24 26.8 27.8 26.6 31 25.5C34.2 26.6 38 26.8 41 25.5C40.2 21.8 34.6 21 31 24.8Z"
+    fill="#62A871"
+    stroke="#447A50"
+    stroke-width="1.3"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M31 24.8C24 24.8 19.8 29.8 21 36.6C22.2 42.6 27.2 47.6 31 47.6C34.8 47.6 39.8 42.6 41 36.6C42.2 29.8 38 24.8 31 24.8Z"
+    fill="url(#berryCrimson)"
+    stroke="#A62B39"
+    stroke-width="1.5"
+  />
+  <ellipse cx="26" cy="32" rx="2.3" ry="4.4" transform="rotate(-14 26 32)" fill="#FFA8B2" fill-opacity="0.55" />
+  <circle cx="26.5" cy="31" r="1.2" fill="#FFF3D1" />
+  <circle cx="31.2" cy="30.8" r="1.2" fill="#FFF3D1" />
+  <circle cx="35.8" cy="31.8" r="1.2" fill="#FFF3D1" />
+  <circle cx="28.2" cy="36.6" r="1.2" fill="#FFF3D1" />
+  <circle cx="34.2" cy="37" r="1.2" fill="#FFF3D1" />
+  <circle cx="31" cy="41.8" r="1.2" fill="#FFF3D1" />
+</svg>

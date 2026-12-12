@@ -15,7 +15,12 @@ function formatConciseGameFeed(raw = '') {
     .trim();
 }
 
-export default function ActivityLogHud({ logs = [], toast = null }) {
+export default function ActivityLogHud({
+  logs = [],
+  toast = null,
+  eventBannerCount = 0,
+  hasResetVote = false
+}) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [tickerEntry, setTickerEntry] = useState(null);
   const lastLogIdRef = useRef(logs[logs.length - 1]?.id || null);
@@ -49,6 +54,11 @@ export default function ActivityLogHud({ logs = [], toast = null }) {
 
   const latestText = tickerEntry ? formatConciseGameFeed(tickerEntry.message) : '';
   const toastAccent = toast?.accent || '#D98A4E';
+  const mobileToastShiftPx = (hasResetVote ? 156 : 0) + eventBannerCount * 66;
+  const tabletToastShiftPx = Math.max(
+    0,
+    64 + (hasResetVote ? 156 : 0) + eventBannerCount * 70 - 188
+  );
 
   return (
     <div className="fixed left-3 sm:left-4 top-[calc(84px+max(12px,env(safe-area-inset-top,0px)))] sm:top-[calc(146px+max(12px,env(safe-area-inset-top,0px)))] z-[58] flex flex-col items-start gap-2 pointer-events-none">
@@ -106,8 +116,10 @@ export default function ActivityLogHud({ logs = [], toast = null }) {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -14, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-            className="pointer-events-none bg-white/95 backdrop-blur-md rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-2.5 max-w-[min(86vw,310px)] border border-white"
+            className="pointer-events-none bg-white/95 backdrop-blur-md rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-2.5 max-w-[min(86vw,310px)] border border-white transition-[margin-top] duration-200 max-[639.98px]:mt-[var(--toast-mobile-shift,0px)] min-[640px]:max-[1080px]:mt-[var(--toast-tablet-shift,0px)]"
             style={{
+              '--toast-mobile-shift': `${mobileToastShiftPx}px`,
+              '--toast-tablet-shift': `${tabletToastShiftPx}px`,
               borderLeftWidth: '5px',
               borderLeftColor: toastAccent,
               boxShadow: `0 10px 26px -6px ${toastAccent}55, 0 4px 12px rgba(45, 36, 30, 0.14)`

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import BerryIcon from '../utils/BerryIcon';
 import { SUIT_META } from '../utils/cardHelpers';
 
@@ -193,7 +192,6 @@ export default function FoxMarketOverlay({
                 <div>
                   <div className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#FEF08A]">
                     <span>แผงลอยพ่อค้าจิ้งจอก!</span>
-                    <Sparkles className="w-3.5 h-3.5 text-[#FDE047]" />
                   </div>
                   <p className="text-[10px] sm:text-[11px] font-bold text-[#FDE68A]/90">
                     {iAlreadyClaimed

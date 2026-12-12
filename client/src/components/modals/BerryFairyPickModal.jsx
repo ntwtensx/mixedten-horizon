@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Shield, Eye, Repeat, Gift, X } from 'lucide-react';
+import { Shield, Eye, Repeat, Gift, X } from 'lucide-react';
 import FairyIcon from '../utils/FairyIcon';
 import BerryIcon from '../utils/BerryIcon';
 import BlackCatIcon from '../utils/BlackCatIcon';
@@ -177,7 +177,6 @@ export default function BerryFairyPickModal({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1 text-xs sm:text-sm font-black leading-tight">
                       <span className="truncate">{pickState.fairyName}</span>
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: colorA }} />
                     </div>
                     <p
                       className="text-[10px] font-extrabold leading-tight truncate flex items-center gap-1"

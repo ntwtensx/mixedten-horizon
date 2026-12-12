@@ -256,7 +256,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
   }
 
   // -------------------------------------------------------------------------
-  // บท 2: แจกการ์ดจริง & เทิร์นคนแรก (ได้ 6 ใบ -> ทิ้ง J สตรอเบอร์รี่ ลงกองทิ้ง 3D)
+  // บท 2: แจกการ์ดจริง & เทิร์นคนแรก (ได้ 6 ใบ -> ทิ้ง J สตรอว์เบอร์รี ลงกองทิ้ง 3D)
   // -------------------------------------------------------------------------
   else if (stepIndex === 2) {
     status = 'playing';
@@ -293,7 +293,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       seats[mySeatIndex].cardCount = 6;
       discardTop = null;
       discardCount = 0;
-      beatBanner = '▶ ในมือมี 2 คู่ (A+9, 4+6) ยังไม่ครบ 3 คู่ ➔ คนแรกไม่ต้องจั่ว เลือกทิ้งเศษ J สตรอเบอร์รี่!';
+      beatBanner = '▶ ในมือมี 2 คู่ (A+9, 4+6) ยังไม่ครบ 3 คู่ ➔ คนแรกไม่ต้องจั่ว เลือกทิ้งเศษ J สตรอว์เบอร์รี!';
       anticipationCardId = 'demo-fp-6';
       pointerCue = {
         anchor: '[data-card-id="demo-fp-6"]',
@@ -317,7 +317,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         colorB: '#FF9AA8',
         seatIndex: mySeatIndex
       };
-      beatBanner = '▶ ทิ้ง J สตรอเบอร์รี่ ลงกองทิ้ง 3D แล้ว! มือคุณเหลือ 5 ใบ ➔ ส่งเทิร์นให้เพื่อน';
+      beatBanner = '▶ ทิ้ง J สตรอว์เบอร์รี ลงกองทิ้ง 3D แล้ว! มือคุณเหลือ 5 ใบ ➔ ส่งเทิร์นให้เพื่อน';
       vfxCue = { type: 'my_discard', suit: 'hearts', cardId: 'demo-fp-6' };
       pointerCue = {
         anchor: '[data-vfx-anchor="discard"]',
@@ -366,7 +366,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         color: '#D98A4E'
       };
     } else if (beat === 1) {
-      // จังหวะ 2: เราจั่ว 5 สตรอเบอร์รี่ จากกองจั่วเข้ามือ (5 -> 6 ใบ)
+      // จังหวะ 2: เราจั่ว 5 สตรอว์เบอร์รี จากกองจั่วเข้ามือ (5 -> 6 ใบ)
       activeSeatIndex = mySeatIndex;
       turnPhase = 'discard';
       deckCount = 40;
@@ -376,19 +376,19 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       seats[oppSeatIndex].cardCount = 5;
       discardTop = cardJh;
       discardCount = 1;
-      beatBanner = '2/7 ▶ จั่วได้ [5 สตรอเบอร์รี่] จากกองจั่ว! มือเป็น 6 ใบ ➔ เตรียมทิ้งการ์ดเศษ 1 ใบ';
+      beatBanner = '2/7 ▶ จั่วได้ [5 สตรอว์เบอร์รี] จากกองจั่ว! มือเป็น 6 ใบ ➔ เตรียมทิ้งการ์ดเศษ 1 ใบ';
       vfxCue = { type: 'my_draw_deck', suit: 'hearts' };
       anticipationCardId = 'demo-s3-8d';
       pointerCue = {
         anchor: '[data-card-id="demo-s3-8d"]',
         fallbackAnchor: '[data-vfx-anchor="hand"]',
-        label: 'เตรียมปัด 8 ราสเบอร์รี่ทิ้ง ↑',
+        label: 'เตรียมปัด 8 ราสป์เบอร์รีทิ้ง ↑',
         gesture: 'swipe_up',
         fairySide: 'right',
         color: '#C44B7D'
       };
     } else if (beat === 2) {
-      // จังหวะ 3: เราทิ้ง 8 ราสเบอร์รี่ ลงกองทิ้ง 3D (6 -> 5 ใบ) วนไปหาเพื่อน
+      // จังหวะ 3: เราทิ้ง 8 ราสป์เบอร์รี ลงกองทิ้ง 3D (6 -> 5 ใบ) วนไปหาเพื่อน
       activeSeatIndex = oppSeatIndex;
       turnPhase = 'draw';
       deckCount = 40;
@@ -404,7 +404,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         colorB: '#FF94C6',
         seatIndex: mySeatIndex
       };
-      beatBanner = `3/7 ▶ คุณทิ้ง [8 ราสเบอร์รี่] ลงกองทิ้ง (เหลือ 5 ใบ) ➔ วนเทิร์นไปหา ${oppSeat.name}!`;
+      beatBanner = `3/7 ▶ คุณทิ้ง [8 ราสป์เบอร์รี] ลงกองทิ้ง (เหลือ 5 ใบ) ➔ วนเทิร์นไปหา ${oppSeat.name}!`;
       vfxCue = { type: 'my_discard', suit: 'diamonds' };
       pointerCue = {
         anchor: '[data-vfx-anchor="discard"]',
@@ -439,7 +439,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         color: '#2A9D8F'
       };
     } else if (beat === 4) {
-      // จังหวะ 5: เพื่อนทิ้ง Q บลูเบอร์รี่ ลงกองทิ้ง ➔ วนกลับมาหาเรา!
+      // จังหวะ 5: เพื่อนทิ้ง Q บลูเบอร์รี ลงกองทิ้ง ➔ วนกลับมาหาเรา!
       activeSeatIndex = mySeatIndex;
       turnPhase = 'draw';
       deckCount = 39;
@@ -457,7 +457,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         colorB: '#7FD1FF',
         seatIndex: oppSeatIndex
       };
-      beatBanner = `5/7 ▶ ${oppSeat.name} ทิ้ง [Q บลูเบอร์รี่] ลงกองทิ้ง ➔ วนกลับมาถึงตาคุณแล้ว!`;
+      beatBanner = `5/7 ▶ ${oppSeat.name} ทิ้ง [Q บลูเบอร์รี] ลงกองทิ้ง ➔ วนกลับมาถึงตาคุณแล้ว!`;
       vfxCue = { type: 'opp_discard', oppSeatIndex, suit: 'clubs' };
       pointerCue = {
         anchor: '[data-vfx-anchor="discard"]',
@@ -467,7 +467,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         color: '#3B7FB8'
       };
     } else if (beat === 5) {
-      // จังหวะ 6: เราเลือกเก็บ Q บลูเบอร์รี่ จากกองทิ้งล่าสุดเข้ามือ (5 -> 6 ใบ)
+      // จังหวะ 6: เราเลือกเก็บ Q บลูเบอร์รี จากกองทิ้งล่าสุดเข้ามือ (5 -> 6 ใบ)
       activeSeatIndex = mySeatIndex;
       turnPhase = 'discard';
       deckCount = 39;
@@ -483,7 +483,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         colorB: '#7FD1FF',
         seatIndex: mySeatIndex
       };
-      beatBanner = '6/7 ▶ รอบนี้คุณเลือกเก็บ [Q บลูเบอร์รี่] จากกองทิ้งล่าสุดขึ้นมือ! (5 ➔ 6 ใบ)';
+      beatBanner = '6/7 ▶ รอบนี้คุณเลือกเก็บ [Q บลูเบอร์รี] จากกองทิ้งล่าสุดขึ้นมือ! (5 ➔ 6 ใบ)';
       vfxCue = { type: 'my_take_discard', suit: 'clubs' };
       anticipationCardId = 'demo-s3-5h';
       pointerCue = {
@@ -495,7 +495,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         color: '#D94B5A'
       };
     } else {
-      // จังหวะ 7: แล้วเราทิ้ง 5 สตรอเบอร์รี่ ลงกองทิ้งล่าสุดจบเทิร์น (6 -> 5 ใบ)
+      // จังหวะ 7: แล้วเราทิ้ง 5 สตรอว์เบอร์รี ลงกองทิ้งล่าสุดจบเทิร์น (6 -> 5 ใบ)
       activeSeatIndex = oppSeatIndex;
       turnPhase = 'draw';
       deckCount = 39;
@@ -511,7 +511,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         colorB: '#FF9AA8',
         seatIndex: mySeatIndex
       };
-      beatBanner = '7/7 ✓ แล้วทิ้ง [5 สตรอเบอร์รี่] ลงกองทิ้งล่าสุด (เหลือ 5 ใบ) — ครบลูปจั่วและทิ้ง!';
+      beatBanner = '7/7 ✓ แล้วทิ้ง [5 สตรอว์เบอร์รี] ลงกองทิ้งล่าสุด (เหลือ 5 ใบ) — ครบลูปจั่วและทิ้ง!';
       vfxCue = { type: 'my_discard', suit: 'hearts' };
       pointerCue = {
         anchor: '[data-vfx-anchor="discard"]',
@@ -548,7 +548,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       discardCount = 2;
       canDrawDeck = true;
       canTakeDiscard = true;
-      beatBanner = '▶ ถึงตาคุณ! กองทิ้ง 3D มี Q บลูเบอร์รี่ — แท่นกองทิ้งเรืองแสงทองแจ้งว่า "เก็บแล้วน็อกเลย!"';
+      beatBanner = '▶ ถึงตาคุณ! กองทิ้ง 3D มี Q บลูเบอร์รี — แท่นกองทิ้งเรืองแสงทองแจ้งว่า "เก็บแล้วน็อกเลย!"';
       pointerCue = {
         anchor: '[data-vfx-anchor="discard"]',
         label: 'แตะเก็บ Q ใบนี้แล้วน็อกเลย!',
@@ -573,7 +573,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
       };
       beatBanner =
         beat === 1
-          ? '👑 เก็บ Q บลูเบอร์รี่ เข้ามือ! ครบ 3 คู่เต็ม (A+9, 3+7, Q+Q) ➔ ปุ่มสีทอง "ประกาศน็อก!" เด้งขึ้นแล้ว!'
+          ? '👑 เก็บ Q บลูเบอร์รี เข้ามือ! ครบ 3 คู่เต็ม (A+9, 3+7, Q+Q) ➔ ปุ่มสีทอง "ประกาศน็อก!" เด้งขึ้นแล้ว!'
           : '🎉 กดปุ่มน็อกสีทองปิดรอบรับเหรียญ! (เสริม: ทิ้งเลขชนเพื่อน = ดวลเวท • ทิ้งเบอร์รี่ซ้ำ 3 ครั้ง = พายุเบอร์รี่)';
       if (beat === 1) {
         vfxCue = { type: 'my_take_discard_knock', suit: 'clubs' };
@@ -653,7 +653,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         stickyHoney: {
           id: 'demo-trap-honey',
           suit: 'hearts',
-          suitName: 'สตรอเบอร์รี่',
+          suitName: 'สตรอว์เบอร์รี',
           casterName: mySeat.name,
           createdAt: Date.now()
         },
@@ -675,7 +675,7 @@ export function buildDemoStageFrame({ stepIndex = 0, beatIndex = 0, realSnapshot
         stickyHoney: {
           id: 'demo-trap-honey',
           suit: 'hearts',
-          suitName: 'สตรอเบอร์รี่',
+          suitName: 'สตรอว์เบอร์รี',
           casterName: mySeat.name,
           createdAt: Date.now()
         },

@@ -252,7 +252,7 @@ function beginAutoCountdown() {
 export async function togglePlayerReady({ playerId, ready }) {
   const seat = findPlayerSeat(playerId);
   if (!seat) {
-    throw new Error('คุณยังไม่ได้นั่งบนโต๊ะ จึงไม่สามารถกดพร้อมได้');
+    throw new Error('ยังไม่ได้นั่งที่โต๊ะเลย กดพร้อมไม่ได้นะ');
   }
   if (memoryStore.room.status === 'playing') {
     throw new Error('รอบเกมกำลังดำเนินอยู่แล้ว');
@@ -345,7 +345,7 @@ export async function resetRoundToLobby({ playerId } = {}) {
     type: 'system',
     actorName: actor?.name || 'โต๊ะจับคู่ผสมสิบ',
     actorAvatar: actor?.avatar || '🔄',
-    message: `เตรียมโต๊ะเข้าสู่รอบที่ ${memoryStore.room.roundNumber} — กรุณากดพร้อมเพื่อแจกการ์ด`,
+    message: `ตั้งโต๊ะรอบที่ ${memoryStore.room.roundNumber} แล้ว — กดพร้อมครบเมื่อไหร่แจกไพ่เลย!`,
     accent: '#D98A4E'
   });
 
@@ -360,7 +360,7 @@ export async function resetRoundToLobby({ playerId } = {}) {
 export async function joinTableAutoSeat({ socketId, playerId }) {
   const player = await getPlayerById(playerId);
   if (!player) {
-    throw new Error('ไม่พบข้อมูลบัญชีผู้เล่น กรุณาเข้าสู่ระบบใหม่');
+    throw new Error('ไม่เจอบัญชีผู้เล่น ลองล็อกอินเข้าโต๊ะใหม่อีกทีนะ');
   }
 
   cancelGraceTimer(playerId);
@@ -822,7 +822,7 @@ export function getPublicTutorialShowState() {
 export function openTutorialShow({ playerId, playerName, playerAvatar } = {}) {
   const room = memoryStore.room;
   if (!playerId) {
-    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนเปิดโหมดฉายทูทอเรียล');
+    throw new Error('เข้ามานั่งที่โต๊ะก่อนค่อยเปิดฉายไกด์นะ');
   }
   if (room.status !== 'waiting') {
     throw new Error('โหมดฉายพร้อมกันทั้งโต๊ะใช้ได้เฉพาะตอนรอเริ่มรอบ (กดดูแบบส่วนตัวได้ตลอดเวลา)');
@@ -864,7 +864,7 @@ export function syncTutorialShowStep({ playerId, stepIndex, isPlayingAuto } = {}
     throw new Error('ยังไม่ได้เปิดโหมดฉายทูทอเรียลพร้อมกันทั้งโต๊ะ');
   }
   if (!playerId) {
-    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนควบคุมหน้าไกด์ทูทอเรียล');
+    throw new Error('เข้ามานั่งที่โต๊ะก่อนค่อยกดเปลี่ยนหน้าไกด์นะ');
   }
 
   // Host คุมสไลด์ได้เสมอ หรือหาก Host ออกจากห้องไปแล้วให้คนอื่นคุมต่อได้
@@ -892,7 +892,7 @@ export function closeTutorialShow({ playerId } = {}) {
     return { closed: false, tutorialShow: null };
   }
   if (!playerId) {
-    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนปิดทูทอเรียลของโต๊ะ');
+    throw new Error('เข้ามานั่งที่โต๊ะก่อนค่อยกดปิดไกด์นะ');
   }
 
   const hostStillOnline = isTutorialHostOnline(room, show.hostPlayerId);

@@ -37,7 +37,6 @@ import {
 } from './eventDirector.js';
 import {
   createBerryWitchCards,
-  insertWitchesIntoPlayableDeck,
   isBerryWitchCard,
   resetBanishedWitches,
   resolveBerryWitchDraw
@@ -113,10 +112,10 @@ function scheduleBerryWitchUnlock(witchEventId, durationMs = 3800) {
 }
 
 const BERRY_LABEL = {
-  hearts: 'สตรอเบอร์รี่',
-  diamonds: 'ราสเบอร์รี่',
-  clubs: 'บลูเบอร์รี่',
-  spades: 'แบล็กเบอร์รี่',
+  hearts: 'สตรอว์เบอร์รี',
+  diamonds: 'ราสป์เบอร์รี',
+  clubs: 'บลูเบอร์รี',
+  spades: 'แบล็กเบอร์รี',
   golden: 'เบอร์รี่ทองคำ',
   rainbow: 'เพลิงสีรุ้ง'
 };
@@ -571,9 +570,9 @@ function assertMyTurn(playerId, expectedPhase) {
 
   if (expectedPhase && room.turnPhase !== expectedPhase) {
     if (expectedPhase === 'draw') {
-      throw new Error('คุณหยิบการ์ดครบ 6 ใบแล้ว กรุณาทิ้งการ์ด 1 ใบหรือประกาศน็อก');
+      throw new Error('ถือครบ 6 ใบแล้ว! เลือกทิ้ง 1 ใบหรือกดน็อกได้เลย');
     }
-    throw new Error('กรุณาจั่วจากกองกลางหรือเก็บการ์ดทิ้งล่าสุดก่อนทิ้งการ์ด');
+    throw new Error('จั่วกองกลางหรือเก็บกองทิ้งก่อนค่อยทิ้งไพ่นะ');
   }
 
   return seat;
@@ -879,7 +878,7 @@ export async function performDrawFromDeck(playerId) {
   const reshuffled = ensureDeckHasCards();
   if (room.deck.length === 0) {
     autoShatterFrostIfDeckExhausted();
-    throw new Error('ไม่มีการ์ดเหลือในกองจั่วแล้ว กรุณาเก็บการ์ดทิ้งล่าสุด');
+    throw new Error('กองจั่วเกลี้ยงแล้ว! หยิบใบล่าสุดจากกองทิ้งแทนนะ');
   }
 
   const drawnCard = room.deck.pop();
@@ -1111,10 +1110,10 @@ export async function performTakeLatestDiscard(playerId) {
   }
   const initialAutoFrostFx = autoShatterFrostIfDeckExhausted();
   if (room.tableTraps?.frostSeal) {
-    throw new Error('❄️ กองทิ้งถูกผนึกน้ำแข็งอยู่ ห้ามเก็บในเทิร์นนี้ กรุณาจั่วจากกองกลาง');
+    throw new Error('❄️ โดนแช่แข็ง! ตานี้ห้ามเก็บกองทิ้ง ไปจั่วกองกลางแทนนะ');
   }
   if (room.discardPile.length === 0) {
-    throw new Error('ยังไม่มีการ์ดทิ้งให้เก็บ กรุณาจั่วจากกองกลาง');
+    throw new Error('กองทิ้งยังว่างอยู่เลย ไปจั่วกองกลางก่อนนะ');
   }
 
   const rawTaken = room.discardPile.pop();

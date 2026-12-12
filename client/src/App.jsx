@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import RuneOrbIndicator from './components/hud/RuneOrbIndicator';
 import BerryWitchBanner from './components/modals/BerryWitchBanner';
 import BerryFairyBanner from './components/modals/BerryFairyBanner';
 import FoxMarketBanner from './components/modals/FoxMarketBanner';
@@ -8,8 +7,6 @@ import BlackCatBanner from './components/modals/BlackCatBanner';
 import ResetVoteModal from './components/modals/ResetVoteModal';
 import TutorialGuideModal from './components/modals/TutorialGuideModal';
 import { buildDemoStageFrame, fireTutorialBeatVfx, getTutorialStepBeatSchedule } from './components/tutorial/liveTableChoreography';
-import BanishedWitchesTray from './components/hud/BanishedWitchesTray';
-import BanishedFairiesTray from './components/hud/BanishedFairiesTray';
 import BerryFairyPickModal from './components/modals/BerryFairyPickModal';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -67,7 +64,6 @@ import {
   playRainbowBurn,
   playBerryStorm,
   playRuneSecretChime,
-  playRuneArm,
   playNewRuneFxSound,
   playRuneCarousel,
   playRuneBlackHole,
@@ -276,7 +272,6 @@ export default function App() {
   const [fairyBannerInfo, setFairyBannerInfo] = useState(null);
   const [foxBannerInfo, setFoxBannerInfo] = useState(null);
   const [runeEventBannerInfo, setRuneEventBannerInfo] = useState(null);
-  const [recentBanishedWitchId, setRecentBanishedWitchId] = useState(null);
   const [activeWitchVisual, setActiveWitchVisual] = useState(null);
   const [blackCatBannerInfo, setBlackCatBannerInfo] = useState(null);
   const [activeBlackCatWarp, setActiveBlackCatWarp] = useState(null);
@@ -291,7 +286,6 @@ export default function App() {
   const latestBlackCatPrivateRef = useRef(null);
   const [privateFairyPick, setPrivateFairyPick] = useState(null);
   const [fairyPicking, setFairyPicking] = useState(false);
-  const [recentBanishedFairyId, setRecentBanishedFairyId] = useState(null);
   const [fairyForesightInfo, setFairyForesightInfo] = useState(null);
   const [privateRuneResult, setPrivateRuneResult] = useState(null);
   const [runeBusy, setRuneBusy] = useState(false);
@@ -547,7 +541,7 @@ export default function App() {
       if (manualCheck) {
         setToast({
           id: Date.now(),
-          text: `✨ พบแพชใหม่ (#${info.commit}) พร้อมรีเฟรชแล้ว!`,
+          text: `พบแพชใหม่ (#${info.commit}) พร้อมรีเฟรชแล้ว!`,
           accent: '#D97706'
         });
       }
@@ -572,7 +566,7 @@ export default function App() {
         if (manual) {
           setToast({
             id: Date.now(),
-            text: 'ไม่สามารถเช็กแพชจากเซิร์ฟเวอร์ได้ในขณะนี้',
+            text: 'เช็กแพชจากเซิร์ฟเวอร์ไม่ติด ลองใหม่แป๊บนะ',
             accent: '#C95B49'
           });
         }
@@ -900,31 +894,9 @@ export default function App() {
 
     socket.on('round:finished', (result) => {
       // ล้าง Overlay และ Timer ทั้งหมดเมื่อจบรอบน็อก
-      clearBurnVisualTimers();
-      clearStormVisualTimers();
-      clearRuneVisualTimers();
-      clearWitchVisualTimers();
-      clearFairyVisualTimers();
-      clearBlackCatTimers();
-      clearTeaVisualTimers();
-      clearAcidVisualTimers();
-      clearKnockShowcaseTimer();
-      if (fairyBgTimerRef.current) {
-        clearTimeout(fairyBgTimerRef.current);
-        fairyBgTimerRef.current = null;
-      }
-      if (myTurnChimeTimerRef.current) {
-        clearTimeout(myTurnChimeTimerRef.current);
-        myTurnChimeTimerRef.current = null;
-      }
-      if (owlBackdropTimerRef.current) {
-        clearTimeout(owlBackdropTimerRef.current);
-        owlBackdropTimerRef.current = null;
-      }
-      if (frostShatterTimerRef.current) {
-        clearTimeout(frostShatterTimerRef.current);
-        frostShatterTimerRef.current = null;
-      }
+      clearAllRoomTimers();
+      setSeatEmotes({});
+      setDealRevealCount(null);
       setActiveBurnVisual(null);
       setActiveBerryStorm(null);
       setActiveStormVisual(null);
@@ -1009,10 +981,6 @@ export default function App() {
     });
 
     // =========================================================================
-    // =========================================================================
-    // Socket Listeners อีเวนต์พิเศษ: แม่มดทั้ง 4 เบอร์รี (The 4 Berry Witches)
-    // =========================================================================
-        // =========================================================================
     // Socket Listeners อีเวนต์พิเศษ: นางฟ้าทั้ง 4 เบอร์รี (The 4 Berry Fairies)
     // =========================================================================
     socket.on('fairy:pick_private', (payload) => {
@@ -1061,17 +1029,6 @@ export default function App() {
         fairyBgTimerRef.current = null;
         setActiveFairyBg(null);
       }, 5400);
-
-      if (payload.fairyCardId) {
-        const tLand = setTimeout(() => {
-          setRecentBanishedFairyId(payload.fairyCardId);
-          const tClearLand = setTimeout(() => {
-            setRecentBanishedFairyId((curr) => (curr === payload.fairyCardId ? null : curr));
-          }, 950);
-          fairyTimersRef.current.push(tClearLand);
-        }, 2220);
-        fairyTimersRef.current.push(tLand);
-      }
 
       requestAnimationFrame(() => {
         vfxRef.current?.triggerBerryFairy({
@@ -2094,10 +2051,6 @@ export default function App() {
   }, [snapshot?.status, clearDealTimers]);
 
   useEffect(() => {
-    return () => clearDealTimers();
-  }, [clearDealTimers]);
-
-  useEffect(() => {
     const action = snapshot?.lastAction;
     const actionKey = action?.id || (action?.at ? `ts_${action.at}` : null);
     if (!actionKey || processedActionIdsRef.current.has(actionKey)) return;
@@ -2796,7 +2749,7 @@ export default function App() {
     socketRef.current.emit('game:request_reset', { playerId: player.playerId }, (res) => {
       clearActionBusy();
       if (!res?.ok) {
-        showToast(res?.error || 'ไม่สามารถขอเริ่มรอบใหม่ได้', '#C95B49');
+        showToast(res?.error || 'ขอเริ่มตาใหม่ไม่ได้ในตอนนี้', '#C95B49');
       }
     });
   }, [player?.playerId, actionBusy, startActionBusy, clearActionBusy, showToast]);
@@ -2829,7 +2782,7 @@ export default function App() {
         (res) => {
           clearRuneBusy();
           if (!res?.ok) {
-            showToast(res?.error || 'ไม่สามารถตั้งรูนอักขระได้', '#C95B49');
+            showToast(res?.error || 'ตั้งรูนไม่สำเร็จ ลองใหม่อีกทีนะ', '#C95B49');
             return;
           }
           if (res.privateRuneState) {
@@ -2855,7 +2808,7 @@ export default function App() {
         (res) => {
           clearRuneBusy();
           if (!res?.ok) {
-            showToast(res?.error || 'ไม่สามารถยกเลิกรูนได้', '#C95B49');
+            showToast(res?.error || 'ยกเลิกรูนไม่ทันแล้ว!', '#C95B49');
             return;
           }
           if (res.privateRuneState) {
@@ -2896,7 +2849,7 @@ export default function App() {
         (res) => {
           clearRuneBusy();
           if (!res?.ok) {
-            showToast(res?.error || 'ไม่สามารถเปิดเนตรส่องเป้าหมายนี้ได้', '#C95B49');
+            showToast(res?.error || 'ยังส่องคนนี้ไม่ได้ในจังหวะนี้', '#C95B49');
           }
         }
       );
@@ -3106,7 +3059,7 @@ export default function App() {
 
   const handleDemoInteractiveNotice = useCallback(() => {
     playCeramicTap();
-    showToast('✨ กำลังเล่นสาธิตอัตโนมัติบนโต๊ะ 3D — กด "จบการสอน" เพื่อลงเล่นจริงได้เลย!', '#D49A2A');
+    showToast('กำลังเล่นสาธิตอัตโนมัติบนโต๊ะ 3D — กด "จบการสอน" เพื่อลงเล่นจริงได้เลย!', '#D49A2A');
   }, [showToast]);
 
   const handleTutorialChangeStep = useCallback(
@@ -3362,7 +3315,11 @@ export default function App() {
       </AnimatePresence>
 
       {/* คอนเทนเนอร์รวมป้ายแจ้งเตือนอีเวนต์ทั้งหมด (ขนาดเท่ากัน + เรียงแนวตั้งอัตโนมัติไม่ซ้อนทับ) */}
-      <div className="fixed inset-x-0 top-[116px] sm:top-[64px] z-[78] px-3 flex flex-col items-center gap-2 pointer-events-none">
+      <div
+        className={`fixed inset-x-0 z-[78] px-3 flex flex-col items-center gap-2 pointer-events-none transition-[top] duration-200 ${
+          snapshot?.resetVote ? 'top-[288px] sm:top-[220px]' : 'top-[132px] sm:top-[64px]'
+        }`}
+      >
         <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
         <BerryStormBanner stormInfo={berryStormBannerInfo} />
         <BerryWitchBanner witchInfo={witchBannerInfo} />
@@ -3465,7 +3422,20 @@ export default function App() {
 
       {/* HUD มุมล่าง (ล็อกพื้นหลังถาวร เหลือเฉพาะฟีดสด + VFX/SFX) */}
       <div>
-        <ActivityLogHud logs={snapshot?.recentLogs || []} toast={toast} />
+        <ActivityLogHud
+          logs={snapshot?.recentLogs || []}
+          toast={toast}
+          hasResetVote={Boolean(snapshot?.resetVote)}
+          eventBannerCount={
+            (rainbowBurnInfo ? 1 : 0) +
+            (berryStormBannerInfo && !berryStormBannerInfo.revealed ? 1 : 0) +
+            (witchBannerInfo ? 1 : 0) +
+            (fairyBannerInfo ? 1 : 0) +
+            (foxBannerInfo ? 1 : 0) +
+            (runeEventBannerInfo ? 1 : 0) +
+            (blackCatBannerInfo ? 1 : 0)
+          }
+        />
         <AmbienceControlHud
           vfxEnabled={vfxEnabled}
           liteMode={liteMode}

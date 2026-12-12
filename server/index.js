@@ -118,7 +118,7 @@ let onlineSockets = 0;
 function requireSocketPlayerId(socket) {
   const pid = socket?.data?.playerId;
   if (!pid || typeof pid !== 'string') {
-    throw new Error('กรุณาเข้าร่วมโต๊ะก่อนทำรายการนี้');
+    throw new Error('เข้าโต๊ะก่อนค่อยเล่นนะ');
   }
   return pid;
 }
@@ -328,7 +328,7 @@ io.on('connection', async (socket) => {
     try {
       const requestedPlayerId = typeof playerId === 'string' ? playerId.trim() : '';
       if (!requestedPlayerId || requestedPlayerId.startsWith('bot_')) {
-        throw new Error('รหัสผู้เล่นไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่');
+        throw new Error('รหัสผู้เล่นไม่ถูกต้อง ลองล็อกอินใหม่อีกทีนะ');
       }
 
       const result = await gameActionQueue.enqueue('player:join_table', async () => {
@@ -664,7 +664,7 @@ io.on('connection', async (socket) => {
       }
     } catch (err) {
       if (typeof ack === 'function') {
-        ack({ ok: false, error: err?.message || 'ไม่สามารถคว้ากล่องได้' });
+        ack({ ok: false, error: err?.message || 'คว้ากล่องไม่ทัน!' });
       }
     }
   });

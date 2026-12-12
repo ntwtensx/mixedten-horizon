@@ -359,7 +359,7 @@ function CardHandTray({
     // Golden Wild ห้ามทิ้งลงกอง (กันทุกทาง: แตะซ้ำ ปัดขึ้น และปุ่ม "ทิ้งใบที่เลือก")
     if (isGoldenWildCard(card)) {
       playCeramicTap();
-      onBlockedDiscard?.('✨ ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+      onBlockedDiscard?.('ของดีห้ามทิ้ง! เก็บเบอร์รี่ทองคำไว้จับคู่บนมือนะ');
       return;
     }
     const el = document.querySelector(`[data-card-id="${card.id}"]`);
@@ -388,7 +388,7 @@ function CardHandTray({
     if (selectedCardId === card.id) {
       if (isGoldenWildCard(card)) {
         playCeramicTap();
-        onBlockedDiscard?.('✨ ห้ามทิ้งการ์ดเบอร์รี่ทองคำ (Wild) ลงกองทิ้ง!');
+        onBlockedDiscard?.('ของดีห้ามทิ้ง! เก็บเบอร์รี่ทองคำไว้จับคู่บนมือนะ');
         return;
       }
       triggerDiscardWithRect(card);
@@ -1475,7 +1475,7 @@ function CardHandTray({
                             />
                           )}
 
-                          {/* ประกายม่านเงาเคลื่อนไหวตลอดเวลาบนการ์ดติดเกราะนางฟ้าแบล็กเบอร์รี่ */}
+                          {/* ประกายม่านเงาเคลื่อนไหวตลอดเวลาบนการ์ดติดเกราะนางฟ้าแบล็กเบอร์รี */}
                           {card?.veilProtected && (
                             <div
                               aria-hidden="true"

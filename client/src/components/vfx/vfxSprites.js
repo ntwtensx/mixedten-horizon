@@ -218,7 +218,7 @@ export function getBerrySprite(suit = 'hearts') {
   ctx.globalAlpha = 1;
 
   if (key === 'hearts') {
-    // 🍓 สตรอเบอร์รี่
+    // 🍓 สตรอว์เบอร์รี
     const bodyGrad = ctx.createRadialGradient(26, 26, 3, 32, 36, 24);
     bodyGrad.addColorStop(0, '#FF7A88');
     bodyGrad.addColorStop(0.55, '#E24656');
@@ -249,7 +249,7 @@ export function getBerrySprite(suit = 'hearts') {
     ctx.fill();
     ctx.stroke();
 
-    // เม็ดสตรอเบอร์รี่สีทองอ่อน
+    // เม็ดสตรอว์เบอร์รีสีทองอ่อน
     ctx.fillStyle = '#FFF3BE';
     const seeds = [
       [25, 29], [33, 28], [40, 30],
@@ -268,7 +268,7 @@ export function getBerrySprite(suit = 'hearts') {
     ctx.ellipse(23, 28, 3.2, 6, -0.35, 0, Math.PI * 2);
     ctx.fill();
   } else if (key === 'diamonds') {
-    // 🩷 ราสเบอร์รี่ (พวงเม็ดสีชมพูเข้ม)
+    // 🩷 ราสป์เบอร์รี (พวงเม็ดสีชมพูเข้ม)
     ctx.fillStyle = '#52A869';
     ctx.beginPath();
     ctx.ellipse(25, 16, 8, 4, -0.35, 0, Math.PI * 2);
@@ -300,7 +300,7 @@ export function getBerrySprite(suit = 'hearts') {
       ctx.fill();
     }
   } else if (key === 'clubs') {
-    // 🫐 บลูเบอร์รี่ (ผลกลมสีฟ้าครามพร้อมมงกุฎจุกและใบมิ้นต์)
+    // 🫐 บลูเบอร์รี (ผลกลมสีฟ้าครามพร้อมมงกุฎจุกและใบมิ้นต์)
     ctx.fillStyle = '#4CA67D';
     ctx.strokeStyle = '#FFFDF9';
     ctx.lineWidth = 1.3;
@@ -321,7 +321,7 @@ export function getBerrySprite(suit = 'hearts') {
     ctx.fill();
     ctx.stroke();
 
-    // จุกดาวด้านบนผลบลูเบอร์รี่
+    // จุกดาวด้านบนผลบลูเบอร์รี
     ctx.fillStyle = '#193C66';
     ctx.strokeStyle = '#A8E0FF';
     ctx.lineWidth = 1.2;
@@ -335,7 +335,7 @@ export function getBerrySprite(suit = 'hearts') {
     ctx.ellipse(23, 30, 3.8, 6.5, -0.4, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    // 🍇 แบล็กเบอร์รี่ (พวงเม็ดม่วงเข้มเงางาม)
+    // 🍇 แบล็กเบอร์รี (พวงเม็ดม่วงเข้มเงางาม)
     ctx.fillStyle = '#52A869';
     ctx.beginPath();
     ctx.ellipse(25, 15, 8, 3.8, -0.35, 0, Math.PI * 2);

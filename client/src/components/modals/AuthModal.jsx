@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { KeyRound, UserPlus, Users, Lock, Sparkles, ArrowRight, RefreshCw, Upload, Trash2 } from 'lucide-react';
+import { KeyRound, UserPlus, Users, Lock, ArrowRight, RefreshCw, Upload, Trash2 } from 'lucide-react';
 import GradientControls from './GradientControls';
 import ChibiPuppet from '../stage/ChibiPuppet';
 import AvatarBadge from '../utils/AvatarBadge';
@@ -69,11 +69,11 @@ export default function AuthModal({ open, onAuthenticated }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!selectedAccount) {
-      setError('กรุณาคลิกเลือกบัญชีจากรายชื่อด้านบนก่อน');
+      setError('จิ้มเลือกบัญชีจากรายชื่อด้านบนก่อนนะ');
       return;
     }
     if (!/^\d{4}$/.test(loginPin)) {
-      setError('กรุณากรอกรหัส PIN ตัวเลข 4 หลัก');
+      setError('ใส่รหัส PIN ตัวเลขให้ครบ 4 หลักก่อนนะ');
       return;
     }
 
@@ -92,7 +92,7 @@ export default function AuthModal({ open, onAuthenticated }) {
       }
       onAuthenticated(data.player);
     } catch {
-      setError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+      setError('ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกทีนะ');
     } finally {
       setSubmitting(false);
     }
@@ -123,7 +123,7 @@ export default function AuthModal({ open, onAuthenticated }) {
       }
       onAuthenticated(data.player);
     } catch {
-      setError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+      setError('ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกทีนะ');
     } finally {
       setSubmitting(false);
     }
@@ -159,7 +159,6 @@ export default function AuthModal({ open, onAuthenticated }) {
             >
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-semibold mb-1">
-                  <Sparkles className="w-3 h-3" />
                   <span>Cozy 3D Tabletop</span>
                 </div>
                 <h2 className="text-xl font-extrabold tracking-tight">จับคู่ผสมสิบ</h2>

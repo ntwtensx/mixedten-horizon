@@ -11,31 +11,31 @@ import { resetTier3OrbOnCardReceived } from './eventDirector.js';
 export const BERRY_FAIRY_CATALOG = {
   hearts: {
     suit: 'hearts',
-    name: 'นางฟ้าสตรอเบอร์รี่',
+    name: 'นางฟ้าสตรอว์เบอร์รี',
     title: 'Strawberry Fairy',
-    fruitName: 'สตรอเบอร์รี่',
+    fruitName: 'สตรอว์เบอร์รี',
     blessingName: 'พรแห่งของขวัญ (Sweet Gift)',
-    blessingDesc: 'เลือกการ์ดสตรอเบอร์รี่ 1 ใบเข้ามือ + รับรูนอักขระสุ่มฟรี 1 ชิ้นทันที',
+    blessingDesc: 'เลือกการ์ดสตรอว์เบอร์รี 1 ใบเข้ามือ + รับรูนอักขระสุ่มฟรี 1 ชิ้นทันที',
     emoji: '\uD83C\uDF53',
     colorA: '#F43F5E',
     colorB: '#FDA4AF'
   },
   clubs: {
     suit: 'clubs',
-    name: 'นางฟ้าบลูเบอร์รี่',
+    name: 'นางฟ้าบลูเบอร์รี',
     title: 'Blueberry Fairy',
-    fruitName: 'บลูเบอร์รี่',
+    fruitName: 'บลูเบอร์รี',
     blessingName: 'พรแห่งนิมิตใส (Crystal Foresight)',
-    blessingDesc: 'เลือกการ์ดบลูเบอร์รี่ 1 ใบเข้ามือ • ใบที่ไม่ได้เลือกจะวางไว้ใบบนสุดกองจั่ว (รู้คนเดียว)',
+    blessingDesc: 'เลือกการ์ดบลูเบอร์รี 1 ใบเข้ามือ • ใบที่ไม่ได้เลือกจะวางไว้ใบบนสุดกองจั่ว (รู้คนเดียว)',
     emoji: '\uD83E\uDED0',
     colorA: '#0EA5E9',
     colorB: '#7DD3FC'
   },
   diamonds: {
     suit: 'diamonds',
-    name: 'นางฟ้าราสเบอร์รี่',
+    name: 'นางฟ้าราสป์เบอร์รี',
     title: 'Raspberry Fairy',
-    fruitName: 'ราสเบอร์รี่',
+    fruitName: 'ราสป์เบอร์รี',
     blessingName: 'พรแห่งการแลกเปลี่ยน (Twin Exchange)',
     blessingDesc: 'เลือก 1 ใบ หรือหยิบเข้ามือทั้ง 2 ใบแล้วส่งการ์ดในมือ 1 ใบสับคืนกองจั่วแทน',
     emoji: '\uD83C\uDF47',
@@ -44,11 +44,11 @@ export const BERRY_FAIRY_CATALOG = {
   },
   spades: {
     suit: 'spades',
-    name: 'นางฟ้าแบล็กเบอร์รี่',
+    name: 'นางฟ้าแบล็กเบอร์รี',
     title: 'Blackberry Fairy',
-    fruitName: 'แบล็กเบอร์รี่',
+    fruitName: 'แบล็กเบอร์รี',
     blessingName: 'พรแห่งม่านเงา (Phantom Veil)',
-    blessingDesc: 'เลือกการ์ดแบล็กเบอร์รี่ 1 ใบเข้ามือ พร้อมเกราะม่านเงา 1 รอบเทิร์นกันถูกดูด/ส่อง',
+    blessingDesc: 'เลือกการ์ดแบล็กเบอร์รี 1 ใบเข้ามือ พร้อมเกราะม่านเงา 1 รอบเทิร์นกันถูกดูด/ส่อง',
     emoji: '\uD83D\uDDA4',
     colorA: '#8B5CF6',
     colorB: '#DDD6FE'
@@ -78,10 +78,6 @@ function makeFairyEventId() {
 
 export function isBerryFairyCard(card) {
   return Boolean(card && card.type === 'berry_fairy');
-}
-
-export function isVeilProtectedCard(card) {
-  return Boolean(card && card.veilProtected);
 }
 
 function isSpecialOrWild(card) {
