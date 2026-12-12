@@ -3337,23 +3337,15 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* ป้ายแจ้งผลการ์ดเวทเพลิงสีรุ้งเผาการ์ด */}
-      <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
-
-      {/* ป้ายแจ้งผลพายุหมุนเบอร์รี่ยำสุ่มครบ 3 เทิร์น */}
-      <BerryStormBanner stormInfo={berryStormBannerInfo} />
-
-      {/* ป้ายแจ้งผลเวทมนตร์แม่มดทั้ง 4 เบอร์รี */}
-      <BerryWitchBanner witchInfo={witchBannerInfo} />
-
-      {/* ป้ายแจ้งเตือนนางฟ้าทั้ง 4 เบอร์รี (ตอนเริ่มอีเวนต์) */}
-      <BerryFairyBanner fairyInfo={fairyBannerInfo} />
-
-      {/* ป้ายแจ้งเตือนตลาดลับพ่อค้าจิ้งจอก (ตอนเริ่มอีเวนต์) */}
-      <FoxMarketBanner foxInfo={foxBannerInfo} />
-
-      {/* ป้ายแจ้งเตือนการ์ดแมวดำตามติด & รอยเท้าอาถรรพ์ (Liquid Glass) */}
-      <BlackCatBanner catInfo={blackCatBannerInfo} />
+      {/* คอนเทนเนอร์รวมป้ายแจ้งเตือนอีเวนต์ทั้งหมด (ขนาดเท่ากัน + เรียงแนวตั้งอัตโนมัติไม่ซ้อนทับ) */}
+      <div className="fixed inset-x-0 top-[116px] sm:top-[64px] z-[78] px-3 flex flex-col items-center gap-2 pointer-events-none">
+        <RainbowBurnBanner burnInfo={rainbowBurnInfo} />
+        <BerryStormBanner stormInfo={berryStormBannerInfo} />
+        <BerryWitchBanner witchInfo={witchBannerInfo} />
+        <BerryFairyBanner fairyInfo={fairyBannerInfo} />
+        <FoxMarketBanner foxInfo={foxBannerInfo} />
+        <BlackCatBanner catInfo={blackCatBannerInfo} />
+      </div>
 
       {/* หน้าต่างโหวตยืนยันเริ่มรอบใหม่ครบทุกคนบนโต๊ะ */}
       <ResetVoteModal

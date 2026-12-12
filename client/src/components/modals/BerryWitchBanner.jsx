@@ -1,7 +1,6 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import WitchIcon from '../utils/WitchIcon';
+import EventPillBanner from './EventPillBanner';
 
 const WITCH_GLASS_THEMES = {
   hearts: {
@@ -37,35 +36,14 @@ export default function BerryWitchBanner({ witchInfo }) {
   const fruit = witchInfo?.fruitName || theme.fruit;
 
   return (
-    <div className="fixed inset-x-0 top-[118px] sm:top-[64px] z-[46] px-3 flex justify-center pointer-events-none">
-      <AnimatePresence>
-        {witchInfo && (
-          <motion.div
-            key={witchInfo.id || 'berry-witch-banner'}
-            initial={{ opacity: 0, y: -16, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 310, damping: 24 }}
-            className="liquid-glass-event rounded-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2.5 text-white max-w-[360px] sm:max-w-[420px]"
-            style={{ background: theme.bg }}
-          >
-            <WitchIcon suit={suit} size={32} className="shrink-0 drop-shadow-md" />
-
-            <div className="text-left leading-tight min-w-0">
-              <div className="flex items-center gap-1 text-xs sm:text-sm font-black tracking-tight drop-shadow-sm">
-                <span className="truncate">{title}</span>
-                <Sparkles className="w-3.5 h-3.5 text-[#FEF08A] shrink-0" />
-              </div>
-              <p
-                className="text-[10.5px] sm:text-xs font-semibold truncate"
-                style={{ color: theme.subColor }}
-              >
-                กำลังร่ายมนตร์เปลี่ยนการ์ดด้วยพลัง{fruit}...
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <EventPillBanner
+      show={Boolean(witchInfo)}
+      itemKey={witchInfo?.id || 'berry-witch-banner'}
+      bg={theme.bg}
+      icon={<WitchIcon suit={suit} size={34} className="drop-shadow-md" />}
+      title={title}
+      subtitle={`กำลังร่ายมนตร์เปลี่ยนการ์ดด้วยพลัง${fruit}...`}
+      subColor={theme.subColor}
+    />
   );
 }
