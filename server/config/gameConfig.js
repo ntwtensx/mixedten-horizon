@@ -109,8 +109,34 @@ export const GAME_CONFIG = {
 
   AVATAR_EMOJIS: ['🦊', '🐱', '🐻', '🐰', '🦉', '🦝', '🦌', '🐸', '☕', '🍵', '🥐', '🌿'],
 
-  OUTFITS: ['mage-robe', 'cozy-scarf', 'berry-knight', 'alchemist'],
-  STAFFS: ['crystal-orb', 'crescent-moon', 'berry-wand', 'star-scepter']
+  OUTFITS: [
+    'mage-robe',
+    'cozy-scarf',
+    'berry-knight',
+    'alchemist',
+    'cafe-maid',
+    'pastry-chef',
+    'cozy-hoodie',
+    'festival-kimono',
+    'berry-witch',
+    'academy-uniform',
+    'royal-cape',
+    'forest-ranger'
+  ],
+  STAFFS: [
+    'crystal-orb',
+    'crescent-moon',
+    'berry-wand',
+    'star-scepter',
+    'pastry-spoon',
+    'lace-parasol',
+    'cat-bell-wand',
+    'mushroom-staff',
+    'mini-broom',
+    'lantern-staff',
+    'crystal-blade',
+    'chrono-staff'
+  ]
 };
 
 // 52 ใบผลไม้ปกติ + 1 การ์ดเบอร์รี่ทองคำ (Wild) + 4 การ์ดเวทเพลิงสีรุ้ง = 57 ใบ

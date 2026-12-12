@@ -384,37 +384,41 @@ export default function AuthModal({ open, onAuthenticated }) {
                     </div>
                   </div>
 
-                  {/* เลือกชุด + คทา */}
-                  <div className="grid grid-cols-2 gap-2">
+                  {/* เลือกชุด + คทา (12 + 12 แบบ) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-xs font-bold text-[#5B4D42] mb-1">ชุดโมเดล</label>
-                      <div className="grid grid-cols-2 gap-1">
+                      <label className="block text-xs font-bold text-[#5B4D42] mb-1">
+                        ชุดโมเดล ({OUTFIT_OPTIONS.length} สไตล์)
+                      </label>
+                      <div className="grid grid-cols-2 gap-1 max-h-32 overflow-y-auto cozy-scroll pr-1">
                         {OUTFIT_OPTIONS.map((opt) => (
                           <button
                             key={opt.id}
                             type="button"
                             onClick={() => setRegOutfit(opt.id)}
-                            className={`py-1.5 px-1.5 rounded-xl text-[10px] font-bold border transition-all ${
+                            className={`py-1.5 px-1.5 rounded-xl text-[10px] font-bold border transition-all truncate text-left ${
                               regOutfit === opt.id
                                 ? 'bg-[#FDECD8] border-[#D98A4E] text-[#3B312B]'
                                 : 'bg-[#F7F1E8] border-[#EFE7DB] text-[#7D6C5E]'
                             }`}
                           >
-                            {opt.badge} {opt.name.slice(0, 8)}
+                            {opt.badge} {opt.name}
                           </button>
                         ))}
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#5B4D42] mb-1">ทรงคทา</label>
-                      <div className="grid grid-cols-2 gap-1">
+                      <label className="block text-xs font-bold text-[#5B4D42] mb-1">
+                        ทรงคทา / อาวุธ ({STAFF_OPTIONS.length} แบบ)
+                      </label>
+                      <div className="grid grid-cols-2 gap-1 max-h-32 overflow-y-auto cozy-scroll pr-1">
                         {STAFF_OPTIONS.map((opt) => (
                           <button
                             key={opt.id}
                             type="button"
                             onClick={() => setRegStaff(opt.id)}
-                            className={`py-1.5 px-1.5 rounded-xl text-[10px] font-bold border transition-all ${
+                            className={`py-1.5 px-1.5 rounded-xl text-[10px] font-bold border transition-all truncate text-left ${
                               regStaff === opt.id
                                 ? 'bg-[#EDE6FA] border-[#8A6BC1] text-[#3B312B]'
                                 : 'bg-[#F7F1E8] border-[#EFE7DB] text-[#7D6C5E]'

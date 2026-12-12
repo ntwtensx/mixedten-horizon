@@ -159,13 +159,16 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
                 </div>
               </div>
 
-              {/* เลือกชุด 4 สไตล์ */}
+              {/* เลือกชุด 12 สไตล์ */}
               <div>
-                <p className="text-xs font-extrabold text-[#5B4D42] mb-1.5 flex items-center gap-1.5">
-                  <Shirt className="w-3.5 h-3.5 text-[#D98A4E]" />
-                  <span>เปลี่ยนชุดโมเดล</span>
+                <p className="text-xs font-extrabold text-[#5B4D42] mb-1.5 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Shirt className="w-3.5 h-3.5 text-[#D98A4E]" />
+                    <span>เปลี่ยนชุดโมเดล</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-[#9A8575]">{OUTFIT_OPTIONS.length} สไตล์</span>
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto cozy-scroll pr-1">
                   {OUTFIT_OPTIONS.map((opt) => {
                     const active = outfit === opt.id;
                     return (
@@ -173,16 +176,16 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
                         key={opt.id}
                         type="button"
                         onClick={() => setOutfit(opt.id)}
-                        className={`px-3 py-2 rounded-2xl border text-left transition-all flex items-center gap-2.5 ${
+                        className={`px-2.5 py-2 rounded-2xl border text-left transition-all flex items-center gap-2 ${
                           active
-                            ? 'bg-[#FDECD8]/80 border-[#D98A4E] shadow-sm scale-[1.01]'
+                            ? 'bg-[#FDECD8]/85 border-[#D98A4E] shadow-sm'
                             : 'bg-[#F7F1E8] border-[#EFE7DB] hover:bg-[#FFFDF9]'
                         }`}
                       >
-                        <span className="text-xl leading-none">{opt.badge}</span>
+                        <span className="text-lg leading-none shrink-0">{opt.badge}</span>
                         <div className="min-w-0">
-                          <p className="text-xs font-extrabold text-[#3B312B] truncate">{opt.name}</p>
-                          <p className="text-[10px] text-[#7D6C5E] truncate">{opt.desc}</p>
+                          <p className="text-[11.5px] font-extrabold text-[#3B312B] truncate">{opt.name}</p>
+                          <p className="text-[9.5px] text-[#7D6C5E] truncate">{opt.desc}</p>
                         </div>
                       </button>
                     );
@@ -190,13 +193,16 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
                 </div>
               </div>
 
-              {/* เลือกทรงคทา 4 แบบ */}
+              {/* เลือกทรงคทา 12 แบบ */}
               <div>
-                <p className="text-xs font-extrabold text-[#5B4D42] mb-1.5 flex items-center gap-1.5">
-                  <Wand2 className="w-3.5 h-3.5 text-[#8A6BC1]" />
-                  <span>เลือกทรงคทาเวทมนตร์</span>
+                <p className="text-xs font-extrabold text-[#5B4D42] mb-1.5 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Wand2 className="w-3.5 h-3.5 text-[#8A6BC1]" />
+                    <span>เลือกทรงคทา / อาวุธคู่ใจ</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-[#9A8575]">{STAFF_OPTIONS.length} แบบ</span>
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto cozy-scroll pr-1">
                   {STAFF_OPTIONS.map((opt) => {
                     const active = staff === opt.id;
                     return (
@@ -204,14 +210,14 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
                         key={opt.id}
                         type="button"
                         onClick={() => setStaff(opt.id)}
-                        className={`py-2 px-2 rounded-2xl border text-center transition-all flex flex-col items-center gap-0.5 ${
+                        className={`py-2 px-1.5 rounded-2xl border text-center transition-all flex flex-col items-center gap-0.5 ${
                           active
-                            ? 'bg-[#EDE6FA] border-[#8A6BC1] shadow-sm scale-[1.02]'
+                            ? 'bg-[#EDE6FA] border-[#8A6BC1] shadow-sm'
                             : 'bg-[#F7F1E8] border-[#EFE7DB] hover:bg-[#FFFDF9]'
                         }`}
                       >
-                        <span className="text-lg leading-none">{opt.badge}</span>
-                        <span className="text-[11px] font-bold text-[#3B312B]">{opt.name}</span>
+                        <span className="text-base leading-none">{opt.badge}</span>
+                        <span className="text-[10px] font-bold text-[#3B312B] leading-tight line-clamp-1">{opt.name}</span>
                       </button>
                     );
                   })}

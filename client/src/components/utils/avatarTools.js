@@ -1,51 +1,31 @@
 export const OUTFIT_OPTIONS = [
-  {
-    id: 'mage-robe',
-    name: 'จอมเวทคลาสสิก',
-    desc: 'ผ้าคลุม + หมวกแหลม',
-    badge: '🧙'
-  },
-  {
-    id: 'cozy-scarf',
-    name: 'ผ้าพันคอโคซี่',
-    desc: 'โค้ทอุ่น + หมวกเบเร่ต์',
-    badge: '🧣'
-  },
-  {
-    id: 'berry-knight',
-    name: 'อัศวินเบอร์รี่',
-    desc: 'เกราะไหล่ + มงกุฎทอง',
-    badge: '👑'
-  },
-  {
-    id: 'alchemist',
-    name: 'นักปรุงยาเวท',
-    desc: 'หมวกปีกกว้าง + ขวดยา',
-    badge: '🧪'
-  }
+  { id: 'mage-robe', name: 'จอมเวทคลาสสิก', desc: 'ผ้าคลุม + หมวกแหลม', badge: '🧙' },
+  { id: 'cozy-scarf', name: 'ผ้าพันคอโคซี่', desc: 'โค้ทอุ่น + หมวกเบเร่ต์', badge: '🧣' },
+  { id: 'berry-knight', name: 'อัศวินเบอร์รี่', desc: 'เกราะไหล่ + มงกุฎทอง', badge: '⚔️' },
+  { id: 'alchemist', name: 'นักปรุงยาเวท', desc: 'หมวกปีกกว้าง + ขวดยา', badge: '🧪' },
+  { id: 'cafe-maid', name: 'เมดคาเฟ่', desc: 'ผ้ากันเปื้อนลูกไม้ + โบว์', badge: '🎀' },
+  { id: 'pastry-chef', name: 'เชฟขนมหวาน', desc: 'เสื้อเชฟ + หมวกพอง', badge: '👩‍🍳' },
+  { id: 'cozy-hoodie', name: 'ฮู้ดหูแมว', desc: 'เสื้อฮู้ดอุ่น + หูแมว', badge: '🐱' },
+  { id: 'festival-kimono', name: 'ยูกาตะเทศกาล', desc: 'โอบิผูกเอว + กิ๊บดอกไม้', badge: '👘' },
+  { id: 'berry-witch', name: 'แม่มดเบอร์รี่', desc: 'ปกจีบระบาย + หมวกแม่มด', badge: '🫐' },
+  { id: 'academy-uniform', name: 'นักเรียนเวท', desc: 'เนกไท + เบเร่ต์ติดปีก', badge: '🎓' },
+  { id: 'royal-cape', name: 'ขุนนางหลวง', desc: 'ปกเฟอร์ + มงกุฎอัญมณี', badge: '👑' },
+  { id: 'forest-ranger', name: 'นักเดินทางป่า', desc: 'ผ้าคลุมสั้น + หมวกขนนก', badge: '🪶' }
 ];
 
 export const STAFF_OPTIONS = [
-  {
-    id: 'crystal-orb',
-    name: 'คทาอัญมณี',
-    badge: '🔮'
-  },
-  {
-    id: 'crescent-moon',
-    name: 'คทาจันทร์เสี้ยว',
-    badge: '🌙'
-  },
-  {
-    id: 'berry-wand',
-    name: 'คทาเบอร์รี่',
-    badge: '🍓'
-  },
-  {
-    id: 'star-scepter',
-    name: 'คทาดาวเวท',
-    badge: '⭐'
-  }
+  { id: 'crystal-orb', name: 'คทาอัญมณี', badge: '🔮' },
+  { id: 'crescent-moon', name: 'คทาจันทร์เสี้ยว', badge: '🌙' },
+  { id: 'berry-wand', name: 'คทาเบอร์รี่', badge: '🍓' },
+  { id: 'star-scepter', name: 'คทาดาวเวท', badge: '⭐' },
+  { id: 'pastry-spoon', name: 'ช้อนขนมทอง', badge: '🥄' },
+  { id: 'lace-parasol', name: 'ร่มลูกไม้', badge: '☂️' },
+  { id: 'cat-bell-wand', name: 'คทาอุ้งเท้าแมว', badge: '🐾' },
+  { id: 'mushroom-staff', name: 'คทาเห็ดเรืองแสง', badge: '🍄' },
+  { id: 'mini-broom', name: 'ไม้กวาดแม่มด', badge: '🧹' },
+  { id: 'lantern-staff', name: 'คทาโคมตะเกียง', badge: '🏮' },
+  { id: 'crystal-blade', name: 'ดาบคริสตัล', badge: '🗡️' },
+  { id: 'chrono-staff', name: 'คทานาฬิกาทราย', badge: '⏳' }
 ];
 
 // รับเฉพาะรูปแรสเตอร์ ไม่รับ SVG (SVG ฝังสคริปต์/ลิงก์ภายนอกได้)

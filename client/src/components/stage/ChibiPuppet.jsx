@@ -218,6 +218,134 @@ function ChibiPuppet({
             </g>
           )}
 
+          {outfit === 'cafe-maid' && (
+            <g>
+              <path
+                d="M41 75 L67 75 L71 112 Q54 117 37 112 Z"
+                fill={`url(#creamClay-${uid})`}
+                stroke="#FFFDF9"
+                strokeWidth="1.2"
+              />
+              <path
+                d="M38 111 Q42 115 46 112 Q50 116 54 113 Q58 116 62 112 Q66 115 70 111"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <path d="M44 74 L54 81 L64 74" fill="none" stroke="#FFFDF9" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M48 79 L54 82.5 L48 86 Z" fill="#F472B6" stroke="#FFFDF9" strokeWidth="0.9" />
+              <path d="M60 79 L54 82.5 L60 86 Z" fill="#F472B6" stroke="#FFFDF9" strokeWidth="0.9" />
+              <circle cx="54" cy="82.5" r="2.2" fill="#FBCFE8" />
+            </g>
+          )}
+
+          {outfit === 'pastry-chef' && (
+            <g>
+              <path
+                d="M38 73 L70 73 L74 111 Q54 116 34 111 Z"
+                fill={`url(#creamClay-${uid})`}
+                stroke="#FFFDF9"
+                strokeWidth="1.3"
+              />
+              <path d="M44 73 Q54 83 64 73 L59 83 L54 87 L49 83 Z" fill={colorA} stroke="#FFFDF9" strokeWidth="1" />
+              <circle cx="48" cy="92" r="2" fill="#8C6245" />
+              <circle cx="60" cy="92" r="2" fill="#8C6245" />
+              <circle cx="48" cy="101" r="2" fill="#8C6245" />
+              <circle cx="60" cy="101" r="2" fill="#8C6245" />
+              <path d="M35 107 Q54 112 73 107" stroke={colorA} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            </g>
+          )}
+
+          {outfit === 'cozy-hoodie' && (
+            <g>
+              <path
+                d="M37 72 Q54 81 71 72"
+                fill="none"
+                stroke={`url(#creamClay-${uid})`}
+                strokeWidth="4.5"
+                strokeLinecap="round"
+              />
+              <line x1="48" y1="77" x2="46.5" y2="91" stroke="#FFFDF9" strokeWidth="2" strokeLinecap="round" />
+              <line x1="60" y1="77" x2="61.5" y2="91" stroke="#FFFDF9" strokeWidth="2" strokeLinecap="round" />
+              <circle cx="46.5" cy="91.5" r="2.2" fill={`url(#goldTrim-${uid})`} />
+              <circle cx="61.5" cy="91.5" r="2.2" fill={`url(#goldTrim-${uid})`} />
+              <path
+                d="M42 97 L66 97 L68 109 Q54 113 40 109 Z"
+                fill="rgba(255, 253, 249, 0.28)"
+                stroke="#FFFDF9"
+                strokeWidth="1.2"
+              />
+            </g>
+          )}
+
+          {outfit === 'festival-kimono' && (
+            <g>
+              <path d="M41 72 L60 91 L54 95 L38 78 Z" fill={`url(#creamClay-${uid})`} stroke="#FFFDF9" strokeWidth="1" />
+              <path d="M67 72 L52 87 L56 91 L70 77 Z" fill={`url(#creamClay-${uid})`} fillOpacity="0.88" stroke="#FFFDF9" strokeWidth="1" />
+              <rect x="34" y="90" width="40" height="10" rx="3.5" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="1.1" />
+              <line x1="35" y1="95" x2="73" y2="95" stroke="#FFFDF9" strokeWidth="1.6" />
+              <circle cx="54" cy="95" r="3" fill={colorA} stroke="#FFFDF9" strokeWidth="1" />
+            </g>
+          )}
+
+          {outfit === 'berry-witch' && (
+            <g>
+              <path
+                d="M35 74 Q41 84 47 78 Q54 88 61 78 Q67 84 73 74 L69 70 Q54 75 39 70 Z"
+                fill="#4C1D95"
+                stroke="#F5D0FE"
+                strokeWidth="1.2"
+              />
+              <polygon
+                points="54,77 56.2,82 61.5,82.5 57.4,86 58.6,91.2 54,88.4 49.4,91.2 50.6,86 46.5,82.5 51.8,82"
+                fill={`url(#goldTrim-${uid})`}
+                stroke="#FFFDF9"
+                strokeWidth="0.9"
+              />
+              <path d="M35 107 Q54 114 73 107" stroke="#F5D0FE" strokeWidth="2.2" strokeDasharray="4 3" fill="none" />
+            </g>
+          )}
+
+          {outfit === 'academy-uniform' && (
+            <g>
+              <polygon points="44,72 64,72 54,88" fill="#FFFDF9" stroke="#E6D8C5" strokeWidth="1" />
+              <polygon points="52,75 56,75 57.5,93 54,97 50.5,93" fill={colorB} stroke="#FFFDF9" strokeWidth="0.9" />
+              <circle cx="63" cy="85" r="3.4" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="0.9" />
+              <path d="M34 103 L74 103" stroke="#FFFDF9" strokeWidth="2" strokeOpacity="0.85" />
+            </g>
+          )}
+
+          {outfit === 'royal-cape' && (
+            <g>
+              <path
+                d="M34 74 Q42 84 54 81 Q66 84 74 74 C73 67, 35 67, 34 74 Z"
+                fill="#FFFDF9"
+                stroke="#E6D8C5"
+                strokeWidth="1.2"
+              />
+              <circle cx="42" cy="75" r="1.4" fill="#3B312B" />
+              <circle cx="54" cy="76.5" r="1.4" fill="#3B312B" />
+              <circle cx="66" cy="75" r="1.4" fill="#3B312B" />
+              <path d="M40 82 L68 109" stroke={`url(#goldTrim-${uid})`} strokeWidth="5.5" strokeLinecap="round" />
+              <circle cx="54" cy="95" r="4.2" fill={colorA} stroke="#FFFDF9" strokeWidth="1.2" />
+            </g>
+          )}
+
+          {outfit === 'forest-ranger' && (
+            <g>
+              <path
+                d="M34 74 Q44 90 54 84 Q64 90 74 74 L70 69 Q54 74 38 69 Z"
+                fill="#3F6A4F"
+                stroke="#FFFDF9"
+                strokeWidth="1.2"
+              />
+              <path d="M41 80 L67 109" stroke="#6D4B30" strokeWidth="4.2" strokeLinecap="round" />
+              <rect x="51" y="92" width="7" height="6" rx="1.5" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="0.9" />
+              <path d="M35 104 L73 104" stroke="#6D4B30" strokeWidth="3.2" />
+            </g>
+          )}
+
           <g>
             <circle
               cx="54"
@@ -321,6 +449,130 @@ function ChibiPuppet({
             </g>
           )}
 
+          {outfit === 'cafe-maid' && (
+            <g>
+              <path
+                d="M32 32 C35 16, 73 16, 76 32"
+                fill="none"
+                stroke="#FFFDF9"
+                strokeWidth="6.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M34 29 Q39 20 44 24 Q49 17 54 22 Q59 17 64 24 Q69 20 74 29"
+                fill="#FFFDF9"
+                stroke="#FBCFE8"
+                strokeWidth="1.3"
+              />
+              <path d="M46 21 L54 24 L46 27 Z" fill={colorA} stroke="#FFFDF9" strokeWidth="0.9" />
+              <path d="M62 21 L54 24 L62 27 Z" fill={colorA} stroke="#FFFDF9" strokeWidth="0.9" />
+              <circle cx="54" cy="24" r="2.3" fill="#FFFDF9" />
+            </g>
+          )}
+
+          {outfit === 'pastry-chef' && (
+            <g>
+              <circle cx="43" cy="17" r="9.5" fill="#FFFDF9" stroke="#E6D8C5" strokeWidth="1.3" />
+              <circle cx="54" cy="13" r="11" fill="#FFFDF9" stroke="#E6D8C5" strokeWidth="1.3" />
+              <circle cx="65" cy="17" r="9.5" fill="#FFFDF9" stroke="#E6D8C5" strokeWidth="1.3" />
+              <rect x="37" y="19" width="34" height="9" rx="4" fill={`url(#creamClay-${uid})`} stroke="#FFFDF9" strokeWidth="1.3" />
+              <line x1="38" y1="24" x2="70" y2="24" stroke={colorA} strokeWidth="2.4" strokeLinecap="round" />
+            </g>
+          )}
+
+          {outfit === 'cozy-hoodie' && (
+            <g>
+              <path d="M35 28 L37 11 L49 23 Z" fill={`url(#bodyGrad-${uid})`} stroke="#FFFDF9" strokeWidth="1.6" strokeLinejoin="round" />
+              <path d="M73 28 L71 11 L59 23 Z" fill={`url(#bodyGrad-${uid})`} stroke="#FFFDF9" strokeWidth="1.6" strokeLinejoin="round" />
+              <path d="M38.5 24 L40 15.5 L46 22 Z" fill="#F9B4C4" />
+              <path d="M69.5 24 L68 15.5 L62 22 Z" fill="#F9B4C4" />
+              <path d="M34 27 Q54 21 74 27" fill="none" stroke="#FFFDF9" strokeWidth="2" strokeLinecap="round" />
+            </g>
+          )}
+
+          {outfit === 'festival-kimono' && (
+            <g>
+              <g transform="translate(67, 25) rotate(14)">
+                <circle cx="0" cy="-5" r="4" fill="#F9A8D4" stroke="#FFFDF9" strokeWidth="1" />
+                <circle cx="4.8" cy="-1.5" r="4" fill="#F9A8D4" stroke="#FFFDF9" strokeWidth="1" />
+                <circle cx="3" cy="4" r="4" fill="#F9A8D4" stroke="#FFFDF9" strokeWidth="1" />
+                <circle cx="-3" cy="4" r="4" fill="#F9A8D4" stroke="#FFFDF9" strokeWidth="1" />
+                <circle cx="-4.8" cy="-1.5" r="4" fill="#F9A8D4" stroke="#FFFDF9" strokeWidth="1" />
+                <circle cx="0" cy="0" r="2.6" fill={`url(#goldTrim-${uid})`} />
+                <line x1="2" y1="5" x2="5" y2="14" stroke="#F472B6" strokeWidth="1.8" strokeLinecap="round" />
+                <line x1="-1" y1="6" x2="1" y2="13" stroke={`url(#goldTrim-${uid})`} strokeWidth="1.6" strokeLinecap="round" />
+              </g>
+              <path d="M33 27 Q54 22 65 25" fill="none" stroke={`url(#goldTrim-${uid})`} strokeWidth="2.4" strokeLinecap="round" />
+            </g>
+          )}
+
+          {outfit === 'berry-witch' && (
+            <g transform="translate(0, -1)">
+              <ellipse cx="54" cy="26" rx="28" ry="6.8" fill="#4C1D95" stroke="#FFFDF9" strokeWidth="1.5" />
+              <path
+                d="M36 25 Q46 2 69 7 Q60 15 70 25 Z"
+                fill="#5B21B6"
+                stroke="#FFFDF9"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M38 24 Q54 28 70 24" stroke={colorA} strokeWidth="3.2" fill="none" strokeLinecap="round" />
+              <circle cx="44" cy="22" r="3.4" fill="#F43F5E" stroke="#FFFDF9" strokeWidth="1" />
+              <circle cx="48.5" cy="23.5" r="2.8" fill="#FB7185" stroke="#FFFDF9" strokeWidth="0.9" />
+              <path d="M45 19 Q49 15 53 18" stroke="#4ADE80" strokeWidth="2" fill="none" strokeLinecap="round" />
+            </g>
+          )}
+
+          {outfit === 'academy-uniform' && (
+            <g>
+              <path
+                d="M31 28 C33 12, 74 11, 78 26 C66 22, 42 23, 31 28 Z"
+                fill={colorB}
+                stroke="#FFFDF9"
+                strokeWidth="1.6"
+              />
+              <path d="M31 28 C33 12, 74 11, 78 26 C66 22, 42 23, 31 28 Z" fill={`url(#clayShade-${uid})`} />
+              <circle cx="64" cy="20" r="3.5" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="1" />
+              <path d="M67 19 Q74 14 78 17 Q74 21 67 21 Z" fill="#FFFDF9" stroke="#E6D8C5" strokeWidth="0.8" />
+            </g>
+          )}
+
+          {outfit === 'royal-cape' && (
+            <g>
+              <path d="M40 25 C44 13, 64 13, 68 25 Z" fill={colorA} />
+              <path
+                d="M37 26 L40 12 L48 19 L54 8 L60 19 L68 12 L71 26 Z"
+                fill={`url(#goldTrim-${uid})`}
+                stroke="#FFFDF9"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <circle cx="40" cy="11.5" r="2" fill="#FFFDF9" />
+              <circle cx="54" cy="7.5" r="2.4" fill="#FFFDF9" />
+              <circle cx="68" cy="11.5" r="2" fill="#FFFDF9" />
+              <circle cx="54" cy="20.5" r="2.8" fill={colorB} stroke="#FFFFFF" strokeWidth="0.9" />
+            </g>
+          )}
+
+          {outfit === 'forest-ranger' && (
+            <g>
+              <path
+                d="M31 27 Q54 11 76 24 Q65 27 31 27 Z"
+                fill="#3F6A4F"
+                stroke="#FFFDF9"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M35 25 Q54 21 72 24" stroke="#6D4B30" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+              <path
+                d="M64 20 Q76 6 82 9 Q75 18 66 22 Z"
+                fill={colorA}
+                stroke="#FFFDF9"
+                strokeWidth="1.1"
+              />
+            </g>
+          )}
+
           {/* แขนขวา + คทาเวทมนตร์ */}
           <g
             style={{
@@ -394,6 +646,119 @@ function ChibiPuppet({
                   strokeLinejoin="round"
                 />
                 <circle cx="83.8" cy="25" r="3" fill="#FFFFFF" />
+              </g>
+            )}
+
+            {staff === 'pastry-spoon' && (
+              <g>
+                <ellipse cx="83.8" cy="23.5" rx="9" ry="12" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="1.5" />
+                <ellipse cx="83.8" cy="24" rx="6.2" ry="8.5" fill="#FFFDF9" fillOpacity="0.9" />
+                <circle cx="83.8" cy="21" r="4.2" fill={colorA} stroke="#FFFDF9" strokeWidth="1" />
+                <circle cx="82.4" cy="19.6" r="1.3" fill="#FFFFFF" fillOpacity="0.85" />
+              </g>
+            )}
+
+            {staff === 'lace-parasol' && (
+              <g>
+                <path
+                  d="M68 29 C70 15, 97.6 15, 99.6 29 Q95 25 91.5 29 Q87.5 25 83.8 29 Q80 25 76 29 Q72 25 68 29 Z"
+                  fill={`url(#bodyGrad-${uid})`}
+                  stroke="#FFFDF9"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+                <path d="M77 18 Q83.8 22 83.8 28" stroke="#FFFDF9" strokeWidth="1" strokeOpacity="0.65" fill="none" />
+                <path d="M90.5 18 Q83.8 22 83.8 28" stroke="#FFFDF9" strokeWidth="1" strokeOpacity="0.65" fill="none" />
+                <circle cx="83.8" cy="14.5" r="2.4" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="0.9" />
+              </g>
+            )}
+
+            {staff === 'cat-bell-wand' && (
+              <g>
+                <circle cx="83.8" cy="27" r="9.2" fill={`url(#creamClay-${uid})`} stroke="#FFFDF9" strokeWidth="1.5" />
+                <circle cx="77.2" cy="19.5" r="3.4" fill={`url(#creamClay-${uid})`} stroke="#FFFDF9" strokeWidth="1.2" />
+                <circle cx="83.8" cy="16.8" r="3.6" fill={`url(#creamClay-${uid})`} stroke="#FFFDF9" strokeWidth="1.2" />
+                <circle cx="90.4" cy="19.5" r="3.4" fill={`url(#creamClay-${uid})`} stroke="#FFFDF9" strokeWidth="1.2" />
+                <ellipse cx="83.8" cy="27.8" rx="4.6" ry="3.6" fill="#F472B6" />
+                <circle cx="78.5" cy="21" r="1.7" fill="#F472B6" />
+                <circle cx="83.8" cy="18.6" r="1.8" fill="#F472B6" />
+                <circle cx="89.1" cy="21" r="1.7" fill="#F472B6" />
+                <circle cx="89.5" cy="39" r="3.4" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="1" />
+              </g>
+            )}
+
+            {staff === 'mushroom-staff' && (
+              <g>
+                <ellipse cx="83.8" cy="30" rx="9" ry="4" fill={`url(#creamClay-${uid})`} stroke="#FFFDF9" strokeWidth="1.1" />
+                <path
+                  d="M71 29 C72 15, 95.6 15, 96.6 29 C90 32, 77.6 32, 71 29 Z"
+                  fill={`url(#bodyGrad-${uid})`}
+                  stroke="#FFFDF9"
+                  strokeWidth="1.6"
+                />
+                <circle cx="78.5" cy="23" r="2.4" fill="#FFFDF9" />
+                <circle cx="86.5" cy="20" r="2.8" fill="#FFFDF9" />
+                <circle cx="90.5" cy="26" r="1.9" fill="#FFFDF9" />
+              </g>
+            )}
+
+            {staff === 'mini-broom' && (
+              <g>
+                <path
+                  d="M78 33 L73 16 L80 20 L83.8 13 L87.6 20 L94.6 16 L89.6 33 Z"
+                  fill={`url(#goldTrim-${uid})`}
+                  stroke="#FFFDF9"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+                <line x1="80" y1="22" x2="81.5" y2="32" stroke="#9C714A" strokeWidth="1.1" />
+                <line x1="87.5" y1="22" x2="86" y2="32" stroke="#9C714A" strokeWidth="1.1" />
+                <rect x="78.5" y="31" width="10.6" height="4.2" rx="2" fill={colorA} stroke="#FFFDF9" strokeWidth="1" />
+                <path d="M78.5 33 L72 29.5 L73 36.5 Z" fill={colorB} stroke="#FFFDF9" strokeWidth="0.9" />
+                <path d="M89.1 33 L95.6 29.5 L94.6 36.5 Z" fill={colorB} stroke="#FFFDF9" strokeWidth="0.9" />
+              </g>
+            )}
+
+            {staff === 'lantern-staff' && (
+              <g>
+                <path d="M83.8 34 L83.8 16 Q83.8 11 91 12 Q96 13 95 19" fill="none" stroke={`url(#goldTrim-${uid})`} strokeWidth="2.6" strokeLinecap="round" />
+                <rect x="88" y="19" width="12.5" height="14.5" rx="4.5" fill="#FEF08A" stroke={`url(#goldTrim-${uid})`} strokeWidth="1.8" />
+                <ellipse cx="94.2" cy="26.5" rx="3.2" ry="4.4" fill="#F97316" fillOpacity="0.85" />
+                <ellipse cx="94.2" cy="27.2" rx="1.6" ry="2.4" fill="#FFFFFF" />
+                <rect x="89.5" y="17.5" width="9.5" height="2.6" rx="1.2" fill={`url(#goldTrim-${uid})`} />
+                <rect x="89.5" y="33" width="9.5" height="2.4" rx="1.2" fill={`url(#goldTrim-${uid})`} />
+              </g>
+            )}
+
+            {staff === 'crystal-blade' && (
+              <g>
+                <polygon
+                  points="83.8,6 89.5,20 87.2,35 80.4,35 78.1,20"
+                  fill={`url(#bodyGrad-${uid})`}
+                  stroke="#FFFDF9"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+                <line x1="83.8" y1="9" x2="83.8" y2="33" stroke="#FFFFFF" strokeWidth="1.5" strokeOpacity="0.82" />
+                <path d="M74 35 Q83.8 39 93.6 35 L91.5 32 Q83.8 34.5 76.1 32 Z" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="1.1" />
+                <circle cx="83.8" cy="35" r="2.6" fill={colorB} stroke="#FFFDF9" strokeWidth="0.9" />
+              </g>
+            )}
+
+            {staff === 'chrono-staff' && (
+              <g>
+                <rect x="76" y="13" width="15.6" height="3.2" rx="1.5" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="0.9" />
+                <rect x="76" y="34" width="15.6" height="3.2" rx="1.5" fill={`url(#goldTrim-${uid})`} stroke="#FFFDF9" strokeWidth="0.9" />
+                <path
+                  d="M78.2 16.2 L89.4 16.2 L85 25 L89.4 34 L78.2 34 L82.6 25 Z"
+                  fill="rgba(255, 253, 249, 0.85)"
+                  stroke={`url(#goldTrim-${uid})`}
+                  strokeWidth="1.3"
+                  strokeLinejoin="round"
+                />
+                <polygon points="80.2,18 87.4,18 83.8,23.5" fill={colorA} />
+                <polygon points="83.8,27.5 87.6,32.8 80,32.8" fill={colorB} />
+                <circle cx="83.8" cy="25.2" r="1.2" fill="#FEF08A" />
               </g>
             )}
 
