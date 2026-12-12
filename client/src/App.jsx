@@ -1401,50 +1401,16 @@ export default function App() {
         showSeatEmote(fx.seatIndex, { emoji: '😵', label: 'มึนหัว!', reaction: 'panic' });
       }
       if (fx.type === 'spore_veil_place') {
-        const cPos = getAnchorCenter(`[data-seat-index="${fx.casterSeatIndex}"]`, window.innerWidth * 0.5, window.innerHeight * 0.45);
-        const dPos = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.62, window.innerHeight * 0.44);
-        vfxRef.current?.triggerMagicProjectileBurst?.({
-          subKind: 'beam',
-          fromX: cPos.x,
-          fromY: cPos.y,
-          toX: dPos.x,
-          toY: dPos.y,
-          targetSelector: '[data-vfx-anchor="discard"]',
-          colorA: '#9333EA',
-          colorB: '#F5D0FE'
-        });
         if (typeof fx.casterSeatIndex === 'number' && Math.random() < 0.7) {
           showSeatEmote(fx.casterSeatIndex, { emoji: '🍄', label: 'พรางตา!', reaction: 'happy' });
         }
       }
       if (fx.type === 'frost_seal_place') {
-        const cPos = getAnchorCenter(`[data-seat-index="${fx.casterSeatIndex}"]`, window.innerWidth * 0.5, window.innerHeight * 0.45);
-        const dPos = getAnchorCenter('[data-vfx-anchor="discard"]', window.innerWidth * 0.62, window.innerHeight * 0.44);
-        vfxRef.current?.triggerMagicProjectileBurst?.({
-          subKind: 'beam',
-          fromX: cPos.x,
-          fromY: cPos.y,
-          toX: dPos.x,
-          toY: dPos.y,
-          targetSelector: '[data-vfx-anchor="discard"]',
-          colorA: '#0284C7',
-          colorB: '#E0F2FE'
-        });
         if (typeof fx.casterSeatIndex === 'number' && Math.random() < 0.7) {
           showSeatEmote(fx.casterSeatIndex, { emoji: '❄️', label: 'แช่แข็ง!', reaction: 'happy' });
         }
       }
       if (fx.type === 'chrono_sandglass_cast') {
-        vfxRef.current?.triggerMagicProjectileBurst?.({
-          subKind: 'chrono_vortex',
-          fromX: window.innerWidth * 0.5,
-          fromY: window.innerHeight * 0.44,
-          toX: window.innerWidth * 0.5,
-          toY: window.innerHeight * 0.44,
-          colorA: '#F59E0B',
-          colorB: '#FEF08A',
-          direction: fx.direction || -1
-        });
         if (typeof fx.casterSeatIndex === 'number') {
           showSeatEmote(fx.casterSeatIndex, { emoji: '⏳', label: 'ย้อนกระแส!', reaction: 'happy' });
         }
@@ -1462,7 +1428,17 @@ export default function App() {
       let from = { x: cx, y: cy };
       let to = { x: cx, y: cy };
 
-      if (fx.type === 'sticky_honey_place') {
+      if (fx.type === 'spore_veil_place' || fx.type === 'frost_seal_place') {
+        from = seatPos(fx.casterSeatIndex);
+        to = discPos;
+      } else if (fx.type === 'frost_seal_shatter') {
+        from = discPos;
+        to = discPos;
+      } else if (fx.type === 'chrono_sandglass_cast') {
+        const midTable = { x: cx, y: (deckPos.y + discPos.y) * 0.5 };
+        from = midTable;
+        to = midTable;
+      } else if (fx.type === 'sticky_honey_place') {
         from = seatPos(fx.casterSeatIndex);
         to = deckPos;
       } else if (fx.type === 'sticky_honey_trigger') {
@@ -1510,6 +1486,7 @@ export default function App() {
         suit: fx.suit,
         discardedCount: fx.discardedCount || 2,
         targetSeatIndex: fx.targetSeatIndex,
+        direction: fx.direction || -1,
         durationMs: fx.durationMs || 6000,
         fromX: from.x,
         fromY: from.y,

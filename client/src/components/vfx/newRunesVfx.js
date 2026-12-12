@@ -881,6 +881,7 @@ export function createNewRuneFxEffect(payload = {}) {
     suit = 'hearts',
     discardedCount = 2,
     targetSeatIndex = null,
+    direction = -1,
     durationMs = 6000,
     mobile = false,
     liteMode = false
@@ -890,12 +891,16 @@ export function createNewRuneFxEffect(payload = {}) {
   const orbit = getTableOrbitMetrics();
 
   let duration = 1850;
-  if (type === 'sticky_honey_place') duration = 2900;
-  else if (type === 'sticky_honey_trigger') duration = 2250;
-  else if (type === 'sticky_honey_cluster_discard') duration = 2800;
+  if (type === 'sticky_honey_place') duration = 3050;
+  else if (type === 'sticky_honey_trigger') duration = 2350;
+  else if (type === 'sticky_honey_cluster_discard') duration = 2900;
+  else if (type === 'spore_veil_place') duration = 2450;
+  else if (type === 'frost_seal_place') duration = 2400;
+  else if (type === 'frost_seal_shatter') duration = 1480;
+  else if (type === 'chrono_sandglass_cast') duration = 2450;
   else if (type === 'news_owl_peek') duration = 3800 + Math.max(4000, Number(durationMs) || 6000); // ~9.8 วิ
-  else if (type === 'acidic_brew_place') duration = 2550;
-  else if (type === 'acidic_brew_trigger') duration = 2650;
+  else if (type === 'acidic_brew_place') duration = 2700;
+  else if (type === 'acidic_brew_trigger') duration = 2750;
   else if (type === 'mischief_tea_cast') duration = 2000;
   else if (type === 'mischief_tea_trigger') duration = 3800;
   else if (type === 'inferno_chili_explode') duration = 2200;
@@ -907,6 +912,15 @@ export function createNewRuneFxEffect(payload = {}) {
   if (type.startsWith('sticky_honey')) {
     colorA = sMeta.a;
     colorB = '#FBBF24';
+  } else if (type.startsWith('spore_veil')) {
+    colorA = '#A855F7';
+    colorB = '#F5D0FE';
+  } else if (type.startsWith('frost_seal')) {
+    colorA = '#38BDF8';
+    colorB = '#E0F2FE';
+  } else if (type.startsWith('chrono_sandglass')) {
+    colorA = '#F59E0B';
+    colorB = '#38BDF8';
   } else if (type.startsWith('inferno_chili')) {
     colorA = '#EF4444';
     colorB = '#FDE047';
@@ -967,6 +981,9 @@ export function createNewRuneFxEffect(payload = {}) {
     toY,
     ctrlX,
     ctrlY,
+    direction: direction >= 0 ? 1 : -1,
+    isLite: Boolean(liteMode),
+    isMobile: Boolean(mobile),
     orbit,
     discardedCount: Math.max(1, Math.min(6, Number(discardedCount) || 2)),
     targetSeatIndex,
@@ -983,87 +1000,138 @@ export function createNewRuneFxEffect(payload = {}) {
 // เรนเดอร์แต่ละรูน
 // =============================================================================
 function renderHoneyJarPour(ctx, fx, p) {
-  const hoverX = fx.toX + 36;
-  const hoverY = fx.toY - 82;
+  const lite = Boolean(fx.isLite);
+  const hoverX = fx.toX + 38;
+  const hoverY = fx.toY - 84;
   let jarX = hoverX;
   let jarY = hoverY;
   let tilt = 0;
-  let scale = 1.05;
+  let scale = 1.06;
   let alpha = 1;
-  let fillRatio = 0.82;
+  let fillRatio = 0.84;
 
   if (p < 0.22) {
     const t = easeOutCubic(p / 0.22);
     jarX = quadBezier(fx.fromX, (fx.fromX + hoverX) * 0.5, hoverX, t);
-    jarY = quadBezier(fx.fromY, Math.min(fx.fromY, hoverY) - 70, hoverY, t);
-    scale = 0.6 + t * 0.55;
-    tilt = -0.15 * t;
+    jarY = quadBezier(fx.fromY, Math.min(fx.fromY, hoverY) - 72, hoverY, t);
+    scale = 0.6 + t * 0.56;
+    tilt = -0.18 * t;
+    // เส้นประกายสีทองอำพันนำโถเข้าหาเป้าหมาย
+    drawGlowSprite(ctx, jarX, jarY, 26 * t, '#F59E0B', 0.45 * t, '#FEF08A');
   } else if (p < 0.78) {
     const pt = (p - 0.22) / 0.56;
-    const tiltEase = pt < 0.18 ? easeOutCubic(pt / 0.18) : pt > 0.86 ? 1 - (pt - 0.86) / 0.14 : 1;
-    tilt = -2.04 * tiltEase;
-    jarY = hoverY + Math.sin(pt * Math.PI * 3) * 2.5;
-    scale = 1.15;
-    fillRatio = 0.82 - pt * 0.56;
+    const tiltEase = pt < 0.16 ? easeOutCubic(pt / 0.16) : pt > 0.86 ? 1 - (pt - 0.86) / 0.14 : 1;
+    tilt = -2.06 * tiltEase;
+    jarY = hoverY + Math.sin(pt * Math.PI * 3.5) * 2.8;
+    scale = 1.16;
+    fillRatio = 0.84 - pt * 0.58;
 
-    if (pt > 0.1 && pt < 0.92) {
-      const pourP = clamp01((pt - 0.1) / 0.22);
-      const endFade = pt > 0.78 ? clamp01(1 - (pt - 0.78) / 0.14) : 1;
+    if (pt > 0.08 && pt < 0.94) {
+      const pourP = clamp01((pt - 0.08) / 0.2);
+      const endFade = pt > 0.78 ? clamp01(1 - (pt - 0.78) / 0.16) : 1;
       const mouthX = jarX - 22;
       const mouthY = jarY - 12;
       const curEndY = mouthY + (fx.toY - mouthY) * easeOutCubic(pourP);
       const curEndX = mouthX + (fx.toX - mouthX) * easeOutCubic(pourP);
+      const sway = Math.sin(pt * 24) * 3.5;
 
+      // สายน้ำผึ้งข้นหนืด 3 ชั้น (ขอบอำพันเข้ม + เนื้อสีทอง + แสงเงาเคลือบแก้ว)
       ctx.save();
-      ctx.globalAlpha = 0.94 * endFade;
-      const streamGrad = ctx.createLinearGradient(mouthX, mouthY, fx.toX, fx.toY);
-      streamGrad.addColorStop(0, '#FEF08A');
-      streamGrad.addColorStop(0.5, '#F59E0B');
-      streamGrad.addColorStop(1, fx.colorA);
-      ctx.strokeStyle = streamGrad;
-      ctx.lineWidth = (10 + Math.sin(pt * 22) * 2) * endFade;
+      ctx.globalAlpha = 0.95 * endFade;
       ctx.lineCap = 'round';
+
+      ctx.strokeStyle = '#B45309';
+      ctx.lineWidth = (14 + Math.sin(pt * 20) * 2.2) * endFade;
       ctx.beginPath();
       ctx.moveTo(mouthX, mouthY);
-      ctx.quadraticCurveTo(mouthX - 10, (mouthY + curEndY) * 0.5, curEndX, curEndY);
+      ctx.quadraticCurveTo(mouthX - 10 + sway, (mouthY + curEndY) * 0.5, curEndX, curEndY);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(255, 253, 240, 0.8)';
+      const streamGrad = ctx.createLinearGradient(mouthX, mouthY, fx.toX, fx.toY);
+      streamGrad.addColorStop(0, '#FEF08A');
+      streamGrad.addColorStop(0.45, '#F59E0B');
+      streamGrad.addColorStop(1, fx.colorA);
+      ctx.strokeStyle = streamGrad;
+      ctx.lineWidth = (10.5 + Math.sin(pt * 22) * 1.8) * endFade;
+      ctx.beginPath();
+      ctx.moveTo(mouthX, mouthY);
+      ctx.quadraticCurveTo(mouthX - 10 + sway, (mouthY + curEndY) * 0.5, curEndX, curEndY);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 253, 240, 0.88)';
       ctx.lineWidth = 2.8 * endFade;
       ctx.beginPath();
       ctx.moveTo(mouthX - 2, mouthY + 2);
-      ctx.quadraticCurveTo(mouthX - 11, (mouthY + curEndY) * 0.5, curEndX - 2, curEndY);
+      ctx.quadraticCurveTo(mouthX - 12 + sway * 0.7, (mouthY + curEndY) * 0.5, curEndX - 2, curEndY);
       ctx.stroke();
+
+      // ก้อนหยดน้ำผึ้งข้นไหลตามสาย 2 จังหวะ
+      for (let b = 0; b < 2; b += 1) {
+        const bp = (pt * 2.4 + b * 0.5) % 1;
+        if (bp <= pourP) {
+          const bx = quadBezier(mouthX, mouthX - 10 + sway, fx.toX, bp);
+          const by = quadBezier(mouthY, (mouthY + fx.toY) * 0.5, fx.toY, bp);
+          ctx.fillStyle = '#FDE047';
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 5.2 * endFade, 7.2 * endFade, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
 
-      if (pourP > 0.72) {
-        const splP = clamp01((pt - 0.26) / 0.66);
-        drawGlowSprite(ctx, fx.toX, fx.toY, 28 + splP * 48, fx.colorA, 0.58 * endFade, '#FEF08A');
-        drawHoneycombRipple(ctx, fx.toX, fx.toY, 18 + splP * 56, '#FEF08A', 0.88 * (1 - splP));
-        if (splP > 0.3) {
-          const spl2 = (splP - 0.3) / 0.7;
-          drawHoneycombRipple(ctx, fx.toX, fx.toY, 15 + spl2 * 50, fx.colorA, 0.8 * (1 - spl2));
+      if (pourP > 0.68) {
+        const splP = clamp01((pt - 0.24) / 0.68);
+        drawGlowSprite(ctx, fx.toX, fx.toY, 30 + splP * 54, fx.colorA, 0.62 * endFade, '#FEF08A');
+
+        // แผงรวงผึ้งหกเหลี่ยมขยายตัว (1 กลาง + 6 รอบในโหมดปกติ / 3 ใน Lite Mode)
+        drawHoneycombRipple(ctx, fx.toX, fx.toY, 18 + splP * 58, '#FEF08A', 0.9 * (1 - splP));
+        const hiveCount = lite ? 3 : 6;
+        const hiveRad = 15 + splP * 24;
+        for (let h = 0; h < hiveCount; h += 1) {
+          const ha = (Math.PI * 2 * h) / hiveCount + 0.52;
+          const hx = fx.toX + Math.cos(ha) * hiveRad;
+          const hy = fx.toY + Math.sin(ha) * (hiveRad * 0.65);
+          drawHoneycombRipple(ctx, hx, hy, 9 + splP * 11, h % 2 === 0 ? '#FBBF24' : fx.colorA, 0.68 * (1 - splP * 0.85) * endFade);
         }
 
+        // แอ่งน้ำผึ้งหนืดเคลือบเงา + เสี้ยวแสงสะท้อน
+        const rx = 18 + splP * 28;
+        const ry = 11 + splP * 16;
         ctx.save();
-        ctx.globalAlpha = 0.82 * endFade;
-        ctx.fillStyle = fx.colorB;
+        ctx.globalAlpha = 0.88 * endFade;
+        ctx.fillStyle = '#D97706';
         ctx.beginPath();
-        ctx.ellipse(fx.toX, fx.toY, 15 + splP * 26, 10 + splP * 15, 0, 0, Math.PI * 2);
+        ctx.ellipse(fx.toX, fx.toY + 2, rx + 2.5, ry + 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FBBF24';
+        ctx.beginPath();
+        ctx.ellipse(fx.toX, fx.toY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 253, 240, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(fx.toX - rx * 0.34, fx.toY - ry * 0.32, rx * 0.32, ry * 0.22, -0.22, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        const honeyDropCount = Math.min(12, fx.particles.length);
+        // หยดน้ำผึ้งทรงหยดน้ำกระเซ็นโค้งออกรอบแอ่ง
+        const honeyDropCount = Math.min(lite ? 6 : 14, fx.particles.length);
         for (let i = 0; i < honeyDropCount; i += 1) {
           const ptItem = fx.particles[i];
-          const dp = (splP * 1.4 + ptItem.delay) % 1;
-          const dx = fx.toX + Math.cos(ptItem.ang) * (18 + dp * 44);
-          const dy = fx.toY - Math.sin(dp * Math.PI) * 34 + dp * 14;
+          const dp = (splP * 1.45 + ptItem.delay) % 1;
+          const dx = fx.toX + Math.cos(ptItem.ang) * (16 + dp * 48);
+          const dy = fx.toY - Math.sin(dp * Math.PI) * 38 + dp * 14;
+          const dropR = Math.max(2, 5.2 * (1 - dp * 0.42));
           ctx.save();
-          ctx.globalAlpha = (1 - dp) * 0.92 * endFade;
-          ctx.fillStyle = i % 2 === 0 ? '#FBBF24' : fx.colorA;
+          ctx.translate(dx, dy);
+          ctx.rotate(ptItem.ang + Math.PI * 0.5);
+          ctx.globalAlpha = (1 - dp) * 0.94 * endFade;
+          ctx.fillStyle = i % 2 === 0 ? '#FDE047' : fx.colorA;
           ctx.beginPath();
-          ctx.arc(dx, dy, Math.max(1.8, 5 * (1 - dp * 0.45)), 0, Math.PI * 2);
+          ctx.ellipse(0, 0, dropR * 0.78, dropR * 1.35, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFDF5';
+          ctx.beginPath();
+          ctx.arc(-dropR * 0.22, -dropR * 0.35, dropR * 0.26, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -1071,11 +1139,25 @@ function renderHoneyJarPour(ctx, fx, p) {
     }
   } else {
     const outP = (p - 0.78) / 0.22;
-    jarY = hoverY - outP * 26;
-    scale = 1.15 * (1 - outP * 0.32);
+    jarY = hoverY - outP * 28;
+    scale = 1.16 * (1 - outP * 0.3);
     alpha = 1 - outP;
     fillRatio = 0.26;
-    drawStarSprite(ctx, hoverX, jarY, 32 * (1 - outP), '#FEF08A', alpha, outP * 4);
+    // เส้นใยน้ำผึ้งบางๆ ยืดขาดตอนยกโถออก
+    if (outP < 0.72) {
+      const snapFade = clamp01(1 - outP / 0.72);
+      ctx.save();
+      ctx.globalAlpha = 0.8 * snapFade;
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = Math.max(1, 3.2 * snapFade);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(jarX - 14, jarY + 6);
+      ctx.quadraticCurveTo(fx.toX + 6, (jarY + fx.toY) * 0.52, fx.toX, fx.toY);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawStarSprite(ctx, hoverX, jarY, 34 * (1 - outP), '#FEF08A', alpha, outP * 4.5);
   }
 
   drawHoneyJar(ctx, jarX, jarY, tilt, scale, alpha, fx.colorA, fillRatio);
@@ -1085,57 +1167,118 @@ function renderHoneyJarPour(ctx, fx, p) {
  * 🍯 น้ำผึ้งดึงการ์ดที่ติดเหนียวออกจากมือไปพร้อมกัน (หน่วงช้าลงให้เห็นการ์ดถูกใยน้ำผึ้งยืดดึงชัดเจน)
  */
 function renderStickyHoneyClusterPull(ctx, fx, p) {
+  const lite = Boolean(fx.isLite);
   const isDump = fx.fxType === 'sticky_honey_cluster_discard';
   const cardCount = isDump ? Math.max(2, fx.discardedCount) : 1;
 
-  // เฟส 1 (0 -> 0.28): ใยน้ำผึ้งยึดเกาะการ์ด + ดึงตึง | เฟส 2 (0.28 -> 0.84): ค่อยๆ ดึงการ์ดตามกันเป็นขบวนลงกองทิ้ง | เฟส 3 (0.84 -> 1): ลงกองทิ้งพร้อมคลื่นรวงผึ้ง
-  const leadP = easeInOutCubic(clamp01((p - 0.14) / 0.68));
+  const leadP = easeInOutCubic(clamp01((p - 0.12) / 0.68));
   const leadX = quadBezier(fx.fromX, fx.ctrlX, fx.toX, leadP);
   const leadY = quadBezier(fx.fromY, fx.ctrlY, fx.toY, leadP);
   const globalFade = p > 0.85 ? clamp01((1 - p) / 0.15) : 1;
 
-  // เส้นใยน้ำผึ้งข้น 5 เส้นยืดเชื่อมจากมือไปหาการ์ดที่กำลังถูกดึง
+  // คลื่นรวงผึ้งที่จุดเริ่มตอนใยน้ำผึ้งเกาะแน่น
+  if (p < 0.42) {
+    const sp = clamp01(p / 0.42);
+    drawHoneycombRipple(ctx, fx.fromX, fx.fromY, 14 + sp * 46, '#FDE047', (1 - sp) * 0.85);
+  }
+
+  // เส้นใยน้ำผึ้งข้นหนืดพร้อมแสงเงาเคลือบแก้ว + หยดน้ำผึ้งห้อยตามสาย
+  const strandCount = lite ? 3 : 5;
   ctx.save();
-  ctx.globalAlpha = 0.9 * globalFade;
-  for (let s = 0; s < 5; s += 1) {
-    const offset = (s - 2) * 14;
-    const midSag = 26 * Math.sin(p * Math.PI);
-    ctx.strokeStyle = s % 2 === 0 ? '#FBBF24' : fx.colorA;
-    ctx.lineWidth = Math.max(2, (6.5 - Math.abs(s - 2) * 1.1) * (1 - leadP * 0.35));
-    ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.92 * globalFade;
+  ctx.lineCap = 'round';
+  for (let s = 0; s < strandCount; s += 1) {
+    const norm = strandCount > 1 ? s - (strandCount - 1) / 2 : 0;
+    const offset = norm * 14;
+    const midSag = (28 + Math.abs(norm) * 7) * Math.sin(p * Math.PI);
+    const qx = (fx.fromX + leadX) * 0.5 + offset * 0.85;
+    const qy = (fx.fromY + leadY) * 0.5 + midSag;
+    const baseW = Math.max(2.2, (7.2 - Math.abs(norm) * 1.1) * (1 - leadP * 0.34));
+
+    ctx.strokeStyle = s % 2 === 0 ? '#F59E0B' : fx.colorA;
+    ctx.lineWidth = baseW;
     ctx.beginPath();
     ctx.moveTo(fx.fromX + offset, fx.fromY);
-    ctx.quadraticCurveTo(
-      (fx.fromX + leadX) * 0.5 + offset * 0.8,
-      (fx.fromY + leadY) * 0.5 + midSag,
-      leadX + offset * 0.25,
-      leadY
-    );
+    ctx.quadraticCurveTo(qx, qy, leadX + offset * 0.25, leadY);
     ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 253, 240, 0.72)';
+    ctx.lineWidth = Math.max(1, baseW * 0.28);
+    ctx.beginPath();
+    ctx.moveTo(fx.fromX + offset - 1, fx.fromY - 1);
+    ctx.quadraticCurveTo(qx - 1, qy - 1.5, leadX + offset * 0.25 - 1, leadY - 1);
+    ctx.stroke();
+
+    // หยดน้ำผึ้งห้อยย้อยกลางเส้นใย
+    if (!lite || s === 1) {
+      const dropT = 0.42 + s * 0.08;
+      const dx = quadBezier(fx.fromX + offset, qx, leadX + offset * 0.25, dropT);
+      const dy = quadBezier(fx.fromY, qy, leadY, dropT) + 4 + Math.sin(p * 12 + s) * 3;
+      ctx.fillStyle = '#FDE047';
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, 2.8, 4.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 
-  // วาดการ์ดที่ติดเหนียวถูกดึงตามกันออกไปเป็นขบวน (ชัดเจนว่าดึงการ์ดในมือออกไปด้วย!)
+  // วาดการ์ดที่ติดเหนียวเป็นพวงพร้อมใยเชื่อมระหว่างใบ
   if (isDump) {
+    const cardPositions = [];
     for (let c = cardCount - 1; c >= 0; c -= 1) {
       const lag = c * 0.095;
       const cp = easeInOutCubic(clamp01((p - 0.12 - lag) / 0.66));
-      const spreadX = (c - (cardCount - 1) / 2) * 26 * (1 - cp * 0.72);
+      const spreadX = (c - (cardCount - 1) / 2) * 28 * (1 - cp * 0.72);
       const cx = quadBezier(fx.fromX + spreadX, fx.ctrlX + spreadX * 0.5, fx.toX, cp);
       const cy = quadBezier(fx.fromY, fx.ctrlY - c * 10, fx.toY, cp);
-      const cAlpha = cp >= 0.96 ? clamp01((1 - p) / 0.14) : clamp01(p * 5);
-      const rot = (c - (cardCount - 1) / 2) * 0.18 * (1 - cp) + Math.sin(p * 8 + c) * 0.08;
-      drawStickyDraggedCard(ctx, cx, cy, rot, 1.04 - cp * 0.14, cAlpha, fx.colorA);
+      cardPositions.push({ cx, cy, cp, c });
+    }
+
+    // ใยเชื่อมระหว่างการ์ดแต่ละใบให้เห็นว่าติดเหนียวเป็นก้อนเดียวกัน
+    ctx.save();
+    ctx.globalAlpha = 0.85 * globalFade;
+    ctx.strokeStyle = '#FDE047';
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    for (let i = 1; i < cardPositions.length; i += 1) {
+      const prevP = cardPositions[i - 1];
+      const currP = cardPositions[i];
+      ctx.beginPath();
+      ctx.moveTo(prevP.cx, prevP.cy);
+      ctx.quadraticCurveTo(
+        (prevP.cx + currP.cx) * 0.5,
+        (prevP.cy + currP.cy) * 0.5 + 14,
+        currP.cx,
+        currP.cy
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (const item of cardPositions) {
+      const cAlpha = item.cp >= 0.96 ? clamp01((1 - p) / 0.14) : clamp01(p * 5);
+      const rot = (item.c - (cardCount - 1) / 2) * 0.18 * (1 - item.cp) + Math.sin(p * 8 + item.c) * 0.08;
+      drawStickyDraggedCard(ctx, item.cx, item.cy, rot, 1.05 - item.cp * 0.14, cAlpha, fx.colorA);
     }
   } else {
-    drawGlowSprite(ctx, leadX, leadY, 36 * globalFade, fx.colorA, 0.75 * globalFade, '#FEF08A');
+    // โหมด sticky_honey_trigger: ลูกน้ำผึ้งสีทองพุ่งไปเคลือบมือผู้เล่นที่จั่วโดน
+    drawGlowSprite(ctx, leadX, leadY, 40 * globalFade, fx.colorA, 0.8 * globalFade, '#FEF08A');
+    drawHoneycombRipple(ctx, leadX, leadY, 18 + Math.sin(p * 12) * 4, '#FEF08A', 0.88 * globalFade);
   }
 
-  // คลื่นรวงผึ้งที่จุดหมาย
-  if (p > 0.68) {
-    const bp = clamp01((p - 0.68) / 0.32);
-    drawHoneycombRipple(ctx, fx.toX, fx.toY, 16 + bp * 64, '#FEF08A', (1 - bp) * 0.9);
-    drawHoneycombRipple(ctx, fx.toX, fx.toY, 10 + bp * 44, fx.colorA, (1 - bp) * 0.8);
+  // คลื่นรวงผึ้ง + ละอองน้ำผึ้งแตกกระจายที่จุดหมาย
+  if (p > 0.66) {
+    const bp = clamp01((p - 0.66) / 0.34);
+    drawGlowSprite(ctx, fx.toX, fx.toY, 26 + bp * 54, '#F59E0B', (1 - bp) * 0.68, '#FEF08A');
+    drawHoneycombRipple(ctx, fx.toX, fx.toY, 18 + bp * 68, '#FEF08A', (1 - bp) * 0.94);
+    drawHoneycombRipple(ctx, fx.toX, fx.toY, 12 + bp * 48, fx.colorA, (1 - bp) * 0.84);
+    const popCount = Math.min(lite ? 5 : 10, fx.particles.length);
+    for (let i = 0; i < popCount; i += 1) {
+      const pt = fx.particles[i];
+      const rx = fx.toX + Math.cos(pt.ang) * (16 + easeOutCubic(bp) * 58);
+      const ry = fx.toY + Math.sin(pt.ang) * (12 + easeOutCubic(bp) * 40);
+      drawStarSprite(ctx, rx, ry, 5 + (1 - bp) * 5, i % 2 === 0 ? '#FEF08A' : fx.colorA, (1 - bp) * 0.9, bp * 4 + i);
+    }
   }
 }
 
@@ -1448,64 +1591,130 @@ function renderLivingNewsOwl(ctx, fx, elapsed) {
   }
 }
 function renderAcidFlaskPour(ctx, fx, p) {
-  const hoverX = fx.toX + 34;
-  const hoverY = fx.toY - 76;
+  const lite = Boolean(fx.isLite);
+  const hoverX = fx.toX + 36;
+  const hoverY = fx.toY - 78;
   let fxX = hoverX;
   let fxY = hoverY;
   let tilt = 0;
-  let scale = 1.08;
+  let scale = 1.1;
   let alpha = 1;
-  let ratio = 0.8;
+  let ratio = 0.84;
 
   if (p < 0.22) {
     const t = easeOutCubic(p / 0.22);
     fxX = quadBezier(fx.fromX, (fx.fromX + hoverX) * 0.5, hoverX, t);
-    fxY = quadBezier(fx.fromY, Math.min(fx.fromY, hoverY) - 65, hoverY, t);
-    scale = 0.55 + t * 0.55;
+    fxY = quadBezier(fx.fromY, Math.min(fx.fromY, hoverY) - 68, hoverY, t);
+    scale = 0.56 + t * 0.54;
+    drawGlowSprite(ctx, fxX, fxY, 24 * t, '#84CC16', 0.45 * t, '#ECFCCB');
   } else if (p < 0.78) {
     const pt = (p - 0.22) / 0.56;
-    const tiltEase = pt < 0.18 ? easeOutCubic(pt / 0.18) : pt > 0.86 ? 1 - (pt - 0.86) / 0.14 : 1;
-    tilt = -2.05 * tiltEase;
-    ratio = 0.8 - pt * 0.58;
+    const tiltEase = pt < 0.16 ? easeOutCubic(pt / 0.16) : pt > 0.86 ? 1 - (pt - 0.86) / 0.14 : 1;
+    tilt = -2.06 * tiltEase;
+    fxY = hoverY + Math.sin(pt * Math.PI * 5) * 2.2;
+    ratio = 0.84 - pt * 0.62;
 
-    if (pt > 0.1 && pt < 0.9) {
-      const pourP = clamp01((pt - 0.1) / 0.2);
-      const endFade = pt > 0.76 ? clamp01(1 - (pt - 0.76) / 0.14) : 1;
+    if (pt > 0.08 && pt < 0.92) {
+      const pourP = clamp01((pt - 0.08) / 0.18);
+      const endFade = pt > 0.76 ? clamp01(1 - (pt - 0.76) / 0.16) : 1;
       const mx = fxX - 20;
       const my = fxY - 12;
       const ey = my + (fx.toY - my) * easeOutCubic(pourP);
       const ex = mx + (fx.toX - mx) * easeOutCubic(pourP);
+      const fizzWave = Math.sin(pt * 34) * 3.8;
 
+      // ลำน้ำยากรดมรกตสั่นเดือด 3 ชั้น
       ctx.save();
-      ctx.globalAlpha = 0.94 * endFade;
-      ctx.strokeStyle = '#84CC16';
-      ctx.lineWidth = 7.5 * endFade;
+      ctx.globalAlpha = 0.95 * endFade;
       ctx.lineCap = 'round';
+      ctx.strokeStyle = '#15803D';
+      ctx.lineWidth = 11.5 * endFade;
       ctx.beginPath();
       ctx.moveTo(mx, my);
-      ctx.quadraticCurveTo(mx - 8, (my + ey) * 0.5, ex, ey);
+      ctx.quadraticCurveTo(mx - 8 + fizzWave, (my + ey) * 0.5, ex, ey);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#84CC16';
+      ctx.lineWidth = 7.4 * endFade;
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.quadraticCurveTo(mx - 8 + fizzWave, (my + ey) * 0.5, ex, ey);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ECFCCB';
+      ctx.lineWidth = 2.4 * endFade;
+      ctx.beginPath();
+      ctx.moveTo(mx - 1.5, my + 2);
+      ctx.quadraticCurveTo(mx - 9 + fizzWave * 0.7, (my + ey) * 0.5, ex - 1.5, ey);
       ctx.stroke();
       ctx.restore();
 
-      if (pourP > 0.7) {
-        const bp = clamp01((pt - 0.25) / 0.65);
-        drawGlowSprite(ctx, fx.toX, fx.toY, 24 + bp * 44, '#84CC16', 0.72 * endFade, '#ECFCCB');
-        // แอ่งกรดเขียวเดือด
+      if (pourP > 0.66) {
+        const bp = clamp01((pt - 0.22) / 0.68);
+        // ควันพิษมรกตลอยขึ้นเหนือแอ่งกรด
+        drawMistSprite(ctx, fx.toX - 10, fx.toY - 12 - bp * 26, 26 + bp * 32, '#10B981', 0.44 * endFade);
+        if (!lite) {
+          drawMistSprite(ctx, fx.toX + 14, fx.toY - 18 - bp * 34, 22 + bp * 28, '#84CC16', 0.36 * endFade);
+        }
+        drawGlowSprite(ctx, fx.toX, fx.toY, 26 + bp * 48, '#84CC16', 0.74 * endFade, '#ECFCCB');
+
+        // วงคลื่นซ่ากรดกัดกร่อน 2 ชั้น
         ctx.save();
-        ctx.globalAlpha = 0.82 * endFade;
+        ctx.strokeStyle = '#BEF264';
+        ctx.lineWidth = 2.2 * (1 - bp * 0.5);
+        ctx.globalAlpha = 0.85 * (1 - bp) * endFade;
+        ctx.beginPath();
+        ctx.ellipse(fx.toX, fx.toY, 20 + bp * 44, 11 + bp * 22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // แอ่งกรดเขียวเดือด 2 ชั้น
+        const rx = 18 + bp * 26;
+        const ry = 10 + bp * 13;
+        ctx.save();
+        ctx.globalAlpha = 0.86 * endFade;
+        ctx.fillStyle = '#15803D';
+        ctx.beginPath();
+        ctx.ellipse(fx.toX, fx.toY + 1.5, rx + 3, ry + 2, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#84CC16';
         ctx.beginPath();
-        ctx.ellipse(fx.toX, fx.toY, 16 + bp * 24, 9 + bp * 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(fx.toX, fx.toY, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+
+        // ฟองกรดปุดพองแล้วแตกเปาะแปะรอบแอ่ง
+        const bubCount = Math.min(lite ? 6 : 12, fx.particles.length);
+        for (let i = 0; i < bubCount; i += 1) {
+          const ptItem = fx.particles[i];
+          const lp = (bp * 1.85 + ptItem.delay) % 1;
+          const bx = fx.toX + Math.cos(ptItem.ang) * (rx * 0.72 * (0.35 + (i % 3) * 0.25));
+          const by = fx.toY + Math.sin(ptItem.ang) * (ry * 0.55) - lp * 30;
+          const br = Math.max(1.8, (3 + (i % 4) * 1.4) * Math.sin(lp * Math.PI));
+          ctx.save();
+          ctx.globalAlpha = (1 - lp) * 0.9 * endFade;
+          ctx.fillStyle = 'rgba(217, 249, 157, 0.55)';
+          ctx.strokeStyle = '#ECFCCB';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(bx - br * 0.32, by - br * 0.32, Math.max(0.8, br * 0.26), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
   } else {
     const outP = (p - 0.78) / 0.22;
-    fxY = hoverY - outP * 24;
-    scale = 1.08 * (1 - outP * 0.3);
+    fxY = hoverY - outP * 26;
+    scale = 1.1 * (1 - outP * 0.32);
     alpha = 1 - outP;
     ratio = 0.22;
+    drawStarSprite(ctx, hoverX, fxY, 26 * (1 - outP), '#D9F99D', alpha * 0.85, -outP * 4);
   }
 
   drawAcidFlask(ctx, fxX, fxY, tilt, scale, alpha, ratio);
@@ -1515,33 +1724,60 @@ function renderAcidFlaskPour(ctx, fx, p) {
  * 🧪 ยาพิษกรดราดลงการ์ดที่ตัวเหยื่อแล้วการ์ดละลายย้วยไหลลงไป (ไม่แตกเป็นละออง!)
  */
 function renderAcidCardMeltOnSeat(ctx, fx, p) {
+  const lite = Boolean(fx.isLite);
   const cx = fx.toX;
-  const cy = fx.toY - 14;
+  const cy = fx.toY - 12;
   const pourP = clamp01(p / 0.42);
-  const meltP = clamp01((p - 0.42) / 0.58);
+  const meltP = clamp01((p - 0.36) / 0.64);
   const fade = p > 0.88 ? clamp01((1 - p) / 0.12) : 1;
 
-  // ลำน้ำยากรดสีเขียวเทลงมาจากด้านบนใส่หน้าการ์ด
-  if (p < 0.55) {
-    const streamFade = p > 0.4 ? clamp01((0.55 - p) / 0.15) : 1;
-    const topY = cy - 86;
-    const curY = topY + (cy - 18 - topY) * easeOutCubic(clamp01(p / 0.22));
+  // ขวดน้ำยากรดเอียงเทราดลงมาจากด้านบนขวาของการ์ด
+  if (p < 0.62) {
+    const flaskFade = p < 0.1 ? clamp01(p / 0.1) : p > 0.46 ? clamp01((0.62 - p) / 0.16) : 1;
+    const tiltEase = p < 0.14 ? easeOutCubic(p / 0.14) : 1;
+    drawAcidFlask(ctx, cx + 30, cy - 74, -2.02 * tiltEase, 0.88, flaskFade, Math.max(0.18, 0.82 - pourP * 0.6));
+  }
+
+  // ลำน้ำยากรดสีเขียวเทลงมาจากปากขวดใส่หน้าการ์ด
+  if (p < 0.56) {
+    const streamFade = p > 0.4 ? clamp01((0.56 - p) / 0.16) : 1;
+    const topX = cx + 10;
+    const topY = cy - 78;
+    const curY = topY + (cy - 16 - topY) * easeOutCubic(clamp01(p / 0.2));
+    const curX = topX + (cx - topX) * easeOutCubic(clamp01(p / 0.2));
     ctx.save();
-    ctx.globalAlpha = 0.92 * streamFade;
-    ctx.strokeStyle = '#84CC16';
-    ctx.lineWidth = 9 * streamFade;
+    ctx.globalAlpha = 0.94 * streamFade;
     ctx.lineCap = 'round';
+    ctx.strokeStyle = '#15803D';
+    ctx.lineWidth = 11.5 * streamFade;
     ctx.beginPath();
-    ctx.moveTo(cx, topY);
-    ctx.lineTo(cx, curY);
+    ctx.moveTo(topX, topY);
+    ctx.quadraticCurveTo(cx + 2, (topY + curY) * 0.5, curX, curY);
     ctx.stroke();
-    ctx.strokeStyle = '#ECFCCB';
-    ctx.lineWidth = 2.6 * streamFade;
+
+    ctx.strokeStyle = '#84CC16';
+    ctx.lineWidth = 7.8 * streamFade;
     ctx.beginPath();
-    ctx.moveTo(cx - 2, topY);
-    ctx.lineTo(cx - 2, curY);
+    ctx.moveTo(topX, topY);
+    ctx.quadraticCurveTo(cx + 2, (topY + curY) * 0.5, curX, curY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ECFCCB';
+    ctx.lineWidth = 2.4 * streamFade;
+    ctx.beginPath();
+    ctx.moveTo(topX - 1.5, topY + 2);
+    ctx.quadraticCurveTo(cx, (topY + curY) * 0.5, curX - 1.5, curY);
     ctx.stroke();
     ctx.restore();
+  }
+
+  // ควันกรดเขียวอ่อนลอยขึ้นระหว่างละลาย
+  if (p > 0.22) {
+    const smokeP = clamp01((p - 0.22) / 0.78);
+    drawMistSprite(ctx, cx - 10, cy - 10 - smokeP * 32, 26 + smokeP * 28, '#10B981', 0.42 * fade);
+    if (!lite) {
+      drawMistSprite(ctx, cx + 12, cy - 6 - smokeP * 38, 22 + smokeP * 24, '#84CC16', 0.34 * fade);
+    }
   }
 
   // ตัวการ์ดจำลองที่ถูกน้ำยากรดราดแล้วละลายย้วยลงล่าง (ไม่แตกเป็นละออง!)
@@ -1549,8 +1785,8 @@ function renderAcidCardMeltOnSeat(ctx, fx, p) {
   ctx.translate(cx, cy + meltP * 26);
   ctx.globalAlpha = fade;
 
-  const cardH = 56 * (1 - meltP * 0.72);
-  const cardW = 40 * (1 + meltP * 0.22);
+  const cardH = 58 * (1 - meltP * 0.76);
+  const cardW = 42 * (1 + meltP * 0.28);
 
   if (cardH > 3) {
     ctx.fillStyle = '#FFFDF6';
@@ -1560,22 +1796,56 @@ function renderAcidCardMeltOnSeat(ctx, fx, p) {
     ctx.fill();
     ctx.stroke();
 
-    // ชั้นน้ำยากรดสีเขียวไหลคลุมหน้าการ์ดจากบนลงล่าง
-    const coatH = cardH * clamp01(pourP * 1.15);
+    // ชั้นน้ำยากรดสีเขียวไหลคลุมหน้าการ์ดพร้อมหยดย้อย 3 แฉก
+    const coatH = cardH * clamp01(pourP * 1.18);
     const acidGrad = ctx.createLinearGradient(0, -cardH / 2, 0, -cardH / 2 + coatH);
-    acidGrad.addColorStop(0, 'rgba(190, 242, 100, 0.95)');
-    acidGrad.addColorStop(0.55, 'rgba(132, 204, 22, 0.92)');
-    acidGrad.addColorStop(1, 'rgba(21, 128, 61, 0.88)');
+    acidGrad.addColorStop(0, 'rgba(217, 249, 157, 0.96)');
+    acidGrad.addColorStop(0.55, 'rgba(132, 204, 22, 0.94)');
+    acidGrad.addColorStop(1, 'rgba(21, 128, 61, 0.9)');
     ctx.fillStyle = acidGrad;
     traceRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, coatH, [7, 7, 4, 4]);
     ctx.fill();
+
+    // หยดกรดเหนียวย้อยจากขอบล่างของการ์ดลงสู่แอ่ง
+    const dripBaseY = -cardH / 2 + coatH;
+    const dripXs = [-cardW * 0.32, 0, cardW * 0.3];
+    for (let d = 0; d < dripXs.length; d += 1) {
+      const dripLen = (6 + Math.sin(p * 14 + d * 2.1) * 4 + meltP * 12) * clamp01(pourP * 1.6);
+      ctx.fillStyle = d === 1 ? '#BEF264' : '#84CC16';
+      ctx.beginPath();
+      ctx.ellipse(dripXs[d], dripBaseY + dripLen * 0.45, 3.6, dripLen * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
-  // แอ่งน้ำยากรดที่การ์ดละลายไหลลงมากองด้านล่าง
-  ctx.fillStyle = 'rgba(132, 204, 22, 0.88)';
+  // แอ่งน้ำยากรดเดือด 2 ชั้นที่การ์ดละลายไหลลงมากองด้านล่าง
+  const poolRx = 14 + (pourP * 0.35 + meltP * 0.65) * 32;
+  const poolRy = 5.5 + meltP * 8;
+  ctx.fillStyle = 'rgba(21, 128, 61, 0.82)';
   ctx.beginPath();
-  ctx.ellipse(0, 26, 12 + (pourP * 0.4 + meltP * 0.6) * 28, 5 + meltP * 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 27, poolRx + 3, poolRy + 2, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.fillStyle = 'rgba(132, 204, 22, 0.92)';
+  ctx.beginPath();
+  ctx.ellipse(0, 26, poolRx, poolRy, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ฟองกรดเดือดปุดบนแอ่ง
+  const meltBubbles = Math.min(lite ? 3 : 6, fx.particles.length);
+  for (let i = 0; i < meltBubbles; i += 1) {
+    const ptItem = fx.particles[i];
+    const bp = (p * 2.2 + ptItem.delay) % 1;
+    const bx = Math.cos(ptItem.ang) * (poolRx * 0.65);
+    const by = 24 - bp * 22;
+    const br = Math.max(1.6, 4.4 * Math.sin(bp * Math.PI));
+    ctx.fillStyle = 'rgba(236, 252, 203, 0.72)';
+    ctx.strokeStyle = '#ECFCCB';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 
   ctx.restore();
 }
@@ -1724,6 +1994,524 @@ function renderMischiefTeaEffect(ctx, fx, p) {
   }
 }
 
+function drawGlowingMushroom(ctx, x, y, scale, rot, alpha, squash = 1) {
+  if (alpha <= 0.01 || scale <= 0.05) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(scale * (2 - squash), scale * squash);
+  ctx.globalAlpha = clamp01(alpha);
+
+  // ก้านเห็ดสีครีมเรืองแสง
+  ctx.fillStyle = '#F5F0FF';
+  ctx.strokeStyle = '#6B21A8';
+  ctx.lineWidth = 2;
+  traceRoundedRect(ctx, -8, -2, 16, 20, [5, 5, 7, 7]);
+  ctx.fill();
+  ctx.stroke();
+
+  // ใต้หมวกเห็ดเรืองแสงชมพูม่วง
+  ctx.fillStyle = '#E879F9';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 21, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // หมวกเห็ดทรงโค้งสไตล์ Cozy Fantasy
+  const capGrad = ctx.createRadialGradient(-6, -14, 3, 0, -6, 26);
+  capGrad.addColorStop(0, '#F5D0FE');
+  capGrad.addColorStop(0.45, '#A855F7');
+  capGrad.addColorStop(1, '#581C87');
+  ctx.fillStyle = capGrad;
+  ctx.strokeStyle = '#3B0764';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-24, 1);
+  ctx.bezierCurveTo(-24, -22, 24, -22, 24, 1);
+  ctx.quadraticCurveTo(0, 6, -24, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // จุดเรืองแสงบนหมวกเห็ด
+  const spots = [
+    [-11, -7, 3.8],
+    [1, -13, 4.4],
+    [12, -6, 3.5],
+    [-2, -4, 2.5]
+  ];
+  ctx.fillStyle = '#FAF5FF';
+  for (const [sx, sy, sr] of spots) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function renderSporeVeilPlace(ctx, fx, p) {
+  const lite = Boolean(fx.isLite);
+
+  // เฟส 1 (0 -> 0.34): ลูกเห็ดสปอร์หมุนโค้งจากคนร่ายลงกองทิ้งพร้อมกลุ่มหมอกม่วง
+  if (p < 0.38) {
+    const t = easeOutCubic(clamp01(p / 0.34));
+    const curX = quadBezier(fx.fromX, fx.ctrlX, fx.toX, t);
+    const curY = quadBezier(fx.fromY, fx.ctrlY, fx.toY, t);
+    const fade = p > 0.32 ? clamp01((0.38 - p) / 0.06) : 1;
+
+    const trailSteps = lite ? 4 : 7;
+    for (let i = 1; i <= trailSteps; i += 1) {
+      const tp = Math.max(0, t - i * 0.042);
+      const tx = quadBezier(fx.fromX, fx.ctrlX, fx.toX, tp);
+      const ty = quadBezier(fx.fromY, fx.ctrlY, fx.toY, tp);
+      drawMistSprite(ctx, tx, ty, (24 - i * 2) * fade, i % 2 === 0 ? '#A855F7' : '#E879F9', 0.46 * fade);
+    }
+    drawGlowSprite(ctx, curX, curY, 26 * fade, '#C084FC', 0.72 * fade, '#FAF5FF');
+    drawGlowingMushroom(ctx, curX, curY, (0.55 + t * 0.35) * fade, Math.sin(p * 26) * 0.32, fade, 1);
+  }
+
+  // เฟส 2 (0.30 -> 0.64): เห็ดเวทผุดกลางกองทิ้ง ยุบตัวแล้วระเบิดสปอร์เป็นคลื่นเกลียว
+  if (p >= 0.3 && p < 0.66) {
+    const bp = clamp01((p - 0.3) / 0.36);
+    const popScale = bp < 0.35 ? easeOutCubic(bp / 0.35) * 1.18 : 1.18 + (bp - 0.35) * 0.35;
+    const squash = bp < 0.45 ? 0.85 + (bp / 0.45) * 0.25 : 1.1 + (bp - 0.45) * 0.2;
+    const mAlpha = bp > 0.58 ? clamp01((1 - bp) / 0.42) : 1;
+    drawGlowSprite(ctx, fx.toX, fx.toY - 6, 36 + bp * 54, '#A855F7', 0.68 * mAlpha, '#FAF5FF');
+    drawGlowingMushroom(ctx, fx.toX, fx.toY - 8, popScale, Math.sin(bp * Math.PI * 3) * 0.14, mAlpha, squash);
+  }
+
+  // เฟส 3 (0.36 -> 1.0): วงแหวนสปอร์ 2 ชั้น + หมอกวนคลุมกองทิ้ง + หิ่งห้อยสปอร์ลอยฟุ้ง
+  if (p >= 0.36) {
+    const sp = clamp01((p - 0.36) / 0.64);
+    const eb = easeOutCubic(sp);
+    const fade = sp > 0.72 ? clamp01((1 - sp) / 0.28) : 1;
+
+    // วงแหวนระเบิดสปอร์ 2 ชั้น
+    ctx.save();
+    ctx.strokeStyle = '#F5D0FE';
+    ctx.lineWidth = 3 * (1 - sp * 0.6);
+    ctx.globalAlpha = 0.88 * (1 - sp);
+    ctx.beginPath();
+    ctx.ellipse(fx.toX, fx.toY, 22 + eb * 86, 14 + eb * 54, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (sp > 0.14) {
+      const sp2 = clamp01((sp - 0.14) / 0.86);
+      ctx.strokeStyle = '#C084FC';
+      ctx.lineWidth = 2.2 * (1 - sp2 * 0.5);
+      ctx.globalAlpha = 0.72 * (1 - sp2);
+      ctx.beginPath();
+      ctx.ellipse(fx.toX, fx.toY, 16 + easeOutCubic(sp2) * 70, 10 + easeOutCubic(sp2) * 44, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // ก้อนหมอกม่วงหมุนเกลียวคลุมกองทิ้ง
+    const cloudCount = lite ? 4 : 7;
+    for (let c = 0; c < cloudCount; c += 1) {
+      const ca = (Math.PI * 2 * c) / cloudCount + sp * 3.4;
+      const crad = 14 + Math.sin(sp * Math.PI) * 34;
+      const cx = fx.toX + Math.cos(ca) * crad;
+      const cy = fx.toY + Math.sin(ca) * (crad * 0.64) - sp * 8;
+      drawMistSprite(ctx, cx, cy, 24 + (c % 3) * 8, c % 2 === 0 ? '#9333EA' : '#D946EF', 0.42 * fade);
+    }
+
+    // ละอองสปอร์หิ่งห้อยลอยหมุนขึ้นด้านบน
+    const moteCount = Math.min(lite ? 8 : 18, fx.particles.length);
+    for (let i = 0; i < moteCount; i += 1) {
+      const pt = fx.particles[i];
+      const ang = pt.ang + sp * 3.8;
+      const rad = 12 + eb * (pt.dist * 0.82);
+      const px = fx.toX + Math.cos(ang) * rad;
+      const py = fx.toY + Math.sin(ang) * (rad * 0.68) - sp * (24 + (i % 4) * 10);
+      const twinkle = 0.55 + 0.45 * Math.sin(sp * 16 + i * 1.7);
+      if (i % 3 === 0) {
+        drawStarSprite(ctx, px, py, 5 + pt.size * 0.7, '#FAF5FF', 0.86 * fade * twinkle, ang);
+      } else {
+        drawGlowSprite(ctx, px, py, 5 + pt.size * 0.9, i % 2 === 0 ? '#E879F9' : '#A855F7', 0.78 * fade * twinkle, '#FFFFFF');
+      }
+    }
+  }
+}
+
+function drawSnowflakeRune(ctx, cx, cy, r, rot, alpha) {
+  if (alpha <= 0.01 || r <= 2) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.globalAlpha = clamp01(alpha);
+  ctx.strokeStyle = '#E0F2FE';
+  ctx.lineWidth = Math.max(1.4, r * 0.055);
+  ctx.lineCap = 'round';
+
+  // วงแหวนหกเหลี่ยมด้านใน
+  ctx.beginPath();
+  for (let i = 0; i < 6; i += 1) {
+    const a = (Math.PI / 3) * i;
+    const hx = Math.cos(a) * (r * 0.36);
+    const hy = Math.sin(a) * (r * 0.36);
+    if (i === 0) ctx.moveTo(hx, hy);
+    else ctx.lineTo(hx, hy);
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  // กิ่งเกล็ดหิมะ 6 แฉกพร้อมกิ่งย่อยรูปตัว V
+  for (let i = 0; i < 6; i += 1) {
+    const a = (Math.PI / 3) * i;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(cosA * r, sinA * r);
+    ctx.stroke();
+
+    const bx = cosA * (r * 0.66);
+    const by = sinA * (r * 0.66);
+    const branchLen = r * 0.26;
+    ctx.beginPath();
+    ctx.moveTo(bx + Math.cos(a + 0.68) * branchLen, by + Math.sin(a + 0.68) * branchLen);
+    ctx.lineTo(bx, by);
+    ctx.lineTo(bx + Math.cos(a - 0.68) * branchLen, by + Math.sin(a - 0.68) * branchLen);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawIceCrystalSpike(ctx, x, y, len, w, angle, alpha) {
+  if (alpha <= 0.01 || len <= 2) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.globalAlpha = clamp01(alpha);
+
+  // ด้านสว่างของผลึกน้ำแข็ง
+  ctx.fillStyle = '#E0F2FE';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-w * 0.5, -len * 0.35);
+  ctx.lineTo(0, -len);
+  ctx.closePath();
+  ctx.fill();
+
+  // ด้านเงาสีฟ้าครามของผลึกน้ำแข็ง
+  ctx.fillStyle = '#0284C7';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w * 0.5, -len * 0.35);
+  ctx.lineTo(0, -len);
+  ctx.closePath();
+  ctx.fill();
+
+  // ขอบคมและสันสะท้อนแสง
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-w * 0.5, -len * 0.35);
+  ctx.lineTo(0, -len);
+  ctx.lineTo(w * 0.5, -len * 0.35);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderFrostSealPlace(ctx, fx, p) {
+  const lite = Boolean(fx.isLite);
+
+  // เฟส 1 (0 -> 0.30): หอกผลึกน้ำแข็งพุ่งโค้งจากคนร่ายเข้าปักกองทิ้ง
+  if (p < 0.34) {
+    const t = easeOutCubic(clamp01(p / 0.3));
+    const curX = quadBezier(fx.fromX, fx.ctrlX, fx.toX, t);
+    const curY = quadBezier(fx.fromY, fx.ctrlY, fx.toY, t);
+    const prevT = Math.max(0, t - 0.03);
+    const px = quadBezier(fx.fromX, fx.ctrlX, fx.toX, prevT);
+    const py = quadBezier(fx.fromY, fx.ctrlY, fx.toY, prevT);
+    const heading = Math.atan2(curY - py, curX - px) + Math.PI * 0.5;
+    const fade = p > 0.28 ? clamp01((0.34 - p) / 0.06) : 1;
+
+    const trailSteps = lite ? 4 : 7;
+    for (let i = 1; i <= trailSteps; i += 1) {
+      const tp = Math.max(0, t - i * 0.038);
+      const tx = quadBezier(fx.fromX, fx.ctrlX, fx.toX, tp);
+      const ty = quadBezier(fx.fromY, fx.ctrlY, fx.toY, tp);
+      drawGlowSprite(ctx, tx, ty, (20 - i * 1.8) * fade, '#38BDF8', 0.56 * fade, '#FFFFFF');
+    }
+    drawIceCrystalSpike(ctx, curX, curY, 34, 15, heading, fade);
+  }
+
+  // เฟส 2 (0.28 -> 1.0): วงเวทเกล็ดหิมะ 6 แฉก + หนามน้ำแข็ง 6 แท่งพุ่งล็อก + ไอน้ำเย็นแผ่คลุม
+  if (p >= 0.28) {
+    const fp = clamp01((p - 0.28) / 0.72);
+    const eb = easeOutCubic(fp);
+    const fade = fp > 0.72 ? clamp01((1 - fp) / 0.28) : 1;
+
+    // ไอหมอกเย็นจัดแผ่รอบกองทิ้ง
+    drawMistSprite(ctx, fx.toX, fx.toY, 34 + eb * 66, '#7DD3FC', 0.45 * fade);
+    drawGlowSprite(ctx, fx.toX, fx.toY, 32 + eb * 56, '#38BDF8', 0.62 * fade, '#FFFFFF');
+
+    // วงเวทเกล็ดหิมะหมุนขยาย
+    const flakeR = 24 + easeOutCubic(clamp01(fp * 1.6)) * 44;
+    drawSnowflakeRune(ctx, fx.toX, fx.toY, flakeR, fp * 1.4, 0.9 * fade);
+
+    // หนามผลึกน้ำแข็ง 6 แท่งพุ่งล็อกรอบมุมกองทิ้ง
+    const spikePop = easeOutCubic(clamp01(fp / 0.32));
+    const spikeCount = lite ? 4 : 6;
+    for (let s = 0; s < spikeCount; s += 1) {
+      const ang = (Math.PI * 2 * s) / spikeCount + 0.35;
+      const dist = 34 + (1 - spikePop) * 18;
+      const sx = fx.toX + Math.cos(ang) * dist;
+      const sy = fx.toY + Math.sin(ang) * (dist * 0.78);
+      drawIceCrystalSpike(ctx, sx, sy, (24 + (s % 2) * 8) * spikePop, 11 * spikePop, ang + Math.PI * 0.5, 0.94 * fade);
+    }
+
+    // วงคลื่นน้ำแข็งกรอบแข็ง + เกล็ดประกายเพชร
+    ctx.save();
+    ctx.strokeStyle = '#BAE6FD';
+    ctx.lineWidth = 2.6 * (1 - fp * 0.5);
+    ctx.globalAlpha = 0.85 * (1 - fp);
+    ctx.beginPath();
+    ctx.ellipse(fx.toX, fx.toY, 20 + eb * 82, 14 + eb * 58, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const glintCount = Math.min(lite ? 6 : 14, fx.particles.length);
+    for (let i = 0; i < glintCount; i += 1) {
+      const pt = fx.particles[i];
+      const rad = 18 + eb * (pt.dist * 0.78);
+      const gx = fx.toX + Math.cos(pt.ang) * rad;
+      const gy = fx.toY + Math.sin(pt.ang) * (rad * 0.75) - fp * 14;
+      drawStarSprite(ctx, gx, gy, 4.5 + pt.size * 0.8, i % 2 === 0 ? '#FFFFFF' : '#7DD3FC', 0.9 * fade, fp * 3 + i);
+    }
+  }
+}
+
+function renderFrostSealShatter(ctx, fx, p) {
+  const lite = Boolean(fx.isLite);
+  const eb = easeOutCubic(p);
+  const fade = clamp01(1 - p);
+
+  // แสงแฟลชตอนน้ำแข็งแตก + คลื่นกระแทก 2 ชั้น
+  if (p < 0.45) {
+    const fl = 1 - p / 0.45;
+    drawGlowSprite(ctx, fx.toX, fx.toY, 44 + (1 - fl) * 52, '#38BDF8', 0.86 * fl, '#FFFFFF');
+    drawSnowflakeRune(ctx, fx.toX, fx.toY, 44 + (1 - fl) * 24, (1 - fl) * 0.5, fl * 0.75);
+  }
+
+  ctx.save();
+  ctx.strokeStyle = '#E0F2FE';
+  ctx.lineWidth = 3.2 * fade;
+  ctx.globalAlpha = 0.9 * fade;
+  ctx.beginPath();
+  ctx.arc(fx.toX, fx.toY, 18 + eb * 92, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // เศษผลึกน้ำแข็งทรงเหลี่ยมแตกปลิวหมุนรอบทิศพร้อมแรงโน้มถ่วง
+  const shardCount = Math.min(lite ? 8 : 16, fx.particles.length);
+  for (let i = 0; i < shardCount; i += 1) {
+    const pt = fx.particles[i];
+    const rad = 10 + eb * (pt.dist * 1.15);
+    const sx = fx.toX + Math.cos(pt.ang) * rad;
+    const sy = fx.toY + Math.sin(pt.ang) * rad * 0.84 + p * p * 38;
+    const sLen = (11 + pt.size * 1.5) * (1 - p * 0.35);
+    drawIceCrystalSpike(ctx, sx, sy, sLen, sLen * 0.46, pt.ang + p * pt.spin * 1.4, fade * 0.95);
+    if (!lite && i % 2 === 0) {
+      drawStarSprite(ctx, sx, sy, 5 * fade, '#FFFFFF', fade * 0.85, p * 5 + i);
+    }
+  }
+}
+
+function drawOrnateHourglass(ctx, x, y, rot, scale, alpha, sandRatio = 0.5) {
+  if (alpha <= 0.01 || scale <= 0.05) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = clamp01(alpha);
+
+  // เสาข้างสีทองเหลือง 2 ข้าง
+  ctx.strokeStyle = '#D97706';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-18, -26);
+  ctx.lineTo(-18, 26);
+  ctx.moveTo(18, -26);
+  ctx.lineTo(18, 26);
+  ctx.stroke();
+
+  // กระเปาะแก้วบน-ล่าง
+  ctx.fillStyle = 'rgba(224, 242, 254, 0.36)';
+  ctx.strokeStyle = '#BAE6FD';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-15, -24);
+  ctx.lineTo(15, -24);
+  ctx.quadraticCurveTo(14, -4, 2.5, 0);
+  ctx.quadraticCurveTo(14, 4, 15, 24);
+  ctx.lineTo(-15, 24);
+  ctx.quadraticCurveTo(-14, 4, -2.5, 0);
+  ctx.quadraticCurveTo(-14, -4, -15, -24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // ทรายเวลาสีทองด้านบน + สายทรายไหล + กองทรายด้านล่าง
+  const topH = Math.max(2, 16 * (1 - sandRatio));
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath();
+  ctx.moveTo(-11 * (1 - sandRatio * 0.55), -topH - 3);
+  ctx.lineTo(11 * (1 - sandRatio * 0.55), -topH - 3);
+  ctx.lineTo(0, -1);
+  ctx.closePath();
+  ctx.fill();
+
+  const botH = Math.max(3, 18 * sandRatio);
+  ctx.fillStyle = '#F59E0B';
+  ctx.beginPath();
+  ctx.moveTo(-13, 22);
+  ctx.lineTo(13, 22);
+  ctx.lineTo(0, 22 - botH);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#FEF08A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -1);
+  ctx.lineTo(0, 20);
+  ctx.stroke();
+
+  // ฝาครอบทองบน-ล่าง
+  ctx.fillStyle = '#F59E0B';
+  ctx.strokeStyle = '#78350F';
+  ctx.lineWidth = 1.8;
+  traceRoundedRect(ctx, -22, -30, 44, 7, 3.5);
+  ctx.fill();
+  ctx.stroke();
+  traceRoundedRect(ctx, -22, 23, 44, 7, 3.5);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function renderChronoSandglassCast(ctx, fx, p) {
+  const lite = Boolean(fx.isLite);
+  const mobile = Boolean(fx.isMobile);
+  const dir = fx.direction >= 0 ? 1 : -1;
+  const cx = fx.toX;
+  const cy = fx.toY;
+  const eb = easeOutCubic(p);
+  const fade = p < 0.1 ? clamp01(p / 0.1) : p > 0.78 ? clamp01((1 - p) / 0.22) : 1;
+
+  // แสงเรืองทอง-ฟ้ากลางโต๊ะ
+  drawGlowSprite(ctx, cx, cy, (mobile ? 56 : 78) + eb * 34, '#F59E0B', 0.45 * fade, '#FEF08A');
+  drawGlowSprite(ctx, cx, cy, (mobile ? 38 : 54) + eb * 22, '#38BDF8', 0.35 * fade, '#FFFFFF');
+
+  // 1) หน้าปัดนาฬิกาเวลา 12 ขีด + เข็มนาฬิกากวาดย้อนกระแสตามทิศใหม่
+  const dialR = (mobile ? 58 : 82) * easeOutCubic(clamp01(p * 2.4));
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.globalAlpha = 0.88 * fade;
+
+  ctx.strokeStyle = '#FEF08A';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, dialR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, dialR * 0.84, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // ขีดชั่วโมง 12 ขีดรอบหน้าปัด
+  for (let h = 0; h < 12; h += 1) {
+    const ha = (Math.PI * 2 * h) / 12 + p * dir * 0.4;
+    const inner = h % 3 === 0 ? dialR * 0.76 : dialR * 0.84;
+    ctx.strokeStyle = h % 3 === 0 ? '#FEF08A' : '#BAE6FD';
+    ctx.lineWidth = h % 3 === 0 ? 2.6 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ha) * inner, Math.sin(ha) * inner);
+    ctx.lineTo(Math.cos(ha) * (dialR * 0.96), Math.sin(ha) * (dialR * 0.96));
+    ctx.stroke();
+  }
+
+  // เข็มยาวและเข็มสั้นกวาดหมุนแรงตามทิศทางใหม่
+  const sweepAng = -Math.PI * 0.5 + easeInOutCubic(p) * Math.PI * 4.2 * dir;
+  const hourAng = -Math.PI * 0.5 + easeInOutCubic(p) * Math.PI * 1.4 * dir;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(Math.cos(sweepAng) * (dialR * 0.74), Math.sin(sweepAng) * (dialR * 0.74));
+  ctx.stroke();
+
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(Math.cos(hourAng) * (dialR * 0.48), Math.sin(hourAng) * (dialR * 0.48));
+  ctx.stroke();
+  ctx.restore();
+
+  // 2) ลูกศรริบบิ้นแสงรีไวนด์ 2 เส้นกวาดรอบวงโต๊ะสื่อทิศทางใหม่ชัดเจน
+  const rx = Math.min(mobile ? 116 : 210, (typeof window !== 'undefined' ? window.innerWidth : 1000) * 0.34);
+  const ry = rx * 0.56;
+  const baseAngle = easeInOutCubic(p) * Math.PI * 2.6 * dir;
+  ctx.save();
+  ctx.globalAlpha = 0.9 * fade;
+  ctx.lineCap = 'round';
+  for (let a = 0; a < 2; a += 1) {
+    const startA = baseAngle + a * Math.PI;
+    const arcSpan = 1.25;
+    const steps = lite ? 10 : 18;
+    ctx.strokeStyle = a === 0 ? '#FBBF24' : '#38BDF8';
+    ctx.lineWidth = mobile ? 4.5 : 6;
+    ctx.beginPath();
+    for (let s = 0; s <= steps; s += 1) {
+      const ang = startA - dir * (arcSpan * (1 - s / steps));
+      const ax = cx + Math.cos(ang) * rx;
+      const ay = cy + Math.sin(ang) * ry;
+      if (s === 0) ctx.moveTo(ax, ay);
+      else ctx.lineTo(ax, ay);
+    }
+    ctx.stroke();
+
+    // หัวลูกศรชี้ทิศใหม่ตรงปลายริบบิ้น
+    const tipX = cx + Math.cos(startA) * rx;
+    const tipY = cy + Math.sin(startA) * ry;
+    const prevA = startA - dir * 0.08;
+    const headAng = Math.atan2(tipY - (cy + Math.sin(prevA) * ry), tipX - (cx + Math.cos(prevA) * rx));
+    ctx.fillStyle = a === 0 ? '#FEF08A' : '#E0F2FE';
+    ctx.beginPath();
+    ctx.moveTo(tipX + Math.cos(headAng) * 12, tipY + Math.sin(headAng) * 12);
+    ctx.lineTo(tipX + Math.cos(headAng + 2.45) * 11, tipY + Math.sin(headAng + 2.45) * 11);
+    ctx.lineTo(tipX + Math.cos(headAng - 2.45) * 11, tipY + Math.sin(headAng - 2.45) * 11);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // 3) นาฬิกาทรายทองพลิกกลับหัว 180 องศากลางโต๊ะ
+  const flipP = easeInOutCubic(clamp01((p - 0.16) / 0.56));
+  const hgScale = (mobile ? 0.95 : 1.2) * easeOutCubic(clamp01(p * 3.5)) * (p > 0.78 ? clamp01((1 - p) / 0.22) : 1);
+  drawOrnateHourglass(ctx, cx, cy, flipP * Math.PI * dir, hgScale, fade, clamp01(0.2 + p * 0.65));
+
+  // 4) ละอองดาวเวลาสีทอง-ฟ้าหมุนตามกระแสใหม่
+  const starCount = Math.min(lite ? 7 : 16, fx.particles.length);
+  for (let i = 0; i < starCount; i += 1) {
+    const pt = fx.particles[i];
+    const ang = pt.ang + p * 3.2 * dir;
+    const rad = (mobile ? 42 : 64) + eb * (pt.dist * 0.95);
+    const sx = cx + Math.cos(ang) * rad;
+    const sy = cy + Math.sin(ang) * (rad * 0.6);
+    drawStarSprite(ctx, sx, sy, 5 + pt.size * 0.75, i % 2 === 0 ? '#FEF08A' : '#7DD3FC', 0.88 * fade, ang * 2);
+  }
+}
+
 export function renderNewRuneFxEffect(ctx, fx, now = performance.now()) {
   const elapsed = now - fx.startTime;
   const p = clamp01(elapsed / fx.duration);
@@ -1735,6 +2523,14 @@ export function renderNewRuneFxEffect(ctx, fx, now = performance.now()) {
       renderHoneyJarPour(ctx, fx, p);
     } else if (fx.fxType === 'sticky_honey_trigger' || fx.fxType === 'sticky_honey_cluster_discard') {
       renderStickyHoneyClusterPull(ctx, fx, p);
+    } else if (fx.fxType === 'spore_veil_place') {
+      renderSporeVeilPlace(ctx, fx, p);
+    } else if (fx.fxType === 'frost_seal_place') {
+      renderFrostSealPlace(ctx, fx, p);
+    } else if (fx.fxType === 'frost_seal_shatter') {
+      renderFrostSealShatter(ctx, fx, p);
+    } else if (fx.fxType === 'chrono_sandglass_cast') {
+      renderChronoSandglassCast(ctx, fx, p);
     } else if (fx.fxType === 'news_owl_peek') {
       renderLivingNewsOwl(ctx, fx, elapsed);
     } else if (fx.fxType === 'acidic_brew_place') {
