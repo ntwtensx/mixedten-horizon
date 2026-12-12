@@ -333,17 +333,33 @@ const CardMagicVfxLayer = forwardRef(function CardMagicVfxLayer(
     const dpr = getAdaptiveDpr('vfx', liteModeRef.current);
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const targetW = Math.max(1, Math.floor(w * dpr));
+    const targetH = Math.max(1, Math.floor(h * dpr));
+    const cssW = `${w}px`;
+    const cssH = `${h}px`;
 
+    let didResize = false;
     for (const c of [canvas, backCanvas]) {
       if (!c) continue;
-      c.width = Math.floor(w * dpr);
-      c.height = Math.floor(h * dpr);
-      c.style.width = `${w}px`;
-      c.style.height = `${h}px`;
+      if (
+        c.width === targetW &&
+        c.height === targetH &&
+        c.style.width === cssW &&
+        c.style.height === cssH
+      ) {
+        continue;
+      }
+      c.width = targetW;
+      c.height = targetH;
+      c.style.width = cssW;
+      c.style.height = cssH;
       const cCtx = c.getContext('2d');
       cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      didResize = true;
     }
-    clearAnchorCache();
+    if (didResize) {
+      clearAnchorCache();
+    }
   };
 
   const ensureLoopRunning = () => {

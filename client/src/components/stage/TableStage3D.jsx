@@ -458,8 +458,10 @@ function ActiveTurnHeadMotes({ theme }) {
       aria-hidden="true"
     >
       <div
-        className="w-10 h-3.5 rounded-full blur-[3px] opacity-65"
-        style={{ background: `radial-gradient(circle, #FFFFFF 10%, ${cA} 70%, transparent 100%)` }}
+        className="w-12 h-4 rounded-full opacity-70"
+        style={{
+          background: `radial-gradient(ellipse at center, #FFFFFF 0%, ${cA}99 42%, ${cA}26 70%, transparent 100%)`
+        }}
       />
 
       {orbitingMotes.map((m, idx) => (
@@ -653,15 +655,17 @@ function TableStage3D({
             style={{
               background:
                 'radial-gradient(circle at 38% 34%, rgba(255, 253, 249, 0.94), rgba(247, 241, 232, 0.96) 66%, rgba(238, 229, 216, 0.92))',
-              boxShadow: 'inset 0 6px 22px rgba(91, 77, 66, 0.08)'
+              boxShadow: 'inset 0 6px 22px rgba(91, 77, 66, 0.08)',
+              transform: 'translateZ(0.2px)'
             }}
           />
 
-          {/* ลายสลักเวทมนตร์บนหน้าโต๊ะเซรามิก (Carved Filigree Mandala) */}
+          {/* ลายสลักเวทมนตร์บนหน้าโต๊ะเซรามิก (Carved Filigree Mandala — แยกแสงนูนใน SVG แทน CSS filter) */}
           <svg
             aria-hidden="true"
             viewBox="0 0 400 400"
             className="table-carved-filigree absolute inset-6 w-[calc(100%-3rem)] h-[calc(100%-3rem)] pointer-events-none"
+            style={{ transform: 'translateZ(0.45px)' }}
           >
             <defs>
               <linearGradient id="tableCarveGold" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -670,6 +674,11 @@ function TableStage3D({
                 <stop offset="100%" stopColor="#8C6239" stopOpacity="0.44" />
               </linearGradient>
             </defs>
+            <g transform="translate(0, 1.2)" fill="none" stroke="#FFFFFF" strokeOpacity="0.58">
+              <circle cx="200" cy="200" r="186" strokeWidth="2.2" />
+              <circle cx="200" cy="200" r="142" strokeWidth="1.2" />
+              <circle cx="200" cy="200" r="96" strokeWidth="1" />
+            </g>
             <circle cx="200" cy="200" r="186" fill="none" stroke="url(#tableCarveGold)" strokeWidth="2.4" />
             <circle cx="200" cy="200" r="176" fill="none" stroke="#9C7A54" strokeWidth="1" strokeDasharray="6 6" strokeOpacity="0.42" />
             <circle cx="200" cy="200" r="142" fill="none" stroke="url(#tableCarveGold)" strokeWidth="1.4" />
@@ -698,14 +707,18 @@ function TableStage3D({
               aria-hidden="true"
               className="table-discard-mood-tint absolute inset-6 rounded-full pointer-events-none transition-all duration-700"
               style={{
-                background: `radial-gradient(circle at 50% 48%, ${discardSuit.color}16 0%, ${discardSuit.sparkColor}0e 46%, transparent 74%)`
+                background: `radial-gradient(circle at 50% 48%, ${discardSuit.color}16 0%, ${discardSuit.sparkColor}0e 46%, transparent 74%)`,
+                transform: 'translateZ(0.7px)'
               }}
             />
           )}
 
           {/* แสงสว่างวาบเฉพาะพื้นโต๊ะตอนดวลเวท ไม่ยุบ 3D ของตัวละคร */}
           {duel && (
-            <div className="duel-table-floor-flash absolute inset-4 rounded-full pointer-events-none" />
+            <div
+              className="duel-table-floor-flash absolute inset-4 rounded-full pointer-events-none"
+              style={{ transform: 'translateZ(0.9px)' }}
+            />
           )}
 
           {/* วงพายุหมุนเฉพาะพื้นโต๊ะตอนเกิดพายุเบอร์รี่ 3 เทิร์นติด */}
@@ -714,12 +727,17 @@ function TableStage3D({
             return (
               <div
                 aria-hidden="true"
-                className="storm-table-floor-vortex absolute inset-5 rounded-full pointer-events-none"
-                style={{
-                  background: `conic-gradient(from 0deg, transparent 0deg, ${stormMeta.sparkColor}55 75deg, transparent 150deg, ${stormMeta.color}48 240deg, transparent 360deg)`,
-                  border: `2px dashed ${stormMeta.color}66`
-                }}
-              />
+                className="pointer-events-none absolute inset-5"
+                style={{ transform: 'translateZ(1.05px)' }}
+              >
+                <div
+                  className="storm-table-floor-vortex w-full h-full rounded-full"
+                  style={{
+                    background: `conic-gradient(from 0deg, transparent 0deg, ${stormMeta.sparkColor}55 75deg, transparent 150deg, ${stormMeta.color}48 240deg, transparent 360deg)`,
+                    border: `2px dashed ${stormMeta.color}66`
+                  }}
+                />
+              </div>
             );
           })()}
 
@@ -727,14 +745,20 @@ function TableStage3D({
           {activeRuneEvent?.type === 'carousel' && (
             <div
               aria-hidden="true"
-              className="rune-carousel-floor-ring absolute inset-4 rounded-full pointer-events-none"
-            />
+              className="pointer-events-none absolute inset-4"
+              style={{ transform: 'translateZ(1.15px)' }}
+            >
+              <div className="rune-carousel-floor-ring w-full h-full rounded-full" />
+            </div>
           )}
           {activeRuneEvent?.type === 'black_hole' && (
             <div
               aria-hidden="true"
-              className="rune-blackhole-floor-vortex absolute inset-6 rounded-full pointer-events-none"
-            />
+              className="pointer-events-none absolute inset-6"
+              style={{ transform: 'translateZ(1.2px)' }}
+            >
+              <div className="rune-blackhole-floor-vortex w-full h-full rounded-full" />
+            </div>
           )}
 
           <div
@@ -747,6 +771,7 @@ function TableStage3D({
                     ? 'border-[#D98A4E]/80'
                     : 'border-[#DFD2BE]/80'
             }`}
+            style={{ transform: 'translateZ(1.3px)' }}
           />
 
           {/* ป้ายและวงแหวนแจ้งทิศทางเทิร์นเมื่อโดน ⏳ นาฬิกาทรายย้อนกระแส */}
@@ -754,8 +779,11 @@ function TableStage3D({
             <>
               <div
                 aria-hidden="true"
-                className="chrono-reverse-table-ring pointer-events-none absolute inset-[21%] rounded-full"
-              />
+                className="pointer-events-none absolute inset-[21%]"
+                style={{ transform: 'translateZ(1.45px)' }}
+              >
+                <div className="chrono-reverse-table-ring w-full h-full rounded-full" />
+              </div>
               {/* ป้ายทิศทาง: หัน billboard ให้ตั้งตรงหน้าจอ ไม่เอียงตามระนาบโต๊ะ 45° */}
               <div
                 className="pointer-events-none absolute left-1/2 top-[15.5%] z-20 preserve-3d"
@@ -1070,7 +1098,10 @@ function TableStage3D({
                     <span className="spore-cloud-puff absolute top-5 -right-3 w-7 h-7 rounded-full" style={{ animationDelay: '1.1s' }} />
                     <span className="spore-cloud-puff absolute bottom-4 -left-3 w-7 h-7 rounded-full" style={{ animationDelay: '1.55s' }} />
 
-                    <span className="relative z-10 text-2xl font-black text-[#FAF5FF] drop-shadow-[0_0_12px_rgba(232,121,249,0.95)]">
+                    <span
+                      className="relative z-10 text-2xl font-black text-[#FAF5FF]"
+                      style={{ textShadow: '0 0 12px rgba(232,121,249,0.95), 0 1px 2px rgba(59,7,100,0.85)' }}
+                    >
                       ?
                     </span>
                     <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-[#4C1D95]/95 border border-[#F5D0FE] text-[#FAF5FF] text-[8.5px] font-black whitespace-nowrap shadow-md">
@@ -1157,15 +1188,14 @@ function TableStage3D({
                   />
                 )}
 
-                <AnimatePresence mode="wait">
+                <AnimatePresence initial={false}>
                   {discardTop && discardSuit ? (
                     <motion.div
                       key={`${discardTop.id}-${discardCount}`}
-                      initial={{ opacity: 0, scale: 0.88 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.86 }}
-                      transition={{ duration: 0.18, delay: 0.26, ease: 'easeOut' }}
-                      className="relative w-full h-full px-1.5 py-1.5 flex flex-col justify-between select-none rounded-[14px] border-2 overflow-hidden"
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1, transition: { duration: 0.18, delay: 0.12, ease: 'easeOut' } }}
+                      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.14, delay: 0, ease: 'easeIn' } }}
+                      className="absolute inset-0 w-full h-full px-1.5 py-1.5 flex flex-col justify-between select-none rounded-[14px] border-2 overflow-hidden"
                       style={{ borderColor: discardSuit.borderColor }}
                     >
                       <div className="flex items-center justify-between leading-none">
@@ -1176,7 +1206,7 @@ function TableStage3D({
                       </div>
 
                       <div className="flex flex-col items-center justify-center my-auto gap-0.5 min-w-0">
-                        <BerryIcon suit={discardTop.suit} size={34} className="drop-shadow-md shrink-0" />
+                        <BerryIcon suit={discardTop.suit} size={34} className="shrink-0" />
                         <span
                           className="text-[7.5px] font-extrabold leading-tight tracking-tight whitespace-nowrap max-w-full truncate"
                           style={{ color: discardSuit.darkColor }}
@@ -1195,8 +1225,9 @@ function TableStage3D({
                     <motion.div
                       key="empty-discard"
                       initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="w-full h-full flex items-center justify-center"
+                      animate={{ opacity: 1, transition: { duration: 0.16 } }}
+                      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                      className="absolute inset-0 w-full h-full flex items-center justify-center"
                     >
                       <div className="w-[62px] h-[88px] rounded-[10px] border-2 border-dashed border-[#DFD2BE] flex flex-col items-center justify-center text-[#8C7A6B]">
                         <Sparkles className="w-4 h-4 mb-1 text-[#2A9D8F]" />
@@ -1311,15 +1342,16 @@ function TableStage3D({
                   isDuelingSeat ||
                   (seat.occupied && seat.ready && status !== 'playing')) && (
                   <div
-                    className={`absolute -inset-2.5 rounded-full blur-md pointer-events-none transition-opacity duration-300 ${
-                      isActiveTurn || isDuelingSeat ? 'opacity-80 animate-pulse' : 'opacity-45'
+                    className={`absolute -inset-4 rounded-full pointer-events-none transition-opacity duration-300 ${
+                      isActiveTurn || isDuelingSeat ? 'opacity-85 animate-pulse' : 'opacity-55'
                     }`}
                     style={{
+                      transform: 'translateZ(1.8px)',
                       background: isDuelingSeat
-                        ? 'linear-gradient(135deg, #8A6BC1, #D98A4E)'
+                        ? 'radial-gradient(circle, rgba(138,107,193,0.9) 0%, rgba(217,138,78,0.52) 48%, transparent 74%)'
                         : isActiveTurn
-                          ? 'radial-gradient(circle, rgba(52,211,153,0.95) 0%, rgba(16,185,129,0.85) 55%, rgba(5,150,105,0.2) 100%)'
-                          : gradient
+                          ? 'radial-gradient(circle, rgba(52,211,153,0.92) 0%, rgba(16,185,129,0.58) 46%, rgba(5,150,105,0.16) 66%, transparent 78%)'
+                          : `radial-gradient(circle, ${seat.theme?.start || '#D98A4E'}cc 0%, ${seat.theme?.end || '#FEF5D6'}58 48%, transparent 74%)`
                     }}
                   />
                 )}
@@ -1327,44 +1359,51 @@ function TableStage3D({
                 {isActiveTurn && (
                   <div
                     aria-hidden="true"
-                    className="active-turn-magic-ring pointer-events-none absolute -inset-4 rounded-full"
-                    style={{
-                      '--turn-ring-a': seat.theme?.start || '#34D399',
-                      '--turn-ring-b': seat.theme?.end || '#FEF08A'
-                    }}
-                  />
+                    className="pointer-events-none absolute -inset-4"
+                    style={{ transform: 'translateZ(2.2px)' }}
+                  >
+                    <div
+                      className="active-turn-magic-ring w-full h-full rounded-full"
+                      style={{
+                        '--turn-ring-a': seat.theme?.start || '#34D399',
+                        '--turn-ring-b': seat.theme?.end || '#FEF08A'
+                      }}
+                    />
+                  </div>
                 )}
 
-                <div
-                  className={`ceramic-seat-disc seat-throne-dais relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
-                    isMe ? 'w-[88px] h-[88px]' : 'w-[76px] h-[76px]'
-                  } ${
-                    isDuelingSeat
-                      ? 'ring-4 ring-[#8A6BC1]'
-                      : isActiveTurn
-                        ? 'ring-4 ring-[#34D399] active-turn-green-disc'
-                        : seat.occupied && seat.ready && status !== 'playing'
-                          ? 'ring-2 ring-[#5A9A6E]'
-                          : ''
-                  }`}
-                >
-                  {/* วงขอบทองสลักแนบสนิทตรงกลางแท่นยืน */}
+                <div className="preserve-3d" style={{ transform: 'translateZ(2.6px)' }}>
                   <div
-                    aria-hidden="true"
-                    className="seat-throne-rim pointer-events-none absolute inset-[5px] rounded-full"
-                    style={{ transform: 'translateZ(2px)' }}
-                  />
-                  {/* แท่นยืนกลางสีธีมประจำตัวละคร ซ้อนตรงใต้เท้าพอดีไม่เยื้อง */}
-                  <div
-                    className={`${
-                      isMe ? 'w-[54px] h-[54px]' : 'w-[46px] h-[46px]'
-                    } rounded-full border-2 border-[#FFF8E7] shadow-[inset_0_2px_6px_rgba(255,255,255,0.65),0_2px_6px_rgba(91,77,66,0.22)] transition-all duration-500 flex items-center justify-center`}
-                    style={{
-                      background: seat.occupied ? gradient : '#F4EBDD',
-                      transform: 'translateZ(4px)'
-                    }}
+                    className={`ceramic-seat-disc seat-throne-dais relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
+                      isMe ? 'w-[88px] h-[88px]' : 'w-[76px] h-[76px]'
+                    } ${
+                      isDuelingSeat
+                        ? 'ring-4 ring-[#8A6BC1]'
+                        : isActiveTurn
+                          ? 'ring-4 ring-[#34D399] active-turn-green-disc'
+                          : seat.occupied && seat.ready && status !== 'playing'
+                            ? 'ring-2 ring-[#5A9A6E]'
+                            : ''
+                    }`}
                   >
-                    <div className="w-[74%] h-[74%] rounded-full border border-white/60 pointer-events-none" />
+                    {/* วงขอบทองสลักแนบสนิทตรงกลางแท่นยืน */}
+                    <div
+                      aria-hidden="true"
+                      className="seat-throne-rim pointer-events-none absolute inset-[5px] rounded-full"
+                      style={{ transform: 'translateZ(2px)' }}
+                    />
+                    {/* แท่นยืนกลางสีธีมประจำตัวละคร ซ้อนตรงใต้เท้าพอดีไม่เยื้อง */}
+                    <div
+                      className={`${
+                        isMe ? 'w-[54px] h-[54px]' : 'w-[46px] h-[46px]'
+                      } rounded-full border-2 border-[#FFF8E7] shadow-[inset_0_2px_6px_rgba(255,255,255,0.65),0_2px_6px_rgba(91,77,66,0.22)] transition-all duration-500 flex items-center justify-center`}
+                      style={{
+                        background: seat.occupied ? gradient : '#F4EBDD',
+                        transform: 'translateZ(4px)'
+                      }}
+                    >
+                      <div className="w-[74%] h-[74%] rounded-full border border-white/60 pointer-events-none" />
+                    </div>
                   </div>
                 </div>
 
@@ -1389,7 +1428,7 @@ function TableStage3D({
                               ? `ส่งนกฮูกส่องการ์ดครบทุกใบในมือ ${seat.name} (6 วิ)`
                               : `ส่องการ์ดในมือ ${seat.name} (2 ใบ นาน 5 วิ)`
                           }
-                          className={`peek-head-float pointer-events-auto mb-1.5 px-2.5 py-1 rounded-full liquid-glass-dark border flex items-center gap-1 text-[10px] sm:text-xs font-extrabold cursor-pointer hover:scale-110 active:scale-95 transition-transform disabled:opacity-50 ${
+                          className={`peek-head-float pointer-events-auto mb-1.5 px-2.5 py-1 rounded-full peek-head-glass border flex items-center gap-1 text-[10px] sm:text-xs font-extrabold cursor-pointer hover:scale-110 active:scale-95 transition-transform disabled:opacity-50 ${
                             isOwlPeek
                               ? 'border-[#FDE047] text-[#FEF08A] shadow-[0_0_22px_rgba(245,158,11,0.82)]'
                               : 'border-[#7DD3FC] text-[#E0F2FE] shadow-[0_0_22px_rgba(56,189,248,0.75)]'

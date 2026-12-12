@@ -75,7 +75,7 @@ export default function Css3DPrism({
 
       {/* ด้านบน (Top Face — brightness 1.0) */}
       <div
-        className="absolute inset-0 prism-face-top flex flex-col items-center justify-center border border-white/90 transition-[filter,box-shadow] duration-200 group-hover:brightness-[1.06]"
+        className="absolute inset-0 prism-face-top flex flex-col items-center justify-center border border-white/90 transition-shadow duration-200 group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_0_14px_rgba(255,248,225,0.48),0_2px_6px_rgba(59,49,43,0.22)]"
         style={{
           background: topBackground,
           borderRadius,
