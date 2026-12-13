@@ -515,17 +515,39 @@ function TableStage3D({
   seatEmotes = {},
   frostShatterBurst = false
 }) {
+  const parallaxRafRef = React.useRef(null);
+  const parallaxTargetRef = React.useRef(null);
+  const parallaxPendingRef = React.useRef({ x: '0deg', y: '0deg' });
+
   const handlePointerMove = (e) => {
     if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth - 0.5) * 2;
     const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-    document.documentElement.style.setProperty('--parallax-x', `${(-nx * 2).toFixed(2)}deg`);
-    document.documentElement.style.setProperty('--parallax-y', `${(-ny * 2).toFixed(2)}deg`);
+    parallaxTargetRef.current = e.currentTarget;
+    parallaxPendingRef.current = {
+      x: `${(-nx * 2).toFixed(2)}deg`,
+      y: `${(-ny * 2).toFixed(2)}deg`
+    };
+    if (parallaxRafRef.current) return;
+    parallaxRafRef.current = requestAnimationFrame(() => {
+      parallaxRafRef.current = null;
+      const el = parallaxTargetRef.current;
+      if (!el) return;
+      el.style.setProperty('--parallax-x', parallaxPendingRef.current.x);
+      el.style.setProperty('--parallax-y', parallaxPendingRef.current.y);
+    });
   };
 
-  const handlePointerLeave = () => {
-    document.documentElement.style.setProperty('--parallax-x', '0deg');
-    document.documentElement.style.setProperty('--parallax-y', '0deg');
+  const handlePointerLeave = (e) => {
+    if (parallaxRafRef.current) {
+      cancelAnimationFrame(parallaxRafRef.current);
+      parallaxRafRef.current = null;
+    }
+    const el = e?.currentTarget || parallaxTargetRef.current;
+    if (el) {
+      el.style.setProperty('--parallax-x', '0deg');
+      el.style.setProperty('--parallax-y', '0deg');
+    }
   };
 
   const deckCount = snapshot?.deckCount ?? 57;
@@ -786,7 +808,7 @@ function TableStage3D({
               </div>
               {/* ป้ายทิศทาง: หัน billboard ให้ตั้งตรงหน้าจอ ไม่เอียงตามระนาบโต๊ะ 45° */}
               <div
-                className="pointer-events-none absolute left-1/2 top-[15.5%] z-20 preserve-3d"
+                className="pointer-events-none absolute left-[25.5%] top-[25.5%] z-20 preserve-3d"
                 style={{ transform: 'translate(-50%, -50%) translateZ(16px)' }}
               >
                 <div className="billboard-upright chrono-reverse-badge px-2.5 py-0.5 rounded-full bg-[#451A03]/90 border border-[#FEF08A] text-[#FEF08A] text-[9.5px] font-black shadow-[0_0_16px_rgba(245,158,11,0.75)] whitespace-nowrap">
@@ -1173,7 +1195,11 @@ function TableStage3D({
                     <span className="acid-bubble-dot absolute bottom-4 right-6 w-2 h-2 rounded-full" style={{ '--bub-dx': '-4px', animationDelay: '1.28s', animationDuration: '1.6s' }} />
                     <span className="acid-bubble-dot absolute bottom-10 right-3.5 w-1.5 h-1.5 rounded-full" style={{ '--bub-dx': '5px', animationDelay: '0.58s', animationDuration: '1.25s' }} />
 
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-[#064E3B]/95 border border-[#BEF264] text-[#ECFCCB] text-[9px] font-black whitespace-nowrap shadow-md">
+                    <div
+                      className={`absolute left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-[#064E3B]/95 border border-[#BEF264] text-[#ECFCCB] text-[9px] font-black whitespace-nowrap shadow-md ${
+                        isDiscardVeiled ? '-top-8' : '-top-3'
+                      }`}
+                    >
                       🧪 กรด!
                     </div>
                   </div>
@@ -1208,7 +1234,7 @@ function TableStage3D({
                       <div className="flex flex-col items-center justify-center my-auto gap-0.5 min-w-0">
                         <BerryIcon suit={discardTop.suit} size={34} className="shrink-0" />
                         <span
-                          className="text-[7.5px] font-extrabold leading-tight tracking-tight whitespace-nowrap max-w-full truncate"
+                          className="text-[7.5px] font-extrabold leading-[1.4] py-[1px] tracking-tight whitespace-nowrap max-w-full text-center"
                           style={{ color: discardSuit.darkColor }}
                         >
                           {discardSuit.name}
@@ -1240,8 +1266,8 @@ function TableStage3D({
             </Css3DPrism>
 
             <div
-              className="absolute left-1/2 top-[calc(100%+10px)] pointer-events-none"
-              style={{ transform: 'translate(-50%, 0) translateZ(1px)' }}
+              className="absolute left-1/2 top-[calc(100%+7px)] pointer-events-none"
+              style={{ transform: 'translate(-44%, 0) translateZ(1px)' }}
             >
               <div
                 className={`table-flat-plaque px-3 py-1 rounded-xl border border-white shadow-md whitespace-nowrap text-[11px] font-extrabold flex items-center gap-1.5 ${
@@ -1259,7 +1285,11 @@ function TableStage3D({
               >
                 {discardTop && (
                   <span className="w-4 h-4 rounded-full bg-white/95 flex items-center justify-center">
-                    <BerryIcon suit={discardTop.suit} size={13} />
+                    {isDiscardVeiled || !discardTop.suit ? (
+                      <span className="text-[10px] leading-none" aria-label="หมอกสปอร์">🍄</span>
+                    ) : (
+                      <BerryIcon suit={discardTop.suit} size={13} />
+                    )}
                   </span>
                 )}
                 {canTakeDiscard ? (

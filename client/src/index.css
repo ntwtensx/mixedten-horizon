@@ -877,33 +877,38 @@ body,
 /* =====================================================================
  * ฉากดวลเวท (ไม่มี filter บน preserve-3d เพื่อกันหุ่นแบน)
  * ===================================================================== */
-@keyframes duelTableFlashPulse {
+@keyframes gpuGlowOpacityPulse {
   0%, 100% {
-    box-shadow:
-      1px 1px 0 #e6dac8,
-      2px 2px 0 #dfd2be,
-      4px 4px 0 #cebea6,
-      6px 6px 0 #bca98f,
-      8px 8px 0 #aa967b,
-      0 0 46px rgba(255, 240, 198, 0.88),
-      0 0 98px rgba(166, 108, 255, 0.55),
-      0 0 140px rgba(77, 166, 255, 0.35);
+    opacity: 0.28;
   }
   50% {
-    box-shadow:
-      1px 1px 0 #e6dac8,
-      2px 2px 0 #dfd2be,
-      4px 4px 0 #cebea6,
-      6px 6px 0 #bca98f,
-      8px 8px 0 #aa967b,
-      0 0 68px rgba(255, 248, 220, 0.98),
-      0 0 130px rgba(166, 108, 255, 0.72),
-      0 0 180px rgba(255, 214, 92, 0.45);
+    opacity: 1;
   }
 }
 
 .duel-table-radiance {
-  animation: duelTableFlashPulse 1.5s ease-in-out infinite;
+  box-shadow:
+    1px 1px 0 #e6dac8,
+    2px 2px 0 #dfd2be,
+    4px 4px 0 #cebea6,
+    6px 6px 0 #bca98f,
+    8px 8px 0 #aa967b,
+    0 0 46px rgba(255, 240, 198, 0.88),
+    0 0 98px rgba(166, 108, 255, 0.55),
+    0 0 140px rgba(77, 166, 255, 0.35);
+}
+
+.duel-table-radiance::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 68px rgba(255, 248, 220, 0.98),
+    0 0 130px rgba(166, 108, 255, 0.72),
+    0 0 180px rgba(255, 214, 92, 0.45);
+  animation: gpuGlowOpacityPulse 1.5s ease-in-out infinite;
 }
 
 @keyframes duelFloorGlowPulse {
@@ -927,19 +932,22 @@ body,
 }
 
 /* =====================================================================
- * การ์ดเบอร์รี่ทองคำ (Golden Berry Wild)
+ * การ์ดเบอร์รี่ทองคำ (Golden Berry Wild — GPU Opacity Glow)
  * ===================================================================== */
-@keyframes goldenWildShimmer {
-  0%, 100% {
-    box-shadow: 0 0 16px rgba(255, 224, 102, 0.9), 0 0 32px rgba(230, 168, 23, 0.55);
-  }
-  50% {
-    box-shadow: 0 0 26px rgba(255, 245, 168, 1), 0 0 48px rgba(230, 168, 23, 0.85);
-  }
+.golden-wild-glow {
+  box-shadow: 0 0 20px rgba(255, 224, 102, 0.92), 0 0 38px rgba(230, 168, 23, 0.65);
 }
 
-.golden-wild-glow {
-  animation: goldenWildShimmer 1.8s ease-in-out infinite;
+.golden-wild-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 18px rgba(255, 245, 168, 0.92),
+    inset 0 0 6px rgba(255, 255, 255, 0.85);
+  animation: gpuGlowOpacityPulse 1.8s ease-in-out infinite;
 }
 
 /* =====================================================================
@@ -1884,23 +1892,24 @@ body,
     0 2px 6px rgba(45, 32, 24, 0.24);
 }
 
-@keyframes tableFlatPlaquePulse {
-  0%, 100% {
-    box-shadow:
-      0 0 0 1.5px rgba(255, 255, 255, 0.9),
-      0 0 14px rgba(217, 138, 78, 0.65),
-      0 2px 6px rgba(45, 32, 24, 0.28);
-  }
-  50% {
-    box-shadow:
-      0 0 0 2.5px rgba(255, 248, 220, 1),
-      0 0 22px rgba(253, 224, 71, 0.85),
-      0 2px 8px rgba(45, 32, 24, 0.34);
-  }
+.table-flat-plaque-glow {
+  position: relative;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.9),
+    0 0 14px rgba(217, 138, 78, 0.62),
+    0 2px 6px rgba(45, 32, 24, 0.28);
 }
 
-.table-flat-plaque-glow {
-  animation: tableFlatPlaquePulse 1.55s ease-in-out infinite;
+.table-flat-plaque-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2.5px rgba(255, 248, 220, 1),
+    0 0 22px rgba(253, 224, 71, 0.88);
+  animation: gpuGlowOpacityPulse 1.55s ease-in-out infinite;
 }
 
 /* ชื่อตัวละครบนหัวแบบตัวอักษรเปล่าพร้อมขอบเส้นตัดทึบคมชัด */
@@ -1915,32 +1924,29 @@ body,
      0px  1.5px 3px rgba(0, 0, 0, 0.52);
 }
 
-/* แท่นยืนใต้ตัวละครเรืองแสงสีเขียวชัดเจนเมื่อถึงตา */
-@keyframes activeTurnGreenPulse {
-  0%, 100% {
-    box-shadow:
-      var(--tw-ring-offset-shadow, 0 0 #0000),
-      var(--tw-ring-shadow, 0 0 #0000),
-      0 0 0 3px rgba(52, 211, 153, 0.95),
-      0 0 22px rgba(16, 185, 129, 0.85),
-      0 0 42px rgba(52, 211, 153, 0.52),
-      2px 2px 0 #c2a47a,
-      3px 3px 0 #ad8e63;
-  }
-  50% {
-    box-shadow:
-      var(--tw-ring-offset-shadow, 0 0 #0000),
-      var(--tw-ring-shadow, 0 0 #0000),
-      0 0 0 5px rgba(167, 243, 208, 1),
-      0 0 32px rgba(16, 185, 129, 1),
-      0 0 56px rgba(52, 211, 153, 0.72),
-      2px 2px 0 #c2a47a,
-      3px 3px 0 #ad8e63;
-  }
+/* แท่นยืนใต้ตัวละครเรืองแสงสีเขียวชัดเจนเมื่อถึงตา (GPU Opacity Layer) */
+.active-turn-green-disc {
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    0 0 0 3px rgba(52, 211, 153, 0.95),
+    0 0 22px rgba(16, 185, 129, 0.85),
+    0 0 40px rgba(52, 211, 153, 0.5),
+    2px 2px 0 #c2a47a,
+    3px 3px 0 #ad8e63;
 }
 
-.active-turn-green-disc {
-  animation: activeTurnGreenPulse 1.45s ease-in-out infinite;
+.active-turn-green-disc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 5px rgba(167, 243, 208, 1),
+    0 0 32px rgba(16, 185, 129, 1),
+    0 0 56px rgba(52, 211, 153, 0.72);
+  animation: gpuGlowOpacityPulse 1.45s ease-in-out infinite;
 }
 
 
@@ -1948,38 +1954,39 @@ body,
  * 6 New Runes Animations & Table/Hand Effects
  * (Sticky Honey, Inferno Chili, Phantom Bloom, Acidic Brew, Mischief Tea, News Owl)
  * ===================================================================== */
-@keyframes stickyHoneyPulse {
-  0%, 100% {
-    box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.58), 0 0 0 2px rgba(251, 191, 36, 0.9);
-  }
-  50% {
-    box-shadow: inset 0 0 22px rgba(217, 119, 6, 0.78), 0 0 16px rgba(245, 158, 11, 0.75);
-  }
-}
-
 .sticky-honey-card-glaze {
-  animation: stickyHoneyPulse 1.8s ease-in-out infinite;
+  box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.62), inset 0 0 0 2px rgba(251, 191, 36, 0.9);
 }
 
-@keyframes chiliVignetteBurn {
-  0%, 100% {
-    box-shadow:
-      inset 0 0 58px rgba(239, 68, 68, 0.62),
-      inset 0 0 120px rgba(234, 88, 12, 0.38);
-  }
-  50% {
-    box-shadow:
-      inset 0 0 88px rgba(220, 38, 38, 0.85),
-      inset 0 0 165px rgba(249, 115, 22, 0.56);
-  }
+.sticky-honey-card-glaze::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 24px rgba(217, 119, 6, 0.84), inset 0 0 0 2.5px rgba(254, 240, 138, 0.95);
+  animation: gpuGlowOpacityPulse 1.8s ease-in-out infinite;
 }
 
 .chili-screen-vignette {
-  animation: chiliVignetteBurn 0.85s ease-in-out infinite;
+  box-shadow:
+    inset 0 0 58px rgba(239, 68, 68, 0.62),
+    inset 0 0 120px rgba(234, 88, 12, 0.38);
 }
 
-.chili-screen-urgent {
-  animation: chiliVignetteBurn 0.34s ease-in-out infinite;
+.chili-screen-vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 88px rgba(220, 38, 38, 0.88),
+    inset 0 0 165px rgba(249, 115, 22, 0.58);
+  animation: gpuGlowOpacityPulse 0.85s ease-in-out infinite;
+}
+
+.chili-screen-urgent::after {
+  animation: gpuGlowOpacityPulse 0.34s ease-in-out infinite;
 }
 
 @keyframes chiliShakeUrgent {
@@ -2968,12 +2975,17 @@ body,
 /* แสงกองไพ่ช่วงท้าย: วาดด้วย box-shadow บน element แบน (พี่น้องของปริซึม)
  * ห้ามใช้ filter บน element ที่เป็น preserve-3d เพราะจะบีบกองไพ่แบนเป็น 2D */
 .final-stretch-deck-pulse {
-  animation: finalStretchDeckPulse 1.35s ease-in-out infinite;
+  box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.45);
 }
 
-@keyframes finalStretchDeckPulse {
-  0%, 100% { box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.45); }
-  50% { box-shadow: 0 0 26px 7px rgba(254, 240, 138, 0.85); }
+.final-stretch-deck-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 26px 7px rgba(254, 240, 138, 0.85);
+  animation: gpuGlowOpacityPulse 1.35s ease-in-out infinite;
 }
 
 
@@ -3189,6 +3201,36 @@ body,
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 6px 16px rgba(15, 23, 42, 0.42);
+}
+
+.fairy-pick-glass {
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+}
+
+@media (max-width: 639px) {
+  .fairy-pick-glass {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+.perf-lite-mode .fairy-pick-glass {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.perf-lite-mode .chili-screen-vignette::after,
+.perf-lite-mode .chili-screen-urgent::after,
+.perf-lite-mode .duel-table-radiance::after,
+.perf-lite-mode .active-turn-green-disc::after,
+.perf-lite-mode .table-flat-plaque-glow::after,
+.perf-lite-mode .sticky-honey-card-glaze::after,
+.perf-lite-mode .golden-wild-glow::after,
+.perf-lite-mode .final-stretch-deck-pulse::after,
+.perf-lite-mode .spore-veil-fog-overlay::after {
+  animation: none !important;
+  opacity: 0.62;
 }
 
 .frost-shard-fly {

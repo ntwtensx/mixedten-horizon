@@ -81,7 +81,7 @@ function MagicDuelModal({
 
   return (
     <div
-      className="fixed inset-x-0 z-50 px-2.5 sm:px-4 flex justify-center pointer-events-none"
+      className="fixed inset-x-0 z-[80] px-2.5 sm:px-4 flex justify-center pointer-events-none"
       style={{ bottom: 'max(10px, env(safe-area-inset-bottom, 0px))' }}
     >
       <AnimatePresence>

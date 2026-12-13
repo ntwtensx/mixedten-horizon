@@ -19,7 +19,7 @@ const SUIT_VEIL_GRADIENTS = {
   spades: 'radial-gradient(circle at 50% 42%, rgba(139, 92, 246, 0.3) 0%, rgba(76, 29, 149, 0.48) 68%, rgba(24, 12, 52, 0.72) 100%)'
 };
 
-export default function BerryEventPresenceBg({ eventTheme, liteMode = false, vfxEnabled = true }) {
+function BerryEventPresenceBg({ eventTheme, liteMode = false, vfxEnabled = true }) {
   const suit = eventTheme?.suit || 'hearts';
   const suitMeta = SUIT_META[suit] || SUIT_META.hearts;
   const colorA = eventTheme?.colorA || suitMeta.color;
@@ -86,3 +86,5 @@ export default function BerryEventPresenceBg({ eventTheme, liteMode = false, vfx
     </AnimatePresence>
   );
 }
+
+export default React.memo(BerryEventPresenceBg);

@@ -238,7 +238,7 @@ function FourPointStarAlert({ runeOrb, activeBossEvent }) {
   );
 }
 
-export default function RuneSlotBar({
+function RuneSlotBar({
   runeState,
   runeOrb = null,
   activeBossEvent = null,
@@ -531,3 +531,5 @@ export default function RuneSlotBar({
     </>
   );
 }
+
+export default React.memo(RuneSlotBar);
