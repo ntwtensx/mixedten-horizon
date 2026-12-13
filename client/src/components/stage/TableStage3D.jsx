@@ -10,7 +10,7 @@ import { playCeramicTap } from '../utils/soundEngine';
 import { buildGradientCss } from '../utils/theme';
 import { SUIT_META } from '../utils/cardHelpers';
 
-const TABLE_SEAT_RADIUS_PCT = 42.5;
+const TABLE_SEAT_RADIUS_PCT = 62;
 
 function getSymmetricalPosition(relIdx, totalCount) {
   const safeTotal = Math.max(1, totalCount);
@@ -279,6 +279,238 @@ function PersistentTabletopMagicRing({ tableRing }) {
     </div>
   );
 }
+
+// เฉดสีหินเซรามิก-ทองคำไล่ตามองศาแสงของผิวทรงกระบอก (คำนวณครั้งเดียวตอนโหลดโมดูล)
+function buildCastleStoneShade(angleDeg) {
+  const light = Math.cos(((angleDeg - 15) * Math.PI) / 180); // +1 ด้านหน้ารับแสง, -1 ด้านหลังเงา
+  const t = (light + 1) * 0.5;
+  const lerp = (a, b) => Math.round(a + (b - a) * t);
+  const topCol = `rgb(${lerp(205, 252)}, ${lerp(187, 245)}, ${lerp(162, 232)})`;
+  const midCol = `rgb(${lerp(178, 237)}, ${lerp(156, 224)}, ${lerp(129, 203)})`;
+  const botCol = `rgb(${lerp(138, 198)}, ${lerp(116, 178)}, ${lerp(92, 150)})`;
+  return `linear-gradient(180deg, ${topCol} 0%, ${midCol} 56%, ${botCol} 100%)`;
+}
+
+const CASTLE_TABLE_WALL_SEGMENTS = Array.from({ length: 24 }, (_, idx) => {
+  const angleDeg = idx * 15;
+  return {
+    idx,
+    angleDeg,
+    bg: buildCastleStoneShade(angleDeg),
+    hasWindow: idx % 3 === 1
+  };
+});
+
+const CASTLE_TABLE_MERLONS = Array.from({ length: 18 }, (_, idx) => {
+  const angleDeg = idx * 20 + 5;
+  return {
+    idx,
+    angleDeg,
+    bg: buildCastleStoneShade(angleDeg)
+  };
+});
+
+const CASTLE_TOWER_SEGMENTS = Array.from({ length: 12 }, (_, idx) => {
+  const angleDeg = idx * 30;
+  return {
+    idx,
+    angleDeg,
+    bg: buildCastleStoneShade(angleDeg),
+    hasWindow: idx % 3 === 0
+  };
+});
+
+const CASTLE_TOWER_MERLONS = Array.from({ length: 8 }, (_, idx) => {
+  const angleDeg = idx * 45 + 12;
+  return {
+    idx,
+    angleDeg,
+    bg: buildCastleStoneShade(angleDeg)
+  };
+});
+
+const CastleTableStructure = React.memo(function CastleTableStructure() {
+  return (
+    <>
+      {/* ฐานหินวงแหวนชั้นล่างของปราสาทกลาง */}
+      <div
+        aria-hidden="true"
+        className="castle-table-plinth pointer-events-none absolute -inset-2.5 rounded-full"
+        style={{ transform: 'translateZ(-42px)' }}
+      />
+
+      {/* ผนังปราสาททรงกระบอก 24 เหลี่ยม (แขวนจากขอบโต๊ะ Z=0 ลงฐาน Z=-42px) */}
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 w-0 h-0 preserve-3d">
+        {CASTLE_TABLE_WALL_SEGMENTS.map((seg) => (
+          <div
+            key={`ct-wall-${seg.idx}`}
+            className="castle-wall-panel absolute top-0 left-0"
+            style={{
+              width: 'calc(var(--castle-table-r) * 0.272 + 2px)',
+              height: '44px',
+              marginLeft: 'calc(var(--castle-table-r) * -0.136 - 1px)',
+              transformOrigin: '50% 0%',
+              transform: `rotateZ(${seg.angleDeg}deg) translateY(calc(var(--castle-table-r) * 0.992)) rotateX(-90deg)`,
+              background: seg.bg
+            }}
+          >
+            <div className="castle-wall-cornice" />
+            <div className="castle-wall-masonry" />
+            {seg.hasWindow && <div className="castle-arch-window" />}
+          </div>
+        ))}
+      </div>
+
+      {/* ทางเดินหินรอบขอบกำแพงปราสาทด้านบน */}
+      <div
+        aria-hidden="true"
+        className="castle-parapet-ring pointer-events-none absolute inset-[3px] rounded-full"
+        style={{ transform: 'translateZ(0.1px)' }}
+      />
+
+      {/* เชิงเทินปราสาท 18 บล็อกเรียงรอบขอบโต๊ะทรงกลม */}
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 w-0 h-0 preserve-3d">
+        {CASTLE_TABLE_MERLONS.map((m) => (
+          <div
+            key={`ct-merlon-${m.idx}`}
+            className="castle-merlon absolute left-0"
+            style={{
+              width: 'calc(var(--castle-table-r) * 0.165)',
+              height: '13px',
+              top: '-13px',
+              marginLeft: 'calc(var(--castle-table-r) * -0.0825)',
+              transformOrigin: '50% 100%',
+              transform: `rotateZ(${m.angleDeg}deg) translateY(calc(var(--castle-table-r) * 0.985)) rotateX(-90deg)`,
+              background: m.bg
+            }}
+          />
+        ))}
+      </div>
+    </>
+  );
+});
+
+const CastleTowerPedestal = React.memo(function CastleTowerPedestal({
+  isMe,
+  isDuelingSeat,
+  isActiveTurn,
+  isReadyLobby,
+  occupied,
+  gradient
+}) {
+  const diameter = isMe ? 88 : 78;
+  const radius = diameter / 2;
+  const apothem = radius * 0.962;
+  const segWidth = (diameter * 0.278).toFixed(1);
+  const merlonWidth = isMe ? 14 : 12.5;
+  const merlonHeight = isMe ? 10 : 9;
+  const towerHeight = 42;
+
+  return (
+    <div
+      className="relative preserve-3d flex items-center justify-center transition-transform duration-200 group-hover:scale-105"
+      style={{ width: `${diameter}px`, height: `${diameter}px` }}
+    >
+      {/* เงาลงพื้นใต้หอคอยปราสาท */}
+      <div
+        aria-hidden="true"
+        className="castle-tower-shadow pointer-events-none absolute -inset-3 rounded-full"
+        style={{ transform: `translateZ(-${towerHeight + 3}px)` }}
+      />
+
+      {/* ฐานหินวงแหวนชั้นล่างของหอคอย */}
+      <div
+        aria-hidden="true"
+        className="castle-tower-plinth pointer-events-none absolute -inset-1.5 rounded-full"
+        style={{ transform: `translateZ(-${towerHeight}px)` }}
+      />
+
+      {/* ตัวหอคอยปราสาททรงกระบอก 12 เหลี่ยม */}
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 w-0 h-0 preserve-3d">
+        {CASTLE_TOWER_SEGMENTS.map((seg) => (
+          <div
+            key={`tw-seg-${seg.idx}`}
+            className="castle-tower-panel absolute top-0 left-0"
+            style={{
+              width: `${segWidth}px`,
+              height: `${towerHeight}px`,
+              marginLeft: `${(-Number(segWidth) / 2).toFixed(1)}px`,
+              transformOrigin: '50% 0%',
+              transform: `rotateZ(${seg.angleDeg}deg) translateY(${apothem.toFixed(1)}px) rotateX(-90deg)`,
+              background: seg.bg
+            }}
+          >
+            <div className="castle-tower-collar" />
+            {seg.hasWindow && (
+              <div
+                className={`castle-tower-window ${
+                  isActiveTurn
+                    ? 'castle-tower-window-active'
+                    : occupied
+                      ? 'castle-tower-window-lit'
+                      : ''
+                }`}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* ดาดฟ้าหอคอยด้านบน (รองรับวงแหวนไฟเขียวเมื่อถึงตา + ธีมประจำตัวละคร) */}
+      <div
+        className={`ceramic-seat-disc seat-throne-dais relative w-full h-full flex items-center justify-center preserve-3d ${
+          isDuelingSeat
+            ? 'ring-4 ring-[#8A6BC1]'
+            : isActiveTurn
+              ? 'ring-4 ring-[#34D399] active-turn-green-disc'
+              : isReadyLobby
+                ? 'ring-2 ring-[#5A9A6E]'
+                : ''
+        }`}
+        style={{ transform: 'translateZ(0.4px)' }}
+      >
+        {/* วงขอบทองสลักบนดาดฟ้าหอคอย */}
+        <div
+          aria-hidden="true"
+          className="seat-throne-rim pointer-events-none absolute inset-[5px] rounded-full"
+          style={{ transform: 'translateZ(1.6px)' }}
+        />
+
+        {/* แท่นวงกลมสีธีมประจำตัวละครกลางดาดฟ้าหอคอย */}
+        <div
+          className={`${
+            isMe ? 'w-[54px] h-[54px]' : 'w-[46px] h-[46px]'
+          } rounded-full border-2 border-[#FFF8E7] shadow-[inset_0_2px_6px_rgba(255,255,255,0.65),0_2px_6px_rgba(91,77,66,0.22)] transition-all duration-500 flex items-center justify-center`}
+          style={{
+            background: occupied ? gradient : '#F4EBDD',
+            transform: 'translateZ(3.2px)'
+          }}
+        >
+          <div className="w-[74%] h-[74%] rounded-full border border-white/60 pointer-events-none" />
+        </div>
+      </div>
+
+      {/* เชิงเทิน 8 บล็อกรอบขอบบนของหอคอยปราสาท */}
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 w-0 h-0 preserve-3d">
+        {CASTLE_TOWER_MERLONS.map((m) => (
+          <div
+            key={`tw-merlon-${m.idx}`}
+            className="castle-tower-merlon absolute left-0"
+            style={{
+              width: `${merlonWidth}px`,
+              height: `${merlonHeight}px`,
+              top: `-${merlonHeight}px`,
+              marginLeft: `${(-merlonWidth / 2).toFixed(1)}px`,
+              transformOrigin: '50% 100%',
+              transform: `rotateZ(${m.angleDeg}deg) translateY(${(radius - 1.5).toFixed(1)}px) rotateX(-90deg)`,
+              background: m.bg
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+});
 
 function GoldenWildOrbit() {
   return (
@@ -668,12 +900,14 @@ function TableStage3D({
         status === 'playing' ? 'stage-playing-layout' : ''
       }`}
     >
-      <div className="stage-board-3d relative w-[490px] h-[490px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px] shrink-0">
+      <div className="stage-board-3d castle-table-root relative w-[490px] h-[490px] sm:w-[510px] sm:h-[510px] md:w-[560px] md:h-[560px] shrink-0">
         <div className="board-ambient-shadow-round absolute -inset-8 pointer-events-none" />
 
         <div className={`ceramic-slab-round relative w-full h-full preserve-3d transition-shadow duration-500 ${duel ? 'duel-table-radiance' : isFinalStretch ? 'final-stretch-table' : ''}`}>
+          <CastleTableStructure />
+
           <div
-            className="absolute inset-6 rounded-full border border-[#EFE7DB] pointer-events-none"
+            className="absolute inset-6 rounded-full border border-[#E5D3B8] pointer-events-none"
             style={{
               background:
                 'radial-gradient(circle at 38% 34%, rgba(255, 253, 249, 0.94), rgba(247, 241, 232, 0.96) 66%, rgba(238, 229, 216, 0.92))',
@@ -1348,7 +1582,7 @@ function TableStage3D({
                 style={{
                   left: slot.left,
                   top: slot.top,
-                  transform: 'translate(-50%, -50%) translateZ(8px)'
+                  transform: 'translate(-50%, -50%) translateZ(2px)'
                 }}
               >
                 {seat.occupied && (
@@ -1404,39 +1638,15 @@ function TableStage3D({
                   </div>
                 )}
 
-                <div className="preserve-3d" style={{ transform: 'translateZ(2.6px)' }}>
-                  <div
-                    className={`ceramic-seat-disc seat-throne-dais relative flex items-center justify-center preserve-3d transition-transform duration-200 group-hover:scale-105 ${
-                      isMe ? 'w-[88px] h-[88px]' : 'w-[76px] h-[76px]'
-                    } ${
-                      isDuelingSeat
-                        ? 'ring-4 ring-[#8A6BC1]'
-                        : isActiveTurn
-                          ? 'ring-4 ring-[#34D399] active-turn-green-disc'
-                          : seat.occupied && seat.ready && status !== 'playing'
-                            ? 'ring-2 ring-[#5A9A6E]'
-                            : ''
-                    }`}
-                  >
-                    {/* วงขอบทองสลักแนบสนิทตรงกลางแท่นยืน */}
-                    <div
-                      aria-hidden="true"
-                      className="seat-throne-rim pointer-events-none absolute inset-[5px] rounded-full"
-                      style={{ transform: 'translateZ(2px)' }}
-                    />
-                    {/* แท่นยืนกลางสีธีมประจำตัวละคร ซ้อนตรงใต้เท้าพอดีไม่เยื้อง */}
-                    <div
-                      className={`${
-                        isMe ? 'w-[54px] h-[54px]' : 'w-[46px] h-[46px]'
-                      } rounded-full border-2 border-[#FFF8E7] shadow-[inset_0_2px_6px_rgba(255,255,255,0.65),0_2px_6px_rgba(91,77,66,0.22)] transition-all duration-500 flex items-center justify-center`}
-                      style={{
-                        background: seat.occupied ? gradient : '#F4EBDD',
-                        transform: 'translateZ(4px)'
-                      }}
-                    >
-                      <div className="w-[74%] h-[74%] rounded-full border border-white/60 pointer-events-none" />
-                    </div>
-                  </div>
+                <div className="preserve-3d" style={{ transform: 'translateZ(0px)' }}>
+                  <CastleTowerPedestal
+                    isMe={isMe}
+                    isDuelingSeat={isDuelingSeat}
+                    isActiveTurn={isActiveTurn}
+                    isReadyLobby={Boolean(seat.occupied && seat.ready && status !== 'playing')}
+                    occupied={Boolean(seat.occupied)}
+                    gradient={gradient}
+                  />
                 </div>
 
                 <div

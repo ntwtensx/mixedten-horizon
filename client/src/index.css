@@ -13,48 +13,56 @@
 
 @media (max-width: 639px) {
   :root {
-    --board-scale: 0.72;
-    --board-shift-y: -16px;
+    --board-scale: 0.58;
+    --board-shift-y: -20px;
   }
   .stage-playing-layout {
-    --board-scale: 0.67;
-    --board-shift-y: -74px;
+    --board-scale: 0.54;
+    --board-shift-y: -82px;
   }
 }
 
 @media (max-width: 389px) {
   :root {
-    --board-scale: 0.64;
-    --board-shift-y: -14px;
+    --board-scale: 0.52;
+    --board-shift-y: -18px;
   }
   .stage-playing-layout {
-    --board-scale: 0.6;
-    --board-shift-y: -68px;
+    --board-scale: 0.49;
+    --board-shift-y: -76px;
   }
 }
 
 @media (min-width: 410px) and (max-width: 639px) {
   :root {
-    --board-scale: 0.76;
-    --board-shift-y: -16px;
+    --board-scale: 0.62;
+    --board-shift-y: -20px;
   }
   .stage-playing-layout {
-    --board-scale: 0.72;
-    --board-shift-y: -76px;
+    --board-scale: 0.58;
+    --board-shift-y: -84px;
   }
 }
 
 @media (min-width: 640px) {
+  :root {
+    --board-scale: 0.82;
+    --board-shift-y: -18px;
+  }
   .stage-playing-layout {
-    --board-scale: 0.96;
-    --board-shift-y: -66px;
+    --board-scale: 0.79;
+    --board-shift-y: -74px;
   }
 }
 
 @media (min-width: 1280px) {
+  :root {
+    --board-scale: 0.89;
+    --board-shift-y: -18px;
+  }
   .stage-playing-layout {
-    --board-scale: 1.04;
-    --board-shift-y: -70px;
+    --board-scale: 0.86;
+    --board-shift-y: -78px;
   }
 }
 
@@ -129,20 +137,11 @@ body,
 
 .ceramic-slab-round {
   border-radius: 9999px;
-  background: radial-gradient(circle at 32% 28%, #FFFDF9 0%, #FAF5EC 58%, #F2E8DD 100%);
-  border: 3px solid rgba(255, 255, 255, 0.96);
+  background: radial-gradient(circle at 32% 28%, #FFFDF9 0%, #FAF5EC 58%, #F0E4D4 100%);
+  border: 3px solid #FFFDF9;
   box-shadow:
-    1px 1px 0 #e6dac8,
-    2px 2px 0 #dfd2be,
-    3px 3px 0 #dfd2be,
-    4px 4px 0 #cebea6,
-    5px 5px 0 #cebea6,
-    6px 6px 0 #bca98f,
-    7px 7px 0 #bca98f,
-    8px 8px 0 #aa967b,
-    9px 9px 0 #aa967b,
-    10px 10px 0 #9a8569,
-    22px 28px 46px rgba(96, 76, 86, 0.22);
+    0 0 0 2px #D5BC96,
+    inset 0 2px 8px rgba(255, 255, 255, 0.92);
 }
 
 .ceramic-seat-disc {
@@ -888,11 +887,7 @@ body,
 
 .duel-table-radiance {
   box-shadow:
-    1px 1px 0 #e6dac8,
-    2px 2px 0 #dfd2be,
-    4px 4px 0 #cebea6,
-    6px 6px 0 #bca98f,
-    8px 8px 0 #aa967b,
+    0 0 0 2px #FDE68A,
     0 0 46px rgba(255, 240, 198, 0.88),
     0 0 98px rgba(166, 108, 255, 0.55),
     0 0 140px rgba(77, 166, 255, 0.35);
@@ -2345,16 +2340,13 @@ body,
 }
 
 .perf-lite-mode .ceramic-slab-round {
-  box-shadow:
-    0 6px 0 #c9b79f,
-    0 14px 26px rgba(96, 76, 86, 0.2) !important;
+  box-shadow: 0 0 0 2px #D5BC96 !important;
 }
 
 .perf-lite-mode .ceramic-slab-round.final-stretch-table {
   box-shadow:
-    0 6px 0 #c9b79f,
-    0 14px 26px rgba(96, 76, 86, 0.2),
-    0 0 30px rgba(217, 119, 6, 0.32) !important;
+    0 0 0 2px #E5B96B,
+    0 0 30px rgba(217, 119, 6, 0.34) !important;
 }
 
 .perf-lite-mode .board-ambient-shadow-round,
@@ -2531,16 +2523,13 @@ body,
   }
 
   .ceramic-slab-round {
-    box-shadow:
-      0 5px 0 #c9b79f,
-      0 12px 24px rgba(96, 76, 86, 0.2) !important;
+    box-shadow: 0 0 0 2px #D5BC96 !important;
   }
 
   .ceramic-slab-round.final-stretch-table {
     box-shadow:
-      0 5px 0 #c9b79f,
-      0 12px 24px rgba(96, 76, 86, 0.2),
-      0 0 30px rgba(217, 119, 6, 0.32) !important;
+      0 0 0 2px #E5B96B,
+      0 0 30px rgba(217, 119, 6, 0.34) !important;
   }
 
   .ambient-cozy-fancy::before {
@@ -2957,19 +2946,9 @@ body,
  * ไม่ลบขอบหนา 3D ของ .ceramic-slab-round: ต่อเลเยอร์เรืองแสงท้ายชุดเงาเดิมแทนการทับด้วย !important */
 .ceramic-slab-round.final-stretch-table {
   box-shadow:
-    1px 1px 0 #e6dac8,
-    2px 2px 0 #dfd2be,
-    3px 3px 0 #dfd2be,
-    4px 4px 0 #cebea6,
-    5px 5px 0 #cebea6,
-    6px 6px 0 #bca98f,
-    7px 7px 0 #bca98f,
-    8px 8px 0 #aa967b,
-    9px 9px 0 #aa967b,
-    10px 10px 0 #9a8569,
-    22px 28px 46px rgba(96, 76, 86, 0.22),
-    0 0 38px rgba(217, 119, 6, 0.34),
-    0 0 72px rgba(245, 158, 11, 0.2);
+    0 0 0 2px #E5B96B,
+    0 0 38px rgba(217, 119, 6, 0.38),
+    0 0 72px rgba(245, 158, 11, 0.22);
 }
 
 /* แสงกองไพ่ช่วงท้าย: วาดด้วย box-shadow บน element แบน (พี่น้องของปริซึม)
@@ -3063,16 +3042,167 @@ body,
  * ไม่ใช้ !important: ให้ ring-4 / .active-turn-green-disc (animation box-shadow) แสดงทับได้
  * และรวมตัวแปร ring ของ Tailwind เข้า box-shadow เพื่อให้วงแหวนเทิร์นโผล่คู่กับขอบหนา 3D */
 .seat-throne-dais {
-  background: radial-gradient(circle at 35% 30%, #FFFDF9 0%, #F4E9D8 68%, #DFC8A6 100%);
+  background: radial-gradient(circle at 35% 30%, #FFFDF9 0%, #F5EBDC 68%, #DFC8A6 100%);
   border: 2px solid #D8B272;
   box-shadow:
     var(--tw-ring-offset-shadow, 0 0 #0000),
     var(--tw-ring-shadow, 0 0 #0000),
-    1px 1px 0 #d5bc96,
-    2px 2px 0 #c2a47a,
-    3px 3px 0 #ad8e63,
-    0 8px 16px rgba(72, 54, 38, 0.22),
     inset 0 2px 6px rgba(255, 255, 255, 0.95);
+}
+
+/* =====================================================================
+ * REMAKE: โต๊ะปราสาททรงกลม + หอคอยแท่นยืนทรงกระบอกนอกวงโต๊ะ (Cozy Ceramic Castle)
+ * ===================================================================== */
+.castle-table-root {
+  --castle-table-r: 245px;
+}
+
+@media (min-width: 640px) {
+  .castle-table-root {
+    --castle-table-r: 255px;
+  }
+}
+
+@media (min-width: 768px) {
+  .castle-table-root {
+    --castle-table-r: 280px;
+  }
+}
+
+.castle-table-plinth {
+  background: radial-gradient(circle at 35% 32%, #DFCBB0 0%, #BEA382 68%, #987D5E 100%);
+  border: 2px solid rgba(255, 248, 236, 0.55);
+  box-shadow: 0 14px 32px rgba(68, 48, 36, 0.26);
+}
+
+.castle-parapet-ring {
+  border: 8px solid rgba(235, 221, 199, 0.72);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(196, 156, 94, 0.55),
+    0 0 0 1px rgba(255, 253, 249, 0.9);
+}
+
+.castle-wall-panel {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-top: 2px solid #FFFDF9;
+  border-bottom: 3px solid #967B5D;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.castle-wall-cornice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.85) 0%, rgba(216, 178, 114, 0.55) 100%);
+  border-bottom: 1px solid rgba(154, 123, 84, 0.45);
+}
+
+.castle-wall-masonry {
+  position: absolute;
+  inset: 7px 0 3px 0;
+  background-image:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 10px,
+      rgba(130, 102, 74, 0.22) 10px,
+      rgba(130, 102, 74, 0.22) 11px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      transparent 12%,
+      transparent 88%,
+      rgba(122, 95, 68, 0.18) 100%
+    );
+}
+
+.castle-arch-window {
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  width: 11px;
+  height: 17px;
+  transform: translateX(-50%);
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #4B382A 0%, #6D523E 62%, #C9974F 100%);
+  border: 1.5px solid rgba(255, 246, 226, 0.72);
+  box-shadow: inset 0 2px 4px rgba(24, 15, 10, 0.65);
+}
+
+.castle-merlon {
+  border-radius: 3px 3px 1px 1px;
+  border: 1.5px solid #C9AD86;
+  border-top: 2.5px solid #FFFDF9;
+  border-bottom: 2px solid #A98E6C;
+  box-sizing: border-box;
+}
+
+.castle-tower-shadow {
+  background: radial-gradient(
+    circle at center,
+    rgba(78, 56, 46, 0.34) 0%,
+    rgba(78, 56, 46, 0.16) 52%,
+    transparent 74%
+  );
+}
+
+.castle-tower-plinth {
+  background: radial-gradient(circle at 35% 32%, #E2CBB0 0%, #BEA280 65%, #937658 100%);
+  border: 1.5px solid rgba(255, 248, 236, 0.72);
+}
+
+.castle-tower-panel {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-top: 2px solid #F7E8CF;
+  border-bottom: 2.5px solid #8E7355;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-blend-mode: normal;
+}
+
+.castle-tower-collar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(180deg, rgba(255, 252, 244, 0.85) 0%, rgba(216, 178, 114, 0.62) 100%);
+  border-bottom: 1px solid rgba(146, 114, 78, 0.45);
+}
+
+.castle-tower-window {
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  width: 6px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 4px 4px 1.5px 1.5px;
+  background: linear-gradient(180deg, #4B382A 0%, #6A503C 100%);
+  border: 1px solid rgba(255, 245, 224, 0.65);
+}
+
+.castle-tower-window-lit {
+  background: linear-gradient(180deg, #8B5E2A 0%, #F5B959 68%, #FFF1B8 100%);
+}
+
+.castle-tower-window-active {
+  background: linear-gradient(180deg, #0F766E 0%, #34D399 65%, #D1FAE5 100%);
+  border-color: #A7F3D0;
+}
+
+.castle-tower-merlon {
+  border-radius: 2.5px 2.5px 1px 1px;
+  border: 1px solid #C6A87E;
+  border-top: 2px solid #FFFDF9;
+  border-bottom: 1.5px solid #A48864;
+  box-sizing: border-box;
 }
 
 .seat-throne-rim {
