@@ -1032,7 +1032,7 @@ export default function App() {
       setFairyBannerInfo(payload);
       if (fairyBgTimerRef.current) clearTimeout(fairyBgTimerRef.current);
       setActiveFairyBg({
-        id: `fairy-bg-${payload.id || Date.now()}`,
+        id: `fairy-${payload.suit || 'hearts'}`,
         kind: 'fairy',
         suit: payload.suit || 'hearts',
         colorA: payload.colorA,
@@ -3227,7 +3227,7 @@ export default function App() {
                 : activeFairyBg ||
                   (snapshot?.activeFairyPick
                     ? {
-                        id: `fairy-snap-${snapshot.activeFairyPick.id || snapshot.activeFairyPick.suit}`,
+                        id: `fairy-${snapshot.activeFairyPick.suit || 'hearts'}`,
                         kind: 'fairy',
                         suit: snapshot.activeFairyPick.suit || 'hearts',
                         colorA: snapshot.activeFairyPick.colorA,
@@ -3479,8 +3479,15 @@ export default function App() {
         />
       )}
 
-      {/* ถาดการ์ด 5-6 ใบ */}
-      {(Boolean(demoStage) || (!hasActiveDuel && !activeRuneEvent)) && (
+      {/* ถาดการ์ด 5-6 ใบ (ซ่อนด้วย CSS แทนการ unmount ช่วงดวล/อีเวนต์รูน เพื่อไม่ให้แวบและคง anchor) */}
+      <div
+        aria-hidden={!(Boolean(demoStage) || (!hasActiveDuel && !activeRuneEvent))}
+        className={
+          Boolean(demoStage) || (!hasActiveDuel && !activeRuneEvent)
+            ? 'contents'
+            : 'fixed inset-0 z-0 opacity-0 pointer-events-none invisible'
+        }
+      >
         <CardHandTray
           snapshot={effectiveSnapshot}
           privateHand={visiblePrivateHand}
@@ -3513,7 +3520,7 @@ export default function App() {
           onResetLobby={demoStage ? handleDemoInteractiveNotice : handleRequestReset}
           myPlayerId={effectiveMyPlayerId}
         />
-      )}
+      </div>
 
       {/* หน้าต่างดวลพลังเวท */}
       <MagicDuelModal

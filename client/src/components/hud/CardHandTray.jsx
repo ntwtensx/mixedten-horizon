@@ -909,7 +909,6 @@ function CardHandTray({
                     }}
                     style={{
                       ...(auraVars || {}),
-                      ...(teaCardDelayStyle || {}),
                       '--witch-color-a': witchColorA,
                       '--witch-color-b': witchColorB,
                       transformOrigin: '50% 85%',
@@ -924,7 +923,7 @@ function CardHandTray({
                               ? 45
                               : idx + 1
                     }}
-                    className={`pointer-events-auto touch-none ${bouncingPairIds.includes(card.id) ? 'pair-match-bounce-card ' : ''}${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
+                    className={`pointer-events-auto touch-none relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
                         ? 'cursor-grab active:cursor-grabbing'
                         : 'cursor-pointer'
@@ -937,6 +936,10 @@ function CardHandTray({
                         className="absolute -bottom-9 inset-x-0 h-9 bg-transparent"
                       />
                     )}
+                    <div
+                      style={teaCardDelayStyle}
+                      className={`relative w-full h-full rounded-[inherit] ${bouncingPairIds.includes(card.id) ? 'pair-match-bounce-card ' : ''}${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}`}
+                    >
                     {isWitchGlimmer && witchOldCard && witchOldSuitMeta && (
                       <div
                         aria-hidden="true"
@@ -1590,6 +1593,7 @@ function CardHandTray({
                         </div>
                       </>
                     )}
+                    </div>
                   </motion.div>
                 );
               })}

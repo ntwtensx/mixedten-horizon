@@ -209,7 +209,7 @@ export default function AuthModal({ open, onAuthenticated }) {
             </div>
 
             {/* Body */}
-            <div className="p-6 max-h-[70vh] overflow-y-auto cozy-scroll">
+            <div className="p-6 max-h-[70dvh] overflow-y-auto cozy-scroll">
               {error && (
                 <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-[#FCE8E4] border border-[#C95B49]/30 text-[#C95B49] text-xs font-semibold">
                   {error}

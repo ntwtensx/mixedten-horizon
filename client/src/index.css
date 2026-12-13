@@ -66,6 +66,29 @@
   }
 }
 
+/* รองรับจอความสูงน้อย (มือถือจอสั้น 640-700px และโน้ตบุ๊ก 1280x720) ไม่ให้ปราสาทชน HUD บน-ล่าง */
+@media (max-height: 700px) and (max-width: 639px) {
+  :root {
+    --board-scale: 0.5;
+    --board-shift-y: -16px;
+  }
+  .stage-playing-layout {
+    --board-scale: 0.46;
+    --board-shift-y: -72px;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 640px) {
+  :root {
+    --board-scale: 0.72;
+    --board-shift-y: -14px;
+  }
+  .stage-playing-layout {
+    --board-scale: 0.68;
+    --board-shift-y: -64px;
+  }
+}
+
 html,
 body,
 #root {

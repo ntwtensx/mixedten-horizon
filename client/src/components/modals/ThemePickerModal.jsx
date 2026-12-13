@@ -92,7 +92,7 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-4 max-h-[78vh] overflow-y-auto cozy-scroll">
+            <div className="p-4 sm:p-5 space-y-4 max-h-[78dvh] overflow-y-auto cozy-scroll">
               {/* พรีวิวโมเดลดินปั้น Chibi 2.5D แบบสด + ปุ่มอัปโหลดรูปโปรไฟล์ใส่หัว */}
               <div className="rounded-3xl bg-gradient-to-br from-[#F7F1E8] via-[#FAF4F7] to-[#EFEBF8] border border-white p-3.5 flex flex-col sm:flex-row items-center gap-4 shadow-inner">
                 <div className="relative flex flex-col items-center justify-center w-32 h-36 rounded-2xl bg-[#FFFDF9]/80 border border-white shadow-sm shrink-0">
