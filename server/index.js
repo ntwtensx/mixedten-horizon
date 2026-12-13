@@ -185,11 +185,14 @@ function isAuditSpecialCard(card) {
       card.type === 'berry_witch' ||
       card.type === 'berry_fairy' ||
       card.type === 'black_cat' ||
+      card.type === 'fox_market' ||
       card.type === 'golden_wild' ||
       card.rank === 'WILD' ||
       card.rank === 'CAT' ||
+      card.rank === 'FOX' ||
       card.suit === 'golden' ||
-      card.suit === 'black_cat'
+      card.suit === 'black_cat' ||
+      card.suit === 'fox_market'
   );
 }
 
@@ -576,15 +579,17 @@ io.on('connection', async (socket) => {
       }
 
       const leaderboard = await getLeaderboard(getOnlinePlayerIds());
-      const drawToastAccent = result.isBlackCatDraw
-        ? result.blackCatEventPayload?.colorA || '#F59E0B'
-        : result.isBerryFairy
-        ? result.fairyEventPayload?.colorA || '#EC4899'
-        : result.isBerryWitch
-          ? result.witchEventPayload?.colorA || '#8A6BC1'
-        : result.isRainbowBurn
-          ? '#8A6BC1'
-          : '#D98A4E';
+      const drawToastAccent = result.isFoxMarket
+        ? '#D97706'
+        : result.isBlackCatDraw
+          ? result.blackCatEventPayload?.colorA || '#F59E0B'
+          : result.isBerryFairy
+            ? result.fairyEventPayload?.colorA || '#EC4899'
+            : result.isBerryWitch
+              ? result.witchEventPayload?.colorA || '#8A6BC1'
+              : result.isRainbowBurn
+                ? '#8A6BC1'
+                : '#D98A4E';
 
       if (result.isBerryWitch) {
         for (const item of result.privateWitchPayloads || []) {

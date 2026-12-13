@@ -21,7 +21,9 @@ import {
 } from './runeEngine.js';
 import {
   resetFoxMarketState,
-  maybeTriggerFoxMarket,
+  createFoxMarketCards,
+  isFoxMarketCard,
+  startFoxMarketFromDraw,
   removePlayerFromFoxMarket
 } from './foxMarketEngine.js';
 import {
@@ -504,7 +506,8 @@ export function dealRoundHands(firstSeatIndex) {
     ...createRainbowBurnCards(),
     ...createBerryWitchCards(),
     ...createBerryFairyCards(),
-    ...createBlackCatCards(1)
+    ...createBlackCatCards(1),
+    ...createFoxMarketCards(GAME_CONFIG.SPECIAL_CARDS?.FOX_MARKET_COUNT ?? 2)
   ];
   // วางการ์ดพิเศษกระจายสมดุล + ระยะห่างแบบสุ่มไม่ตายตัว: กันหัวกอง 3 ใบแรก + ระยะคั่นอีเวนต์ขั้นต่ำ 3 ใบ
   const deckWithMagic = distributeSpecialCardsEvenly(deck, allSpecials, {
@@ -780,7 +783,8 @@ async function executeRainbowBurnEvent(drawerSeat, burnCard) {
         room.deck[i].type !== 'rainbow_burn' &&
         room.deck[i].type !== 'berry_witch' &&
         room.deck[i].type !== 'berry_fairy' &&
-        room.deck[i].type !== 'black_cat'
+        room.deck[i].type !== 'black_cat' &&
+        room.deck[i].type !== 'fox_market'
       ) {
         pickIdx = i;
         break;
@@ -978,6 +982,36 @@ export async function performDrawFromDeck(playerId) {
       privateWitchPayloads: witchRes.privateWitchPayloads,
       toastText: witchRes.toastText,
       log: witchRes.log,
+      reshuffled: typeof reshuffled !== 'undefined' ? reshuffled : false
+    };
+  }
+
+  if (isFoxMarketCard(drawnCard)) {
+    const foxRes = await startFoxMarketFromDraw(seat, drawnCard);
+    const actionId = `fox_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    room.turnPhase = 'draw';
+    room.lastDrawSource = null;
+    room.lastDrawCard = null;
+    room.deckCount = room.deck.length;
+    room.lastAction = {
+      id: actionId,
+      type: 'fox_market',
+      actorSeatIndex: seat.seatIndex,
+      seatIndex: seat.seatIndex,
+      at: Date.now()
+    };
+
+    return {
+      isRainbowBurn: false,
+      isBerryWitch: false,
+      isBerryFairy: false,
+      isBlackCatDraw: false,
+      isFoxMarket: true,
+      actionId,
+      seat,
+      foxMarketState: foxRes.foxMarketState,
+      toastText: foxRes.toastText,
+      log: foxRes.log,
       reshuffled: typeof reshuffled !== 'undefined' ? reshuffled : false
     };
   }
@@ -1223,7 +1257,7 @@ export async function performTakeLatestDiscard(playerId) {
 }
 
 // =============================================================================
-// กติกาเสริมดวลพลังเวท (ชาร์จพลัง 1.35 วิ -> ยิงลำแสง เป่ายิ้งฉุบ 2/3)
+// กติกาเสริมดวลพลังเวท (ชาร์จพลัง 1.35 วิ -> ยิงลำแสง เป่ายิ้งฉุบ 1 Hit ชนะทันที)
 // =============================================================================
 function evaluateRps(a, b) {
   if (a === b) return 'draw';
@@ -1301,9 +1335,9 @@ async function resolveBothDuelChoices() {
   }
 
   const scoreDiff = duel.scores.challenger - duel.scores.defender;
-  if (duel.scores.challenger >= 2) {
+  if (duel.scores.challenger >= 1) {
     duel.beamBalance = 100;
-  } else if (duel.scores.defender >= 2) {
+  } else if (duel.scores.defender >= 1) {
     duel.beamBalance = -100;
   } else {
     duel.beamBalance = Math.max(-70, Math.min(70, scoreDiff * 44));
@@ -1320,8 +1354,8 @@ async function resolveBothDuelChoices() {
   duel.updatedAt = Date.now();
 
   const duelIdSnapshot = duel.id;
-  const challengerWonMatch = duel.scores.challenger >= 2;
-  const defenderWonMatch = duel.scores.defender >= 2;
+  const challengerWonMatch = duel.scores.challenger >= 1;
+  const defenderWonMatch = duel.scores.defender >= 1;
 
   if (challengerWonMatch) {
     scheduleDuelPhaseTimer(1200, 'duel:challenger_victory', async () => {
@@ -1700,6 +1734,7 @@ export async function performDiscardCard(playerId, cardId) {
     // สูตรจั่วทดแทนให้เหลือ 5 ใบเป๊ะ: ทิ้ง N ใบจาก 6 -> จั่วทดแทน N - 1 ใบ (ห้ามน็อกในจังหวะชดเชย)
     const compNeed = Math.max(0, totalStickyN - 1);
     const pendingCompWitches = [];
+    const deferredCompFoxCards = [];
     let pendingCompBurn = false;
     let compSpecialNote = '';
 
@@ -1717,6 +1752,8 @@ export async function performDiscardCard(playerId, cardId) {
           name: 'แมวดำตามติด'
         });
         compSpecialNote = ' • 🐈‍⬛ แมวดำกระโดดเข้ามือระหว่างจั่วชดเชย!';
+      } else if (isFoxMarketCard(drawn)) {
+        deferredCompFoxCards.push(drawn);
       } else if (isBerryWitchCard(drawn)) {
         pendingCompWitches.push(drawn);
       } else if (isBerryFairyCard(drawn)) {
@@ -1728,7 +1765,8 @@ export async function performDiscardCard(playerId, cardId) {
             room.deck[i].type !== 'rainbow_burn' &&
             room.deck[i].type !== 'berry_witch' &&
             room.deck[i].type !== 'berry_fairy' &&
-            room.deck[i].type !== 'black_cat'
+            room.deck[i].type !== 'black_cat' &&
+            room.deck[i].type !== 'fox_market'
           ) {
             matchIdx = i;
             break;
@@ -1740,7 +1778,8 @@ export async function performDiscardCard(playerId, cardId) {
               room.deck[i].type !== 'rainbow_burn' &&
               room.deck[i].type !== 'berry_witch' &&
               room.deck[i].type !== 'berry_fairy' &&
-              room.deck[i].type !== 'black_cat'
+              room.deck[i].type !== 'black_cat' &&
+              room.deck[i].type !== 'fox_market'
             ) {
               matchIdx = i;
               break;
@@ -1757,6 +1796,13 @@ export async function performDiscardCard(playerId, cardId) {
       } else {
         keptCards.push(drawn);
       }
+    }
+
+    if (deferredCompFoxCards.length > 0) {
+      room.deck = reinsertCardsPreservingSpecialSpacing(room.deck, deferredCompFoxCards, {
+        allowRareDouble: false,
+        keepBlackCatAwayFromTop: 3
+      });
     }
 
     room.hands[playerId] = keptCards;
@@ -1782,7 +1828,8 @@ export async function performDiscardCard(playerId, cardId) {
             room.deck[i].type !== 'rainbow_burn' &&
             room.deck[i].type !== 'berry_witch' &&
             room.deck[i].type !== 'berry_fairy' &&
-            room.deck[i].type !== 'black_cat'
+            room.deck[i].type !== 'black_cat' &&
+            room.deck[i].type !== 'fox_market'
           ) {
             repIdx = i;
             break;
@@ -2010,9 +2057,7 @@ export async function performDiscardCard(playerId, cardId) {
     runeTrigger = await processRunesAfterCleanDiscard();
     const autoFrostFx = autoShatterFrostIfDeckExhausted();
     if (autoFrostFx) discardRuneFxList.push(autoFrostFx);
-    if (!runeTrigger?.startedBlockingEvent) {
-      foxMarketStarted = maybeTriggerFoxMarket();
-    }
+    // พ่อค้าจิ้งจอกเกิดจากการจั่วการ์ดจริง 2 ใบในกองเท่านั้น
   }
 
   return {

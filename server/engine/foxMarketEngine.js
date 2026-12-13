@@ -8,8 +8,22 @@ const FOX_INTRO_MS = 1500;
 const FOX_COUNTDOWN_MS = 3000;
 const FOX_PICK_DURATION_MS = 4500;
 const FOX_MARKET_CHEST_COUNT = 4;
-const FOX_MARKET_COOLDOWN_TURNS = 4;
-const FOX_MARKET_TRIGGER_CHANCE = 0.24;
+
+export function createFoxMarketCards(count = 2) {
+  const safeCount = Math.max(0, Number(count) || 0);
+  const stamp = Date.now();
+  return Array.from({ length: safeCount }, (_, idx) => ({
+    id: `fox_market_${stamp}_${idx + 1}`,
+    type: 'fox_market',
+    rank: 'FOX',
+    suit: 'fox_market',
+    name: 'พ่อค้าจิ้งจอก'
+  }));
+}
+
+export function isFoxMarketCard(card) {
+  return Boolean(card && card.type === 'fox_market');
+}
 
 let foxTimer = null;
 let foxRevealTimer = null;
@@ -150,7 +164,6 @@ async function finishFoxMarket(marketId) {
   }
 
   room.activeFoxMarket = null;
-  room.foxMarketCooldownTurns = FOX_MARKET_COOLDOWN_TURNS;
 
   if (onFoxSyncHandler) {
     await onFoxSyncHandler({
@@ -161,19 +174,24 @@ async function finishFoxMarket(marketId) {
 }
 
 export function maybeTriggerFoxMarket() {
-  const room = memoryStore.room;
-  if (room.status !== 'playing') return null;
-  if (room.duel || room.activeRuneEvent || room.activeFairyPick || room.activeFoxMarket) return null;
+  // ปิดการสุ่มเกิดรายเทิร์น — พ่อค้าจิ้งจอกเกิดจากการจั่วการ์ดจริง 2 ใบในกองเท่านั้น
+  return null;
+}
 
-  if ((room.foxMarketCooldownTurns || 0) > 0) {
-    room.foxMarketCooldownTurns -= 1;
-    return null;
+export async function startFoxMarketFromDraw(drawerSeat) {
+  const room = memoryStore.room;
+  const actorName = drawerSeat?.name || 'ผู้เล่น';
+
+  if (room.status !== 'playing' || room.activeFoxMarket) {
+    return {
+      started: false,
+      foxMarketState: null,
+      toastText: `🦊 ${actorName} จั่วเจอพ่อค้าจิ้งจอก`,
+      log: null
+    };
   }
 
   const activeSeats = room.seats.filter((s) => s.occupied && !s.waitingNextRound);
-  if (activeSeats.length < 2) return null;
-
-  // เลือกการ์ดปกติจากกองจั่ว 4 ใบสำหรับแผง 2×2 (หากกองเหลือน้อยลดตามจำนวนคน)
   const normalDeckIndices = [];
   for (let i = 0; i < room.deck.length; i += 1) {
     const c = room.deck[i];
@@ -181,14 +199,24 @@ export function maybeTriggerFoxMarket() {
       normalDeckIndices.push(i);
     }
   }
-  const targetChestCount =
-    normalDeckIndices.length >= FOX_MARKET_CHEST_COUNT + 2
-      ? FOX_MARKET_CHEST_COUNT
-      : activeSeats.length;
-  if (normalDeckIndices.length < targetChestCount + 2) return null;
 
-  if (Math.random() > FOX_MARKET_TRIGGER_CHANCE) return null;
+  if (activeSeats.length < 2 || normalDeckIndices.length === 0) {
+    const log = await pushActivityLog({
+      type: 'system',
+      actorName,
+      actorAvatar: '🦊',
+      message: `🦊 ${actorName} จั่วเจอพ่อค้าจิ้งจอก แต่ไม่มีไพ่เหลือให้เปิดแผง`,
+      accent: '#D97706'
+    });
+    return {
+      started: false,
+      foxMarketState: null,
+      toastText: `🦊 พ่อค้าจิ้งจอกแวะมา แต่ไพ่ในกองไม่พอเปิดแผง`,
+      log
+    };
+  }
 
+  const targetChestCount = Math.min(FOX_MARKET_CHEST_COUNT, normalDeckIndices.length);
   const pickedCards = [];
   const chosenIndices = new Set();
   while (pickedCards.length < targetChestCount && chosenIndices.size < normalDeckIndices.length) {
@@ -198,11 +226,9 @@ export function maybeTriggerFoxMarket() {
     pickedCards.push(room.deck[pickPos]);
   }
 
-  // ถอดการ์ดที่สุ่มได้ออกจากกองจั่วชั่วคราว
   room.deck = room.deck.filter((_, idx) => !chosenIndices.has(idx));
   room.deckCount = room.deck.length;
 
-  // จองการ์ดใบที่จะถูกแลกออกของแต่ละคนไว้ล่วงหน้า เพื่อให้ Client ไฮไลท์ตรงกับใบที่แลกจริง 100%
   const tradeCardIdByPlayer = {};
   for (const seat of activeSeats) {
     const hand = room.hands[seat.playerId] || [];
@@ -226,6 +252,7 @@ export function maybeTriggerFoxMarket() {
     revealAt,
     deadlineAt,
     revealed: false,
+    triggeredBySeatIndex: typeof drawerSeat?.seatIndex === 'number' ? drawerSeat.seatIndex : null,
     participantIds: activeSeats.map((s) => s.playerId),
     claimedPlayerIds: [],
     paymentCards: [],
@@ -241,11 +268,11 @@ export function maybeTriggerFoxMarket() {
   };
 
   room.activeFoxMarket = market;
-  pushActivityLog({
+  const log = await pushActivityLog({
     type: 'system',
-    actorName: 'พ่อค้าจิ้งจอก',
+    actorName,
     actorAvatar: '🦊',
-    message: `🦊 พ่อค้าจิ้งจอกมาเปิดแผงแลกไพ่`,
+    message: `🦊 ${actorName} จั่วเจอพ่อค้าจิ้งจอก! เปิดแผงแลกไพ่`,
     accent: '#D97706'
   });
 
@@ -262,7 +289,12 @@ export function maybeTriggerFoxMarket() {
       .catch((err) => console.warn('[FOX] timeout err:', err?.message || err));
   }, FOX_INTRO_MS + FOX_COUNTDOWN_MS + FOX_PICK_DURATION_MS + 150);
 
-  return getPublicFoxMarketState();
+  return {
+    started: true,
+    foxMarketState: getPublicFoxMarketState(),
+    toastText: `🦊 ${actorName} จั่วเจอพ่อค้าจิ้งจอก!`,
+    log
+  };
 }
 
 export function removePlayerFromFoxMarket(playerId) {

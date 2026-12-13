@@ -87,6 +87,7 @@ function isSpecialOrWild(card) {
       card.type === 'berry_witch' ||
       card.type === 'berry_fairy' ||
       card.type === 'black_cat' ||
+      card.type === 'fox_market' ||
       card.type === 'golden_wild' ||
       card.rank === 'WILD' ||
       card.suit === 'golden'

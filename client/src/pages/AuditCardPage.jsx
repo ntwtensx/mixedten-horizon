@@ -28,6 +28,9 @@ function getSpecialMeta(card) {
   if (card.type === 'black_cat' || card.rank === 'CAT' || card.suit === 'black_cat') {
     return { emoji: '🐈‍⬛', label: 'แมวดำตามติด', badgeBg: 'bg-[#1F1233] text-[#FEF08A] border border-[#C084FC]', rowBg: 'bg-[#1D122E]/90 border-[#A855F7]/75' };
   }
+  if (card.type === 'fox_market' || card.rank === 'FOX' || card.suit === 'fox_market') {
+    return { emoji: '🦊', label: 'พ่อค้าจิ้งจอก', badgeBg: 'bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-white', rowBg: 'bg-[#3D220A]/80 border-[#FBBF24]/75' };
+  }
   if (card.type === 'golden_wild' || card.rank === 'WILD' || card.suit === 'golden') {
     return { emoji: '⭐', label: 'เบอร์รีทองคำ (Wild)', badgeBg: 'bg-gradient-to-r from-[#D97706] to-[#FACC15] text-[#422006]', rowBg: 'bg-[#3D2A0D]/80 border-[#FDE047]/80' };
   }

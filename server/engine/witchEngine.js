@@ -69,7 +69,8 @@ export function isSpecialEventCard(card) {
       (card.type === 'rainbow_burn' ||
         card.type === 'berry_witch' ||
         card.type === 'berry_fairy' ||
-        card.type === 'black_cat')
+        card.type === 'black_cat' ||
+        card.type === 'fox_market')
   );
 }
 

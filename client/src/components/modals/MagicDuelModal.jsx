@@ -113,7 +113,7 @@ function MagicDuelModal({
                           ? duel.challengerFailed
                             ? `🛡️ ${duel.defender.name} กันเวทสำเร็จ! ไม่มีการสลับการ์ด`
                             : '🔄 สลับการ์ดเสร็จสิ้น!'
-                          : `⚡ ดวลลำแสงหน้า ${duel.triggerRank} • ยก ${duel.round} (ชนะ 2/3)`}
+                          : `⚡ ดวลลำแสงหน้า ${duel.triggerRank}${duel.round > 1 ? ` • ยก ${duel.round}` : ""} • ตัดสิน 1 Hit`}
                   </span>
                 </div>
 
@@ -192,7 +192,7 @@ function MagicDuelModal({
                               <span className="ml-1 text-[9px] sm:text-[10px] font-bold text-[#8A6BC1]">(ผู้ท้า)</span>
                             </p>
                             <div className="flex items-center gap-1 mt-0.5">
-                              {[0, 1].map((pip) => (
+                              {[0].map((pip) => (
                                 <span
                                   key={pip}
                                   className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border ${
@@ -214,7 +214,7 @@ function MagicDuelModal({
                           <div className="min-w-0">
                             <p className="text-[#3B312B] leading-tight truncate">{duel.defender.name}</p>
                             <div className="flex items-center justify-end gap-1 mt-0.5">
-                              {[0, 1].map((pip) => (
+                              {[0].map((pip) => (
                                 <span
                                   key={pip}
                                   className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border ${
