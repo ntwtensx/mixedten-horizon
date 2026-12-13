@@ -136,7 +136,7 @@ export default function AstralPeekOverlay({
   const isMultiCompact = cards.length > 3;
 
   return (
-    <div className="fixed inset-x-0 bottom-[132px] sm:bottom-[158px] z-[58] px-3 flex justify-center pointer-events-none">
+    <div className="fixed inset-x-0 bottom-[calc(132px+env(safe-area-inset-bottom,0px))] sm:bottom-[158px] z-[70] px-3 flex justify-center pointer-events-none">
       <AnimatePresence mode="wait">
         {peekSession && peekSession.stage === 'choosing_target' && (
           <motion.div

@@ -309,7 +309,10 @@ function CardHandTray({
 
   if (rawCards.length === 0) {
     return (
-      <div className="fixed inset-x-0 bottom-4 z-40 px-3 flex justify-center pointer-events-none">
+      <div
+        className="fixed inset-x-0 z-40 px-3 flex justify-center pointer-events-none"
+        style={{ bottom: 'max(16px, env(safe-area-inset-bottom, 0px))' }}
+      >
         <div className="pointer-events-auto cozy-glass rounded-full px-5 py-2.5 text-sm font-bold text-[#5B4D42]">
           {privateHand?.waitingNextRound
             ? 'คุณนั่งรอเข้าเล่นรอบถัดไป'
@@ -403,11 +406,11 @@ function CardHandTray({
     !hasBlackCat && (canKnock || (canDiscard && analysis?.isCompleteKnock))
   );
 
-  // ปรับระยะซ้อนการ์ดบนมือถือแคบให้ 6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
+  // ปรับระยะซ้อนการ์ดบนมือถือแคบ (360-430px) ให้ 5-6 ใบ + กระเป๋ารูน 3 ช่องพอดีจอไม่ล้นขอบ
   const cardOverlapClass =
     displayCards.length >= 6
-      ? '-space-x-6 min-[400px]:-space-x-6 sm:-space-x-8 md:-space-x-9'
-      : '-space-x-5 min-[400px]:-space-x-5 sm:-space-x-6 md:-space-x-7';
+      ? '-space-x-10 min-[400px]:-space-x-10 sm:-space-x-8 md:-space-x-9'
+      : '-space-x-8 min-[400px]:-space-x-7 sm:-space-x-6 md:-space-x-7';
 
 
   return (
@@ -639,13 +642,13 @@ function CardHandTray({
       </div>
 
       {/* ถาดเรียงการ์ดเบอร์รี่ 5-6 ใบ + กระเป๋ารูนแนวตั้ง 3 ช่องวางเคียงข้าง */}
-      <div className="pointer-events-none relative z-40 w-full max-w-[980px] flex items-end justify-center gap-3 sm:gap-5 overflow-visible">
+      <div className="pointer-events-none relative z-40 w-full max-w-[980px] flex items-end justify-center gap-1.5 min-[400px]:gap-2 sm:gap-5 overflow-visible">
         <div
           data-vfx-anchor="hand"
-          className="pointer-events-none relative z-20 px-1 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-56px)] sm:max-w-full overflow-visible"
+          className="pointer-events-none relative z-20 px-0.5 pt-1 pb-1 sm:px-2 sm:pt-1 sm:pb-1.5 max-w-[calc(100vw-60px)] sm:max-w-full overflow-visible"
         >
-          {/* แถวการ์ดเบอร์รี่ 5-6 ใบ */}
-          <div className={`flex items-end justify-center ${cardOverlapClass} pt-2 sm:pt-3 pb-1.5 px-2 sm:px-6 overflow-visible`}>
+          {/* แถวการ์ดเบอร์รี 5-6 ใบ */}
+          <div className={`flex items-end justify-center ${cardOverlapClass} pt-2 sm:pt-3 pb-1.5 px-1 sm:px-6 overflow-visible`}>
             
               {displayCards.map((card, idx) => {
                 const witchOrderIdx = witchAffectedIdsInOrder.indexOf(card.id);
@@ -899,7 +902,7 @@ function CardHandTray({
                       '--witch-color-a': witchColorA,
                       '--witch-color-b': witchColorB,
                       transformOrigin: '50% 85%',
-                      willChange: 'transform',
+                      willChange: isDragging || isRaised ? 'transform' : 'auto',
                       zIndex: isDragging
                         ? 90
                         : isRaised
@@ -1150,31 +1153,34 @@ function CardHandTray({
                       </div>
                     )}
 
-{/* 🍯 คราบน้ำผึ้งสุดเหนียวไหลเยิ้มเกาะการ์ด */}
+                    {/* ป้ายคำแนะนำลากทิ้ง (วางนอก overflow-hidden เพื่อไม่ให้โดนขอบการ์ดตัดหาย) */}
+                    {(isDragging || isSelected) && canDiscard && !isLockedByVfx && !isPhantomBloomActive && (
+                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FFFDF9] text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-[45] border border-white/25">
+                        {card?.sticky && stickyCount > 1
+                          ? `ทิ้งรวบ ${stickyCount} ใบ • จั่วคืน ${stickyCount - 1} ↑`
+                          : isDragging
+                            ? 'ปล่อยเพื่อสลายทิ้ง ↑'
+                            : 'ปัดขึ้น / แตะทิ้ง'}
+                      </div>
+                    )}
+
+                    {/* 🍯 คราบน้ำผึ้งสุดเหนียวไหลเยิ้มเกาะการ์ด */}
                     {card?.sticky && !isPhantomBloomActive && (
-                      <>
-                        <span
-                          title={`การ์ดติดน้ำผึ้งเหนียว (${stickyCount} ใบ) — ทิ้งใบนี้จะรวบทิ้งทั้ง ${stickyCount} ใบแล้วจั่วชดเชย ${Math.max(0, stickyCount - 1)} ใบ`}
-                          className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] border border-[#FEF3C7] text-[#FFFBEB] text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
-                        >
-                          🍯 เหนียว{stickyCount > 1 ? `×${stickyCount}` : ''}
-                        </span>
-                        <div
-                          aria-hidden="true"
-                          className="sticky-honey-card-glaze pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px] overflow-hidden"
-                        >
-                          <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="w-full h-7 sm:h-9 opacity-90">
-                            <path
-                              d="M0 0 H100 V11 C92 11 91 25 84 25 C77 25 76 12 68 12 C60 12 58 29 50 29 C42 29 40 13 32 13 C24 13 22 24 15 24 C8 24 7 12 0 12 Z"
-                              fill="rgba(245, 158, 11, 0.78)"
-                            />
-                            <path
-                              d="M0 0 H100 V7 C90 8 88 18 84 18 C79 18 77 9 68 9 C59 9 56 21 50 21 C44 21 41 10 32 10 C23 10 20 17 15 17 C10 17 8 9 0 9 Z"
-                              fill="rgba(254, 240, 138, 0.52)"
-                            />
-                          </svg>
-                        </div>
-                      </>
+                      <div
+                        aria-hidden="true"
+                        className="sticky-honey-card-glaze pointer-events-none absolute inset-0 z-20 rounded-[14px] sm:rounded-[20px] overflow-hidden"
+                      >
+                        <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="w-full h-7 sm:h-9 opacity-90">
+                          <path
+                            d="M0 0 H100 V11 C92 11 91 25 84 25 C77 25 76 12 68 12 C60 12 58 29 50 29 C42 29 40 13 32 13 C24 13 22 24 15 24 C8 24 7 12 0 12 Z"
+                            fill="rgba(245, 158, 11, 0.78)"
+                          />
+                          <path
+                            d="M0 0 H100 V7 C90 8 88 18 84 18 C79 18 77 9 68 9 C59 9 56 21 50 21 C44 21 41 10 32 10 C23 10 20 17 15 17 C10 17 8 9 0 9 Z"
+                            fill="rgba(254, 240, 138, 0.52)"
+                          />
+                        </svg>
+                      </div>
                     )}
 
                     {/* 🥀 หลังการ์ดดอกไม้หลอนประสาท (พลิกคว่ำปิดหน้าการ์ดทั้งหมดขณะวิ่งสลับ) */}
@@ -1193,43 +1199,47 @@ function CardHandTray({
                       </div>
                     )}
 
-                    {isDuelTriggerCard && !isBlackCatCard(card) && (
-                      <span
-                        title={`ทิ้ง ${renderedCard.rank} ใบนี้จะเกิดการดวลพลังเวทกับเจ้าของไพ่กองทิ้งทันที!`}
-                        className="duel-trigger-pill pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-[32] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#DC2626] to-[#F59E0B] border border-[#FEF08A] text-white text-[8.5px] font-black tracking-tight shadow-[0_0_12px_rgba(220,38,38,0.85)] whitespace-nowrap"
-                      >
-                        ⚔️ ดวลเวท!
-                      </span>
-                    )}
-
-                    {isTenpaiWaitingCard && !isDiscardWhisperCard && !card?.veilProtected && !card?.sticky && (
-                      <span
-                        title={`จ่อรอใบเดียว! หา ${needRank} เพื่อครบ 3 คู่น็อกทันที`}
-                        className="tenpai-wait-pill pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#EC4899] border border-[#FDE68A] text-white text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
-                      >
-                        ✦ รอ {needRank}
-                      </span>
-                    )}
-
-                    {isDiscardWhisperCard && !card?.veilProtected && !card?.sticky && !isBlackCatCard(card) && (
-                      <span
-                        className={`discard-whisper-pill pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full border text-[8px] font-black tracking-tight shadow-md whitespace-nowrap ${
-                          isDiscardWhisperKnock
-                            ? 'bg-gradient-to-r from-[#D49A2A] to-[#F59E0B] border-[#FEF08A] text-white'
-                            : 'bg-gradient-to-r from-[#0F766E] to-[#2A9D8F] border-[#CCFBF1] text-white'
-                        }`}
-                      >
-                        {isDiscardWhisperKnock ? '👑 เก็บน็อก!' : '✨ คู่กองทิ้ง'}
-                      </span>
-                    )}
-
-                    {card?.veilProtected && (
-                      <span
-                        title="เกราะม่านเงา (นางฟ้าแบล็กเบอร์รี) กันถูกดูด/สลับ/ส่อง 1 รอบเทิร์น"
-                        className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-[#4C1D95]/95 border border-[#E9D5FF] text-[#FAF5FF] text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
-                      >
-                        ม่านเงา
-                      </span>
+                    {/* ป้ายสถานะหัวการ์ดแบบจัดลำดับความสำคัญเดียว (กันทับซ้อนกันเอง) */}
+                    {!isPhantomBloomActive && (
+                      isDuelTriggerCard && !isBlackCatCard(card) ? (
+                        <span
+                          title={`ทิ้ง ${renderedCard.rank} ใบนี้จะเกิดการดวลพลังเวทกับเจ้าของไพ่กองทิ้งทันที!`}
+                          className="duel-trigger-pill pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-[32] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#DC2626] to-[#F59E0B] border border-[#FEF08A] text-white text-[8.5px] font-black tracking-tight shadow-[0_0_12px_rgba(220,38,38,0.85)] whitespace-nowrap"
+                        >
+                          ⚔️ ดวลเวท!
+                        </span>
+                      ) : card?.sticky ? (
+                        <span
+                          title={`การ์ดติดน้ำผึ้งเหนียว (${stickyCount} ใบ) — ทิ้งใบนี้จะรวบทิ้งทั้ง ${stickyCount} ใบแล้วจั่วชดเชย ${Math.max(0, stickyCount - 1)} ใบ`}
+                          className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] border border-[#FEF3C7] text-[#FFFBEB] text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
+                        >
+                          🍯 เหนียว{stickyCount > 1 ? `×${stickyCount}` : ''}
+                        </span>
+                      ) : card?.veilProtected ? (
+                        <span
+                          title="เกราะม่านเงา (นางฟ้าแบล็กเบอร์รี) กันถูกดูด/สลับ/ส่อง 1 รอบเทิร์น"
+                          className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-[#4C1D95]/95 border border-[#E9D5FF] text-[#FAF5FF] text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
+                        >
+                          ม่านเงา
+                        </span>
+                      ) : isDiscardWhisperCard && !isBlackCatCard(card) ? (
+                        <span
+                          className={`discard-whisper-pill pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full border text-[8px] font-black tracking-tight shadow-md whitespace-nowrap ${
+                            isDiscardWhisperKnock
+                              ? 'bg-gradient-to-r from-[#D49A2A] to-[#F59E0B] border-[#FEF08A] text-white'
+                              : 'bg-gradient-to-r from-[#0F766E] to-[#2A9D8F] border-[#CCFBF1] text-white'
+                          }`}
+                        >
+                          {isDiscardWhisperKnock ? '👑 เก็บน็อก!' : '✨ คู่กองทิ้ง'}
+                        </span>
+                      ) : isTenpaiWaitingCard ? (
+                        <span
+                          title={`จ่อรอใบเดียว! หา ${needRank} เพื่อครบ 3 คู่น็อกทันที`}
+                          className="tenpai-wait-pill pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#EC4899] border border-[#FDE68A] text-white text-[8px] font-black tracking-tight shadow-md whitespace-nowrap"
+                        >
+                          ✦ รอ {needRank}
+                        </span>
+                      ) : null
                     )}
                     {/* ลำแสงประกอบการ์ดตรงองศาจริงของการ์ดใบนี้ */}
                     {showLightAssembly && (
@@ -1426,11 +1436,7 @@ function CardHandTray({
                             <div className="card-burn-char-overlay absolute inset-0 z-30 pointer-events-none" />
                           )}
 
-                          {(isDragging || isSelected) && canDiscard && !isLockedByVfx && (
-                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#3B312B] text-[#FFFDF9] text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40">
-                              {card?.sticky && stickyCount > 1 ? `ทิ้งรวบ ${stickyCount} ใบ • จั่วคืน ${stickyCount - 1} ↑` : isDragging ? 'ปล่อยเพื่อสลายทิ้ง ↑' : 'ปัดขึ้น / แตะทิ้ง'}
-                            </div>
-                          )}
+
 
                           <div
                             className="absolute inset-1 rounded-[10px] sm:rounded-[14px] border pointer-events-none opacity-65"
@@ -1494,28 +1500,29 @@ function CardHandTray({
 
                           {/* มุมบน: ตัวเลข/ตัวอักษรใหญ่คมชัด + ป้ายเข้าคู่ (ถ้าจับคู่แล้ว) / ไอคอนเบอร์รี่ */}
                           <div className="relative z-10 flex items-start justify-between leading-none px-1 pt-0.5">
-                            <span
-                              className="text-lg min-[400px]:text-xl sm:text-2xl md:text-[27px] font-black tracking-tighter leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]"
-                              style={{ color: suit.color }}
-                            >
-                              {isGoldenWild ? '★' : renderedCard.rank}
-                            </span>
-                            {pairInfo && pairTheme ? (
+                            <div className="flex flex-col items-start gap-0.5 min-w-0">
                               <span
-                                className="px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-black leading-none text-white shadow-sm border border-white/80"
-                                style={{
-                                  background: `linear-gradient(120deg, ${pairInfo.colorA}, ${pairInfo.colorB})`
-                                }}
+                                className="text-lg min-[400px]:text-xl sm:text-2xl md:text-[27px] font-black tracking-tighter leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]"
+                                style={{ color: suit.color }}
                               >
-                                ✨ {pairTheme.label}
+                                {isGoldenWild ? '★' : renderedCard.rank}
                               </span>
-                            ) : (
-                              <BerryIcon
-                                suit={renderedCard.suit}
-                                size={16}
-                                className="w-4 h-4 sm:w-5 sm:h-5 drop-shadow-sm opacity-90"
-                              />
-                            )}
+                              {pairInfo && pairTheme && (
+                                <span
+                                  className="px-1 sm:px-1.5 py-0.5 rounded-full text-[7.5px] sm:text-[9.5px] font-black leading-none text-white shadow-sm border border-white/80 whitespace-nowrap"
+                                  style={{
+                                    background: `linear-gradient(120deg, ${pairInfo.colorA}, ${pairInfo.colorB})`
+                                  }}
+                                >
+                                  ✨ {pairTheme.label}
+                                </span>
+                              )}
+                            </div>
+                            <BerryIcon
+                              suit={renderedCard.suit}
+                              size={16}
+                              className="w-4 h-4 sm:w-5 sm:h-5 drop-shadow-sm opacity-90 shrink-0"
+                            />
                           </div>
 
                           {/* กลางการ์ด: ผลเบอร์รี่ขนาดใหญ่เต็มตาพร้อมรัศมีสีผลไม้นุ่มๆ */}

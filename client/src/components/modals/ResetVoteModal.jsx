@@ -37,7 +37,7 @@ export default function ResetVoteModal({
   );
 
   return (
-    <div className="fixed inset-x-0 top-[132px] sm:top-[64px] z-[82] px-3 flex justify-center pointer-events-none">
+    <div className="fixed inset-x-0 top-[calc(134px+max(12px,env(safe-area-inset-top,0px)))] sm:top-[calc(64px+env(safe-area-inset-top,0px))] z-[88] px-3 flex justify-center pointer-events-none">
       <AnimatePresence>
         {resetVote && (
           <motion.div
@@ -46,7 +46,7 @@ export default function ResetVoteModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 330, damping: 25 }}
-            className="pointer-events-auto w-full max-w-[380px] rounded-[24px] bg-[#FFFDF9]/96 backdrop-blur-md border-2 border-[#EFE7DB] px-4 py-3 text-[#3B312B] shadow-[0_14px_34px_rgba(59,49,43,0.18)] space-y-2.5"
+            className="pointer-events-auto w-full max-w-[380px] rounded-[24px] bg-[#FFFDF9]/97 sm:backdrop-blur-md border-2 border-[#EFE7DB] px-4 py-3 text-[#3B312B] shadow-[0_14px_34px_rgba(59,49,43,0.18)] space-y-2.5"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">

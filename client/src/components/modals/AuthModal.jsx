@@ -136,14 +136,14 @@ export default function AuthModal({ open, onAuthenticated }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3B312B]/30 backdrop-blur-sm"
+          className="fixed inset-0 z-[92] flex items-center justify-center p-4 bg-[#3B312B]/35 sm:backdrop-blur-sm"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="w-full max-w-lg rounded-[28px] bg-[#FFFDF9]/95 backdrop-blur-xl border border-white shadow-2xl overflow-hidden"
+            className="w-full max-w-lg rounded-[28px] bg-[#FFFDF9]/98 border border-white shadow-2xl overflow-hidden"
           >
             {/* Header */}
             <div

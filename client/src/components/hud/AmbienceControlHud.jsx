@@ -65,7 +65,7 @@ export function AmbienceControlHud({
     <div
       className={`fixed right-2.5 sm:right-4 z-50 flex flex-col items-end gap-2 ${
         showResetButton
-          ? 'bottom-[142px] sm:bottom-4'
+          ? 'bottom-[calc(212px+env(safe-area-inset-bottom,0px))] sm:bottom-4'
           : 'bottom-[max(10px,env(safe-area-inset-bottom,0px))] sm:bottom-4'
       }`}
     >

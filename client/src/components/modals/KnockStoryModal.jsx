@@ -18,7 +18,7 @@ export default function KnockStoryModal({ result, onClose, onPrepareNextRound, b
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#3B312B]/40 backdrop-blur-sm"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-2 sm:p-4 bg-[#3B312B]/45 sm:backdrop-blur-sm"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 24, rotateX: 12 }}

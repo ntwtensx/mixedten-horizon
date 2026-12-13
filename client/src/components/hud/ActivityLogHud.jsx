@@ -54,10 +54,10 @@ export default function ActivityLogHud({
 
   const latestText = tickerEntry ? formatConciseGameFeed(tickerEntry.message) : '';
   const toastAccent = toast?.accent || '#D98A4E';
-  const mobileToastShiftPx = (hasResetVote ? 156 : 0) + eventBannerCount * 66;
+  const mobileToastShiftPx = (hasResetVote ? 204 : 0) + eventBannerCount * 66;
   const tabletToastShiftPx = Math.max(
     0,
-    64 + (hasResetVote ? 156 : 0) + eventBannerCount * 70 - 188
+    64 + (hasResetVote ? 204 : 0) + eventBannerCount * 70 - 188
   );
 
   return (

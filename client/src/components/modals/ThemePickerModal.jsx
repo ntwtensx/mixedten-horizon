@@ -67,7 +67,7 @@ export default function ThemePickerModal({ open, player, onClose, onSave }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#3B312B]/35 backdrop-blur-sm"
+          className="fixed inset-0 z-[92] flex items-center justify-center p-3 sm:p-4 bg-[#3B312B]/40 sm:backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div

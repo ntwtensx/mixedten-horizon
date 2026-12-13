@@ -152,7 +152,7 @@ export default function BerryFairyPickModal({
   return (
     <>
       {/* หน้าต่างลับเลือกพรนางฟ้าแบบ Liquid Glass ย่อกะทัดรัด วางต่ำ ไม่มีฉากมืดบังนางฟ้า */}
-      <div className="fixed inset-x-0 bottom-[114px] sm:bottom-[146px] z-[72] px-3 flex justify-center pointer-events-none">
+      <div className="fixed inset-x-0 bottom-[calc(114px+env(safe-area-inset-bottom,0px))] sm:bottom-[146px] z-[72] px-3 flex justify-center pointer-events-none">
         <AnimatePresence>
           {pickState && (
             <motion.div
@@ -161,11 +161,9 @@ export default function BerryFairyPickModal({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 16, scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 330, damping: 25 }}
-              className="pointer-events-auto w-full max-w-[348px] sm:max-w-[384px] rounded-[24px] px-3.5 py-2.5 sm:px-4 sm:py-3 text-center text-[#2F241F] space-y-2"
+              className="fairy-pick-glass pointer-events-auto w-full max-w-[348px] sm:max-w-[384px] rounded-[24px] px-3.5 py-2.5 sm:px-4 sm:py-3 text-center text-[#2F241F] space-y-2"
               style={{
                 background: glassTheme.glassBg,
-                backdropFilter: 'blur(20px) saturate(185%)',
-                WebkitBackdropFilter: 'blur(20px) saturate(185%)',
                 border: `1.5px solid ${glassTheme.border}`,
                 boxShadow: glassTheme.glow
               }}
@@ -326,21 +324,42 @@ export default function BerryFairyPickModal({
                 <p className="text-xs font-bold drop-shadow-sm">
                   ใบบนสุดกองจั่วคือ{' '}
                   <span className="text-[#FEF08A] font-black">
-                    {foresightCard.rank} {foresightSuitMeta.name}
+                    {foresightCard.type === 'black_cat' || foresightCard.suit === 'black_cat' || foresightCard.rank === 'CAT'
+                      ? '🐈‍⬛ แมวดำตามติด'
+                      : foresightCard.type === 'golden_wild' || foresightCard.suit === 'golden' || foresightCard.rank === 'WILD'
+                        ? '✨ เบอร์รีทองคำ (Wild)'
+                        : `${foresightCard.rank} ${foresightSuitMeta.name}`}
                   </span>
                 </p>
               </div>
-              <div
-                className="w-7 h-10 rounded-lg border-2 flex flex-col items-center justify-center leading-none shrink-0 shadow"
-                style={{
-                  background: foresightSuitMeta.cardBg,
-                  borderColor: foresightSuitMeta.borderColor,
-                  color: foresightSuitMeta.color
-                }}
-              >
-                <span className="text-[10px] font-black">{foresightCard.rank}</span>
-                <BerryIcon suit={foresightCard.suit} size={12} />
-              </div>
+              {foresightCard.type === 'black_cat' || foresightCard.suit === 'black_cat' || foresightCard.rank === 'CAT' ? (
+                <div className="w-7 h-10 rounded-lg border-2 border-[#C084FC] bg-[#1E1030] text-[#FEF08A] flex flex-col items-center justify-center leading-none shrink-0 shadow">
+                  <span className="text-sm leading-none">🐈‍⬛</span>
+                </div>
+              ) : (
+                <div
+                  className="w-7 h-10 rounded-lg border-2 flex flex-col items-center justify-center leading-none shrink-0 shadow"
+                  style={{
+                    background: foresightSuitMeta.cardBg,
+                    borderColor: foresightSuitMeta.borderColor,
+                    color: foresightSuitMeta.color
+                  }}
+                >
+                  <span className="text-[10px] font-black">
+                    {foresightCard.type === 'golden_wild' || foresightCard.suit === 'golden' || foresightCard.rank === 'WILD'
+                      ? '★'
+                      : foresightCard.rank}
+                  </span>
+                  <BerryIcon
+                    suit={
+                      foresightCard.type === 'golden_wild' || foresightCard.suit === 'golden' || foresightCard.rank === 'WILD'
+                        ? 'golden'
+                        : foresightCard.suit
+                    }
+                    size={12}
+                  />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={onDismissForesight}
