@@ -170,9 +170,15 @@ export function getPublicTableSnapshot() {
     discardCount: room.discardPile.length,
     readySummary: getReadySummary(),
     seats: room.seats.map((s) => {
-      const { hasGoldenWild: _hiddenGoldenWild, ...publicSeat } = s;
+      const hand = s.occupied && s.playerId ? room.hands?.[s.playerId] || [] : [];
+      const hasGoldenWild =
+        room.status === 'playing' &&
+        hand.some(
+          (c) => c && (c.type === 'golden_wild' || c.rank === 'WILD' || c.suit === 'golden')
+        );
       return {
-        ...publicSeat,
+        ...s,
+        hasGoldenWild,
         orbitSuits: buildPublicOrbitSuits(room, s)
       };
     }),

@@ -1363,9 +1363,11 @@ function TableStage3D({
                   <OpponentOrbitingCards seat={seat} isActiveTurn={isActiveTurn} />
                 )}
 
-                {status === 'playing' && seat.occupied && isMe && myHasGoldenWild && (
-                  <GoldenWildOrbit />
-                )}
+                {status === 'playing' &&
+                  seat.occupied &&
+                  (isMe ? myHasGoldenWild || Boolean(seat.hasGoldenWild) : Boolean(seat.hasGoldenWild)) && (
+                    <GoldenWildOrbit />
+                  )}
 
                 {(isMe ||
                   isActiveTurn ||
