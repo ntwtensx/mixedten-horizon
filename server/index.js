@@ -178,6 +178,134 @@ function syncAllPrivateHands() {
   }
 }
 
+function isAuditSpecialCard(card) {
+  if (!card) return false;
+  return Boolean(
+    card.type === 'rainbow_burn' ||
+      card.type === 'berry_witch' ||
+      card.type === 'berry_fairy' ||
+      card.type === 'black_cat' ||
+      card.type === 'golden_wild' ||
+      card.rank === 'WILD' ||
+      card.rank === 'CAT' ||
+      card.suit === 'golden' ||
+      card.suit === 'black_cat'
+  );
+}
+
+function buildAuditDeckSnapshot() {
+  const room = memoryStore.room;
+  const deck = Array.isArray(room.deck) ? room.deck : [];
+  const discardPile = Array.isArray(room.discardPile) ? room.discardPile : [];
+  const seatByPlayerId = new Map();
+  for (const s of room.seats || []) {
+    if (s?.occupied && s.playerId) seatByPlayerId.set(s.playerId, s);
+  }
+
+  // room.deck.pop() จั่วจากท้ายอาร์เรย์ -> กลับด้านให้ index 0 คือใบถัดไปที่จะออก (#1)
+  let prevSpecialOrder = null;
+  const specialGaps = [];
+  const drawQueue = [];
+  for (let i = deck.length - 1, order = 1; i >= 0; i -= 1, order += 1) {
+    const c = deck[i] || {};
+    const special = isAuditSpecialCard(c);
+    let gapFromPrevSpecial = null;
+    if (special) {
+      if (prevSpecialOrder !== null) {
+        gapFromPrevSpecial = order - prevSpecialOrder - 1;
+        specialGaps.push(gapFromPrevSpecial);
+      }
+      prevSpecialOrder = order;
+    }
+    drawQueue.push({
+      drawOrder: order,
+      rawIndex: i,
+      id: c.id || `deck_${i}`,
+      rank: c.rank ?? null,
+      suit: c.suit ?? null,
+      type: c.type || 'normal',
+      name: c.name || null,
+      runeType: c.runeType || c.secretRune?.type || c.attachedRune?.type || null,
+      sticky: Boolean(c.sticky),
+      stickySuit: c.stickySuit || null,
+      isSpecial: special,
+      gapFromPrevSpecial
+    });
+  }
+
+  // room.discardPile.push() ทิ้งต่อท้ายอาร์เรย์ -> กลับด้านให้ index 0 คือใบที่ทิ้งล่าสุด (#1)
+  const discardStack = [];
+  for (let i = discardPile.length - 1, order = 1; i >= 0; i -= 1, order += 1) {
+    const c = discardPile[i] || {};
+    const owner = c.discardedByPlayerId ? seatByPlayerId.get(c.discardedByPlayerId) : null;
+    discardStack.push({
+      stackOrder: order,
+      rawIndex: i,
+      id: c.id || `disc_${i}`,
+      rank: c.rank ?? null,
+      suit: c.suit ?? null,
+      type: c.type || 'normal',
+      name: c.name || null,
+      isSpecial: isAuditSpecialCard(c),
+      discardedByName: owner?.name || null,
+      discardedByAvatar: owner?.avatar || null,
+      discardedBySeatIndex: typeof c.discardedBySeatIndex === 'number' ? c.discardedBySeatIndex : owner?.seatIndex ?? null
+    });
+  }
+
+  const specialCount = drawQueue.filter((c) => c.isSpecial).length;
+  const minGap = specialGaps.length > 0 ? Math.min(...specialGaps) : null;
+  const maxGap = specialGaps.length > 0 ? Math.max(...specialGaps) : null;
+  const avgGap =
+    specialGaps.length > 0
+      ? Number((specialGaps.reduce((a, b) => a + b, 0) / specialGaps.length).toFixed(1))
+      : null;
+
+  return {
+    updatedAt: Date.now(),
+    status: room.status || 'waiting',
+    roundNumber: room.roundNumber || 0,
+    activeSeatIndex: room.activeSeatIndex ?? -1,
+    turnDirection: room.turnDirection === -1 ? -1 : 1,
+    deckCount: deck.length,
+    discardCount: discardPile.length,
+    specialStats: {
+      totalSpecialInDeck: specialCount,
+      minGap,
+      maxGap,
+      avgGap
+    },
+    tableTraps: {
+      stickyHoney: room.tableTraps?.stickyHoney
+        ? { suit: room.tableTraps.stickyHoney.suit || null }
+        : null,
+      acidDeck: Boolean(room.tableTraps?.acidDeck),
+      acidDiscard: Boolean(room.tableTraps?.acidDiscard),
+      sporeVeil: room.tableTraps?.sporeVeil
+        ? { remainingTurns: room.tableTraps.sporeVeil.remainingTurns || 1 }
+        : null,
+      frostSeal: Boolean(room.tableTraps?.frostSeal)
+    },
+    seats: (room.seats || [])
+      .filter((s) => s?.occupied)
+      .map((s) => ({
+        seatIndex: s.seatIndex,
+        name: s.name,
+        avatar: s.avatar,
+        cardCount: s.cardCount || 0,
+        isActive: s.seatIndex === room.activeSeatIndex
+      })),
+    drawQueue,
+    discardStack
+  };
+}
+
+function emitAuditDeckState() {
+  const auditRoom = io.sockets.adapter.rooms.get('audit:deck');
+  if (!auditRoom || auditRoom.size === 0) return;
+  io.to('audit:deck').emit('audit:deck_state', buildAuditDeckSnapshot());
+}
+
 function broadcastTableState(snapshot, leaderboard, toast = null, syncHands = false) {
   io.emit('table:snapshot', {
     ...snapshot,
@@ -185,6 +313,7 @@ function broadcastTableState(snapshot, leaderboard, toast = null, syncHands = fa
     db: getDbStatus(),
     leaderboard
   });
+  emitAuditDeckState();
   if (syncHands) {
     syncAllPrivateHands();
     syncAllPrivateRunes();
@@ -326,6 +455,23 @@ io.on('connection', async (socket) => {
   });
 
   io.emit('server:online_count', { onlineCount: onlineSockets });
+
+  socket.on('audit:subscribe', (ack) => {
+    socket.join('audit:deck');
+    const payload = buildAuditDeckSnapshot();
+    socket.emit('audit:deck_state', payload);
+    if (typeof ack === 'function') ack({ ok: true, ...payload });
+  });
+
+  socket.on('audit:unsubscribe', () => {
+    socket.leave('audit:deck');
+  });
+
+  socket.on('audit:refresh', (ack) => {
+    const payload = buildAuditDeckSnapshot();
+    socket.emit('audit:deck_state', payload);
+    if (typeof ack === 'function') ack({ ok: true, ...payload });
+  });
 
   socket.on('player:join_table', async ({ playerId } = {}, ack) => {
     try {
@@ -1143,6 +1289,23 @@ io.on('connection', async (socket) => {
   socket.on('disconnect', async () => {
     onlineSockets = Math.max(0, onlineSockets - 1);
     io.emit('server:online_count', { onlineCount: onlineSockets });
+
+  socket.on('audit:subscribe', (ack) => {
+    socket.join('audit:deck');
+    const payload = buildAuditDeckSnapshot();
+    socket.emit('audit:deck_state', payload);
+    if (typeof ack === 'function') ack({ ok: true, ...payload });
+  });
+
+  socket.on('audit:unsubscribe', () => {
+    socket.leave('audit:deck');
+  });
+
+  socket.on('audit:refresh', (ack) => {
+    const payload = buildAuditDeckSnapshot();
+    socket.emit('audit:deck_state', payload);
+    if (typeof ack === 'function') ack({ ok: true, ...payload });
+  });
 
     try {
       const res = await gameActionQueue.enqueue('player:socket_disconnect', async () => {
