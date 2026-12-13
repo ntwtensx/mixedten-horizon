@@ -3708,10 +3708,16 @@ export default function App() {
         </div>
       )}
 
-      {/* อีเวนท์ 🦊 กล่องพ่อค้าจิ้งจอก 3D แย่งแตะการ์ดใน 4 วิ */}
+      {/* อีเวนท์ 🦊 พ่อค้าจิ้งจอก (โชว์การ์ดพิเศษ 1.5 วิ -> นับ 3-2-1 -> แผง 2×2 + ไฮไลท์ใบแลกในมือ) */}
       <FoxMarketOverlay
         market={!demoStage && !hasActiveDuel && !roundResult ? snapshot?.activeFoxMarket || null : null}
         myPlayerId={effectiveMyPlayerId}
+        tradeCard={
+          !demoStage && snapshot?.activeFoxMarket && visiblePrivateHand?.foxTradeCardId
+            ? (visiblePrivateHand?.cards || []).find((c) => c?.id === visiblePrivateHand.foxTradeCardId) || null
+            : null
+        }
+        onCountdownTick={playCountdownTick}
         busy={foxClaiming}
         onClaimChest={handleClaimFoxChest}
       />

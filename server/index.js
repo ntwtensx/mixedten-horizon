@@ -86,7 +86,7 @@ import {
   getPrivateFairyPickState,
   resolveFairyPick
 } from './engine/fairyEngine.js';
-import { registerFoxMarketHandlers, claimFoxMarketChest } from './engine/foxMarketEngine.js';
+import { registerFoxMarketHandlers, claimFoxMarketChest, getPlayerFoxTradeCardId } from './engine/foxMarketEngine.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 
@@ -167,7 +167,10 @@ function emitActivatedPeeks(activatedPeeks) {
 function syncAllPrivateHands() {
   for (const seat of memoryStore.room.seats) {
     if (!seat.occupied || !seat.playerId) continue;
-    const payload = getPrivateHandPayload(seat.playerId);
+    const payload = {
+      ...getPrivateHandPayload(seat.playerId),
+      foxTradeCardId: getPlayerFoxTradeCardId(seat.playerId)
+    };
     const socketIds = getSocketsForPlayer(seat.playerId);
     for (const sid of socketIds) {
       io.to(sid).emit('hand:private', payload);
@@ -362,7 +365,7 @@ io.on('connection', async (socket) => {
           seatIndex: result.seatIndex,
           waitingNextRound: result.waitingNextRound,
           spectator: result.spectator,
-          privateHand: result.privateHand,
+          privateHand: result.privateHand ? { ...result.privateHand, foxTradeCardId: getPlayerFoxTradeCardId(result.player?.playerId) } : result.privateHand,
           privateRuneState
         });
       }

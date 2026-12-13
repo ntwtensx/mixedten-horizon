@@ -45,7 +45,7 @@ export default function FoxMarketBanner({ foxInfo }) {
       bg="linear-gradient(135deg, rgba(154, 52, 18, 0.72) 0%, rgba(217, 119, 6, 0.56) 55%, rgba(120, 53, 15, 0.70) 100%)"
       icon={<FoxBadgeIcon size={34} />}
       title="ตลาดลับพ่อค้าจิ้งจอก"
-      subtitle="เปิดหีบสมบัติ 3 กล่องแล้ว รีบคว้าเลย!"
+      subtitle="เตรียมเปิดแผง 2×2 • ดูใบที่ไฮไลท์ในมือคุณ!"
       subColor="#FEF3C7"
     />
   );

@@ -337,10 +337,13 @@ export function startBotLoop({ emitFullSync, emitBotActionResult }) {
 
         if (room.status !== 'playing') return;
 
-        // 2.5 อีเวนต์ 🦊 กล่องพ่อค้าจิ้งจอก — บอทรีบแย่งแตะใบที่เข้าคู่กับมือ
+        // 2.5 อีเวนต์ 🦊 กล่องพ่อค้าจิ้งจอก — บอทรอเปิดไพ่หลังนับ 3-2-1 แล้วค่อยแย่งแตะใบที่เข้าคู่กับมือ
         if (room.activeFoxMarket) {
-          const elapsed = Date.now() - (room.activeFoxMarket.startedAt || 0);
-          if (elapsed >= 850) {
+          const nowTs = Date.now();
+          const revealAt = room.activeFoxMarket.revealAt || 0;
+          const isOpen = Boolean(room.activeFoxMarket.revealed || (revealAt > 0 && nowTs >= revealAt));
+          const sinceReveal = nowTs - revealAt;
+          if (isOpen && sinceReveal >= 850) {
             const pendingBot = botSeats.find(
               (s) =>
                 !s.waitingNextRound &&

@@ -91,6 +91,7 @@ function CardHandTray({
   const isPhantomBloomActive = Boolean(privateHand?.phantomBloomActive && isMyTurn && canDiscard);
   const hasMischiefTea = Boolean(privateHand?.hasMischiefTea);
   const stickyCount = rawCards.filter((c) => c?.sticky).length;
+  const foxTradeCardId = snapshot?.activeFoxMarket ? privateHand?.foxTradeCardId || null : null;
 
   const [chiliRemainingMs, setChiliRemainingMs] = useState(0);
   const [phantomOrder, setPhantomOrder] = useState([]);
@@ -780,6 +781,8 @@ function CardHandTray({
                     Boolean(needRank)
                 );
 
+                const isFoxTradeCard = Boolean(foxTradeCardId && card.id === foxTradeCardId);
+
                 const isLockedByVfx =
                   isBurningThisCard || isStormLifting || isStormOrbiting || isAcidMeltingCard || isTeaAnimatingCard || (isGoldenWild && !isPhantomBloomActive);
 
@@ -867,9 +870,17 @@ function CardHandTray({
                     animate={{
                       opacity: 1,
                       x: partX,
-                      y: isRaised ? -34 : isBurningThisCard ? -14 : isDiscardWhisperCard ? fanArcY - 14 : fanArcY,
-                      scale: isRaised ? 1.12 : isBurningThisCard ? 1.05 : 1,
-                      rotate: isRaised || isDragging || isBurningThisCard ? 0 : tiltDeg
+                      y: isRaised
+                        ? -34
+                        : isFoxTradeCard
+                          ? fanArcY - 22
+                          : isBurningThisCard
+                            ? -14
+                            : isDiscardWhisperCard
+                              ? fanArcY - 14
+                              : fanArcY,
+                      scale: isRaised ? 1.12 : isFoxTradeCard ? 1.07 : isBurningThisCard ? 1.05 : 1,
+                      rotate: isRaised || isDragging || isBurningThisCard || isFoxTradeCard ? 0 : tiltDeg
                     }}
                     transition={{ type: 'tween', duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                     drag={canDiscard && !busy && !isLockedByVfx ? 'y' : false}
@@ -907,9 +918,11 @@ function CardHandTray({
                         ? 90
                         : isRaised
                           ? 80
-                          : isBurningThisCard || isStormLifting || isSecretRuneMorphing
-                            ? 45
-                            : idx + 1
+                          : isFoxTradeCard
+                            ? 65
+                            : isBurningThisCard || isStormLifting || isSecretRuneMorphing
+                              ? 45
+                              : idx + 1
                     }}
                     className={`pointer-events-auto touch-none ${bouncingPairIds.includes(card.id) ? 'pair-match-bounce-card ' : ''}${teaCardMotionClass} ${isAcidMeltingCard && acidStage === 'melting' ? 'acid-card-melt-away ' : ''}${isBlackCatWarpedCard || isBlackCatFreshEntry ? 'blackcat-void-warp-card ' : ''}${isBlackCatCard(card) ? 'black-cat-card-curse ' : ''}${card?.veilProtected ? 'fairy-veil-card ' : ''}${isWitchGlimmer ? 'witch-card-glimmer ' : ''}${isWitchFlipping ? 'witch-card-flip-3d ' : ''}${isWitchJustPopped ? 'witch-card-pop-reveal ' : ''}relative w-[82px] h-[116px] min-[400px]:w-[88px] min-[400px]:h-[124px] sm:w-[118px] sm:h-[166px] md:w-[130px] md:h-[184px] rounded-[14px] sm:rounded-[20px] select-none shrink-0 ${
                       canDiscard && !isLockedByVfx
@@ -1201,7 +1214,14 @@ function CardHandTray({
 
                     {/* ป้ายสถานะหัวการ์ดแบบจัดลำดับความสำคัญเดียว (กันทับซ้อนกันเอง) */}
                     {!isPhantomBloomActive && (
-                      isDuelTriggerCard && !isBlackCatCard(card) ? (
+                      isFoxTradeCard ? (
+                        <span
+                          title="พ่อค้าจิ้งจอกจะนำการ์ดใบนี้ไปแลกเมื่อคุณคว้าการ์ดจากแผงลอย"
+                          className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 z-[36] px-2 py-0.5 rounded-full bg-gradient-to-r from-[#B45309] via-[#EA580C] to-[#F59E0B] border border-[#FEF08A] text-[#FFFBEB] text-[8.5px] sm:text-[9.5px] font-black tracking-tight shadow-[0_0_14px_rgba(245,158,11,0.92)] whitespace-nowrap"
+                        >
+                          🦊 ใบที่ใช้แลก
+                        </span>
+                      ) : isDuelTriggerCard && !isBlackCatCard(card) ? (
                         <span
                           title={`ทิ้ง ${renderedCard.rank} ใบนี้จะเกิดการดวลพลังเวทกับเจ้าของไพ่กองทิ้งทันที!`}
                           className="duel-trigger-pill pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-[32] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#DC2626] to-[#F59E0B] border border-[#FEF08A] text-white text-[8.5px] font-black tracking-tight shadow-[0_0_12px_rgba(220,38,38,0.85)] whitespace-nowrap"
@@ -1406,9 +1426,11 @@ function CardHandTray({
                               ? 'card-storm-lifting ring-2 ring-white'
                               : isBurningThisCard
                                 ? 'card-burning-shake ring-2 ring-white'
-                                : isGoldenWild
-                                  ? 'golden-wild-glow ring-2 ring-[#FFE45E]'
-                                  : isSelected
+                                : isFoxTradeCard
+                                  ? 'fox-trade-target-card ring-[3px] ring-[#FDE047]'
+                                  : isGoldenWild
+                                    ? 'golden-wild-glow ring-2 ring-[#FFE45E]'
+                                    : isSelected
                                     ? 'ring-2 ring-[#D98A4E]'
                                     : isDragging
                                       ? 'ring-2 ring-[#C95B49]'
