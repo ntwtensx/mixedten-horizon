@@ -3302,3 +3302,38 @@ body,
   from { transform: rotateZ(360deg); }
   to { transform: rotateZ(0deg); }
 }
+
+/* === ANTI-TEXT-SELECT & ANTI-GHOST-DRAG (SAFE FOR INPUTS & CARD SWIPE) === */
+html,
+body,
+#root {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* เปิดคืนสิทธิ์เลือกข้อความให้ช่องพิมพ์ (สำคัญมากบน iOS Safari) และพื้นที่ .select-text */
+input,
+textarea,
+select,
+[contenteditable="true"],
+.select-text {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* กันเผลอลากรูปภาพ/ไอคอน/ลิงก์หลุดติดเมาส์หรือติดนิ้ว */
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* ลดแถบไฮไลต์สีฟ้า/เทาแวบตอนแตะปุ่มบนมือถือ */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
