@@ -671,6 +671,8 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
   const count = Math.max(0, Math.min(8, Number(seat.cardCount) || orbitSuits.length || 0));
   if (count === 0) return null;
 
+  const hasGoldenWild = Boolean(seat.hasGoldenWild || orbitSuits.includes('golden'));
+  const hasGoldenSlot = orbitSuits.includes('golden');
   const fallbackGradient = buildGradientCss(seat.theme);
   const accentColor = seat.theme?.start || '#D98A4E';
 
@@ -679,9 +681,13 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
       <div
         className="absolute inset-0 rounded-full pointer-events-none"
         style={{
-          border: `1.5px dashed ${isActiveTurn ? '#2A9D8F' : accentColor}`,
-          opacity: isActiveTurn ? 0.78 : 0.45,
-          boxShadow: isActiveTurn ? '0 0 18px rgba(42, 157, 143, 0.4)' : `0 0 12px ${accentColor}30`
+          border: `1.5px dashed ${isActiveTurn ? '#2A9D8F' : hasGoldenWild ? '#FACC15' : accentColor}`,
+          opacity: isActiveTurn || hasGoldenWild ? 0.84 : 0.45,
+          boxShadow: isActiveTurn
+            ? '0 0 18px rgba(42, 157, 143, 0.4)'
+            : hasGoldenWild
+              ? '0 0 20px rgba(250, 204, 21, 0.55), inset 0 0 12px rgba(254, 240, 138, 0.28)'
+              : `0 0 12px ${accentColor}30`
         }}
       />
 
@@ -691,7 +697,10 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
       >
         {Array.from({ length: count }).map((_, idx) => {
           const deg = (360 / count) * idx;
-          const cardSuit = orbitSuits[idx] || null;
+          const rawSuit = orbitSuits[idx] || null;
+          const isGoldenCard =
+            rawSuit === 'golden' || (hasGoldenWild && !hasGoldenSlot && idx === 0);
+          const cardSuit = isGoldenCard ? null : rawSuit;
           const berryStyle = cardSuit ? ORBIT_BERRY_STYLES[cardSuit] : null;
           return (
             <div
@@ -701,33 +710,61 @@ function OpponentOrbitingCards({ seat, isActiveTurn }) {
                 transform: `rotateZ(${deg}deg) translateY(62px) rotateX(-82deg)`
               }}
             >
-              <div
-                className="opponent-orbit-card-body -ml-[12px] -mt-[17px] w-[24px] h-[34px] rounded-[6px] border flex items-center justify-center"
-                style={{
-                  animationDelay: `${idx * 0.25}s`,
-                  background: berryStyle ? berryStyle.bg : fallbackGradient,
-                  borderColor: berryStyle ? berryStyle.border : 'rgba(255, 255, 255, 0.95)',
-                  boxShadow: berryStyle
-                    ? `0 0 11px ${berryStyle.glow}, 0 4px 9px rgba(59, 49, 43, 0.28)`
-                    : isActiveTurn
-                      ? '0 0 12px rgba(42, 157, 143, 0.75), 0 4px 10px rgba(59, 49, 43, 0.3)'
-                      : `0 0 9px ${accentColor}65, 0 4px 8px rgba(59, 49, 43, 0.25)`
-                }}
-              >
+              {isGoldenCard ? (
                 <div
-                  className={`w-[17px] h-[27px] rounded-[4px] border flex items-center justify-center ${
-                    berryStyle
-                      ? 'border-white/80 bg-[#FFFDF9]/90'
-                      : 'border-white/70 bg-white/15'
-                  }`}
+                  className="opponent-orbit-card-body -ml-[14px] -mt-[20px] w-[28px] h-[40px] rounded-[7px] border-2 border-[#FFFBEB] flex items-center justify-center relative"
+                  style={{
+                    animationDelay: `${idx * 0.25}s`,
+                    background:
+                      'linear-gradient(145deg, #FFFBEB 0%, #FDE047 36%, #F59E0B 78%, #B45309 100%)',
+                    boxShadow:
+                      '0 0 18px rgba(254, 240, 138, 0.98), 0 0 32px rgba(245, 158, 11, 0.8), 0 5px 12px rgba(92, 45, 12, 0.42)'
+                  }}
                 >
-                  {cardSuit ? (
-                    <BerryIcon suit={cardSuit} size={13} />
-                  ) : (
-                    <span className="w-2 h-2 rotate-45 bg-[#FFFDF9]/90 rounded-[1px]" />
-                  )}
+                  <div className="w-[21px] h-[33px] rounded-[4px] border border-white/90 bg-white/25 flex flex-col items-center justify-center gap-0.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M12 2L14.8 8.4L21.5 9.2L16.4 13.8L17.9 20.5L12 17L6.1 20.5L7.6 13.8L2.5 9.2L9.2 8.4L12 2Z"
+                        fill="#FFFBEB"
+                        stroke="#B45309"
+                        strokeWidth="1.4"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span className="text-[6px] font-black tracking-tight text-[#78350F] leading-none">
+                      WILD
+                    </span>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div
+                  className="opponent-orbit-card-body -ml-[12px] -mt-[17px] w-[24px] h-[34px] rounded-[6px] border flex items-center justify-center"
+                  style={{
+                    animationDelay: `${idx * 0.25}s`,
+                    background: berryStyle ? berryStyle.bg : fallbackGradient,
+                    borderColor: berryStyle ? berryStyle.border : 'rgba(255, 255, 255, 0.95)',
+                    boxShadow: berryStyle
+                      ? `0 0 11px ${berryStyle.glow}, 0 4px 9px rgba(59, 49, 43, 0.28)`
+                      : isActiveTurn
+                        ? '0 0 12px rgba(42, 157, 143, 0.75), 0 4px 10px rgba(59, 49, 43, 0.3)'
+                        : `0 0 9px ${accentColor}65, 0 4px 8px rgba(59, 49, 43, 0.25)`
+                  }}
+                >
+                  <div
+                    className={`w-[17px] h-[27px] rounded-[4px] border flex items-center justify-center ${
+                      berryStyle
+                        ? 'border-white/80 bg-[#FFFDF9]/90'
+                        : 'border-white/70 bg-white/15'
+                    }`}
+                  >
+                    {cardSuit ? (
+                      <BerryIcon suit={cardSuit} size={13} />
+                    ) : (
+                      <span className="w-2 h-2 rotate-45 bg-[#FFFDF9]/90 rounded-[1px]" />
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -1668,7 +1705,8 @@ function TableStage3D({
 
                 {status === 'playing' &&
                   seat.occupied &&
-                  (isMe ? myHasGoldenWild || Boolean(seat.hasGoldenWild) : Boolean(seat.hasGoldenWild)) && (
+                  isMe &&
+                  (myHasGoldenWild || Boolean(seat.hasGoldenWild)) && (
                     <GoldenWildOrbit />
                   )}
 

@@ -154,7 +154,7 @@ async function finishFoxMarket(marketId) {
 
   if (onFoxSyncHandler) {
     await onFoxSyncHandler({
-      toast: { text: '🦊 พ่อค้าจิ้งจอกปิดแผงแล้ว! ลุยเทิร์นต่อได้เลย', accent: '#D97706' }
+      toast: { text: '🦊 พ่อค้าจิ้งจอกเก็บแผงแล้ว', accent: '#D97706' }
     });
   }
   return true;
@@ -245,7 +245,7 @@ export function maybeTriggerFoxMarket() {
     type: 'system',
     actorName: 'พ่อค้าจิ้งจอก',
     actorAvatar: '🦊',
-    message: `🦊 พ่อค้าจิ้งจอกปรากฏตัว! เตรียมเปิดแผง ${market.chests.length} ช่อง (2×2)`,
+    message: `🦊 พ่อค้าจิ้งจอกมาเปิดแผงแลกไพ่`,
     accent: '#D97706'
   });
 
@@ -287,7 +287,7 @@ export async function claimFoxMarketChest(playerId, chestIndex) {
   const m = room.activeFoxMarket;
   if (!m) throw new Error('พ่อค้าจิ้งจอกปิดแผงไปแล้ว');
   if (!m.revealed && Date.now() < (m.revealAt || 0)) {
-    throw new Error('รอพ่อค้าจิ้งจอกนับ 3-2-1 เปิดแผงก่อนนะ!');
+    throw new Error('รอเปิดไพ่ก่อนนะ');
   }
 
   const seat = room.seats.find((s) => s.occupied && !s.waitingNextRound && s.playerId === playerId);
@@ -361,7 +361,7 @@ export async function claimFoxMarketChest(playerId, chestIndex) {
     givenCard,
     allClaimed,
     toast: {
-      text: `🦊 ${seat.name} คว้ากล่องพ่อค้าจิ้งจอก #${idx + 1} ไปครอง!`,
+      text: `🦊 ${seat.name} แลกไพ่จากพ่อค้าจิ้งจอกแล้ว`,
       accent: '#D97706'
     }
   };

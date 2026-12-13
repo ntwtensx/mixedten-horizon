@@ -1216,10 +1216,10 @@ function CardHandTray({
                     {!isPhantomBloomActive && (
                       isFoxTradeCard ? (
                         <span
-                          title="พ่อค้าจิ้งจอกจะนำการ์ดใบนี้ไปแลกเมื่อคุณคว้าการ์ดจากแผงลอย"
+                          title="ใบนี้จะถูกนำไปแลกกับพ่อค้าจิ้งจอก"
                           className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 z-[36] px-2 py-0.5 rounded-full bg-gradient-to-r from-[#B45309] via-[#EA580C] to-[#F59E0B] border border-[#FEF08A] text-[#FFFBEB] text-[8.5px] sm:text-[9.5px] font-black tracking-tight shadow-[0_0_14px_rgba(245,158,11,0.92)] whitespace-nowrap"
                         >
-                          🦊 ใบที่ใช้แลก
+                          🦊 ใช้แลก
                         </span>
                       ) : isDuelTriggerCard && !isBlackCatCard(card) ? (
                         <span

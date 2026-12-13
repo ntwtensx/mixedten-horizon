@@ -101,21 +101,25 @@ function buildPublicOrbitSuits(room, seat) {
   const hand = resolveSeatHandCards(room, seat);
   if (!hand.length) return [];
   const suits = hand.map((card, idx) => {
-    const isSpecial =
+    if (card && (card.type === 'golden_wild' || card.rank === 'WILD' || card.suit === 'golden')) {
+      return 'golden';
+    }
+    const isHiddenSpecial =
       !card ||
-      card.type === 'golden_wild' ||
-      card.rank === 'WILD' ||
-      card.suit === 'golden' ||
       card.type === 'black_cat' ||
       card.type === 'rainbow_burn' ||
       !ORBIT_NORMAL_SUITS.includes(card.suit);
-    if (isSpecial) {
-      // Anti-Spoiler (C1): พรางไพ่พิเศษเป็นสีผลไม้คงที่จาก ID ไม่ให้เพื่อนรู้ว่าใครถือไพ่ทอง/แมวดำ
+    if (isHiddenSpecial) {
+      // พรางแมวดำและการ์ดพิเศษอื่นเป็นสีผลไม้คงที่จาก ID (เปิดเผยเฉพาะเบอร์รีทอง)
       return hashOrbitMaskSuit(`${room.roundNumber || 1}:${seat.playerId}:${card?.id || idx}`);
     }
     return card.suit;
   });
-  suits.sort((a, b) => (ORBIT_SUIT_ORDER[a] ?? 9) - (ORBIT_SUIT_ORDER[b] ?? 9));
+  suits.sort((a, b) => {
+    const oa = a === 'golden' ? -1 : (ORBIT_SUIT_ORDER[a] ?? 9);
+    const ob = b === 'golden' ? -1 : (ORBIT_SUIT_ORDER[b] ?? 9);
+    return oa - ob;
+  });
   return suits;
 }
 

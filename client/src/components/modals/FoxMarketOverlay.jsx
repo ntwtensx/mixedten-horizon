@@ -264,7 +264,7 @@ export default function FoxMarketOverlay({
                   />
                   <div className="relative z-10 flex flex-col items-center gap-1.5">
                     <span className="px-2.5 py-0.5 rounded-full bg-black/35 border border-[#FDE68A]/70 text-[9.5px] font-black tracking-wider text-[#FEF08A]">
-                      ✨ การ์ดพิเศษตลาดลับ ✨
+                      ตลาดลับ
                     </span>
                     <div className="my-1">
                       <PerchedFoxMascot compact />
@@ -273,11 +273,11 @@ export default function FoxMarketOverlay({
                       พ่อค้าจิ้งจอก
                     </h3>
                     <p className="text-[10.5px] sm:text-xs font-bold text-[#FDE68A] leading-snug">
-                      เตรียมเปิดแผง 2×2 ในอีกอึดใจ!
+                      กำลังเปิดแผงแลกไพ่...
                     </p>
                     {tradeCard && tradeSuitMeta && (
                       <div className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#451A03]/85 border border-[#FDE047]/80 text-[10px] font-black text-[#FEF08A]">
-                        <span>ใบที่จะใช้แลก:</span>
+                        <span>ใช้แลก:</span>
                         <span className="text-white">{tradeCard.rank}</span>
                         <BerryIcon suit={tradeCard.suit} size={12} />
                       </div>
@@ -315,11 +315,11 @@ export default function FoxMarketOverlay({
                     <div className="text-left min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs sm:text-sm font-black text-[#FEF08A]">
-                          แผงลอยพ่อค้าจิ้งจอก
+                          พ่อค้าจิ้งจอก
                         </span>
                         {tradeCard && tradeSuitMeta && !iAlreadyClaimed && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#451A03]/90 border border-[#FDE047]/80 text-[9.5px] font-black text-[#FEF08A]">
-                            <span>แลก</span>
+                            <span>ใช้แลก</span>
                             <span className="text-white">{tradeCard.rank}</span>
                             <BerryIcon suit={tradeCard.suit} size={11} />
                           </span>
@@ -327,10 +327,10 @@ export default function FoxMarketOverlay({
                       </div>
                       <p className="text-[10px] sm:text-[11px] font-bold text-[#FDE68A]/90 truncate">
                         {phase === 'countdown'
-                          ? `เตรียมมือให้พร้อม! กำลังเปิดไพ่ใน ${countdownDigit}...`
+                          ? `เปิดไพ่ใน ${countdownDigit}...`
                           : iAlreadyClaimed
-                            ? 'คว้าการ์ดสำเร็จแล้ว! รอเพื่อนแย่งที่เหลือ...'
-                            : 'รีบแตะการ์ด 2×2 ที่อยากได้ก่อนโดนแย่ง!'}
+                            ? 'แลกแล้ว รอเพื่อนเลือก...'
+                            : 'แตะเลือกใบที่ต้องการ'}
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-black/45 border border-[#FDE047]/75 text-[#FEF08A] text-xs font-black tabular-nums shrink-0">
@@ -419,24 +419,21 @@ export default function FoxMarketOverlay({
                                 }}
                               >
                                 <div className="absolute inset-1 rounded-[9px] border border-dashed border-[#FDE68A]/45 pointer-events-none" />
-                                <span className="text-xl sm:text-2xl font-black text-[#FEF08A]">?</span>
-                                <span className="text-[8.5px] font-extrabold text-[#FDE68A]/85">
-                                  ช่อง #{chest.index + 1}
-                                </span>
+                                <span className="text-2xl sm:text-3xl font-black text-[#FEF08A]">?</span>
                               </div>
                             )}
 
                             {isClaimed ? (
                               <div className="w-full px-1.5 py-0.5 rounded-full bg-black/60 border border-[#FEF08A]/70 text-[9px] font-black text-[#FEF08A] truncate">
-                                {chest.claimedByAvatar} {isMine ? 'ของคุณ!' : chest.claimedByName}
+                                {chest.claimedByAvatar} {isMine ? 'ของคุณ' : chest.claimedByName}
                               </div>
                             ) : phase === 'open' ? (
                               <div className="w-full px-2 py-0.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#D97706] border border-[#FEF08A] text-[9.5px] font-black text-white shadow">
-                                คว้าใบนี้!
+                                เลือกใบนี้
                               </div>
                             ) : (
                               <div className="w-full px-2 py-0.5 rounded-full bg-black/35 border border-[#FDE68A]/40 text-[9px] font-black text-[#FDE68A]/85">
-                                รอเปิด...
+                                รอเปิด
                               </div>
                             )}
                           </motion.button>
