@@ -301,14 +301,88 @@ const CASTLE_TABLE_WALL_SEGMENTS = Array.from({ length: 24 }, (_, idx) => {
   };
 });
 
-const CASTLE_TABLE_MERLONS = Array.from({ length: 18 }, (_, idx) => {
-  const angleDeg = idx * 20 + 5;
+const CASTLE_TABLE_MERLONS = Array.from({ length: 24 }, (_, idx) => {
+  const angleDeg = idx * 15;
   return {
     idx,
     angleDeg,
     bg: buildCastleStoneShade(angleDeg)
   };
 });
+
+function CastleMerlonBox({ angleDeg, radiusExpr, baseZ = 0.2, width, height, depth, outerBg }) {
+  const halfW = width / 2;
+  const halfD = depth / 2;
+  return (
+    <div
+      className="absolute left-0 top-0 w-0 h-0 preserve-3d"
+      style={{
+        transform: `rotateZ(${angleDeg}deg) translateY(${radiusExpr}) translateZ(${baseZ}px)`
+      }}
+    >
+      {/* ฝาด้านบนทรงสี่เหลี่ยมคมชัด */}
+      <div
+        className="castle-merlon-face castle-merlon-top"
+        style={{
+          width: `${width}px`,
+          height: `${depth}px`,
+          left: `-${halfW}px`,
+          top: `-${depth}px`,
+          transform: `translateZ(${height}px)`
+        }}
+      />
+      {/* หน้าด้านนอก */}
+      <div
+        className="castle-merlon-face castle-merlon-outer"
+        style={{
+          width: `${width}px`,
+          height: `${height}px`,
+          left: `-${halfW}px`,
+          top: `-${height}px`,
+          transformOrigin: '50% 100%',
+          transform: 'rotateX(-90deg)',
+          background: outerBg
+        }}
+      />
+      {/* หน้าด้านใน */}
+      <div
+        className="castle-merlon-face castle-merlon-inner"
+        style={{
+          width: `${width}px`,
+          height: `${height}px`,
+          left: `-${halfW}px`,
+          top: `-${height}px`,
+          transformOrigin: '50% 100%',
+          transform: `translateY(-${depth}px) rotateX(-90deg) rotateY(180deg)`
+        }}
+      />
+      {/* ด้านข้างขวา */}
+      <div
+        className="castle-merlon-face castle-merlon-side-lit"
+        style={{
+          width: `${depth}px`,
+          height: `${height}px`,
+          left: `-${halfD}px`,
+          top: `-${height}px`,
+          transformOrigin: '50% 100%',
+          transform: `translate3d(${halfW}px, -${halfD}px, 0) rotateZ(-90deg) rotateX(-90deg)`
+        }}
+      />
+      {/* ด้านข้างซ้าย */}
+      <div
+        className="castle-merlon-face castle-merlon-side-shade"
+        style={{
+          width: `${depth}px`,
+          height: `${height}px`,
+          left: `-${halfD}px`,
+          top: `-${height}px`,
+          transformOrigin: '50% 100%',
+          transform: `translate3d(-${halfW}px, -${halfD}px, 0) rotateZ(90deg) rotateX(-90deg)`
+        }}
+      />
+    </div>
+  );
+}
 
 const CASTLE_TOWER_SEGMENTS = Array.from({ length: 12 }, (_, idx) => {
   const angleDeg = idx * 30;
@@ -368,21 +442,18 @@ const CastleTableStructure = React.memo(function CastleTableStructure() {
         style={{ transform: 'translateZ(0.1px)' }}
       />
 
-      {/* เชิงเทินปราสาท 18 บล็อกเรียงรอบขอบโต๊ะทรงกลม */}
+      {/* เชิงเทินปราสาททรงกล่องสี่เหลี่ยม 3D 24 บล็อกเรียงรอบขอบโต๊ะ */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 w-0 h-0 preserve-3d">
         {CASTLE_TABLE_MERLONS.map((m) => (
-          <div
+          <CastleMerlonBox
             key={`ct-merlon-${m.idx}`}
-            className="castle-merlon absolute left-0"
-            style={{
-              width: 'calc(var(--castle-table-r) * 0.165)',
-              height: '13px',
-              top: '-13px',
-              marginLeft: 'calc(var(--castle-table-r) * -0.0825)',
-              transformOrigin: '50% 100%',
-              transform: `rotateZ(${m.angleDeg}deg) translateY(calc(var(--castle-table-r) * 0.985)) rotateX(-90deg)`,
-              background: m.bg
-            }}
+            angleDeg={m.angleDeg}
+            radiusExpr="calc(var(--castle-table-r) * 0.992)"
+            baseZ={0.3}
+            width={28}
+            height={19}
+            depth={13}
+            outerBg={m.bg}
           />
         ))}
       </div>
@@ -402,8 +473,9 @@ const CastleTowerPedestal = React.memo(function CastleTowerPedestal({
   const radius = diameter / 2;
   const apothem = radius * 0.962;
   const segWidth = (diameter * 0.278).toFixed(1);
-  const merlonWidth = isMe ? 14 : 12.5;
-  const merlonHeight = isMe ? 10 : 9;
+  const merlonWidth = isMe ? 16 : 14;
+  const merlonHeight = isMe ? 12 : 11;
+  const merlonDepth = isMe ? 8 : 7;
   const towerHeight = 42;
 
   return (
@@ -490,21 +562,18 @@ const CastleTowerPedestal = React.memo(function CastleTowerPedestal({
         </div>
       </div>
 
-      {/* เชิงเทิน 8 บล็อกรอบขอบบนของหอคอยปราสาท */}
+      {/* เชิงเทินทรงกล่องสี่เหลี่ยม 3D 8 บล็อกรอบขอบบนของหอคอยปราสาท */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 w-0 h-0 preserve-3d">
         {CASTLE_TOWER_MERLONS.map((m) => (
-          <div
+          <CastleMerlonBox
             key={`tw-merlon-${m.idx}`}
-            className="castle-tower-merlon absolute left-0"
-            style={{
-              width: `${merlonWidth}px`,
-              height: `${merlonHeight}px`,
-              top: `-${merlonHeight}px`,
-              marginLeft: `${(-merlonWidth / 2).toFixed(1)}px`,
-              transformOrigin: '50% 100%',
-              transform: `rotateZ(${m.angleDeg}deg) translateY(${(radius - 1.5).toFixed(1)}px) rotateX(-90deg)`,
-              background: m.bg
-            }}
+            angleDeg={m.angleDeg}
+            radiusExpr={`${(radius - 0.8).toFixed(1)}px`}
+            baseZ={0.6}
+            width={merlonWidth}
+            height={merlonHeight}
+            depth={merlonDepth}
+            outerBg={m.bg}
           />
         ))}
       </div>

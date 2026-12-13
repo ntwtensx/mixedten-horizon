@@ -3134,12 +3134,41 @@ body,
   box-shadow: inset 0 2px 4px rgba(24, 15, 10, 0.65);
 }
 
-.castle-merlon {
-  border-radius: 3px 3px 1px 1px;
-  border: 1.5px solid #C9AD86;
-  border-top: 2.5px solid #FFFDF9;
-  border-bottom: 2px solid #A98E6C;
+.castle-merlon-face {
+  position: absolute;
   box-sizing: border-box;
+  border-radius: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.castle-merlon-top {
+  background: linear-gradient(145deg, #FFFDF9 0%, #F4E9D8 65%, #E7D6BE 100%);
+  border: 1px solid #C8AE89;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.castle-merlon-outer {
+  border: 1px solid rgba(154, 126, 92, 0.72);
+  border-top: 1.5px solid #FFFDF9;
+  border-bottom: 2px solid #967B5D;
+}
+
+.castle-merlon-inner {
+  background: linear-gradient(180deg, #E9DAC5 0%, #CBB496 100%);
+  border: 1px solid rgba(146, 118, 86, 0.72);
+  border-top: 1px solid #FAF2E6;
+}
+
+.castle-merlon-side-lit {
+  background: linear-gradient(180deg, #EFE2CE 0%, #CFAF88 100%);
+  border: 1px solid rgba(150, 122, 88, 0.65);
+  border-top: 1px solid #FFFBF4;
+}
+
+.castle-merlon-side-shade {
+  background: linear-gradient(180deg, #D2BC9E 0%, #A98D6B 100%);
+  border: 1px solid rgba(132, 105, 74, 0.72);
 }
 
 .castle-tower-shadow {
