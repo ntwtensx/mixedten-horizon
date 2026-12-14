@@ -1523,9 +1523,9 @@ function CardHandTray({
                             />
                           )}
 
-                          {/* มุมบน: ตัวเลข/ตัวอักษรใหญ่คมชัด + ป้ายเข้าคู่ (ถ้าจับคู่แล้ว) / ไอคอนเบอร์รี่ */}
-                          <div className="relative z-10 flex items-start justify-between leading-none px-1 pt-0.5">
-                            <div className="flex flex-col items-start gap-0.5 min-w-0">
+                          {/* มุมบน: ตัวเลข/ตัวอักษรใหญ่คมชัด + ป้ายเข้าคู่แบบลอยไม่ดันเนื้อหาตกกรอบ */}
+                          <div className="relative z-20 flex items-start justify-between leading-none px-1 pt-0.5 shrink-0">
+                            <div className="relative flex items-start min-w-0">
                               <span
                                 className="text-lg min-[400px]:text-xl sm:text-2xl md:text-[27px] font-black tracking-tighter leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]"
                                 style={{ color: suit.color }}
@@ -1534,7 +1534,7 @@ function CardHandTray({
                               </span>
                               {pairInfo && pairTheme && (
                                 <span
-                                  className="px-1 sm:px-1.5 py-0.5 rounded-full text-[7.5px] sm:text-[9.5px] font-black leading-none text-white shadow-sm border border-white/80 whitespace-nowrap"
+                                  className="pointer-events-none absolute top-full left-0 mt-0.5 px-1 sm:px-1.5 py-0.5 rounded-full text-[7.5px] sm:text-[9.5px] font-black leading-none text-white shadow-sm border border-white/80 whitespace-nowrap"
                                   style={{
                                     background: `linear-gradient(120deg, ${pairInfo.colorA}, ${pairInfo.colorB})`
                                   }}
